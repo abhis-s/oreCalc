@@ -42,23 +42,24 @@ async function sendStandardizedUpstreamError(res, response, defaultEntityName = 
     } catch {
     }
 
-    if (parsedBody && typeof parsedBody === 'object') {
-        if (status === 404 && !parsedBody.reason) {
-            parsedBody.reason = 'notFound';
-        }
-        return res.status(status).json(parsedBody);
-    }
-
     if (status === 404) {
         return res.status(404).json({
-            reason: 'notFound',
+            reason: (parsedBody && typeof parsedBody === 'object' && typeof parsedBody.reason === 'string') ? parsedBody.reason : 'notFound',
             message: `${defaultEntityName} not found.`
         });
     }
 
-    return res.status(status).json({
+    if (status === 403 && parsedBody && typeof parsedBody === 'object' && parsedBody.reason === 'accessDenied') {
+        return res.status(403).json({
+            reason: 'accessDenied',
+            message: 'Access denied for this resource.'
+        });
+    }
+
+    const safeStatus = (typeof status === 'number' && status >= 400 && status <= 599) ? status : 502;
+    return res.status(safeStatus).json({
         reason: 'upstreamError',
-        message: `Upstream service error (HTTP ${status})`
+        message: `Upstream service error (HTTP ${safeStatus})`
     });
 }
 
@@ -218,7 +219,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                     updatedAt: new Date().toISOString()
                 }, { merge: true }).catch(err => console.error("Error setting private war log metadata: ", err));
 
-                setCachedData(cacheKey, { isPrivateWarLog: true, data: oldData }, 600);
+                setCachedData(cacheKey, oldData, 600, { isPrivateWarLog: true });
 
                 if (oldData) {
                     return {
@@ -273,19 +274,6 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                 };
             }
 
-            let parsedError = null;
-            try {
-                parsedError = /** @type {any} */ (await response.json());
-            } catch {
-            }
-
-            if (parsedError && typeof parsedError === 'object') {
-                if (response.status === 404 && !parsedError.reason) {
-                    parsedError.reason = 'notFound';
-                }
-                return { status: response.status, body: parsedError };
-            }
-
             if (response.status === 404) {
                 return {
                     status: 404,
@@ -293,9 +281,10 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                 };
             }
 
+            const safeStatus = (typeof response.status === 'number' && response.status >= 400 && response.status <= 599) ? response.status : 502;
             return {
-                status: response.status,
-                body: { reason: 'upstreamError', message: `Upstream error HTTP ${response.status}` }
+                status: safeStatus,
+                body: { reason: 'upstreamError', message: `Upstream error HTTP ${safeStatus}` }
             };
         }
     } catch (error) {

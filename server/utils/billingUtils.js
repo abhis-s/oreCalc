@@ -53,7 +53,7 @@ const { SERVER_CONSTANTS } = require('../constants.js');
 function aggregateMonthlyBilling(rows = [], extrasConfig = { extras: [], footers: [] }, currentMonthStr = '') {
     if (!currentMonthStr) {
         const currentDate = new Date();
-        currentMonthStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+        currentMonthStr = `${currentDate.getUTCFullYear()}-${String(currentDate.getUTCMonth() + 1).padStart(2, '0')}`;
     }
 
     let totalCostTillDate = 0;
@@ -124,9 +124,9 @@ function aggregateMonthlyBilling(rows = [], extrasConfig = { extras: [], footers
 
         Object.keys(group.services).forEach(name => {
             const rawCost = group.services[name];
-            if (rawCost < SERVER_CONSTANTS.NEGLIGIBLE_COST_THRESHOLD) {
+            if (rawCost >= 0 && rawCost < SERVER_CONSTANTS.NEGLIGIBLE_COST_THRESHOLD) {
                 negligibleSum += rawCost;
-            } else {
+            } else if (rawCost !== 0) {
                 filteredServices.push({
                     name: name,
                     cost: parseFloat(rawCost.toFixed(2))
@@ -144,7 +144,7 @@ function aggregateMonthlyBilling(rows = [], extrasConfig = { extras: [], footers
         filteredServices.sort((a, b) => b.cost - a.cost);
 
         const monthExtras = safeExtras
-            .filter(e => e.month === month)
+            .filter(e => e.month === month && !isNaN(Number(e.cost)))
             .map(e => ({
                 name: e.name,
                 cost: parseFloat(Number(e.cost || 0).toFixed(2)),

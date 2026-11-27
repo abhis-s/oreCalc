@@ -121,13 +121,13 @@ function generateSupporterCode() {
 
 /**
  * Resolves configured dev-only supporter codes from SUPPORTER_DEV_CODES.
- * Strictly returns an empty set when NODE_ENV === 'production'.
+ * Fails closed unless NODE_ENV is explicitly 'development' or 'test'.
  *
  * @param {Record<string, string | undefined>} [env=process.env]
  * @returns {Set<string>}
  */
 function getDevSupporterCodes(env = process.env) {
-    if (env.NODE_ENV === 'production') {
+    if (env.NODE_ENV !== 'development' && env.NODE_ENV !== 'test') {
         return new Set();
     }
     const raw = env.SUPPORTER_DEV_CODES;

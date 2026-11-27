@@ -6,10 +6,14 @@ const { db, Timestamp } = require('../services/firebase.js');
 
 const router = express.Router();
 // @ts-ignore
-const sensitiveLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
+const bugReportLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
+// @ts-ignore
+const clientErrorLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
 
-router.post('/support/bug-report', sensitiveLimiter, async (req, res) => {
-    const { email, description, attachData, userId, type } = req.body;
+const SAFE_EMAIL_REGEX = /^[^\s@\r\n]+@[^\s@\r\n]+\.[^\s@\r\n]+$/;
+
+router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
+    const { email, description, attachData, userId, type, environment } = req.body || {};
     const reportType = type === 'feedback' ? 'feedback' : 'bug';
     const minLength = reportType === 'feedback' ? 10 : 20;
 
@@ -17,35 +21,37 @@ router.post('/support/bug-report', sensitiveLimiter, async (req, res) => {
         return res.status(400).json({ reason: 'invalidDescription', message: `Description must be between ${minLength} and 5000 characters.` });
     }
 
-    if (email && (typeof email !== 'string' || email.length > 100)) {
-        return res.status(400).json({ reason: 'invalidEmail', message: 'Email must be 100 characters or fewer.' });
+    if (email && (typeof email !== 'string' || email.length > 100 || !SAFE_EMAIL_REGEX.test(email.trim()))) {
+        return res.status(400).json({ reason: 'invalidEmail', message: 'Please provide a valid email address (100 characters or fewer).' });
     }
 
+    const sanitizedUserId = typeof userId === 'string'
+        ? userId.replace(/[\r\n]/g, '').trim().substring(0, 64)
+        : '';
     if (userId && (typeof userId !== 'string' || userId.length > 64)) {
         return res.status(400).json({ reason: 'invalidUserId', message: 'User ID must be 64 characters or fewer.' });
     }
 
+    const reportData = {
+        type: reportType,
+        description: description.trim().substring(0, 5000),
+        email: email ? email.trim().substring(0, 100) : '',
+        userId: sanitizedUserId || 'unknown',
+        environment: typeof environment === 'string' ? environment.replace(/[\r\n]/g, '').trim().substring(0, 50) : '',
+        reportedAt: new Date().toISOString(),
+        status: 'new'
+    };
+
     if (attachData && reportType === 'bug') {
-        const attachSize = Buffer.byteLength(JSON.stringify(attachData), 'utf8');
-        if (attachSize > 1040000) {
-            return res.status(413).json({ reason: 'payloadTooLarge', message: 'Attached data exceeds the maximum 1MB storage limit.' });
-        }
+        reportData.attachedState = attachData;
+    }
+
+    const totalDocSize = Buffer.byteLength(JSON.stringify(reportData), 'utf8');
+    if (totalDocSize > 950000) {
+        return res.status(413).json({ reason: 'payloadTooLarge', message: 'Report payload exceeds the maximum storage limit.' });
     }
 
     try {
-        const reportData = {
-            type: reportType,
-            description: description.trim().substring(0, 5000),
-            email: email ? email.trim().substring(0, 100) : '',
-            userId: userId ? userId.trim().substring(0, 64) : 'unknown',
-            reportedAt: new Date().toISOString(),
-            status: 'new'
-        };
-
-        if (attachData && reportType === 'bug') {
-            reportData.attachedState = attachData;
-        }
-
         const docRef = await db.collection('bugReports').add(reportData);
         console.log(`[${reportType.toUpperCase()}] Saved report ${docRef.id} for UserID: ${reportData.userId}`);
 
@@ -63,10 +69,11 @@ router.post('/support/bug-report', sensitiveLimiter, async (req, res) => {
                     }
                 });
 
+                const safeAttachmentId = String(reportData.userId || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'unknown';
                 const attachments = [];
                 if (attachData && reportType === 'bug') {
                     attachments.push({
-                        filename: `user-data-${reportData.userId}.json`,
+                        filename: `user-data-${safeAttachmentId}.json`,
                         content: JSON.stringify(attachData, null, 2),
                         contentType: 'application/json'
                     });
@@ -126,27 +133,32 @@ router.post('/support/bug-report', sensitiveLimiter, async (req, res) => {
         });
     } catch (error) {
         console.error('Error handling bug report submission:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
 const {
     isIgnoredNoise,
+    isBotTraffic,
     resolveEmailDomain
 } = require('../services/alertDiagnostics.js');
 const {
     queueClientErrorAlert
 } = require('../services/alertThrottle.js');
 
-router.post('/support/client-error', sensitiveLimiter, async (req, res) => {
-    const { userId, environment, message, source, line, col, stack, url, userAgent } = req.body;
+router.post('/support/client-error', clientErrorLimiter, async (req, res) => {
+    const { userId, environment, message, source, line, col, stack, url, userAgent } = req.body || {};
 
     if (!message || typeof message !== 'string') {
         return res.status(400).json({ reason: 'invalidMessage', message: 'Error message is required.' });
     }
 
-    // Completely discard client noise (extension scripts, 404 tag typos, CWL/war log states, wallet/browser injections)
-    if (isIgnoredNoise(message, source, line, stack)) {
+    const effectiveUa = typeof userAgent === 'string' && userAgent.trim()
+        ? userAgent.substring(0, 300)
+        : (req.headers['user-agent'] ? String(req.headers['user-agent']).substring(0, 300) : '');
+
+    // Completely discard client noise and bot traffic before writing to Firestore
+    if (isIgnoredNoise(message, source, line, stack) || isBotTraffic(effectiveUa, message, url)) {
         return res.status(200).json({
             message: 'Ignored client noise error.',
             ignored: true,
@@ -194,24 +206,12 @@ router.post('/support/client-error', sensitiveLimiter, async (req, res) => {
         });
     } catch (error) {
         console.error('Error handling client error submission:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
 router.get('/version', (req, res) => {
     res.json({ currentAppVersion: packageJson.version });
-});
-
-router.get('/check-ip', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
-    try {
-        const response = await fetch('https://icanhazip.com');
-        const ip = await response.text();
-        res.status(200).send(ip.trim());
-    } catch (error) {
-        console.error('Error checking egress IP:', error);
-        res.status(500).json({ message: 'Failed to check egress IP', error: error.message });
-    }
 });
 
 module.exports = router;

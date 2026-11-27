@@ -4,8 +4,11 @@ const assert = require('node:assert/strict');
 const {
     sanitizePreferences,
     sanitizePlayerData,
-    preserveExistingPlayerSlices
+    preserveExistingPlayerSlices,
+    isRestrictedFromOreCalc,
+    requireMinAppVersion
 } = require('../services/userDataSanitizer.js');
+const { SERVER_CONSTANTS } = require('../constants.js');
 
 test('sanitizePreferences preserves all supported league modifiers', () => {
     const modifiers = ['standard', 'legend3', 'legend2', 'legend1', 'esports'];
@@ -164,4 +167,95 @@ test('preserveExistingPlayerSlices enforces slice-level Last-Write-Wins so stale
     assert.equal(merged.sliceTimestamps.income, 1750000000000);
     assert.deepEqual(merged.storedOres, { shiny: 5000, glowy: 400, starry: 50 });
     assert.equal(merged.sliceTimestamps.storedOres, 1700000000000);
+});
+
+test('isLegacyOreCalcOrigin matches exact hostnames and rejects query-string spoofing', () => {
+    const { isLegacyOreCalcOrigin } = require('../services/userDataSanitizer.js');
+
+    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://orecalc.tech' } })), true);
+    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://beta.orecalc.tech' } })), true);
+    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { referer: 'https://clashcalc.com/?ref=orecalc.tech' } })), false);
+    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://orecalc.tech.evil.com' } })), false);
+});
+
+test('sanitizePreferences strips prototype pollution keys from globalPricing and uiTimestamps', () => {
+    const { safeJsonParse } = require('../utils/jsonUtils.js');
+    const payload = safeJsonParse('{"currency":{"code":"USD","globalPricing":{"__proto__":{"polluted":1},"USD":{"tier5":499}}},"uiTimestamps":{"__proto__":1,"tour":123}}', {});
+    const clean = sanitizePreferences(payload);
+    assert.equal(Object.hasOwn(clean.currency.globalPricing, '__proto__'), false);
+    assert.equal(clean.currency.globalPricing.USD.tier5, 499);
+    assert.equal(Object.hasOwn(clean.uiTimestamps, '__proto__'), false);
+    assert.equal(clean.uiTimestamps.tour, 123);
+});
+
+test('isRestrictedFromOreCalc flags migrated, owned, or authRequired documents', () => {
+    assert.equal(isRestrictedFromOreCalc(null), false);
+    assert.equal(isRestrictedFromOreCalc(undefined), false);
+    assert.equal(isRestrictedFromOreCalc({}), false);
+    assert.equal(isRestrictedFromOreCalc({ isMigratedToClashCalc: true }), true);
+    assert.equal(isRestrictedFromOreCalc({ ownerAccount: 'chief_1' }), true);
+    assert.equal(isRestrictedFromOreCalc({ authRequired: true }), true);
+});
+
+test('sanitizePlayerData handles null, primitives, and arrays safely without throwing', () => {
+    assert.equal(sanitizePlayerData(/** @type {any} */ (null)), null);
+    assert.equal(sanitizePlayerData(/** @type {any} */ (undefined)), undefined);
+    assert.equal(sanitizePlayerData(/** @type {any} */ ('raw-string')), 'raw-string');
+    assert.equal(sanitizePlayerData(/** @type {any} */ (42)), 42);
+    assert.deepEqual(sanitizePlayerData(/** @type {any} */ ([1, 2])), { 0: 1, 1: 2 });
+});
+
+test('preserveExistingPlayerSlices accepts incoming slice on exact LWW timestamp tie', () => {
+    const ts = 1750000000000;
+    const existingDocData = {
+        storedOres: { shiny: 100, glowy: 10, starry: 1 },
+        sliceTimestamps: { storedOres: ts }
+    };
+    const incomingPayload = {
+        storedOres: { shiny: 999, glowy: 99, starry: 9 },
+        sliceTimestamps: { storedOres: ts }
+    };
+    const merged = preserveExistingPlayerSlices(incomingPayload, existingDocData);
+    assert.deepEqual(merged.storedOres, { shiny: 999, glowy: 99, starry: 9 });
+    assert.equal(merged.sliceTimestamps.storedOres, ts);
+});
+
+test('requireMinAppVersion enforces MIN_SUPPORTED_APP_VERSION for missing, below, equal, and above versions', () => {
+    const runMiddleware = (req) => {
+        let nextCalled = false;
+        let statusCode = null;
+        let jsonBody = null;
+        const res = {
+            status(code) {
+                statusCode = code;
+                return {
+                    json(body) {
+                        jsonBody = body;
+                        return res;
+                    }
+                };
+            }
+        };
+        requireMinAppVersion(/** @type {any} */ (req), /** @type {any} */ (res), () => {
+            nextCalled = true;
+        });
+        return { nextCalled, statusCode, jsonBody };
+    };
+
+    const missing = runMiddleware({ headers: {}, body: {} });
+    assert.equal(missing.nextCalled, false);
+    assert.equal(missing.statusCode, 426);
+    assert.equal(missing.jsonBody?.reason, 'updateRequired');
+
+    const below = runMiddleware({ headers: { 'x-app-version': '1.9.9' }, body: {} });
+    assert.equal(below.nextCalled, false);
+    assert.equal(below.statusCode, 426);
+
+    const equal = runMiddleware({ headers: { 'x-app-version': SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION }, body: {} });
+    assert.equal(equal.nextCalled, true);
+    assert.equal(equal.statusCode, null);
+
+    const above = runMiddleware({ headers: {}, body: { data: { appVersion: '9.9.9' } } });
+    assert.equal(above.nextCalled, true);
+    assert.equal(above.statusCode, null);
 });

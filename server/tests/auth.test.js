@@ -153,6 +153,87 @@ test('isAuthorizedForUser enforces ownership rules based on authRequired flag', 
     const ownerUser = { username: 'owner', userId: targetUserId };
     const ownerAllowed = await isAuthorizedForUser(targetUserId, ownerUser, { authRequired: true });
     assert.equal(ownerAllowed, true);
+
+    // When authUser carries a sid, isAuthorizedForUser verifies the sid is still active in accounts/{username}
+    const now = Date.now();
+    const createAccountsDb = (accountDoc, shouldThrow = false) => ({
+        collection: (col) => ({
+            doc: () => ({
+                get: async () => {
+                    if (shouldThrow) throw new Error('Firestore error');
+                    assert.equal(col, 'accounts');
+                    return {
+                        exists: Boolean(accountDoc),
+                        data: () => accountDoc
+                    };
+                }
+            })
+        })
+    });
+    const activeDb = createAccountsDb({
+        sessions: [{ sessionId: 'sess_live', createdAt: now - 1000, lastActiveAt: now - 1000 }]
+    });
+    assert.equal(
+        await isAuthorizedForUser(targetUserId, { username: 'owner', userId: targetUserId, sid: 'sess_live' }, { authRequired: true }, activeDb),
+        true
+    );
+    assert.equal(
+        await isAuthorizedForUser(targetUserId, { username: 'owner', userId: targetUserId, sid: 'sess_revoked' }, { authRequired: true }, activeDb),
+        false
+    );
+    assert.equal(
+        await isAuthorizedForUser(targetUserId, { username: 'owner', userId: targetUserId, sid: 'sess_live' }, { authRequired: true }, createAccountsDb(null, true)),
+        false
+    );
+});
+
+test('validateAuthSession rejects revoked sid, invalidated legacy JWTs, and empty-session legacy JWTs', async () => {
+    const { validateAuthSession } = require('../middleware/authMiddleware.js');
+    const now = Date.now();
+    const makeDb = (accountDoc) => ({
+        collection: () => ({
+            doc: () => ({
+                get: async () => ({
+                    exists: Boolean(accountDoc),
+                    data: () => accountDoc
+                })
+            })
+        })
+    });
+    const notDeleted = async () => false;
+
+    const liveDb = makeDb({
+        sessions: [{ sessionId: 'sess_1', createdAt: now - 5000, lastActiveAt: now - 1000 }],
+        sessionsInvalidatedBefore: now - 2000
+    });
+
+    // Active sid passes
+    assert.equal((await validateAuthSession({ username: 'alice', userId: 'u1', sid: 'sess_1' }, liveDb, notDeleted)).valid, true);
+
+    // Revoked sid fails with 401 sessionRevoked
+    const revoked = await validateAuthSession({ username: 'alice', userId: 'u1', sid: 'sess_revoked' }, liveDb, notDeleted);
+    assert.equal(revoked.valid, false);
+    if (!revoked.valid) {
+        assert.equal(revoked.status, 401);
+        assert.equal(revoked.reason, 'sessionRevoked');
+    }
+
+    // Legacy non-sid JWT issued before sessionsInvalidatedBefore fails
+    const staleLegacy = await validateAuthSession(
+        { username: 'alice', userId: 'u1', sid: null, iat: Math.floor((now - 10000) / 1000) },
+        liveDb,
+        notDeleted
+    );
+    assert.equal(staleLegacy.valid, false);
+
+    // Legacy non-sid JWT on account with 0 active sessions fails
+    const emptyDb = makeDb({ sessions: [] });
+    const emptyLegacy = await validateAuthSession(
+        { username: 'alice', userId: 'u1', sid: null, iat: Math.floor(now / 1000) },
+        emptyDb,
+        notDeleted
+    );
+    assert.equal(emptyLegacy.valid, false);
 });
 
 test('AUTH_CONSTANTS exposes valid avatar specifications', () => {
@@ -589,10 +670,25 @@ test('validateAndRefreshSession enforces revocation, 15-day sliding renewal wind
     assert.equal(revokedRes.reason, 'sessionRevoked');
 
     // 4. Legacy token without sid -> adopts session and upgrades to sid-bound token
-    const legacyRes = validateAndRefreshSession(sessions, candidate, { sid: null, exp: farExpSec }, now);
+    const legacyRes = validateAndRefreshSession(sessions, candidate, { sid: null, iat: Math.floor(now / 1000), exp: farExpSec }, now);
     assert.equal(legacyRes.valid, true);
     assert.equal(legacyRes.shouldRenewToken, true);
     assert.equal(legacyRes.sessionId, 'sess_active');
+
+    // 5. Legacy token without sid rejected when invalidated or when account has no active sessions
+    const legacyInvalidated = validateAndRefreshSession(
+        sessions,
+        candidate,
+        { sid: null, iat: Math.floor((now - 10000) / 1000), exp: farExpSec },
+        now,
+        now - 1000
+    );
+    assert.equal(legacyInvalidated.valid, false);
+    assert.equal(legacyInvalidated.reason, 'sessionRevoked');
+
+    const legacyEmpty = validateAndRefreshSession([], candidate, { sid: null, iat: Math.floor(now / 1000), exp: farExpSec }, now);
+    assert.equal(legacyEmpty.valid, false);
+    assert.equal(legacyEmpty.reason, 'sessionRevoked');
 });
 
 test('two-phase pairing reservation blocks concurrent double-claim and propagates alreadyLinked', () => {

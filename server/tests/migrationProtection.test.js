@@ -6,6 +6,8 @@ const { generateToken } = require('../services/authService.js');
 
 /** @type {Map<string, any>} */
 const mockUserStore = new Map();
+/** @type {Map<string, any>} */
+const mockAccountStore = new Map();
 /** @type {Set<string>} */
 const mockDeletedUuids = new Set();
 
@@ -14,6 +16,14 @@ const createMockDocRef = (collectionName, docId) => ({
     get: async () => {
         if (collectionName === 'deletedUuids') {
             return { exists: mockDeletedUuids.has(docId) };
+        }
+        if (collectionName === 'accounts') {
+            const acc = mockAccountStore.get(docId) || null;
+            return {
+                exists: acc !== null,
+                id: docId,
+                data: () => (acc ? safeJsonParse(JSON.stringify(acc), null) : null)
+            };
         }
         const data = mockUserStore.get(docId) || null;
         return {
@@ -86,6 +96,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
     beforeEach(() => {
         mockUserStore.clear();
+        mockAccountStore.clear();
         mockDeletedUuids.clear();
 
         app = express();
@@ -550,7 +561,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
     test('POST /api/user-data/save allows authenticated requests even with empty player tags', async () => {
         const testUserId = 'authed-empty-uuid-0004';
-        const token = generateToken({ username: 'TestUser', userId: testUserId });
+        mockAccountStore.set('testuser', {
+            username: 'TestUser',
+            userId: testUserId,
+            sessions: [{ sessionId: 'sess_save_1', createdAt: Date.now(), lastActiveAt: Date.now() }]
+        });
+        const token = generateToken({ username: 'TestUser', userId: testUserId }, 'sess_save_1');
 
         const responsePromise = new Promise((resolve) => {
             const req = {
@@ -625,7 +641,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
     test('POST /api/user-data/preferences allows authenticated requests for new doc with HTTP 200', async () => {
         const testUserId = 'authed-prefs-uuid-0006';
-        const token = generateToken({ username: 'PrefUser', userId: testUserId });
+        mockAccountStore.set('prefuser', {
+            username: 'PrefUser',
+            userId: testUserId,
+            sessions: [{ sessionId: 'sess_pref_1', createdAt: Date.now(), lastActiveAt: Date.now() }]
+        });
+        const token = generateToken({ username: 'PrefUser', userId: testUserId }, 'sess_pref_1');
 
         const responsePromise = new Promise((resolve) => {
             const req = {
@@ -660,5 +681,51 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         const doc = mockUserStore.get(testUserId);
         assert.equal(doc.ownerAccount, 'PrefUser');
         assert.equal(doc.authRequired, true);
+    });
+
+    test('POST /api/user-data/save rejects revoked session JWT with HTTP 401 sessionRevoked', async () => {
+        const testUserId = 'revoked-sess-uuid-0007';
+        mockAccountStore.set('revokeduser', {
+            username: 'RevokedUser',
+            userId: testUserId,
+            sessions: [{ sessionId: 'sess_other_device', createdAt: Date.now(), lastActiveAt: Date.now() }]
+        });
+        const revokedToken = generateToken({ username: 'RevokedUser', userId: testUserId }, 'sess_revoked_device');
+
+        const responsePromise = new Promise((resolve) => {
+            const req = {
+                method: 'POST',
+                url: '/save',
+                headers: {
+                    'content-type': 'application/json',
+                    'authorization': `Bearer ${revokedToken}`,
+                    'x-app-version': '3.0.0'
+                },
+                body: {
+                    userId: testUserId,
+                    data: {
+                        appVersion: '3.0.0',
+                        savedPlayerTags: [],
+                        uiSettings: { theme: 'light' }
+                    }
+                }
+            };
+            const mockRes = {
+                statusCode: 200,
+                status(code) {
+                    this.statusCode = code;
+                    return this;
+                },
+                json(payload) {
+                    resolve({ status: this.statusCode, body: payload });
+                }
+            };
+            dispatchRoute(req, mockRes, () => {});
+        });
+
+        const result = await responsePromise;
+        assert.equal(result.status, 401);
+        assert.equal(result.body.reason, 'sessionRevoked');
+        assert.equal(mockUserStore.has(testUserId), false);
     });
 });

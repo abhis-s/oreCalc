@@ -1,5 +1,6 @@
+const crypto = require('crypto');
 const express = require('express');
-const { AUTH_CONSTANTS, getRandomAvatar } = require('../constants.js');
+const { AUTH_CONSTANTS, getRandomAvatar, getClientIp } = require('../constants.js');
 const { db, isUserDeleted } = require('../services/firebase.js');
 const {
     normalizeUsername,
@@ -24,7 +25,7 @@ const router = express.Router();
 
 router.post('/register-passkey-options', async (req, res) => {
     const { username, currentUserId, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, req.ip);
+    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',
@@ -80,9 +81,8 @@ router.post('/register-passkey-verify', async (req, res) => {
         const credential = await verifyPasskeyRegister(attestationResponse, stored.challenge, req);
 
         const candidateUserId = stored.userId || currentUserId;
-        const finalUserId = await resolveCleanRegistrationUserId(candidateUserId, cleanUsername);
+        let finalUserId = await resolveCleanRegistrationUserId(candidateUserId, cleanUsername);
         const accountRef = db.collection('accounts').doc(cleanUsername);
-        const userRef = db.collection('userStates').doc(finalUserId);
         const displayUsername = stored.username || username.trim();
 
         const initialAvatar = getRandomAvatar();
@@ -95,6 +95,16 @@ router.post('/register-passkey-verify', async (req, res) => {
                 const err = new Error('Username taken');
                 /** @type {any} */ (err).code = 'ALREADY_EXISTS';
                 throw err;
+            }
+
+            let userRef = db.collection('userStates').doc(finalUserId);
+            const existingUserDoc = await transaction.get(userRef);
+            if (existingUserDoc.exists) {
+                const existingOwner = existingUserDoc.data()?.ownerAccount;
+                if (existingOwner && existingOwner !== cleanUsername) {
+                    finalUserId = crypto.randomUUID();
+                    userRef = db.collection('userStates').doc(finalUserId);
+                }
             }
 
             transaction.set(accountRef, {
@@ -115,6 +125,13 @@ router.post('/register-passkey-verify', async (req, res) => {
                 ownerAccount: cleanUsername,
                 authRequired: true
             }, { merge: true });
+
+            if (credential.credentialID) {
+                transaction.set(db.collection('passkeyCredentials').doc(credential.credentialID), {
+                    username: cleanUsername,
+                    createdAt: Date.now()
+                });
+            }
         });
 
         const token = generateToken({ username: displayUsername, userId: finalUserId }, sessionId);
@@ -151,12 +168,13 @@ router.post('/login-passkey-options', async (req, res) => {
         }
 
         const options = await generatePasskeyLoginOptions(account?.passkeys, req);
-        const challengeId = `login_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-        await setEphemeralChallenge(challengeId, {
+        const challengeId = `login_${crypto.randomUUID()}`;
+        const challengePayload = {
             challenge: options.challenge,
-            username: account?.username?.toLowerCase(),
-            expiresAt: Date.now() + AUTH_CONSTANTS.CHALLENGE_TTL_MS
-        });
+            expiresAt: Date.now() + AUTH_CONSTANTS.CHALLENGE_TTL_MS,
+            ...(account?.username ? { username: account.username.toLowerCase() } : {})
+        };
+        await setEphemeralChallenge(challengeId, challengePayload);
 
         res.status(200).json({ options, challengeId });
     } catch (err) {
@@ -187,12 +205,27 @@ router.post('/login-passkey-verify', async (req, res) => {
 
         if (!accountDoc) {
             const credentialId = assertionResponse.id;
-            const snapshot = await db.collection('accounts').get();
-            for (const doc of snapshot.docs) {
-                const acc = doc.data();
-                if (Array.isArray(acc.passkeys) && acc.passkeys.some(pk => pk.credentialID === credentialId)) {
-                    accountDoc = doc;
-                    break;
+            if (typeof credentialId === 'string' && credentialId) {
+                const indexDoc = await db.collection('passkeyCredentials').doc(credentialId).get();
+                if (indexDoc.exists && indexDoc.data()?.username) {
+                    const doc = await db.collection('accounts').doc(indexDoc.data().username).get();
+                    if (doc.exists) accountDoc = doc;
+                }
+            }
+            if (!accountDoc) {
+                const snapshot = await db.collection('accounts').get();
+                for (const doc of snapshot.docs) {
+                    const acc = doc.data();
+                    if (Array.isArray(acc.passkeys) && acc.passkeys.some(pk => pk.credentialID === credentialId)) {
+                        accountDoc = doc;
+                        if (typeof credentialId === 'string' && credentialId) {
+                            db.collection('passkeyCredentials').doc(credentialId).set({
+                                username: doc.id,
+                                createdAt: Date.now()
+                            }).catch(() => {});
+                        }
+                        break;
+                    }
                 }
             }
         }
@@ -218,13 +251,30 @@ router.post('/login-passkey-verify', async (req, res) => {
 
         const sessionId = generateSessionId();
         const sessionRecord = createSessionRecord(req, sessionId);
-        const updatedSessions = appendSession(account.sessions, sessionRecord);
-
-        passkeys[passkeyIndex].counter = newCounter;
-        await accountDoc.ref.update({
-            passkeys,
-            sessions: updatedSessions
+        const targetCredentialID = storedPasskey.credentialID;
+        const txResult = await db.runTransaction(async (tx) => {
+            const freshDoc = /** @type {any} */ (await tx.get(accountDoc.ref));
+            if (!freshDoc.exists) {
+                return { ok: false, status: 401, body: { reason: 'passkeyNotFound', message: 'Passkey is not associated with this account.' } };
+            }
+            const freshAccount = freshDoc.data() || {};
+            const freshPasskeys = Array.isArray(freshAccount.passkeys) ? freshAccount.passkeys.map(pk => ({ ...pk })) : [];
+            const freshIdx = freshPasskeys.findIndex(pk => pk.credentialID === targetCredentialID);
+            if (freshIdx === -1) {
+                return { ok: false, status: 401, body: { reason: 'passkeyNotFound', message: 'Passkey is not associated with this account.' } };
+            }
+            freshPasskeys[freshIdx].counter = newCounter;
+            const updatedSessions = appendSession(freshAccount.sessions, sessionRecord);
+            tx.update(accountDoc.ref, {
+                passkeys: freshPasskeys,
+                sessions: updatedSessions
+            });
+            return { ok: true };
         });
+
+        if (!txResult.ok) {
+            return res.status(txResult.status).json(txResult.body);
+        }
 
         const token = generateToken({ username: account.username, userId: account.userId }, sessionId);
         res.status(200).json({
@@ -282,26 +332,39 @@ router.post('/passkey/add-verify', requireAuth, async (req, res) => {
         const credential = await verifyPasskeyRegister(attestationResponse, stored.challenge, req);
 
         const accountRef = db.collection('accounts').doc(cleanUsername);
-        const doc = await accountRef.get();
-        if (!doc.exists) {
-            return res.status(404).json({ reason: 'accountNotFound', message: 'Account not found.' });
-        }
-
-        const passkeys = doc.data()?.passkeys || [];
         const candidateName = passkeyName || deviceName || '';
         const finalPasskeyName = typeof candidateName === 'string' && candidateName.trim() ? candidateName.trim() : 'Passkey';
 
-        if (passkeys.some(pk => (pk.deviceName || '').trim().toLowerCase() === finalPasskeyName.toLowerCase())) {
-            return res.status(409).json({ reason: 'duplicateDeviceName', message: 'A passkey with this name already exists.' });
-        }
+        const addResult = await db.runTransaction(async (tx) => {
+            const doc = await tx.get(accountRef);
+            if (!doc.exists) {
+                return { status: 404, body: { reason: 'accountNotFound', message: 'Account not found.' } };
+            }
 
-        passkeys.push({
-            ...credential,
-            deviceName: finalPasskeyName,
-            createdAt: Date.now()
+            const passkeys = Array.isArray(doc.data()?.passkeys) ? [...doc.data().passkeys] : [];
+            if (passkeys.some(pk => (pk.deviceName || '').trim().toLowerCase() === finalPasskeyName.toLowerCase())) {
+                return { status: 409, body: { reason: 'duplicateDeviceName', message: 'A passkey with this name already exists.' } };
+            }
+
+            passkeys.push({
+                ...credential,
+                deviceName: finalPasskeyName,
+                createdAt: Date.now()
+            });
+
+            tx.update(accountRef, { passkeys });
+            return { status: 200 };
         });
 
-        await accountRef.update({ passkeys });
+        if (addResult.status !== 200) {
+            return res.status(addResult.status).json(addResult.body);
+        }
+        if (credential.credentialID) {
+            await db.collection('passkeyCredentials').doc(credential.credentialID).set({
+                username: cleanUsername,
+                createdAt: Date.now()
+            }).catch(() => {});
+        }
         res.status(200).json({ message: 'Passkey registered successfully.' });
     } catch (err) {
         console.error('[Auth] Add passkey verify error:', err);
@@ -338,39 +401,56 @@ router.delete('/passkeys/:credentialId', requireAuth, async (req, res) => {
 
     try {
         const accountRef = db.collection('accounts').doc(cleanUsername);
-        const doc = await accountRef.get();
-        if (!doc.exists) {
-            return res.status(404).json({ reason: 'accountNotFound', message: 'Account not found.' });
-        }
+        const delResult = await db.runTransaction(async (tx) => {
+            const doc = await tx.get(accountRef);
+            if (!doc.exists) {
+                return { status: 404, body: { reason: 'accountNotFound', message: 'Account not found.' } };
+            }
 
-        const account = doc.data();
-        const passkeys = account?.passkeys || [];
-        const filtered = passkeys.filter(pk => pk.credentialID !== credentialId);
+            const account = doc.data();
+            const passkeys = account?.passkeys || [];
+            const filtered = passkeys.filter(pk => pk.credentialID !== credentialId);
 
-        if (filtered.length === passkeys.length) {
-            return res.status(404).json({ reason: 'passkeyNotFound', message: 'Passkey not found.' });
-        }
+            if (filtered.length === passkeys.length) {
+                return { status: 404, body: { reason: 'passkeyNotFound', message: 'Passkey not found.' } };
+            }
 
-        if (filtered.length === 0 && !account?.passwordHash) {
-            return res.status(400).json({
-                reason: 'lastCredentialRequired',
-                message: 'Cannot delete the only sign-in method for this account.'
-            });
-        }
+            if (filtered.length === 0 && !account?.passwordHash) {
+                return {
+                    status: 400,
+                    body: {
+                        reason: 'lastCredentialRequired',
+                        message: 'Cannot delete the only sign-in method for this account.'
+                    }
+                };
+            }
 
-        /** @type {Record<string, any>} */
-        const updatePayload = { passkeys: filtered };
-        let updatedAvatar = account?.avatar;
-        if (filtered.length === 0 && account?.avatar === 'aq_ranked_bonus') {
-            updatedAvatar = getRandomAvatar();
-            updatePayload.avatar = updatedAvatar;
-        }
+            /** @type {Record<string, any>} */
+            const updatePayload = { passkeys: filtered };
+            let updatedAvatar = account?.avatar;
+            if (filtered.length === 0 && account?.avatar === 'aq_ranked_bonus') {
+                updatedAvatar = getRandomAvatar();
+                updatePayload.avatar = updatedAvatar;
+            }
 
-        await accountRef.update(updatePayload);
-        res.status(200).json({
-            message: 'Passkey deleted successfully.',
-            ...(updatePayload.avatar ? { avatar: updatedAvatar } : {})
+            tx.update(accountRef, updatePayload);
+            return {
+                status: 200,
+                body: {
+                    message: 'Passkey deleted successfully.',
+                    ...(updatePayload.avatar ? { avatar: updatedAvatar } : {})
+                }
+            };
         });
+
+        if (delResult.status !== 200) {
+            return res.status(delResult.status).json(delResult.body);
+        }
+
+        if (typeof credentialId === 'string' && credentialId) {
+            await db.collection('passkeyCredentials').doc(credentialId).delete().catch(() => {});
+        }
+        res.status(200).json(delResult.body);
     } catch (err) {
         console.error('[Auth] Delete passkey error:', err);
         res.status(500).json({ reason: 'internalError', message: 'Failed to delete passkey.' });

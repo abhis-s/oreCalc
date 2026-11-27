@@ -209,6 +209,37 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(outageState.is503Active, false);
     });
 
+    test('circuitBreaker permits only a single half-open probe after cooldown elapses', async () => {
+        const {
+            clashApiStatus,
+            checkCircuitBreaker,
+            tripCircuitBreaker,
+            markClashApiHealthy
+        } = require('../services/circuitBreaker.js');
+
+        try {
+            await tripCircuitBreaker(503, { isExplicit: true, endpoint: '/api/proxy/players/:tag' });
+            assert.equal(checkCircuitBreaker(), true);
+
+            // Simulate cooldown elapsed
+            clashApiStatus.trippedAt = Date.now() - clashApiStatus.tripDurationMs - 1000;
+
+            // First caller is allowed through as the single half-open probe
+            assert.equal(checkCircuitBreaker(), false);
+            // Concurrent second caller is blocked while probe is in flight
+            assert.equal(checkCircuitBreaker(), true);
+
+            // Marking healthy closes the breaker and resets probe state
+            await markClashApiHealthy();
+            assert.equal(checkCircuitBreaker(), false);
+            assert.equal(clashApiStatus.probeInFlight, false);
+        } finally {
+            clashApiStatus.isOffline = false;
+            clashApiStatus.probeInFlight = false;
+            clashApiStatus.consecutive503Failures = 0;
+        }
+    });
+
     test('network drops, dynamic chunk reloads, and 702 errors enforce 10-minute cooldown', () => {
         const networkError = {
             userId: '12345678-1234-1234-1234-1234567890ab',

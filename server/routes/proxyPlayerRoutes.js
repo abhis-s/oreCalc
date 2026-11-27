@@ -1,11 +1,13 @@
 const express = require('express');
 const { isValidTag, isValidUserId } = require('../utils/validation.js');
+const { extractAuthUser } = require('../middleware/authMiddleware.js');
 const { db, FieldValue } = require('../services/firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
 const { httpsAgent, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
 
 const router = express.Router();
+router.use(extractAuthUser);
 
 router.get('/players/:playerTag', async (req, res) => {
     const fetch = (await import('node-fetch')).default;
@@ -15,11 +17,13 @@ router.get('/players/:playerTag', async (req, res) => {
         return res.status(400).json({ reason: 'invalidTag', message: 'Invalid Clash of Clans tag format.' });
     }
 
-    const cleanedTag = playerTag.startsWith('#') ? playerTag.substring(1) : playerTag;
+    const trimmedTag = playerTag.trim();
+    const cleanedTag = (trimmedTag.startsWith('#') ? trimmedTag.substring(1) : trimmedTag).toUpperCase();
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const token = req.headers['x-verify-token'];
+    const authUserId = /** @type {any} */ (req).authUser?.userId || null;
     const rawUserId = req.headers['x-user-id'];
-    const userId = isValidUserId(rawUserId) ? rawUserId : null;
+    const userId = authUserId || (isValidUserId(rawUserId) ? rawUserId : null);
 
     console.log(`[GET] Fetching data for tag: ${cleanedTag}, UserID: ${userId || 'none'}`);
 
@@ -47,18 +51,26 @@ router.get('/players/:playerTag', async (req, res) => {
                 const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
                 const verifyUrl = `${baseUrl}/players/${encodedTag}/verifytoken`;
 
-                const verifyResponse = await fetch(verifyUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ token })
-                });
+                const verifyController = new AbortController();
+                const verifyTimeout = setTimeout(() => verifyController.abort(), 8000);
+                let verifyResponse;
+                let verifyData = null;
+                try {
+                    verifyResponse = await fetch(verifyUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ token }),
+                        signal: verifyController.signal
+                    });
+                    verifyData = /** @type {any} */ (await verifyResponse.json().catch(() => null));
+                } finally {
+                    clearTimeout(verifyTimeout);
+                }
 
-                const verifyData = /** @type {any} */ (await verifyResponse.json());
-
-                if (!verifyResponse.ok || verifyData.status !== 'ok') {
+                if (!verifyResponse.ok || verifyData?.status !== 'ok') {
                     return res.status(403).json({
                         reason: 'invalidToken',
                         message: 'Verification failed. Invalid token.'

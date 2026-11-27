@@ -75,6 +75,22 @@ function shouldSendAlertEmail(errorData) {
     return { shouldSend: true, reason: 'critical_alert_allowed', signature };
 }
 
+const MAX_ALERT_MAP_ENTRIES = 500;
+
+/**
+ * Evicts expired or oldest entries to keep throttle maps bounded.
+ * @param {Map<string, number>} map
+ * @param {number} now
+ */
+function pruneTimestampMap(map, now) {
+    if (map.size < MAX_ALERT_MAP_ENTRIES) return;
+    for (const [k, ts] of map.entries()) {
+        if (now - ts >= ALERT_COOLDOWN_MS || map.size >= MAX_ALERT_MAP_ENTRIES) {
+            map.delete(k);
+        }
+    }
+}
+
 /**
  * Marks an alert signature as dispatched in the cooldown tracker.
  *
@@ -83,6 +99,7 @@ function shouldSendAlertEmail(errorData) {
 function recordAlertSent(signature) {
     if (!signature) return;
     const now = Date.now();
+    pruneTimestampMap(recentAlertTimestamps, now);
     recentAlertTimestamps.set(signature, now);
     if (signature === 'supercell_503_outage') {
         outageState.is503Active = true;
@@ -154,10 +171,11 @@ async function flushUserBatch(userId) {
 
     // Immediately claim cooldown to avoid race condition
     const now = Date.now();
+    pruneTimestampMap(recentUserAlertTimestamps, now);
     recentUserAlertTimestamps.set(userId, now);
     for (const err of batch.errors) {
         const sig = computeErrorSignature(err.message, err.source || '');
-        recentAlertTimestamps.set(sig, now);
+        recordAlertSent(sig);
     }
 
     const recipientEmail = process.env.RECIPIENT_EMAIL_ALERTS;

@@ -135,10 +135,14 @@ function consumePairingToken(token, clientContext = {}) {
  * @param {string} token - Candidate pairing token.
  * @returns {{ status: 'pending'|'claimed'|'expired'|'notFound', deviceName?: string, sessionId?: string, alreadyLinked?: boolean }}
  */
-function getPairingTokenStatus(token) {
+function getPairingTokenStatus(token, username = null) {
     if (!token || typeof token !== 'string') return { status: 'notFound' };
     const challenge = pairingChallenges.get(token);
     if (!challenge) return { status: 'notFound' };
+
+    if (username && typeof username === 'string' && challenge.username.toLowerCase() !== username.toLowerCase()) {
+        return { status: 'notFound' };
+    }
 
     if (challenge.claimed) {
         return {
@@ -175,9 +179,23 @@ function cancelPairingToken(token, username) {
     return pairingChallenges.delete(token);
 }
 
+/**
+ * Checks whether a pairing token is still actively reserved (not cancelled, expired, or claimed).
+ *
+ * @param {string} token - Candidate pairing token.
+ * @returns {boolean}
+ */
+function isPairingTokenReserved(token) {
+    if (!token || typeof token !== 'string') return false;
+    const challenge = pairingChallenges.get(token);
+    if (!challenge || challenge.claimed || !challenge.claiming) return false;
+    return Date.now() <= challenge.expiresAt;
+}
+
 module.exports = {
     createPairingToken,
     reservePairingToken,
+    isPairingTokenReserved,
     completePairingClaim,
     releasePairingToken,
     consumePairingToken,

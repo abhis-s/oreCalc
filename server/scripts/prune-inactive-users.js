@@ -6,7 +6,7 @@ const { pruneExpiredAuthChallenges } = require('../services/authService.js');
  * Scans and prunes userStates documents that have been inactive past the threshold period.
  * Records execution metadata and pruned user IDs in the pruneAuditLogs collection.
  */
-async function pruneInactiveUsers() {
+async function pruneInactiveUsers({ dryRun = process.argv.includes('--dry-run') } = {}) {
     try {
         const thresholdDate = new Date();
         thresholdDate.setDate(thresholdDate.getDate() - SERVER_CONSTANTS.INACTIVE_USER_DAYS_THRESHOLD);
@@ -50,22 +50,34 @@ async function pruneInactiveUsers() {
                 stateResetEpoch: Date.now(),
                 isPruned: true,
                 isMigrated: true,
+                isMigratedToClashCalc: Boolean(data.isMigratedToClashCalc),
+                migratedAt: data.migratedAt ?? null,
                 ownerAccount: data.ownerAccount ?? null,
                 authRequired: data.authRequired ?? false
             };
 
-            const batch = db.batch();
-            // Full replacement on parent document wipes heavy state properties
-            batch.set(doc.ref, prunedRootDoc);
-
-            // Subcollection Sweeper: fetch and delete stranded player documents
             const playersSnapshot = await doc.ref.collection('players').get();
-            for (const playerDoc of playersSnapshot.docs) {
-                batch.delete(playerDoc.ref);
-                subcollectionDocsDeleted++;
+            if (dryRun) {
+                console.log(`[PRUNE][DRY-RUN] Would prune user ${doc.id} (${playersSnapshot.size} subcollection player docs).`);
+                prunedUserIds.push(doc.id);
+                prunedCount++;
+                continue;
             }
 
-            await batch.commit();
+            // Chunk subcollection deletes below Firestore's 500-op batch ceiling
+            const CHUNK_SIZE = 450;
+            const playerDocs = playersSnapshot.docs;
+            for (let i = 0; i < playerDocs.length; i += CHUNK_SIZE) {
+                const chunkBatch = db.batch();
+                for (const playerDoc of playerDocs.slice(i, i + CHUNK_SIZE)) {
+                    chunkBatch.delete(playerDoc.ref);
+                    subcollectionDocsDeleted++;
+                }
+                await chunkBatch.commit();
+            }
+
+            // Full replacement on parent document wipes heavy state properties
+            await doc.ref.set(prunedRootDoc);
             prunedUserIds.push(doc.id);
             prunedCount++;
             console.log(`[PRUNE] Successfully pruned user ${doc.id} (deleted ${playersSnapshot.size} subcollection player docs).`);

@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { getClientIp } = require('../constants.js');
 
 const MAX_SESSIONS = 15;
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
@@ -81,9 +82,7 @@ function createSessionRecord(req, sessionId) {
         platform = 'iPadOS';
     }
 
-    const ip = (req.headers && typeof req.headers['cf-connecting-ip'] === 'string')
-        ? req.headers['cf-connecting-ip']
-        : (req.ip || '');
+    const ip = getClientIp(req);
 
     const now = Date.now();
     return {
@@ -214,11 +213,12 @@ function resolveClaimSession(existingSessions, candidateSession, callerAuth, tar
  *
  * @param {Array<any>} existingSessions - Stored sessions on account.
  * @param {{ sessionId: string, platform: string, browser: string, ip: string, createdAt: number, lastActiveAt: number }} candidateSession
- * @param {{ sid?: string|null, exp?: number|null }} callerAuth - Decoded caller JWT context.
+ * @param {{ sid?: string|null, iat?: number|null, exp?: number|null }} callerAuth - Decoded caller JWT context.
  * @param {number} [now=Date.now()] - Reference timestamp in ms.
+ * @param {number} [sessionsInvalidatedBefore=0] - Optional revocation epoch in ms for legacy non-sid JWTs.
  * @returns {{ valid: boolean, reason?: string, sessionId?: string, sessions: Array<any>, changed: boolean, shouldRenewToken?: boolean }}
  */
-function validateAndRefreshSession(existingSessions, candidateSession, callerAuth, now = Date.now()) {
+function validateAndRefreshSession(existingSessions, candidateSession, callerAuth, now = Date.now(), sessionsInvalidatedBefore = 0) {
     const rawList = Array.isArray(existingSessions) ? existingSessions : [];
     const pruned = pruneExpiredSessions(rawList, now);
     const prunedChanged = pruned.length !== rawList.length;
@@ -266,6 +266,18 @@ function validateAndRefreshSession(existingSessions, candidateSession, callerAut
             sessions: updatedSessions,
             changed: true,
             shouldRenewToken
+        };
+    }
+
+    // Legacy JWT issued without sid: reject if all sessions were revoked or token predates invalidation cutoff
+    const invalidBeforeMs = Number(sessionsInvalidatedBefore) || 0;
+    const tokenIssuedMs = typeof callerAuth?.iat === 'number' ? callerAuth.iat * 1000 : 0;
+    if (pruned.length === 0 || (invalidBeforeMs > 0 && tokenIssuedMs < invalidBeforeMs)) {
+        return {
+            valid: false,
+            reason: 'sessionRevoked',
+            sessions: pruned,
+            changed: prunedChanged
         };
     }
 
@@ -360,6 +372,32 @@ async function touchSessionActivity(username, sid, dbInstance) {
 
     try {
         const accountRef = dbInstance.collection('accounts').doc(cleanUsername);
+        if (typeof dbInstance.runTransaction === 'function') {
+            await dbInstance.runTransaction(async (tx) => {
+                const doc = await tx.get(accountRef);
+                if (!doc.exists) return;
+
+                const rawSessions = Array.isArray(doc.data()?.sessions) ? doc.data().sessions : [];
+                const active = pruneExpiredSessions(rawSessions, now);
+                const idx = active.findIndex(s => s.sessionId === sid);
+                if (idx === -1) return;
+
+                const existing = active[idx];
+                const prevActiveAt = Number(existing.lastActiveAt || existing.createdAt) || 0;
+                const prunedChanged = active.length !== rawSessions.length;
+                const needsUpdate = now - prevActiveAt >= SESSION_ACTIVITY_THROTTLE_MS;
+                if (!prunedChanged && !needsUpdate) return;
+
+                const updated = [...active];
+                if (needsUpdate) {
+                    updated[idx] = { ...existing, lastActiveAt: now };
+                    updated.sort((a, b) => (Number(b.lastActiveAt || b.createdAt) || 0) - (Number(a.lastActiveAt || a.createdAt) || 0));
+                }
+                tx.update(accountRef, { sessions: updated });
+            });
+            return;
+        }
+
         const doc = await accountRef.get();
         if (!doc.exists) return;
 

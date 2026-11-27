@@ -12,12 +12,13 @@ const clashApiStatus = {
     trippedAt: 0,
     tripDurationMs: 2 * 60 * 1000, // 2 minutes (was 5 minutes)
     consecutive503Failures: 0,
-    lastFailureTime: 0
+    lastFailureTime: 0,
+    probeInFlight: false
 };
 
 /**
  * Checks whether the Clash of Clans API circuit breaker is currently active.
- * Automatically resets if the cooldown period has expired.
+ * Transitions to a single-probe half-open state when the cooldown period has expired.
  *
  * @returns {boolean} True if the breaker is open (API is considered offline).
  */
@@ -25,9 +26,11 @@ function checkCircuitBreaker() {
     if (clashApiStatus.isOffline) {
         const elapsed = Date.now() - clashApiStatus.trippedAt;
         if (elapsed > clashApiStatus.tripDurationMs) {
-            clashApiStatus.isOffline = false;
-            clashApiStatus.consecutive503Failures = 0;
-            console.log("[Circuit Breaker] Resetting Clash API breaker. Retrying live fetches.");
+            if (clashApiStatus.probeInFlight) {
+                return true;
+            }
+            clashApiStatus.probeInFlight = true;
+            console.log("[Circuit Breaker] Half-open probe permitted. Retrying single live fetch.");
             return false;
         }
         return true;
@@ -64,11 +67,14 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
 
     clashApiStatus.isOffline = true;
     clashApiStatus.trippedAt = now;
-    outageState.is503Active = true;
-    outageState.outageStartedAt = now;
-    outageState.failingRoute = endpointContext.endpoint || '/api/proxy/players/:tag';
-    outageState.failingUrl = endpointContext.url || '';
-    outageState.outageDomain = resolveEmailDomain(endpointContext.environment, endpointContext.host, endpointContext.url);
+    clashApiStatus.probeInFlight = false;
+    if (statusCode === 503) {
+        outageState.is503Active = true;
+        outageState.outageStartedAt = now;
+        outageState.failingRoute = endpointContext.endpoint || '/api/proxy/players/:tag';
+        outageState.failingUrl = endpointContext.url || '';
+        outageState.outageDomain = resolveEmailDomain(endpointContext.environment, endpointContext.host, endpointContext.url);
+    }
 
     console.warn(`[Circuit Breaker] Tripped due to HTTP ${statusCode}. Offline mode active for 2 minutes.`);
 
@@ -137,6 +143,7 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
  */
 async function markClashApiHealthy(endpointContext = {}) {
     clashApiStatus.consecutive503Failures = 0;
+    clashApiStatus.probeInFlight = false;
     if (clashApiStatus.isOffline) {
         clashApiStatus.isOffline = false;
     }

@@ -196,13 +196,22 @@ test('supporterCodeService - minting, SHA-256 storage, idempotency, and single-u
     assert.equal(db.collections.get('accounts').get('bob').isSupporter, false);
 });
 
-test('supporterCodeService - SUPPORTER_DEV_CODES works in dev and is strictly ignored in production', async () => {
+test('supporterCodeService - SUPPORTER_DEV_CODES fails closed outside development/test', async () => {
     const devSet = getDevSupporterCodes({ NODE_ENV: 'development', SUPPORTER_DEV_CODES: 'dev-vip-1, DEV-VIP-2' });
     assert.equal(devSet.has('DEV-VIP-1'), true);
     assert.equal(devSet.has('DEV-VIP-2'), true);
 
+    const testSet = getDevSupporterCodes({ NODE_ENV: 'test', SUPPORTER_DEV_CODES: 'dev-vip-1' });
+    assert.equal(testSet.has('DEV-VIP-1'), true);
+
     const prodSet = getDevSupporterCodes({ NODE_ENV: 'production', SUPPORTER_DEV_CODES: 'dev-vip-1' });
     assert.equal(prodSet.size, 0);
+
+    const unsetEnvSet = getDevSupporterCodes({ SUPPORTER_DEV_CODES: 'dev-vip-1' });
+    assert.equal(unsetEnvSet.size, 0);
+
+    const stagingSet = getDevSupporterCodes({ NODE_ENV: 'staging', SUPPORTER_DEV_CODES: 'dev-vip-1' });
+    assert.equal(stagingSet.size, 0);
 
     const db = createInMemoryFirestore({
         accounts: {

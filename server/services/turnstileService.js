@@ -60,6 +60,15 @@ function isIpAllowlisted(remoteIp) {
  * @returns {Promise<{ success: boolean, reason?: string, message?: string, bypassed?: boolean }>}
  */
 async function verifyTurnstileToken(token, remoteIp = '') {
+    if (process.env.TURNSTILE_ENABLED === 'true' && !process.env.TURNSTILE_SECRET_KEY) {
+        console.error('[Turnstile] TURNSTILE_ENABLED is true but TURNSTILE_SECRET_KEY is missing.');
+        return {
+            success: false,
+            reason: 'captchaFailed',
+            message: 'Security verification service is misconfigured. Please try again later.'
+        };
+    }
+
     if (!isTurnstileEnabled()) {
         return { success: true, bypassed: true };
     }
@@ -85,13 +94,21 @@ async function verifyTurnstileToken(token, remoteIp = '') {
             formData.append('remoteip', remoteIp);
         }
 
-        const response = await fetch(CLOUDFLARE_SITEVERIFY_URL, {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded'
-            }
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        let response;
+        try {
+            response = await fetch(CLOUDFLARE_SITEVERIFY_URL, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                signal: controller.signal
+            });
+        } finally {
+            clearTimeout(timeoutId);
+        }
 
         if (!response.ok) {
             console.error('[Turnstile] Cloudflare siteverify HTTP error:', response.status);

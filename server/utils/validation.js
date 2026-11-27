@@ -22,8 +22,8 @@ function isValidTag(tag) {
 function normalizeTag(tag) {
     if (!tag || typeof tag !== 'string') return '';
     const trimmed = tag.trim();
-    const cleaned = trimmed.startsWith('#') ? trimmed.substring(1) : trimmed;
-    return cleaned.toUpperCase();
+    const cleaned = (trimmed.startsWith('#') ? trimmed.substring(1) : trimmed).toUpperCase();
+    return COC_TAG_REGEX.test(cleaned) ? cleaned : '';
 }
 
 /**

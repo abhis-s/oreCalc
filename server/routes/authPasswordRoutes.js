@@ -80,7 +80,7 @@ router.post('/password/change', requireAuth, async (req, res) => {
         }
 
         const passwordHash = await hashPassword(newPassword);
-        await accountRef.update({ passwordHash });
+        await accountRef.update({ passwordHash, sessionsInvalidatedBefore: Date.now() });
         res.status(200).json({ success: true, message: 'Password updated successfully.' });
     } catch (err) {
         console.error('[Auth] Change password error:', err);
@@ -113,11 +113,13 @@ router.post('/password/remove', requireAuth, async (req, res) => {
             });
         }
 
-        if (currentPassword) {
-            const isMatch = await verifyPassword(currentPassword, account.passwordHash);
-            if (!isMatch) {
-                return res.status(401).json({ reason: 'invalidCurrentPassword', message: 'Current password is incorrect.' });
-            }
+        if (!currentPassword || typeof currentPassword !== 'string') {
+            return res.status(400).json({ reason: 'badRequest', message: 'Current password is required to remove password login.' });
+        }
+
+        const isMatch = await verifyPassword(currentPassword, account.passwordHash);
+        if (!isMatch) {
+            return res.status(401).json({ reason: 'invalidCurrentPassword', message: 'Current password is incorrect.' });
         }
 
         await accountRef.update({ passwordHash: null });

@@ -1,18 +1,22 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
+const { RATE_LIMIT_DEFAULTS } = require('../constants.js');
 const { db } = require('../services/firebase.js');
-const { isValidTag } = require('../utils/validation.js');
+const { isValidTag, normalizeTag } = require('../utils/validation.js');
 const { getClanWarLogInternal } = require('../services/clashApiService.js');
 
 const router = express.Router();
+// @ts-ignore
+const proxyLimiter = rateLimit(RATE_LIMIT_DEFAULTS.proxy);
 
-router.get('/clans/:clanTag/warlog', async (req, res) => {
+router.get('/clans/:clanTag/warlog', proxyLimiter, async (req, res) => {
     const clanTag = req.params.clanTag;
     if (!isValidTag(clanTag)) {
         return res.status(400).json({ reason: 'invalidTag', message: 'Invalid Clash of Clans tag format.' });
     }
 
-    const cleanedTag = clanTag.startsWith('#') ? clanTag.substring(1) : clanTag;
-    const cleanClanTag = `#${cleanedTag.toUpperCase()}`;
+    const cleanedTag = normalizeTag(clanTag);
+    const cleanClanTag = `#${cleanedTag}`;
 
     try {
         // Fetch public war log directly via internal in-memory helper (no loopback network socket)
@@ -24,11 +28,13 @@ router.get('/clans/:clanTag/warlog', async (req, res) => {
 
         const customLogSnapshot = await db.collection('clanWarLogs')
             .where('clanTag', '==', cleanClanTag)
+            .limit(100)
             .get();
 
         const customEntries = [];
         customLogSnapshot.forEach(doc => {
             const data = doc.data();
+            if (!data?.opponent?.tag) return;
             customEntries.push({
                 result: data.result,
                 endTime: data.endTime,
@@ -81,16 +87,18 @@ router.get('/cwl/wars', async (req, res) => {
         return res.status(400).json({ reason: 'invalidTag', message: 'Valid clanTag query parameter is required.' });
     }
 
-    const cleanedTag = clanTag.startsWith('#') ? clanTag.substring(1) : clanTag;
-    const cleanClanTag = `#${cleanedTag.toUpperCase()}`;
+    const cleanedTag = normalizeTag(clanTag);
+    const cleanClanTag = `#${cleanedTag}`;
 
     try {
         const query1 = await db.collection('cwlWars')
             .where('clanTag', '==', cleanClanTag)
+            .limit(100)
             .get();
 
         const query2 = await db.collection('cwlWars')
             .where('opponentTag', '==', cleanClanTag)
+            .limit(100)
             .get();
 
         const warsMap = new Map();

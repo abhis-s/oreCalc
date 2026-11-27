@@ -1,6 +1,7 @@
+const crypto = require('crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { RATE_LIMIT_DEFAULTS, AUTH_CONSTANTS, getRandomAvatar } = require('../constants.js');
+const { RATE_LIMIT_DEFAULTS, AUTH_CONSTANTS, getRandomAvatar, getClientIp } = require('../constants.js');
 const { db, isUserDeleted } = require('../services/firebase.js');
 const {
     normalizeUsername,
@@ -78,7 +79,7 @@ router.use((_req, res, next) => {
 });
 
 router.get('/turnstile-config', (req, res) => {
-    const isAllowlisted = isIpAllowlisted(req.ip);
+    const isAllowlisted = isIpAllowlisted(getClientIp(req));
     const enabled = isTurnstileEnabled() && !isAllowlisted;
     res.status(200).json({
         enabled,
@@ -89,7 +90,7 @@ router.get('/turnstile-config', (req, res) => {
 // Periodic in-memory expired challenge purge every 60 seconds
 setInterval(() => {
     pruneExpiredAuthChallenges(null).catch(() => {});
-}, 60 * 1000);
+}, 60 * 1000).unref();
 
 // Periodic Firestore expired challenge purge every 30 minutes
 const THIRTY_MINUTES_MS = 30 * 60 * 1000;
@@ -97,11 +98,11 @@ setInterval(() => {
     pruneExpiredAuthChallenges(db).catch(err => {
         console.error('[Auth] Periodic challenge prune failed:', err);
     });
-}, THIRTY_MINUTES_MS);
+}, THIRTY_MINUTES_MS).unref();
 
 router.post('/register-password', async (req, res) => {
     const { username, password, currentUserId, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, req.ip);
+    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',
@@ -118,9 +119,8 @@ router.post('/register-password', async (req, res) => {
         return res.status(400).json({ reason: 'invalidPassword', message: 'Password must be at least 6 characters.' });
     }
     try {
-        const finalUserId = await resolveCleanRegistrationUserId(currentUserId, cleanUsername);
+        let finalUserId = await resolveCleanRegistrationUserId(currentUserId, cleanUsername);
         const accountRef = db.collection('accounts').doc(cleanUsername);
-        const userRef = db.collection('userStates').doc(finalUserId);
         const passwordHash = await hashPassword(password);
         const displayUsername = String(username).trim();
 
@@ -134,6 +134,16 @@ router.post('/register-password', async (req, res) => {
                 const err = new Error('Username taken');
                 /** @type {any} */ (err).code = 'ALREADY_EXISTS';
                 throw err;
+            }
+
+            let userRef = db.collection('userStates').doc(finalUserId);
+            const existingUserDoc = await transaction.get(userRef);
+            if (existingUserDoc.exists) {
+                const existingOwner = existingUserDoc.data()?.ownerAccount;
+                if (existingOwner && existingOwner !== cleanUsername) {
+                    finalUserId = crypto.randomUUID();
+                    userRef = db.collection('userStates').doc(finalUserId);
+                }
             }
 
             transaction.set(accountRef, {
@@ -172,7 +182,7 @@ router.post('/register-password', async (req, res) => {
 
 router.post('/login-password', async (req, res) => {
     const { username, password, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, req.ip);
+    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',
@@ -211,8 +221,12 @@ router.post('/login-password', async (req, res) => {
 
         const sessionId = generateSessionId();
         const sessionRecord = createSessionRecord(req, sessionId);
-        const updatedSessions = appendSession(account.sessions, sessionRecord);
-        await doc.ref.update({ sessions: updatedSessions });
+        await db.runTransaction(async (tx) => {
+            const freshDoc = await tx.get(doc.ref);
+            if (!freshDoc.exists) return;
+            const updatedSessions = appendSession(freshDoc.data()?.sessions, sessionRecord);
+            tx.update(doc.ref, { sessions: updatedSessions });
+        });
 
         const token = generateToken({ username: account.username, userId: account.userId }, sessionId);
         res.status(200).json({
@@ -238,38 +252,46 @@ router.get('/account', requireAuth, async (req, res) => {
     try {
         const cleanUsername = authUser.username.toLowerCase();
         const accountRef = db.collection('accounts').doc(cleanUsername);
-        const doc = await accountRef.get();
-        if (!doc.exists) {
-            return res.status(404).json({ reason: 'accountNotFound', message: 'Account not found.' });
+        const now = Date.now();
+        const accountResult = await db.runTransaction(async (tx) => {
+            const freshDoc = await tx.get(accountRef);
+            if (!freshDoc.exists) {
+                return { status: 404, body: { reason: 'accountNotFound', message: 'Account not found.' } };
+            }
+            const freshAccount = freshDoc.data() || {};
+            const rawSessions = Array.isArray(freshAccount.sessions) ? freshAccount.sessions : [];
+            const activeSessions = pruneExpiredSessions(rawSessions, now);
+            let sessionsChanged = activeSessions.length !== rawSessions.length;
+
+            if (authUser.sid) {
+                const matchIdx = activeSessions.findIndex(s => s.sessionId === authUser.sid);
+                if (matchIdx === -1) {
+                    if (sessionsChanged) {
+                        tx.update(accountRef, { sessions: activeSessions });
+                    }
+                    return { status: 401, body: { reason: 'sessionRevoked', message: 'This session is no longer active.' } };
+                }
+                const currentSession = activeSessions[matchIdx];
+                if (now - (Number(currentSession.lastActiveAt || currentSession.createdAt) || 0) >= SESSION_ACTIVITY_THROTTLE_MS) {
+                    activeSessions[matchIdx] = { ...currentSession, lastActiveAt: now };
+                    sessionsChanged = true;
+                }
+            }
+
+            if (sessionsChanged) {
+                tx.update(accountRef, { sessions: activeSessions });
+            }
+
+            return { status: 200, account: freshAccount };
+        });
+
+        if (accountResult.status !== 200) {
+            return res.status(accountResult.status).json(accountResult.body);
         }
 
-        const account = doc.data();
+        const account = accountResult.account;
         if (await isUserDeleted(account.userId)) {
             return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
-        }
-
-        const now = Date.now();
-        const rawSessions = Array.isArray(account.sessions) ? account.sessions : [];
-        const activeSessions = pruneExpiredSessions(rawSessions, now);
-        let sessionsChanged = activeSessions.length !== rawSessions.length;
-
-        if (authUser.sid) {
-            const matchIdx = activeSessions.findIndex(s => s.sessionId === authUser.sid);
-            if (matchIdx === -1) {
-                if (sessionsChanged) {
-                    await accountRef.update({ sessions: activeSessions });
-                }
-                return res.status(401).json({ reason: 'sessionRevoked', message: 'This session is no longer active.' });
-            }
-            const currentSession = activeSessions[matchIdx];
-            if (now - (Number(currentSession.lastActiveAt || currentSession.createdAt) || 0) >= SESSION_ACTIVITY_THROTTLE_MS) {
-                activeSessions[matchIdx] = { ...currentSession, lastActiveAt: now };
-                sessionsChanged = true;
-            }
-        }
-
-        if (sessionsChanged) {
-            await accountRef.update({ sessions: activeSessions });
         }
 
         const { avatar: reconciledAvatar } = await reconcileEquippedAvatar(account, accountRef, db);
@@ -369,7 +391,10 @@ router.post('/redeem-supporter', requireAuth, supporterRedeemLimiter, async (req
     }
 });
 
-router.delete('/account', requireAuth, async (req, res) => {
+// @ts-ignore
+const deleteAccountLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
+
+router.delete('/account', deleteAccountLimiter, requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     try {
         const cleanUsername = authUser.username.toLowerCase();
@@ -384,10 +409,15 @@ router.delete('/account', requireAuth, async (req, res) => {
         if (userId) {
             const userRef = db.collection('userStates').doc(userId);
             const playersSnapshot = await userRef.collection('players').get();
-            const deleteBatch = db.batch();
-            playersSnapshot.forEach(pDoc => deleteBatch.delete(pDoc.ref));
-            deleteBatch.delete(userRef);
-            await deleteBatch.commit();
+            const CHUNK_SIZE = 450;
+            for (let i = 0; i < playersSnapshot.docs.length; i += CHUNK_SIZE) {
+                const chunkBatch = db.batch();
+                for (const pDoc of playersSnapshot.docs.slice(i, i + CHUNK_SIZE)) {
+                    chunkBatch.delete(pDoc.ref);
+                }
+                await chunkBatch.commit();
+            }
+            await userRef.delete();
 
             await db.collection('deletedUuids').doc(userId).set({
                 deletedAt: new Date().toISOString(),

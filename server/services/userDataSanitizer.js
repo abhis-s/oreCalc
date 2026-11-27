@@ -8,19 +8,32 @@ const { compareVersions } = require('../utils/validation.js');
 const { db } = require('./firebase.js');
 const { resolveEmailDomain } = require('./alertDiagnostics.js');
 
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Checks whether an object key is safe to assign onto a plain object.
+ * @param {string} key
+ * @returns {boolean}
+ */
+function isSafeKey(key) {
+    return typeof key === 'string' && key.length > 0 && !UNSAFE_OBJECT_KEYS.has(key);
+}
+
 /**
  * Strips auto-placed calendar chips from dates.
  * @param {Record<string, Record<string, string[]>>} [dates]
  * @returns {Record<string, Record<string, string[]>>}
  */
 function sanitizeCalendarDates(dates) {
-    if (!dates || typeof dates !== 'object') return {};
+    if (!dates || typeof dates !== 'object' || Array.isArray(dates)) return {};
     const cleanDates = {};
-    for (const monthKey in dates) {
+    for (const monthKey of Object.keys(dates)) {
+        if (!isSafeKey(monthKey)) continue;
         const monthDays = dates[monthKey];
-        if (!monthDays || typeof monthDays !== 'object') continue;
+        if (!monthDays || typeof monthDays !== 'object' || Array.isArray(monthDays)) continue;
         const cleanDays = {};
-        for (const dayKey in monthDays) {
+        for (const dayKey of Object.keys(monthDays)) {
+            if (!isSafeKey(dayKey)) continue;
             const chips = monthDays[dayKey];
             if (Array.isArray(chips)) {
                 const cleanChips = chips.filter(id => typeof id === 'string' && !id.endsWith('-cal-auto'));
@@ -33,20 +46,47 @@ function sanitizeCalendarDates(dates) {
 }
 
 /**
+ * Extracts a lowercase hostname from a URL or raw host header value.
+ * @param {string} rawValue
+ * @returns {string}
+ */
+function extractHostname(rawValue) {
+    if (!rawValue || typeof rawValue !== 'string') return '';
+    const trimmed = rawValue.trim();
+    if (!trimmed) return '';
+    try {
+        const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+        return new URL(candidate).hostname.toLowerCase();
+    } catch (_) {
+        return '';
+    }
+}
+
+/**
+ * Checks whether a parsed hostname belongs to the legacy OreCalc domain.
+ * @param {string} host
+ * @returns {boolean}
+ */
+function isLegacyOreCalcHostname(host) {
+    return host === 'orecalc.tech' ||
+        host.endsWith('.orecalc.tech') ||
+        host === 'orecalc-beta.pages.dev' ||
+        host.endsWith('.orecalc-beta.pages.dev');
+}
+
+/**
  * Detects whether an incoming request originated from the legacy OreCalc domain.
  * @param {import('express').Request} req
  * @returns {boolean}
  */
 function isLegacyOreCalcOrigin(req) {
-    const origin = String(req.headers.origin || '').toLowerCase();
-    const referer = String(req.headers.referer || '').toLowerCase();
-    const clientDomain = String(req.headers['x-client-domain'] || '').toLowerCase();
+    const originHost = extractHostname(String(req.headers.origin || ''));
+    const refererHost = extractHostname(String(req.headers.referer || ''));
+    const clientHost = extractHostname(String(req.headers['x-client-domain'] || ''));
 
-    return origin.includes('orecalc.tech') ||
-        origin.includes('orecalc-beta.pages.dev') ||
-        referer.includes('orecalc.tech') ||
-        referer.includes('orecalc-beta.pages.dev') ||
-        clientDomain.includes('orecalc.tech');
+    return isLegacyOreCalcHostname(originHost) ||
+        isLegacyOreCalcHostname(refererHost) ||
+        isLegacyOreCalcHostname(clientHost);
 }
 
 /**
@@ -318,10 +358,29 @@ function sanitizePreferences(prefs) {
             sanitized.language = prefs.language;
         }
     }
-    if (prefs.currency && typeof prefs.currency === 'object') {
+    if (prefs.currency && typeof prefs.currency === 'object' && !Array.isArray(prefs.currency)) {
+        /** @type {Record<string, Record<string, number>>} */
+        const cleanGlobalPricing = {};
+        if (prefs.currency.globalPricing && typeof prefs.currency.globalPricing === 'object' && !Array.isArray(prefs.currency.globalPricing)) {
+            for (const [currKey, tierMap] of Object.entries(prefs.currency.globalPricing)) {
+                if (!isSafeKey(currKey) || currKey.length > 5 || !tierMap || typeof tierMap !== 'object' || Array.isArray(tierMap)) continue;
+                /** @type {Record<string, number>} */
+                const cleanTiers = {};
+                for (const [tierKey, priceVal] of Object.entries(tierMap)) {
+                    if (!isSafeKey(tierKey) || tierKey.length > 32) continue;
+                    const num = Number(priceVal);
+                    if (Number.isFinite(num) && num >= 0) {
+                        cleanTiers[tierKey] = num;
+                    }
+                }
+                if (Object.keys(cleanTiers).length > 0) {
+                    cleanGlobalPricing[currKey.toUpperCase()] = cleanTiers;
+                }
+            }
+        }
         sanitized.currency = {
             code: typeof prefs.currency.code === 'string' ? prefs.currency.code.slice(0, 5).toUpperCase() : 'USD',
-            ...(prefs.currency.globalPricing && typeof prefs.currency.globalPricing === 'object' ? { globalPricing: prefs.currency.globalPricing } : {})
+            ...(Object.keys(cleanGlobalPricing).length > 0 ? { globalPricing: cleanGlobalPricing } : {})
         };
     } else if (typeof prefs.currency === 'string') {
         sanitized.currency = { code: prefs.currency.slice(0, 5).toUpperCase() };
@@ -357,9 +416,12 @@ function sanitizePreferences(prefs) {
     }
     if (prefs.uiTimestamps && typeof prefs.uiTimestamps === 'object' && !Array.isArray(prefs.uiTimestamps)) {
         sanitized.uiTimestamps = {};
+        let count = 0;
         for (const [key, val] of Object.entries(prefs.uiTimestamps)) {
+            if (!isSafeKey(key) || key.length > 64 || count >= 50) continue;
             if (typeof val === 'number' || typeof val === 'string') {
                 sanitized.uiTimestamps[key] = val;
+                count++;
             }
         }
     }

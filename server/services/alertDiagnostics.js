@@ -55,7 +55,7 @@ function isIgnoredNoise(message, source = '', line = 0, stack = '') {
     // Expected game states (CWL inactive, private war log)
     if (
         str.includes('CWL league group: apiErrors.notFound') ||
-        str.includes('CWL') ||
+        str.includes('Live CWL group fetch failed') ||
         str.includes('clan war log') ||
         str.includes('Clan war log is private') ||
         str.includes('apiErrors.privateWarLog')

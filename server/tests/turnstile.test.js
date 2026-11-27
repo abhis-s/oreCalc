@@ -8,7 +8,14 @@ const {
 } = require('../services/turnstileService.js');
 
 describe('Turnstile Service Suite', () => {
-    const origEnv = { ...process.env };
+    const ENV_KEYS = [
+        'TURNSTILE_SECRET_KEY',
+        'TURNSTILE_SITE_KEY',
+        'TURNSTILE_ENABLED',
+        'TURNSTILE_ALLOWLIST_IPS',
+        'NODE_ENV'
+    ];
+    const savedEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
     const origFetch = globalThis.fetch;
 
     beforeEach(() => {
@@ -16,10 +23,17 @@ describe('Turnstile Service Suite', () => {
         delete process.env.TURNSTILE_SITE_KEY;
         delete process.env.TURNSTILE_ENABLED;
         delete process.env.TURNSTILE_ALLOWLIST_IPS;
+        delete process.env.NODE_ENV;
     });
 
     afterEach(() => {
-        process.env = { ...origEnv };
+        for (const key of ENV_KEYS) {
+            if (savedEnv[key] === undefined) {
+                delete process.env[key];
+            } else {
+                process.env[key] = savedEnv[key];
+            }
+        }
         globalThis.fetch = origFetch;
     });
 
@@ -110,6 +124,56 @@ describe('Turnstile Service Suite', () => {
         }));
 
         const result = await verifyTurnstileToken('token', '203.0.113.1');
+        assert.strictEqual(result.success, false);
+        assert.strictEqual(result.reason, 'captchaFailed');
+    });
+
+    test('verifyTurnstileToken fails closed when TURNSTILE_ENABLED is true and secret is missing', async () => {
+        process.env.TURNSTILE_ENABLED = 'true';
+        delete process.env.TURNSTILE_SECRET_KEY;
+
+        const result = await verifyTurnstileToken('token', '203.0.113.1');
+        assert.strictEqual(result.success, false);
+        assert.strictEqual(result.reason, 'captchaFailed');
+    });
+
+    test('isIpAllowlisted rejects localhost by default in production when TURNSTILE_ALLOWLIST_IPS is unset', () => {
+        process.env.NODE_ENV = 'production';
+        assert.strictEqual(isIpAllowlisted('127.0.0.1'), false);
+        assert.strictEqual(isIpAllowlisted('::1'), false);
+        assert.strictEqual(isIpAllowlisted('::ffff:127.0.0.1'), false);
+    });
+
+    test('verifyTurnstileToken returns captchaRequired for whitespace-only token', async () => {
+        process.env.TURNSTILE_SECRET_KEY = 'secret-key';
+        const result = await verifyTurnstileToken('   \t\n  ', '203.0.113.1');
+        assert.strictEqual(result.success, false);
+        assert.strictEqual(result.reason, 'captchaRequired');
+    });
+
+    test('verifyTurnstileToken fails closed on fetch network error or AbortError', async () => {
+        process.env.TURNSTILE_SECRET_KEY = 'secret-key';
+        globalThis.fetch = /** @type {any} */ (async () => {
+            const err = new Error('The operation was aborted');
+            err.name = 'AbortError';
+            throw err;
+        });
+
+        const result = await verifyTurnstileToken('valid-token', '203.0.113.1');
+        assert.strictEqual(result.success, false);
+        assert.strictEqual(result.reason, 'captchaFailed');
+    });
+
+    test('verifyTurnstileToken fails closed when response body is non-JSON', async () => {
+        process.env.TURNSTILE_SECRET_KEY = 'secret-key';
+        globalThis.fetch = /** @type {any} */ (async () => ({
+            ok: true,
+            json: async () => {
+                throw new SyntaxError('Unexpected token < in JSON');
+            }
+        }));
+
+        const result = await verifyTurnstileToken('valid-token', '203.0.113.1');
         assert.strictEqual(result.success, false);
         assert.strictEqual(result.reason, 'captchaFailed');
     });

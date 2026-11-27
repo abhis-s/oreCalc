@@ -9,13 +9,17 @@ const {
     compareVersions
 } = require('../utils/validation.js');
 
-test('isValidTag validates Clash of Clans tags against official character set', () => {
+test('isValidTag validates Clash of Clans tags against official character set and length bounds', () => {
     assert.equal(isValidTag('#8PJYGUJC'), true);
     assert.equal(isValidTag('8PJYGUJC'), true);
+    assert.equal(isValidTag('2PP'), true);
+    assert.equal(isValidTag('  #2PP  '), true);
     assert.equal(isValidTag('0289CGJLOPQRUV'), true);
     assert.equal(isValidTag('#0289cgjlopqruv'), true);
 
     assert.equal(isValidTag('2P'), false);
+    assert.equal(isValidTag('0289CGJLOPQRUVY'), false);
+    assert.equal(isValidTag('##8PJYGUJC'), false);
     assert.equal(isValidTag('0289CGJLOPQRUVY0289CGJLOPQRUVY'), false);
     assert.equal(isValidTag('ABCDEFGH'), false);
     assert.equal(isValidTag('TAG_WITH_INVALID_S'), false);
@@ -25,20 +29,29 @@ test('isValidTag validates Clash of Clans tags against official character set', 
     assert.equal(isValidTag(12345), false);
 });
 
-test('normalizeTag strips leading hashtag, trims, and uppercases tag cleanly', () => {
+test('normalizeTag strips leading hashtag, trims, uppercases, and rejects invalid tags', () => {
     assert.equal(normalizeTag('#8pjygujc'), '8PJYGUJC');
     assert.equal(normalizeTag('  #8pjygujc  '), '8PJYGUJC');
     assert.equal(normalizeTag('8pjygujc'), '8PJYGUJC');
+    assert.equal(normalizeTag('##8pjygujc'), '');
+    assert.equal(normalizeTag('INVALID!'), '');
+    assert.equal(normalizeTag('2P'), '');
+    assert.equal(normalizeTag('0289CGJLOPQRUVY'), '');
     assert.equal(normalizeTag(''), '');
     assert.equal(normalizeTag(null), '');
     assert.equal(normalizeTag(undefined), '');
 });
 
-test('isValidUserId validates user token structure and length bounds', () => {
+test('isValidUserId validates user token structure and 10-64 char length bounds', () => {
     assert.equal(isValidUserId('usr_1234567890abcdef'), true);
     assert.equal(isValidUserId('a1b2c3d4e5f6g7h8i9j0'), true);
     assert.equal(isValidUserId('user-with-dash-12345'), true);
+    assert.equal(isValidUserId('a'.repeat(10)), true);
+    assert.equal(isValidUserId('a'.repeat(64)), true);
+    assert.equal(isValidUserId(`  ${'a'.repeat(10)}  `), true);
 
+    assert.equal(isValidUserId('a'.repeat(9)), false);
+    assert.equal(isValidUserId('a'.repeat(65)), false);
     assert.equal(isValidUserId('short'), false);
     assert.equal(isValidUserId('usr with space 12345'), false);
     assert.equal(isValidUserId('usr!@#$%^&*()12345'), false);
@@ -61,9 +74,11 @@ test('isValidMonthStr validates YYYY-MM format correctly', () => {
     assert.equal(isValidMonthStr(null), false);
 });
 
-test('compareVersions accurately compares semver strings with build hashes', () => {
+test('compareVersions accurately compares semver strings with build hashes, pre-releases, and partial lengths', () => {
     assert.equal(compareVersions('2.2.0', '2.2.0'), 0);
     assert.equal(compareVersions('2.2.0+386e26f', '2.2.0'), 0);
+    assert.equal(compareVersions('2.2.0-beta.1', '2.2.0'), 0);
+    assert.equal(compareVersions('2.2', '2.2.0'), 0);
     assert.equal(compareVersions('v2.2.0', '2.2.0'), 0);
     assert.equal(compareVersions('2.2.1', '2.2.0'), 1);
     assert.equal(compareVersions('2.3.0', '2.2.0'), 1);
@@ -73,4 +88,5 @@ test('compareVersions accurately compares semver strings with build hashes', () 
     assert.equal(compareVersions('1.9.9', '2.2.0'), -1);
     assert.equal(compareVersions('1.0.0', '2.2.0'), -1);
     assert.equal(compareVersions('0.0.0', '2.2.0'), -1);
+    assert.equal(compareVersions(/** @type {any} */ (null), '1.0.0'), -1);
 });

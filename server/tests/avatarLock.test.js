@@ -17,21 +17,24 @@ test('avatarLockService - isAvatarUnlockedForUser correctly evaluates milestones
     assert.equal(unlockedStandardEmote, true);
 
     // BK: Requires connected village in userStates/{userId}/players with TH >= 15 (at least one suffices)
-    const createSubcollectionDb = (playerDocs) => ({
+    const createSubcollectionDb = (playerDocs, expectedUserId = 'user123') => ({
         collection: (collectionName) => {
             assert.equal(collectionName, 'userStates');
             return {
-                doc: () => ({
-                    collection: (subName) => {
-                        assert.equal(subName, 'players');
-                        return {
-                            get: async () => ({
-                                empty: playerDocs.length === 0,
-                                docs: playerDocs.map((data) => ({ data: () => data }))
-                            })
-                        };
-                    }
-                })
+                doc: (docId) => {
+                    assert.equal(docId, expectedUserId);
+                    return {
+                        collection: (subName) => {
+                            assert.equal(subName, 'players');
+                            return {
+                                get: async () => ({
+                                    empty: playerDocs.length === 0,
+                                    docs: playerDocs.map((data) => ({ data: () => data }))
+                                })
+                            };
+                        }
+                    };
+                }
             };
         }
     });
@@ -54,6 +57,21 @@ test('avatarLockService - isAvatarUnlockedForUser correctly evaluates milestones
     ]);
     const bkUnlocked = await isAvatarUnlockedForUser({ username: 'testuser', userId: 'user123' }, 'bk_ranked_bonus', mockDbMultiProfileUnlocked);
     assert.equal(bkUnlocked, true);
+
+    // BK: Firestore error fails closed to false
+    const throwingDb = {
+        collection: () => ({
+            doc: () => ({
+                collection: () => ({
+                    get: async () => {
+                        throw new Error('Firestore unavailable');
+                    }
+                })
+            })
+        })
+    };
+    const bkErrorFallback = await isAvatarUnlockedForUser({ username: 'testuser', userId: 'user123' }, 'bk_ranked_bonus', throwingDb);
+    assert.equal(bkErrorFallback, false);
 
     // AQ: Requires >= 1 passkey
     const aqLocked = await isAvatarUnlockedForUser({ username: 'testuser', passkeys: [] }, 'aq_ranked_bonus', null);

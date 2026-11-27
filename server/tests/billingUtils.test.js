@@ -95,3 +95,18 @@ test('aggregateMonthlyBilling strictly filters out invoice-level taxes and round
     assert.equal(invoiceService, undefined);
     assert.equal(july.services.length, 2);
 });
+
+test('aggregateMonthlyBilling preserves negative credit adjustments so monthly breakdown matches totalCostTillDate', () => {
+    const mockRows = [
+        { service_name: 'Cloud Run', total_cost: 12.50, billing_month: '2026-06' },
+        { service_name: 'Promotional Credit', total_cost: -2.50, billing_month: '2026-06' }
+    ];
+
+    const result = aggregateMonthlyBilling(mockRows, { extras: [], footers: [] }, '2026-07');
+    assert.equal(result.totalCostTillDate, 10.00);
+    assert.equal(result.breakdown.length, 1);
+    assert.equal(result.breakdown[0].totalCost, 10.00);
+    const creditItem = result.breakdown[0].services.find(s => s.name === 'Promotional Credit');
+    assert.ok(creditItem);
+    assert.equal(creditItem.cost, -2.50);
+});

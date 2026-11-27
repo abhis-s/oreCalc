@@ -51,7 +51,7 @@ async function fetchBillingCostsFromBigQuery() {
           ROUND(SUM(amount), 2) as total_cost,
           FORMAT_TIMESTAMP('%Y-%m', activity_date) as billing_month
         FROM \`${projectId}.${datasetId}.${tableId}\`
-        WHERE LOWER(service_name) != 'invoice' AND LOWER(sku_name) NOT IN ('tax', 'rounding error')
+        WHERE LOWER(COALESCE(service_name, '')) != 'invoice' AND LOWER(COALESCE(sku_name, '')) NOT IN ('tax', 'rounding error')
         GROUP BY 1, 2, 4
         ORDER BY billing_month DESC, total_cost DESC
     `;
@@ -76,6 +76,11 @@ async function fetchBillingCostsFromBigQuery() {
     return data;
 }
 
+/** @type {Promise<any> | null} */
+let inFlightBillingFetch = null;
+let mockFallbackExpiresAt = 0;
+const MOCK_FALLBACK_TTL_MS = 5 * 60 * 1000;
+
 /**
  * Retrieves cached billing data from memory or Firestore, triggering background BigQuery fetches if needed.
  *
@@ -83,9 +88,12 @@ async function fetchBillingCostsFromBigQuery() {
  */
 async function getOrUpdateBillingCache() {
     const currentDate = new Date();
-    const currentMonthStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonthStr = `${currentDate.getUTCFullYear()}-${String(currentDate.getUTCMonth() + 1).padStart(2, '0')}`;
 
-    if (cachedBillingData && cachedBillingData.billingMonth === currentMonthStr) {
+    if (cachedBillingData && !cachedBillingData.isMock && cachedBillingData.billingMonth === currentMonthStr) {
+        return cachedBillingData;
+    }
+    if (cachedBillingData && cachedBillingData.isMock && Date.now() < mockFallbackExpiresAt) {
         return cachedBillingData;
     }
 
@@ -110,22 +118,32 @@ async function getOrUpdateBillingCache() {
         console.error('[Billing Cache] Failed to read from Firestore:', err);
     }
 
-    if (!isFetchingBillingData) {
+    if (inFlightBillingFetch) {
+        return await inFlightBillingFetch;
+    }
+
+    inFlightBillingFetch = (async () => {
         try {
             isFetchingBillingData = true;
             const data = await fetchBillingCostsFromBigQuery();
             data.billingMonth = currentMonthStr;
             await db.collection('metadata').doc('billingCosts').set(data);
             cachedBillingData = data;
+            mockFallbackExpiresAt = 0;
+            return cachedBillingData;
         } catch (err) {
             console.error('[Billing Cache] Synchronous BigQuery fetch failed:', err);
-            cachedBillingData = getMockBillingData(currentMonthStr);
+            const fallback = getMockBillingData(currentMonthStr);
+            cachedBillingData = fallback;
+            mockFallbackExpiresAt = Date.now() + MOCK_FALLBACK_TTL_MS;
+            return fallback;
         } finally {
             isFetchingBillingData = false;
+            inFlightBillingFetch = null;
         }
-    }
+    })();
 
-    return cachedBillingData;
+    return await inFlightBillingFetch;
 }
 
 /**

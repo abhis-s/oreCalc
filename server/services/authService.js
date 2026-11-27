@@ -129,6 +129,9 @@ function getJwtSecret() {
         }
         return 'dev_insecure_jwt_secret_change_me_min_32_chars';
     }
+    if (process.env.NODE_ENV === 'production' && secret.length < 32) {
+        throw new Error('JWT_SECRET must be at least 32 characters in production');
+    }
     return secret;
 }
 
@@ -166,7 +169,7 @@ function generateToken(account, sessionId = null) {
  */
 function verifyToken(token) {
     const secret = getJwtSecret();
-    return /** @type {any} */ (jwt.verify(token, secret));
+    return /** @type {any} */ (jwt.verify(token, secret, { algorithms: ['HS256'] }));
 }
 
 /**
@@ -363,13 +366,23 @@ async function consumeEphemeralChallenge(key, firestoreInstance = db) {
     try {
         if (firestoreInstance) {
             const ref = firestoreInstance.collection('authChallenges').doc(key);
-            const doc = await ref.get();
-            if (doc.exists) {
-                const firestoreData = /** @type {any} */ (doc.data());
-                await ref.delete().catch(() => {});
-                if (firestoreData && (!result || firestoreData.expiresAt > (result.expiresAt || 0))) {
-                    result = firestoreData;
+            let firestoreData = null;
+            if (typeof firestoreInstance.runTransaction === 'function') {
+                firestoreData = await firestoreInstance.runTransaction(async (/** @type {any} */ tx) => {
+                    const doc = await tx.get(ref);
+                    if (!doc.exists) return null;
+                    tx.delete(ref);
+                    return /** @type {any} */ (doc.data());
+                });
+            } else {
+                const doc = await ref.get();
+                if (doc.exists) {
+                    firestoreData = /** @type {any} */ (doc.data());
+                    await ref.delete().catch(() => {});
                 }
+            }
+            if (firestoreData && (!result || firestoreData.expiresAt > (result.expiresAt || 0))) {
+                result = firestoreData;
             }
         }
     } catch (_) {}

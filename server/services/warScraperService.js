@@ -1,27 +1,45 @@
 const { db, Timestamp } = require('./firebase.js');
 const { httpsAgent } = require('./clashApiService.js');
+const { isValidTag, normalizeTag } = require('../utils/validation.js');
+
+const WAR_FETCH_TIMEOUT_MS = 10000;
+
+const COC_DATE_REGEX = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:\.(\d{1,3}))?Z?$/;
 
 /**
  * Parses Clash of Clans ISO-like date format (YYYYMMDDTHHMMSS.000Z) into standard Date.
+ * Rejects malformed strings and non-existent calendar dates (e.g. Feb 31).
  *
  * @param {string|null|undefined} cocDateStr - Clash date string.
  * @returns {Date|null}
  */
 function parseCocDate(cocDateStr) {
-    if (!cocDateStr || cocDateStr.length < 15) return null;
-    const year = cocDateStr.substring(0, 4);
-    const month = cocDateStr.substring(4, 6);
-    const day = cocDateStr.substring(6, 8);
-    const hours = cocDateStr.substring(9, 11);
-    const minutes = cocDateStr.substring(11, 13);
-    const seconds = cocDateStr.substring(13, 15);
+    if (!cocDateStr || typeof cocDateStr !== 'string') return null;
+    const match = COC_DATE_REGEX.exec(cocDateStr.trim());
+    if (!match) return null;
 
-    let msPart = ".000Z";
-    if (cocDateStr.includes('.')) {
-        msPart = cocDateStr.substring(cocDateStr.indexOf('.'));
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const hours = Number(match[4]);
+    const minutes = Number(match[5]);
+    const seconds = Number(match[6]);
+    const ms = match[7] ? Number(match[7].padEnd(3, '0')) : 0;
+
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59 || seconds > 59) {
+        return null;
     }
 
-    return new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}${msPart}`);
+    const parsed = new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds, ms));
+    if (
+        Number.isNaN(parsed.getTime()) ||
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+    ) {
+        return null;
+    }
+    return parsed;
 }
 
 /**
@@ -31,22 +49,32 @@ function parseCocDate(cocDateStr) {
  * @returns {Promise<any>}
  */
 async function fetchWarFromApi(warTag) {
+    if (!isValidTag(warTag)) {
+        throw new Error('Invalid war tag format');
+    }
     const fetch = (await import('node-fetch')).default;
-    const cleanedTag = warTag.startsWith('#') ? warTag.substring(1) : warTag;
+    const cleanedTag = normalizeTag(warTag);
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
     const url = `${baseUrl}/clanwarleagues/wars/${encodedTag}`;
-    const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-        },
-        agent: httpsAgent
-    });
-    if (!response.ok) {
-        throw new Error(`CoC API status ${response.status}`);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), WAR_FETCH_TIMEOUT_MS);
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+            },
+            agent: httpsAgent,
+            signal: controller.signal
+        });
+        if (!response.ok) {
+            throw new Error(`CoC API status ${response.status}`);
+        }
+        return await response.json();
+    } finally {
+        clearTimeout(timeoutId);
     }
-    return await response.json();
 }
 
 /**
@@ -56,22 +84,32 @@ async function fetchWarFromApi(warTag) {
  * @returns {Promise<any>}
  */
 async function fetchClassicWarFromApi(clanTag) {
+    if (!isValidTag(clanTag)) {
+        throw new Error('Invalid clan tag format');
+    }
     const fetch = (await import('node-fetch')).default;
-    const cleanedTag = clanTag.startsWith('#') ? clanTag.substring(1) : clanTag;
+    const cleanedTag = normalizeTag(clanTag);
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
     const url = `${baseUrl}/clans/${encodedTag}/currentwar`;
-    const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-        },
-        agent: httpsAgent
-    });
-    if (!response.ok) {
-        throw new Error(`CoC API status ${response.status}`);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), WAR_FETCH_TIMEOUT_MS);
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+            },
+            agent: httpsAgent,
+            signal: controller.signal
+        });
+        if (!response.ok) {
+            throw new Error(`CoC API status ${response.status}`);
+        }
+        return await response.json();
+    } finally {
+        clearTimeout(timeoutId);
     }
-    return await response.json();
 }
 
 /**
@@ -80,9 +118,9 @@ async function fetchClassicWarFromApi(clanTag) {
  * @param {any} warData - War payload from Supercell.
  */
 async function recordWarResult(warData) {
-    if (!warData || !warData.clan || !warData.opponent) return;
-    const clanTag = warData.clan.tag.toUpperCase();
-    const opponentTag = warData.opponent.tag.toUpperCase();
+    if (!warData || !warData.clan?.tag || !warData.opponent?.tag) return;
+    const clanTag = String(warData.clan.tag).toUpperCase();
+    const opponentTag = String(warData.opponent.tag).toUpperCase();
     const endTime = warData.endTime;
     const teamSize = warData.teamSize || 15;
 
@@ -291,11 +329,13 @@ function startCwlBackgroundScraper() {
 
                             if (freshWarData) {
                                 if (freshWarData.state === 'warEnded' || freshWarData.state === 'notInWar') {
-                                    await recordWarResult(freshWarData);
                                     await doc.ref.update({
                                         state: 'warEnded',
                                         lastFetchTime: new Date().toISOString()
                                     });
+                                    if (freshWarData.state === 'warEnded') {
+                                        await recordWarResult(freshWarData);
+                                    }
                                     console.log(`[Scraper] Classic war ${doc.id} ended. Outcome recorded.`);
                                 } else {
                                     await doc.ref.update({

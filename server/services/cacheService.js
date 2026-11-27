@@ -25,10 +25,12 @@ function getCachedData(key, allowExpired = false) {
     if (!item) return null;
     const isExpired = Date.now() > item.expiresAt;
     if (isExpired && !allowExpired) {
-        memoryCache.delete(key);
         return null;
     }
-    const isPrivate = Boolean(item.data && typeof item.data === 'object' && item.data.isPrivateWarLog);
+    // Promote accessed entry for LRU ordering
+    memoryCache.delete(key);
+    memoryCache.set(key, item);
+    const isPrivate = Boolean(item.isPrivateWarLog);
     return {
         data: item.data,
         etag: item.etag,
@@ -56,8 +58,9 @@ function getRemainingTTL(key) {
  * @param {string} key - Cache identifier.
  * @param {any} data - Payload to cache.
  * @param {number} ttlSeconds - Duration in seconds.
+ * @param {{ isPrivateWarLog?: boolean }} [options={}] - Optional cache metadata.
  */
-function setCachedData(key, data, ttlSeconds) {
+function setCachedData(key, data, ttlSeconds, options = {}) {
     if (memoryCache.size > 1000) {
         const now = Date.now();
         for (const [k, v] of memoryCache.entries()) {
@@ -66,10 +69,14 @@ function setCachedData(key, data, ttlSeconds) {
             }
         }
     }
-    const etag = generateETag(data);
+    const isLegacyWrapped = Boolean(data && typeof data === 'object' && !Array.isArray(data) && data.isPrivateWarLog === true && Object.hasOwn(data, 'data'));
+    const normalizedData = isLegacyWrapped ? data.data : data;
+    const isPrivateWarLog = Boolean(options.isPrivateWarLog || isLegacyWrapped);
+    const etag = normalizedData !== null && normalizedData !== undefined ? generateETag(normalizedData) : '';
     memoryCache.set(key, {
-        data,
+        data: normalizedData,
         etag,
+        isPrivateWarLog,
         expiresAt: Date.now() + (ttlSeconds * 1000)
     });
 }

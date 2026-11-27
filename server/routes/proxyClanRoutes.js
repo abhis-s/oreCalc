@@ -27,7 +27,7 @@ router.get('/clans/:clanTag', async (req, res) => {
     if (checkCircuitBreaker()) {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for clan ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
-        if (stale) {
+        if (stale && stale.data) {
             res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
             if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
             return res.json(stale.data);
@@ -215,7 +215,7 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
     if (checkCircuitBreaker()) {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for current war ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
-        if (stale) {
+        if (stale && stale.data) {
             res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
             if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
             return res.json(stale.data);
@@ -287,12 +287,11 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
             const isTimeout = fetchError.name === 'AbortError';
             const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            if (stale) {
+            if (stale && stale.data) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE current war data for ${cleanedTag}`);
                 res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
                 if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                const actualStaleData = stale.data || stale;
-                return res.json(actualStaleData);
+                return res.json(stale.data);
             }
 
             try {
@@ -367,11 +366,7 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
                     console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
                 }
 
-                const cacheValue = {
-                    isPrivateWarLog: true,
-                    data: fallbackData
-                };
-                setCachedData(cacheKey, cacheValue, 600);
+                setCachedData(cacheKey, fallbackData, 600, { isPrivateWarLog: true });
 
                 if (fallbackData) {
                     console.warn(`[Cache] Clash API returned status 403. Serving Firestore fallback for current war ${cleanedTag}`);
@@ -393,12 +388,11 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
             }
 
             const stale = getCachedData(cacheKey, true);
-            if (stale) {
+            if (stale && stale.data) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE current war data for ${cleanedTag}`);
                 res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
                 if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                const actualStaleData = stale.data || stale;
-                return res.json(actualStaleData);
+                return res.json(stale.data);
             }
 
             try {

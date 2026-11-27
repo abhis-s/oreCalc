@@ -50,11 +50,13 @@ app.use(generalLimiter);
 
 const allowedOrigins = ALLOWED_ORIGINS;
 
+const ALLOWED_PAGES_PREVIEW_REGEX = /^https:\/\/([a-z0-9-]+\.)?(clashcalc|orecalc)-beta\.pages\.dev$/;
+
 app.use(cors({
     origin: function (origin, callback) {
         // Allow requests with no origin (like mobile apps, curl, or server-to-server)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith('.pages.dev') || process.env.NODE_ENV === 'development') {
+        if (allowedOrigins.indexOf(origin) !== -1 || ALLOWED_PAGES_PREVIEW_REGEX.test(origin) || process.env.NODE_ENV === 'development') {
             return callback(null, true);
         } else {
             return callback(new Error('Not allowed by CORS'));
@@ -80,19 +82,38 @@ app.use('/api/user-data', userDataRoutes);
 app.use('/api', supportRoutes);
 app.use('/api/billing', billingRoutes);
 
+// Global sanitized error handler (prevents raw stack trace leakage on CORS/JSON/body errors)
+app.use((err, _req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err && err.message === 'Not allowed by CORS') {
+        return res.status(403).json({ reason: 'corsDenied', message: 'Origin is not allowed.' });
+    }
+    if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+        return res.status(400).json({ reason: 'invalidPayload', message: 'Malformed request body.' });
+    }
+    if (err && (err.type === 'entity.too.large' || err.status === 413)) {
+        return res.status(413).json({ reason: 'payloadTooLarge', message: 'Request payload too large.' });
+    }
+    console.error('[Server] Unhandled Express error:', err);
+    return res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
+});
+
 // Background schedulers
-setTimeout(() => {
+const challengePruneTimer = setTimeout(() => {
     pruneExpiredAuthChallenges().catch(err => console.error('[CHALLENGE PRUNE] Initial run failed:', err));
 }, 30 * 1000);
+challengePruneTimer.unref();
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-setTimeout(() => {
+const inactivePruneTimer = setTimeout(() => {
     pruneInactiveUsers().catch(err => console.error('[SCHEDULED PRUNE] Initial run failed:', err));
 
-    setInterval(() => {
+    const recurringPrune = setInterval(() => {
         pruneInactiveUsers().catch(err => console.error('[SCHEDULED PRUNE] Run failed:', err));
     }, SEVEN_DAYS_MS);
+    recurringPrune.unref();
 }, 60 * 1000);
+inactivePruneTimer.unref();
 
 startCwlBackgroundScraper();
 
@@ -102,6 +123,18 @@ getOrUpdateBillingCache().then(() => {
     console.error('[Billing Cache] Failed to warm up cache on startup:', err);
 });
 
-app.listen(port, '0.0.0.0', () => {
+const server = app.listen(port, '0.0.0.0', () => {
     console.log(`Proxy server listening at http://0.0.0.0:${port}`);
 });
+
+const gracefulShutdown = (signal) => {
+    console.log(`[Server] Received ${signal}. Closing HTTP server...`);
+    server.close(() => {
+        console.log('[Server] HTTP server closed cleanly.');
+        process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

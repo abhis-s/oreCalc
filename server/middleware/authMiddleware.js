@@ -1,5 +1,6 @@
 const { verifyToken } = require('../services/authService.js');
-const { db } = require('../services/firebase.js');
+const { db, isUserDeleted } = require('../services/firebase.js');
+const { pruneExpiredSessions } = require('../services/sessionService.js');
 
 /**
  * Extracts and decodes Bearer JWT token if present.
@@ -19,6 +20,7 @@ function extractAuthUser(req, res, next) {
                 username: decoded.sub,
                 userId: decoded.userId,
                 sid: decoded.sid || null,
+                iat: typeof decoded.iat === 'number' ? decoded.iat : null,
                 exp: typeof decoded.exp === 'number' ? decoded.exp : null
             };
         } catch (_) {
@@ -31,18 +33,120 @@ function extractAuthUser(req, res, next) {
 }
 
 /**
+ * Validates that an authenticated caller's user ID is not deleted and their session
+ * (sid-bound or legacy non-sid) has not been revoked or invalidated.
+ *
+ * @param {any} authUser - Decoded JWT payload attached to request.
+ * @param {any} [dbInstance=db] - Firestore instance (injectable for unit tests).
+ * @param {(userId: string) => Promise<boolean>} [checkDeleted=isUserDeleted] - Deleted-user check.
+ * @returns {Promise<{ valid: boolean, status?: number, reason?: string, message?: string }>}
+ */
+async function validateAuthSession(authUser, dbInstance = db, checkDeleted = isUserDeleted) {
+    if (!authUser || !authUser.userId || !authUser.username) {
+        return {
+            valid: false,
+            status: 401,
+            reason: 'unauthenticated',
+            message: 'Authentication is required for this action.'
+        };
+    }
+
+    try {
+        if (await checkDeleted(authUser.userId)) {
+            return {
+                valid: false,
+                status: 410,
+                reason: 'deletedUser',
+                message: 'This user account has been permanently deleted.'
+            };
+        }
+
+        const cleanUsername = String(authUser.username).toLowerCase();
+        const doc = await dbInstance.collection('accounts').doc(cleanUsername).get();
+        if (!doc.exists) {
+            return {
+                valid: false,
+                status: 401,
+                reason: 'sessionRevoked',
+                message: 'This session is no longer active.'
+            };
+        }
+
+        const account = doc.data() || {};
+        const activeSessions = pruneExpiredSessions(account.sessions, Date.now());
+
+        if (authUser.sid) {
+            const isActive = activeSessions.some(s => s.sessionId === authUser.sid);
+            if (!isActive) {
+                return {
+                    valid: false,
+                    status: 401,
+                    reason: 'sessionRevoked',
+                    message: 'This session is no longer active.'
+                };
+            }
+        } else {
+            const invalidatedBefore = Number(account.sessionsInvalidatedBefore) || 0;
+            const tokenIssuedMs = typeof authUser.iat === 'number' ? authUser.iat * 1000 : 0;
+            if (activeSessions.length === 0 || (invalidatedBefore > 0 && tokenIssuedMs < invalidatedBefore)) {
+                return {
+                    valid: false,
+                    status: 401,
+                    reason: 'sessionRevoked',
+                    message: 'This session is no longer active.'
+                };
+            }
+        }
+
+        return { valid: true };
+    } catch (err) {
+        console.error('[Auth] Session validation failed:', err);
+        return {
+            valid: false,
+            status: 503,
+            reason: 'serviceUnavailable',
+            message: 'Unable to validate authentication session. Please try again.'
+        };
+    }
+}
+
+/**
  * Enforces that request contains a valid authenticated user session.
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
  */
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
     const authUser = /** @type {any} */ (req).authUser;
-    if (!authUser || !authUser.userId) {
-        return res.status(401).json({
-            reason: 'unauthenticated',
-            message: 'Authentication is required for this action.'
+    const result = await validateAuthSession(authUser);
+    if (!result.valid) {
+        return res.status(result.status).json({
+            reason: result.reason,
+            message: result.message
+        });
+    }
+    next();
+}
+
+/**
+ * Allows anonymous requests through, but rejects any request presenting a revoked,
+ * deleted, or invalidated Bearer session token with HTTP 401/410/503.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ */
+async function rejectRevokedSession(req, res, next) {
+    const authUser = /** @type {any} */ (req).authUser;
+    if (!authUser) {
+        return next();
+    }
+    const result = await validateAuthSession(authUser);
+    if (!result.valid) {
+        return res.status(result.status).json({
+            reason: result.reason,
+            message: result.message
         });
     }
     next();
@@ -51,32 +155,50 @@ function requireAuth(req, res, next) {
 /**
  * Enforces that user is authorized to modify target userId.
  * If target document in userStates has authRequired === true,
- * requires req.authUser.userId === targetUserId.
+ * requires req.authUser.userId === targetUserId and an active session when sid is present.
+ * Fails closed on Firestore lookup errors.
  *
  * @param {string} targetUserId
  * @param {any} authUser
  * @param {any} [existingData]
+ * @param {any} [dbInstance=db]
  * @returns {Promise<boolean>} Whether write is authorized.
  */
-async function isAuthorizedForUser(targetUserId, authUser, existingData = null) {
+async function isAuthorizedForUser(targetUserId, authUser, existingData = null, dbInstance = db) {
     if (!targetUserId) return false;
 
     let authRequired = existingData?.authRequired;
     if (authRequired === undefined) {
         try {
-            const doc = await db.collection('userStates').doc(targetUserId).get();
+            const doc = await dbInstance.collection('userStates').doc(targetUserId).get();
             if (doc.exists) {
                 authRequired = doc.data()?.authRequired === true;
             } else {
                 authRequired = false;
             }
         } catch (_) {
-            authRequired = false;
+            return false;
         }
     }
 
     if (authRequired) {
-        return Boolean(authUser && authUser.userId === targetUserId);
+        if (!authUser || authUser.userId !== targetUserId) {
+            return false;
+        }
+        if (authUser.sid) {
+            try {
+                const cleanUsername = String(authUser.username || '').toLowerCase();
+                if (!cleanUsername) return false;
+                const accountDoc = await dbInstance.collection('accounts').doc(cleanUsername).get();
+                if (!accountDoc.exists) return false;
+                const account = accountDoc.data() || {};
+                const activeSessions = pruneExpiredSessions(account.sessions, Date.now());
+                return activeSessions.some(s => s.sessionId === authUser.sid);
+            } catch (_) {
+                return false;
+            }
+        }
+        return true;
     }
 
     return true;
@@ -84,6 +206,8 @@ async function isAuthorizedForUser(targetUserId, authUser, existingData = null) 
 
 module.exports = {
     extractAuthUser,
+    validateAuthSession,
     requireAuth,
+    rejectRevokedSession,
     isAuthorizedForUser
 };

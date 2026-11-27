@@ -22,6 +22,9 @@ const app = getApps().length === 0
     : getApps()[0];
 
 const db = getFirestore(app);
+try {
+    db.settings({ ignoreUndefinedProperties: true });
+} catch (_) {}
 
 /**
  * Checks whether a given user UUID has been marked as deleted (tombstone).

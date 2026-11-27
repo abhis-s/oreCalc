@@ -3,7 +3,7 @@ const rateLimit = require('express-rate-limit');
 const { RATE_LIMIT_DEFAULTS, SERVER_CONSTANTS } = require('../constants.js');
 const { isValidUserId, isValidTag, normalizeTag, compareVersions } = require('../utils/validation.js');
 const { db, FieldValue, isUserDeleted } = require('../services/firebase.js');
-const { extractAuthUser, isAuthorizedForUser } = require('../middleware/authMiddleware.js');
+const { extractAuthUser, rejectRevokedSession, isAuthorizedForUser } = require('../middleware/authMiddleware.js');
 const { touchSessionActivity } = require('../services/sessionService.js');
 const {
     isLegacyOreCalcOrigin,
@@ -21,6 +21,7 @@ const router = express.Router();
 const sensitiveLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
 
 router.use(extractAuthUser);
+router.use(rejectRevokedSession);
 router.use((_req, res, next) => {
     if (typeof res.setHeader === 'function') {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -189,7 +190,7 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
         res.status(200).json({ message: 'Data saved successfully.' });
     } catch (error) {
         console.error('Error saving user data:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
@@ -273,7 +274,7 @@ async function handleUpdatePreferences(req, res) {
         res.status(200).json({ message: 'Preferences updated successfully.' });
     } catch (error) {
         console.error('Error updating user preferences:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 }
 
@@ -366,7 +367,7 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
         res.status(200).json({ message: 'Player data saved successfully.' });
     } catch (error) {
         console.error('Error saving single player data:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
@@ -468,7 +469,7 @@ router.get('/load/:userId', async (req, res) => {
         res.status(200).json(assembledData);
     } catch (error) {
         console.error('Error loading user data:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
@@ -496,6 +497,12 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
                 isMigratedToClashCalc: true
             });
         }
+        if (userDoc.exists && !(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, userDoc.data()))) {
+            return res.status(403).json({
+                reason: 'unauthorizedAccess',
+                message: 'Authentication required to delete this account.'
+            });
+        }
         const playersSnapshot = await userRef.collection('players').get();
         const deleteBatch = db.batch();
         playersSnapshot.forEach(pDoc => deleteBatch.delete(pDoc.ref));
@@ -514,7 +521,7 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
         res.status(200).json({ message: 'Data deleted and user ID locked successfully.', emailSent });
     } catch (error) {
         console.error('Error deleting user data:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
@@ -542,6 +549,12 @@ router.post('/mark-migrated', async (req, res) => {
         const nowIso = new Date().toISOString();
 
         if (doc.exists) {
+            if (!(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, doc.data()))) {
+                return res.status(403).json({
+                    reason: 'unauthorizedAccess',
+                    message: 'Authentication required to modify this account.'
+                });
+            }
             await userRef.set({
                 isMigratedToClashCalc: true,
                 migratedAt: doc.data()?.migratedAt || nowIso
@@ -552,7 +565,7 @@ router.post('/mark-migrated', async (req, res) => {
         }
     } catch (error) {
         console.error('Error marking user migrated:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error', error: error.message });
+        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });
 
