@@ -351,7 +351,7 @@ function initLandingCrossTabSync(scope) {
         if (!isMounted || !landingAccountsManager) return;
         const curTag = landingAccountsManager.getActiveTag();
         if (curTag) {
-            landingAccountsManager.selectVillage(curTag);
+            landingAccountsManager.selectVillage(curTag, { force: true });
         } else {
             updateToolLinks();
             renderGuestTeasers();

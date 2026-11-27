@@ -412,7 +412,7 @@ export function searchSpotright(rawQuery, registry, activeScope = 'all', limit =
     // Direct Player Tag Synthesis: when query matches a valid Clash of Clans tag pattern
     if (scope === 'all' || scope === 'villages') {
         const cleanTagCandidate = query.startsWith('#') ? query.slice(1).toUpperCase() : query.toUpperCase();
-        if (cleanTagCandidate.length >= 3 && cleanTagCandidate.length <= 12 && /^[0289CGJLOPQRUVY]+$/.test(cleanTagCandidate)) {
+        if (cleanTagCandidate.length >= 3 && cleanTagCandidate.length <= 14 && /^[0289CGJLOPQRUVY]+$/.test(cleanTagCandidate)) {
             const canonicalCandidate = cleanTagCandidate.replace(/O/g, '0');
             const exactSavedVillage = scored.find(entry =>
                 entry.item.isVillage && (

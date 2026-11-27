@@ -133,12 +133,13 @@ function hasEquipmentData(equipmentName) {
                     return true;
                 });
             } else {
-                equipmentDataCache.set(slug, null);
+                if (response.status === 404) {
+                    equipmentDataCache.set(slug, null);
+                }
                 return false;
             }
         })
         .catch(() => {
-            equipmentDataCache.set(slug, null);
             return false;
         });
 }
@@ -164,13 +165,14 @@ export function fetchEquipmentData(equipmentName) {
                     return data;
                 });
             } else {
-                equipmentDataCache.set(slug, null);
+                if (response.status === 404) {
+                    equipmentDataCache.set(slug, null);
+                }
                 return null;
             }
         })
         .catch(e => {
             console.warn(`Could not load details for ${equipmentName}:`, e);
-            equipmentDataCache.set(slug, null);
             return null;
         });
 }
@@ -190,12 +192,10 @@ export function getRecommendationsData() {
                     return data;
                 });
             }
-            recommendationsCache = {};
             return {};
         })
         .catch(e => {
             console.warn('Could not load equipment recommendations dataset:', e);
-            recommendationsCache = {};
             return {};
         });
 }
@@ -236,24 +236,27 @@ export function computeStatDelta(currentVal, prevVal, deltaType, valueUnit = 'nu
         return '';
     }
     const rawDiff = currentVal - prevVal;
-    if (rawDiff <= 0) return '';
+    if (rawDiff === 0) return '';
+    if (rawDiff < 0 && deltaType !== 'decrease') return '';
 
     // Clean floating point precision issues (e.g. 0.20000000000000018 -> 0.2)
     const diff = Math.round(rawDiff * 1000) / 1000;
+    const sign = diff < 0 ? '-' : '+';
+    const absDiff = Math.abs(diff);
 
     let effectiveDeltaType = deltaType;
     if (!effectiveDeltaType) {
         effectiveDeltaType = category === 'heroBoost' ? 'percent' : 'flat';
     }
 
-    if (effectiveDeltaType === 'flat') {
-        return `+${formatNumber(diff)}`;
+    if (effectiveDeltaType === 'flat' || effectiveDeltaType === 'decrease') {
+        return `${sign}${formatNumber(absDiff)}`;
     } else {
-        const pct = Math.round((rawDiff / prevVal) * 100);
+        const pct = Math.round((Math.abs(rawDiff) / prevVal) * 100);
         if (pct > 99) {
-            return `+${formatNumber(diff)}`;
+            return `${sign}${formatNumber(absDiff)}`;
         }
-        return `+${formatNumber(pct)}%`;
+        return `${sign}${formatNumber(pct)}%`;
     }
 }
 

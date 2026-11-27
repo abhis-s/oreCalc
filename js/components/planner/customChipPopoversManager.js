@@ -6,7 +6,7 @@ import { state } from '../../core/state.js';
 
 import { convertOres } from '../../domain/income/prospectorManager.js';
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
-import { toKebabCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toKebabCase } from '../../utils/stringUtils.js';
 
 import {
     getNextUpgradeProspectorRecommendations,
@@ -60,9 +60,10 @@ export function initializeModalCustomDropdown(dropdownElement, whichOre) {
         const option = target.closest('.dropdown-option');
         if (option) {
             const htmlOption = /** @type {HTMLElement} */ (option);
-            const value = htmlOption.dataset.value || 'shiny';
+            const rawValue = htmlOption.dataset.value || 'shiny';
+            const value = Object.hasOwn(oreTypes, rawValue) ? rawValue : 'shiny';
             const imgSrc = oreTypes[value];
-            selected.innerHTML = `<clashcalc-assets-image src="${imgSrc}" alt="${translate('entities.ores.' + value)}" size="thumbnail"></clashcalc-assets-image>`;
+            selected.innerHTML = `<clashcalc-assets-image src="${escapeHTML(imgSrc)}" alt="${escapeHTML(translate('entities.ores.' + value))}" size="thumbnail"></clashcalc-assets-image>`;
             dropdownElement.dataset.value = value;
             if (whichOre === 'from') {
                 prospectorUIState.fromOre = value;

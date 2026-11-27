@@ -104,7 +104,7 @@ export async function validateAndRenewSession(options = {}) {
 
         if (isTokenLocallyExpired(user.token)) {
             clearSessionVerificationTimestamp();
-            logout();
+            logout({ keepResetLock: false });
             return { status: /** @type {'expired'} */ ('expired') };
         }
 
@@ -142,7 +142,7 @@ export async function validateAndRenewSession(options = {}) {
 
             if (response.status === 401 || response.status === 410) {
                 clearSessionVerificationTimestamp();
-                logout();
+                logout({ keepResetLock: false });
                 return { status: /** @type {'expired'} */ ('expired') };
             }
 

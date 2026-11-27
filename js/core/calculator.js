@@ -30,14 +30,16 @@ import {
  */
 export function recalculateAll(state) {
     if (!state) return;
-    const defaultState = getDefaultState();
-    const defaultPlayer = getDefaultPlayerState();
-    if (!state.derived) state.derived = defaultState.derived;
-    if (!state.heroes) state.heroes = defaultPlayer.heroes;
-    if (!state.storedOres) state.storedOres = defaultPlayer.storedOres;
-    if (!state.income) state.income = defaultPlayer.income;
-    if (!state.planner) state.planner = defaultPlayer.planner;
-    if (!state.uiSettings) state.uiSettings = defaultState.uiSettings;
+    let defaultState = null;
+    let defaultPlayer = null;
+    const ensureDefaultState = () => (defaultState || (defaultState = getDefaultState()));
+    const ensureDefaultPlayer = () => (defaultPlayer || (defaultPlayer = getDefaultPlayerState()));
+    if (!state.derived) state.derived = ensureDefaultState().derived;
+    if (!state.heroes) state.heroes = ensureDefaultPlayer().heroes;
+    if (!state.storedOres) state.storedOres = ensureDefaultPlayer().storedOres;
+    if (!state.income) state.income = ensureDefaultPlayer().income;
+    if (!state.planner) state.planner = ensureDefaultPlayer().planner;
+    if (!state.uiSettings) state.uiSettings = ensureDefaultState().uiSettings;
 
     const heroJourneyUpcomingOres = calculateHeroJourneyUpcomingOres(state);
     state.derived.heroJourneyUpcomingOres = heroJourneyUpcomingOres;

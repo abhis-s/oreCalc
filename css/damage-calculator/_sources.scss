@@ -234,6 +234,13 @@
             border-color: $color-warning;
         }
     }
+
+    &.is-active .calc-source-toggle-btn__lvl--downgraded,
+    &.is-inactive .calc-source-toggle-btn__lvl--downgraded {
+        background-color: $color-warning;
+        color: $text-inverse;
+        border-color: $color-warning;
+    }
 }
 
 .calc-sources-divider {

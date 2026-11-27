@@ -399,8 +399,18 @@ export function solveZapQuakeCombinations(
                         ? calculateEarthquakeDamageWithPools(targetHp, eqReg, eqLevel, eqCc, ccEqLevel, defenseKey)
                         : 0;
 
-                    const availRegZap = isRegZapAllowed ? Math.min(Math.max(0, regCap - eqReg), Math.max(0, maxTotalHousing - totalEq)) : 0;
-                    const availCcZap = isCcZapAllowed ? Math.min(Math.max(0, ccCap - eqCc), Math.max(0, maxTotalHousing - totalEq - availRegZap)) : 0;
+                    const remainingHousing = Math.max(0, maxTotalHousing - totalEq);
+                    const maxRegZapPool = isRegZapAllowed ? Math.max(0, regCap - eqReg) : 0;
+                    const maxCcZapPool = isCcZapAllowed ? Math.max(0, ccCap - eqCc) : 0;
+                    let availRegZap = 0;
+                    let availCcZap = 0;
+                    if (ccZapDmg > zapDmg) {
+                        availCcZap = Math.min(maxCcZapPool, remainingHousing);
+                        availRegZap = Math.min(maxRegZapPool, Math.max(0, remainingHousing - availCcZap));
+                    } else {
+                        availRegZap = Math.min(maxRegZapPool, remainingHousing);
+                        availCcZap = Math.min(maxCcZapPool, Math.max(0, remainingHousing - availRegZap));
+                    }
                     const zapDmgTotal = (availRegZap * zapDmg) + (availCcZap * ccZapDmg);
 
                     const totalDmg = Math.min(targetHp, equipDmg + eqDmg + zapDmgTotal);

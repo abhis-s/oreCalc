@@ -16,7 +16,7 @@ import { isRunningStandalone, isPwaInstallSupported } from '../../services/pwaSe
  */
 function getActiveRoutePrefix() {
     const lang = getLanguageFromPath() || state.uiSettings?.language || 'en';
-    return lang === 'en' ? '' : `/${lang}`;
+    return (lang === 'en' || lang === 'auto') ? '' : `/${lang}`;
 }
 
 /**
@@ -106,15 +106,17 @@ function applyPopoverConfiguration() {
     if (!popover) return;
 
     const manageBtn = document.getElementById('account-popover-manage-link');
-    if (manageBtn) {
+    const guestManageBtn = document.getElementById('account-popover-guest-manage-link');
+    [manageBtn, guestManageBtn].forEach(btn => {
+        if (!btn) return;
         if (currentPopoverOptions.hasAccountSync) {
-            manageBtn.classList.remove('is-hidden');
-            manageBtn.removeAttribute('hidden');
+            btn.classList.remove('is-hidden');
+            btn.removeAttribute('hidden');
         } else {
-            manageBtn.classList.add('is-hidden');
-            manageBtn.setAttribute('hidden', '');
+            btn.classList.add('is-hidden');
+            btn.setAttribute('hidden', '');
         }
-    }
+    });
 
     const isStandalone = isRunningStandalone();
     const canInstall = !isStandalone && isPwaInstallSupported();
@@ -338,13 +340,12 @@ export function updateAccountUI(authUser) {
     updateLocalizedHref(document.getElementById('account-popover-guest-manage-link'), '/account/');
 
     if (authUser && authUser.username) {
-        const safeName = escapeHTML(authUser.username);
         const avatar = authUser.avatar || 'archer';
         const isBonus = isBonusAvatar(avatar);
         const isSupporter = Boolean(authUser.isSupporter);
 
         if (popoverUsername) {
-            popoverUsername.textContent = safeName;
+            popoverUsername.textContent = authUser.username;
         }
         syncSupporterIconState(
             popoverSupporterIcon,

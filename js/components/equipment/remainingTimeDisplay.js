@@ -40,13 +40,13 @@ export function renderRemainingTime(remainingTime) {
         }
     };
 
-    if (timeElements && dateElements) {
+    if (remainingTime && timeElements && dateElements) {
         Object.keys(timeElements).forEach(oreType => {
             const el = timeElements[oreType];
             const data = remainingTime[oreType];
 
             const isDone = data && data.status === 'DONE';
-            const isNA = data && data.years === null;
+            const isNA = data === 'N/A' || (data && data.years === null);
 
             if (isDone) {
                 updatePartVisibility(el.years, 0, false);

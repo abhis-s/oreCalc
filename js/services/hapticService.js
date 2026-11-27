@@ -8,6 +8,8 @@ import { handleStateUpdate } from '../core/stateManager.js';
 import { loadStoredAppSettings, persistStoredAppSettings } from '../core/localStorageManager.js';
 
 let isGlobalHapticsInitialized = false;
+let cachedDefaultHapticsSupport = null;
+let cachedHapticsPreference = null;
 
 /**
  * Checks whether the current device/browser supports the physical Vibration API.
@@ -19,16 +21,22 @@ let isGlobalHapticsInitialized = false;
  * @returns {boolean}
  */
 export function isHapticsSupported(customUa = null, customNavigator = null) {
+    const useDefaultCache = customUa === null && customNavigator === null;
+    if (useDefaultCache && cachedDefaultHapticsSupport !== null) {
+        return cachedDefaultHapticsSupport;
+    }
     const nav = customNavigator ?? (typeof navigator !== 'undefined' ? navigator : null);
     if (!nav || !('vibrate' in nav) || typeof nav.vibrate !== 'function') {
+        if (useDefaultCache) cachedDefaultHapticsSupport = false;
         return false;
     }
     const ua = customUa ?? nav.userAgent ?? '';
     const isDesktop = /(macintosh|windows|x11|cros)/i.test(ua) && !/android|mobile/i.test(ua);
-    if (isDesktop) {
-        return false;
+    const supported = !isDesktop;
+    if (useDefaultCache) {
+        cachedDefaultHapticsSupport = supported;
     }
-    return true;
+    return supported;
 }
 
 /**
@@ -37,10 +45,15 @@ export function isHapticsSupported(customUa = null, customNavigator = null) {
  */
 export function getHapticsPreference() {
     if (typeof state.uiSettings?.hapticsEnabled === 'boolean') {
-        return state.uiSettings.hapticsEnabled;
+        cachedHapticsPreference = state.uiSettings.hapticsEnabled;
+        return cachedHapticsPreference;
+    }
+    if (cachedHapticsPreference !== null) {
+        return cachedHapticsPreference;
     }
     const stored = loadStoredAppSettings();
-    return stored.hapticsEnabled !== false;
+    cachedHapticsPreference = stored.hapticsEnabled !== false;
+    return cachedHapticsPreference;
 }
 
 /**
@@ -50,6 +63,7 @@ export function getHapticsPreference() {
  */
 export function setHapticsPreference(enabled) {
     const isEnabled = Boolean(enabled);
+    cachedHapticsPreference = isEnabled;
     handleStateUpdate(() => {
         if (!state.uiSettings) {
             state.uiSettings = {};
@@ -65,6 +79,8 @@ export function setHapticsPreference(enabled) {
  */
 export function resetGlobalHapticsForTesting() {
     isGlobalHapticsInitialized = false;
+    cachedDefaultHapticsSupport = null;
+    cachedHapticsPreference = null;
 }
 
 /**
@@ -122,7 +138,7 @@ export function initializeGlobalHaptics() {
     // Delegate instant pointerdown haptics to all buttons, switches, tabs, and interactive controls
     document.addEventListener('pointerdown', (event) => {
         const target = /** @type {HTMLElement|null} */ (event.target?.closest?.(
-            'button, summary, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"], [role="option"], [data-tab], [data-action], a.btn, a.button, a[class*="btn"], a[class*="button"], .app-header__tab, .tab-button, .nav-button, .switch, .updatable, .app-header__hamburger, .hamburger'
+            'button, summary, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"], [role="option"], [data-tab], [data-action], a.btn, a.button, a[class*="btn"], a[class*="button"], .app-header__tab, .tab-button, .nav-button, .switch, [class*="switch"], .updatable, .app-header__hamburger, .hamburger'
         ));
 
         if (!target) return;

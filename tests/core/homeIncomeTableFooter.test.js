@@ -403,12 +403,14 @@ describe('Home Income Table Footer & Timeframe Reactivity Suite', () => {
 
         state.uiSettings.summaryTimeframe = 'daily';
         recalculateAll(state);
-        assert.ok(state.derived.totalIncome.shiny < monthlyShiny);
+        const dailyShiny = state.derived.totalIncome.shiny;
+        assert.ok(dailyShiny < monthlyShiny);
         assert.equal(state.derived.totalMoneyCost.USD, monthlyUSD);
 
         state.uiSettings.summaryTimeframe = 'weekly';
         recalculateAll(state);
-        assert.ok(state.derived.totalIncome.shiny > state.derived.totalIncome.shiny * 0.5);
+        assert.ok(state.derived.totalIncome.shiny > dailyShiny);
+        assert.ok(state.derived.totalIncome.shiny < monthlyShiny);
         assert.equal(state.derived.totalMoneyCost.USD, monthlyUSD);
 
         state.uiSettings.summaryTimeframe = 'bimonthly';

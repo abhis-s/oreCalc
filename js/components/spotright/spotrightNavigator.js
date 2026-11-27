@@ -324,7 +324,7 @@ export async function openDamageCalcEquipment(snakeKey) {
         }
 
         const offenseTabBtn = /** @type {HTMLElement | null} */ (document.querySelector('.segmented-btn[data-modal-tab="offense"]'));
-        if (offenseTabBtn && !offenseTabBtn.classList.contains('active') && typeof offenseTabBtn.click === 'function') {
+        if (offenseTabBtn && !offenseTabBtn.classList.contains('is-active') && !offenseTabBtn.classList.contains('active') && typeof offenseTabBtn.click === 'function') {
             offenseTabBtn.click();
         }
 
@@ -332,7 +332,7 @@ export async function openDamageCalcEquipment(snakeKey) {
             () => document.querySelector(`.calc-offense-modal-row[data-equipment-id="${snakeKey}"]`),
             (row) => {
                 focusAndHighlightTarget(row);
-                const input = /** @type {HTMLElement | null} */ (row.querySelector('input[type="number"], .calc-stepper-value'));
+                const input = /** @type {HTMLElement | null} */ (row.querySelector('.calc-slider, input[type="number"]'));
                 if (input && typeof input.focus === 'function') input.focus();
             }
         );
@@ -351,7 +351,7 @@ export function navigateToEquipment(heroName, equipName, equipKey) {
     if (typeof window === 'undefined') return;
     if (getCurrentRouteContext().page === 'orecalc') {
         const equipTabBtn = /** @type {HTMLElement | null} */ (document.querySelector('.app-header__tab[data-tab="equipment"], .tab-button[data-tab="equipment"], .nav-button[data-tab="equipment"]'));
-        if (equipTabBtn && typeof equipTabBtn.click === 'function' && !equipTabBtn.classList?.contains('active')) {
+        if (equipTabBtn && typeof equipTabBtn.click === 'function' && !equipTabBtn.classList?.contains('is-active') && !equipTabBtn.classList?.contains('active')) {
             equipTabBtn.click();
         }
 
@@ -417,7 +417,7 @@ export function navigateToHero(heroName, heroKey) {
     if (typeof window === 'undefined') return;
     if (getCurrentRouteContext().page === 'orecalc') {
         const equipTabBtn = /** @type {HTMLElement | null} */ (document.querySelector('.app-header__tab[data-tab="equipment"], .tab-button[data-tab="equipment"], .nav-button[data-tab="equipment"]'));
-        if (equipTabBtn && typeof equipTabBtn.click === 'function' && !equipTabBtn.classList?.contains('active')) {
+        if (equipTabBtn && typeof equipTabBtn.click === 'function' && !equipTabBtn.classList?.contains('is-active') && !equipTabBtn.classList?.contains('active')) {
             equipTabBtn.click();
         }
 

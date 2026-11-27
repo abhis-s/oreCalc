@@ -22,14 +22,35 @@ let calculatedStats = {
     isFetching: false
 };
 
+const COC_DATE_REGEX = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:\.(\d{1,3}))?Z?$/;
+
 function parseCoCDateTime(str) {
-    const year = parseInt(str.substring(0, 4), 10);
-    const month = parseInt(str.substring(4, 6), 10) - 1;
-    const day = parseInt(str.substring(6, 8), 10);
-    const hour = parseInt(str.substring(9, 11), 10);
-    const minute = parseInt(str.substring(11, 13), 10);
-    const second = parseInt(str.substring(13, 15), 10);
-    return new Date(Date.UTC(year, month, day, hour, minute, second));
+    if (!str || typeof str !== 'string') return null;
+    const match = COC_DATE_REGEX.exec(str.trim());
+    if (!match) return null;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const hour = Number(match[4]);
+    const minute = Number(match[5]);
+    const second = Number(match[6]);
+    const ms = match[7] ? Number(match[7].padEnd(3, '0')) : 0;
+
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+        return null;
+    }
+
+    const parsed = new Date(Date.UTC(year, month - 1, day, hour, minute, second, ms));
+    if (
+        Number.isNaN(parsed.getTime()) ||
+        parsed.getUTCFullYear() !== year ||
+        parsed.getUTCMonth() !== month - 1 ||
+        parsed.getUTCDate() !== day
+    ) {
+        return null;
+    }
+    return parsed;
 }
 
 const warLogCooldowns = new Map();
@@ -62,12 +83,8 @@ async function triggerWarLogFetch(clanTag) {
             const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
 
             const warsInLast60Days = wars.filter(w => {
-                try {
-                    const parsedDate = parseCoCDateTime(w.endTime);
-                    return parsedDate >= sixtyDaysAgo;
-                } catch (e) {
-                    return false;
-                }
+                const parsedDate = parseCoCDateTime(w?.endTime);
+                return parsedDate !== null && parsedDate >= sixtyDaysAgo;
             });
 
             let warsToUse = [];

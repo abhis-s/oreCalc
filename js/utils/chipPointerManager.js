@@ -13,6 +13,7 @@ import { animateGhostTransition, createDragGhost, startBoundaryAutoScroll, updat
 import { triggerHaptic } from '../services/hapticService.js';
 
 let activeDragState = null;
+let activePreDragCleanup = null;
 
 let autoScrollRafId = null;
 
@@ -37,9 +38,17 @@ export function getDraggedChipData() {
 }
 
 /**
+let activePreDragCleanup = null;
+
+/**
  * Cancels active drag operation if one is running.
  */
 export function cancelActiveDrag() {
+    if (typeof activePreDragCleanup === 'function') {
+        const cleanupPreDrag = activePreDragCleanup;
+        activePreDragCleanup = null;
+        cleanupPreDrag();
+    }
     if (activeDragState) {
         if (typeof activeDragState.cleanupListeners === 'function') {
             activeDragState.cleanupListeners();
@@ -85,7 +94,7 @@ export function attachChipPointerListeners(chip, chipData) {
     chip.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
         if (chip.dataset?.draggable === 'false' || (!chip.dataset?.draggable && (chip.draggable === false || chip.getAttribute?.('draggable') === 'false'))) return;
-        if (activeDragState) {
+        if (activeDragState || activePreDragCleanup) {
             cancelActiveDrag();
         }
 
@@ -190,11 +199,13 @@ export function attachChipPointerListeners(chip, chipData) {
             };
 
             const cleanupPreDragListeners = () => {
+                if (activePreDragCleanup === cleanupPreDragListeners) activePreDragCleanup = null;
                 window.removeEventListener('pointermove', onPointerMovePreDrag);
                 window.removeEventListener('pointerup', onPointerUpPreDrag);
                 window.removeEventListener('pointercancel', onPointerUpPreDrag);
             };
 
+            activePreDragCleanup = cleanupPreDragListeners;
             window.addEventListener('pointermove', onPointerMovePreDrag, { passive: false });
             window.addEventListener('pointerup', onPointerUpPreDrag, { passive: false });
             window.addEventListener('pointercancel', onPointerUpPreDrag, { passive: false });
@@ -213,6 +224,7 @@ export function attachChipPointerListeners(chip, chipData) {
             };
 
             const cleanupTouchHold = () => {
+                if (activePreDragCleanup === cleanupTouchHold) activePreDragCleanup = null;
                 if (holdTimer) {
                     clearTimeout(holdTimer);
                     holdTimer = null;
@@ -228,6 +240,7 @@ export function attachChipPointerListeners(chip, chipData) {
             }, HOLD_DELAY_MS);
 
             dragContext.holdTimer = holdTimer;
+            activePreDragCleanup = cleanupTouchHold;
 
             window.addEventListener('pointermove', onTouchMovePreDrag, { passive: false });
             window.addEventListener('pointerup', onTouchUpPreDrag, { passive: false });
@@ -265,6 +278,9 @@ function finishDrag(clientX, clientY) {
     }
 
     let isSuccessfulDrop = false;
+    const preDropRect = resolvedDropTarget && typeof resolvedDropTarget.getBoundingClientRect === 'function'
+        ? resolvedDropTarget.getBoundingClientRect()
+        : null;
 
     if (resolvedDropTarget) {
         if (resolvedDropTarget.classList.contains('chip-container') && resolvedDropTarget.classList.contains('valid-drop-range')) {
@@ -280,7 +296,7 @@ function finishDrag(clientX, clientY) {
         }
     }
 
-    animateGhostTransition(ghost, isSuccessfulDrop ? resolvedDropTarget : null, startX - offsetX, startY - offsetY, () => {
+    animateGhostTransition(ghost, isSuccessfulDrop ? (preDropRect || resolvedDropTarget) : null, startX - offsetX, startY - offsetY, () => {
         chip.classList.remove('dragging');
         clearDropTargetHighlights();
         state.isChipDragging = false;

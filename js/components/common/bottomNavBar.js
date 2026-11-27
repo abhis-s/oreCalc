@@ -30,7 +30,9 @@ export function renderBottomNavBar({
     if (!container || !Array.isArray(items)) return;
 
     const existingButtons = container.querySelectorAll('.nav-button');
-    if (existingButtons.length === items.length) {
+    const canReuseButtons = existingButtons.length === items.length &&
+        Array.from(existingButtons).every((btn, idx) => btn.getAttribute('data-tab') === items[idx].id);
+    if (canReuseButtons) {
         existingButtons.forEach(button => {
             const tabId = button.getAttribute('data-tab');
             const isActive = activeTabId === `${tabId}-tab` || activeTabId === tabId;

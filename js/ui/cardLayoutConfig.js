@@ -72,16 +72,6 @@ export const layouts = LAYOUT_CONFIGS.map(config => ({
 }));
 
 /**
- * Debounce helper that returns a cancel-able timer id.
- * @param {Function} fn
- * @param {number} delay
- * @returns {any} timer id
- */
-export function debounce(fn, delay) {
-    return setTimeout(fn, delay);
-}
-
-/**
  * Get or create the two column divs for compact layout on a specific config.
  * @param {Object} layout
  * @returns {HTMLDivElement[]}

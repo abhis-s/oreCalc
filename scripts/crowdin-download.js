@@ -1,7 +1,11 @@
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+
+const SAFE_BRANCH_REGEX = /^[a-zA-Z0-9._/-]+$/;
+const SAFE_LANG_REGEX = /^[a-zA-Z-]+$/;
+const DEVELOPER_MANAGED_LANGS = new Set(['en', 'de']);
 
 // Load .env if present
 try {
@@ -24,9 +28,9 @@ function getFallbackLanguages() {
         const languagesDataPath = path.join(projectRoot, 'js/data/languagesData.js');
         const langContent = fs.readFileSync(languagesDataPath, 'utf8');
         const matches = [...langContent.matchAll(/code:\s*'([^']+)'[^}]*enabled:\s*true/g)].map(m => m[1]);
-        return matches.filter(l => l !== 'en');
+        return matches.filter(l => !DEVELOPER_MANAGED_LANGS.has(l));
     } catch (e) {
-        return ['de', 'tr'];
+        return ['tr', 'zh'];
     }
 }
 
@@ -62,7 +66,7 @@ function fetchLanguagesAndDownload() {
                         name: item.data.language?.name || item.data.languageId,
                         progress: item.data.translationProgress
                     }))
-                    .filter(item => item.progress >= MIN_THRESHOLD && item.code !== 'en');
+                    .filter(item => item.progress >= MIN_THRESHOLD && !DEVELOPER_MANAGED_LANGS.has(item.code));
 
                 console.log(`[crowdin] Translation Progress (${json.data.length} languages checked, threshold: ${MIN_THRESHOLD}%):`);
                 json.data.forEach(item => {
@@ -96,14 +100,29 @@ const crowdinLangMap = {
 };
 
 function downloadLanguages(langCodes) {
-    const crowdinCodes = langCodes.map(c => crowdinLangMap[c] || c);
-    console.log(`\n[OK] Downloading translations for eligible languages: ${langCodes.join(', ')} (Crowdin codes: ${crowdinCodes.join(', ')})`);
-    const langFlags = crowdinCodes.map(c => `-l ${c}`).join(' ');
-    const branchFlag = branch ? `-b ${branch}` : '';
-    const cmd = `pnpm exec crowdin download ${branchFlag} ${langFlags}`.trim().replace(/\s+/g, ' ');
+    const safeLangCodes = langCodes.filter(c => typeof c === 'string' && !DEVELOPER_MANAGED_LANGS.has(c) && SAFE_LANG_REGEX.test(c));
+    if (safeLangCodes.length === 0) {
+        console.log('[INFO] No valid community languages selected for download.');
+        return;
+    }
+
+    const crowdinCodes = safeLangCodes.map(c => crowdinLangMap[c] || c);
+    if (branch && !SAFE_BRANCH_REGEX.test(branch)) {
+        console.error(`[ERROR] Invalid Crowdin branch name: ${branch}`);
+        process.exit(1);
+    }
+
+    console.log(`\n[OK] Downloading translations for eligible languages: ${safeLangCodes.join(', ')} (Crowdin codes: ${crowdinCodes.join(', ')})`);
+    const args = ['exec', 'crowdin', 'download'];
+    if (branch) {
+        args.push('-b', branch);
+    }
+    for (const code of crowdinCodes) {
+        args.push('-l', code);
+    }
 
     try {
-        execSync(cmd, { cwd: projectRoot, stdio: 'inherit' });
+        execFileSync('pnpm', args, { cwd: projectRoot, stdio: 'inherit', shell: false });
         sanitizeDownloadedTranslations();
         console.log('\n[SUCCESS] Translations downloaded and updated successfully.');
     } catch (err) {

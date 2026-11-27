@@ -123,7 +123,7 @@ export function showNodeTooltip(chip, stateOverride = null) {
         const poolTitle = translate('views.heroJourney.nodes.poolHeaderTitle', { hero: translatedHeroName });
         const poolIntro = translate('views.heroJourney.nodes.poolIntroText');
 
-        const playerCumLevel = Number(appState?.playerProfile?.cumulativeLevel) || (appState?.playerProfile?.ownedHeroes ? getCumulativeHeroLevel(appState.playerProfile.ownedHeroes) : 0);
+        const playerCumLevel = Number(appState?.playerProfile?.cumulativeLevel) || (appState?.playerProfile?.ownedHeroes ? getCumulativeHeroLevel(appState) : 0);
         const isClaimedByLevel = Boolean(appState?.playerProfile?.tag) && playerCumLevel >= node.level;
         const isClaimed = chip.classList?.contains('claimed') || chip.dataset?.isClaimed === 'true' || Boolean(chip.closest?.('.claimed')) || Boolean(chip.closest?.('tr')?.classList?.contains('claimed')) || isClaimedByLevel;
         const isUnownedClaimed = isClaimed && !resolvedNode.isOwned && !resolvedNode.isFallbackStarry;

@@ -6,23 +6,26 @@ import { triggerHaptic } from '../../services/hapticService.js';
  * Highlights tab under finger in real-time with liquid glass feedback, committing the tab change ONLY on pointer release.
  */
 
+const boundNavGlideContainers = new WeakSet();
 let isGliding = false;
 let currentGlideTarget = null;
+let initialGlideTarget = null;
 let activeNavContainer = null;
 
 function clearGlideHighlights() {
-    document.querySelectorAll('.app-header__tabs .app-header__tab, .tab-bar-container .tab-button').forEach(btn => {
+    document.querySelectorAll('.app-header__tabs .app-header__tab, .bottom-nav .nav-button').forEach(btn => {
         btn.classList.remove('nav-glide-active');
     });
 }
 
 function handlePointerDown(e) {
     const container = e.currentTarget;
-    const initialBtn = e.target.closest('.app-header__tab, .tab-button');
+    const initialBtn = e.target.closest('.app-header__tab, .nav-button');
     if (!initialBtn) return;
 
     isGliding = true;
     activeNavContainer = container;
+    initialGlideTarget = initialBtn;
     currentGlideTarget = initialBtn;
 
     clearGlideHighlights();
@@ -42,7 +45,7 @@ function handlePointerMove(e) {
     const pointerElem = document.elementFromPoint(e.clientX, e.clientY);
     if (!pointerElem) return;
 
-    const hoveredBtn = pointerElem.closest('.app-header__tab, .tab-button');
+    const hoveredBtn = pointerElem.closest('.app-header__tab, .nav-button');
 
     if (hoveredBtn && activeNavContainer.contains(hoveredBtn)) {
         if (hoveredBtn !== currentGlideTarget) {
@@ -59,9 +62,11 @@ function handlePointerUp(e) {
 
     const container = activeNavContainer;
     const targetToCommit = currentGlideTarget;
+    const didGlideToDifferentTarget = targetToCommit && targetToCommit !== initialGlideTarget;
 
     isGliding = false;
     activeNavContainer = null;
+    initialGlideTarget = null;
     currentGlideTarget = null;
 
     if (container && container.releasePointerCapture && e.pointerId !== undefined) {
@@ -72,7 +77,7 @@ function handlePointerUp(e) {
 
     clearGlideHighlights();
 
-    if (targetToCommit) {
+    if (didGlideToDifferentTarget) {
         triggerHaptic('medium');
         targetToCommit.click();
     }
@@ -84,6 +89,7 @@ function handlePointerCancel(e) {
     const container = activeNavContainer;
     isGliding = false;
     activeNavContainer = null;
+    initialGlideTarget = null;
     currentGlideTarget = null;
 
     if (container && container.releasePointerCapture && e.pointerId !== undefined) {
@@ -99,10 +105,11 @@ function handlePointerCancel(e) {
  * Initializes pointer capture swipe glide interactions for tab navigation bars.
  */
 export function initializeNavGlideController() {
-    const navContainers = document.querySelectorAll('.app-header__tabs, .tab-bar-container');
+    const navContainers = document.querySelectorAll('.app-header__tabs, .bottom-nav');
 
     navContainers.forEach(container => {
-        container.style.touchAction = 'none';
+        if (boundNavGlideContainers.has(container)) return;
+        boundNavGlideContainers.add(container);
 
         container.addEventListener('pointerdown', handlePointerDown);
         container.addEventListener('pointermove', handlePointerMove);

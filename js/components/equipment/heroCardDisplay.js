@@ -178,12 +178,11 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             let currentLevel = equipState.level;
             if (isAutoLevel) {
                 currentLevel = getDefaultEquipmentUnlockLevel(heroName, equipName, state, trackResolution);
-                equipState.level = currentLevel;
             } else if (isCraftPassPreleveled) {
                 currentLevel = Math.max(Number(currentLevel) || 1, CRAFT_PASS_PRELEVEL);
-            } else if (isUnowned && state.playerProfile && equipState.level > 1) {
-                currentLevel = 1;
+            } else if (isUnowned && !equip.isCustom && state.playerProfile && equipState.level > 1) {
                 equipState.level = 1;
+                currentLevel = 1;
             } else if (!currentLevel) {
                 currentLevel = 1;
             }

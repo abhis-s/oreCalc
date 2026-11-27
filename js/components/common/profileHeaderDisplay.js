@@ -155,7 +155,7 @@ export function renderProfileHeaderHtml({
             if (profile.role) {
                 const roleKey = `player.roles.${String(profile.role).toLowerCase()}`;
                 const roleText = formatClanRole(profile.role);
-                roleHtml = `<span class="clan-role-mini" data-i18n="${roleKey}">${escapeHTML(roleText)}</span>`;
+                roleHtml = `<span class="clan-role-mini" data-i18n="${escapeHTML(roleKey)}">${escapeHTML(roleText)}</span>`;
             }
 
             clanHtml = `
@@ -227,7 +227,7 @@ export function renderProfileHeaderHtml({
         }
     }
 
-    const extraClassStr = headerExtraClasses ? ` ${headerExtraClasses}` : '';
+    const extraClassStr = headerExtraClasses ? ` ${escapeHTML(headerExtraClasses)}` : '';
     const guestClassStr = isGuest ? ' is-guest' : '';
     const leagueDetailsTitleAttr = isGuest
         ? `title="${safeLeagueName}" data-i18n-title="entities.leagues.unranked"`

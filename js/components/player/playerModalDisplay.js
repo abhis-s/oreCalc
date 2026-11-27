@@ -67,15 +67,20 @@ export function resetModalState() {
         playerTagInput.classList.remove('input-error');
     }
     if (loadButton) {
+        loadButton.hidden = false;
         loadButton.style.display = 'block';
         loadButton.textContent = translate('actions.load');
     }
     if (verifyButton) {
+        verifyButton.hidden = true;
         verifyButton.style.display = 'none';
         verifyButton.disabled = false;
         verifyButton.textContent = translate('actions.verify');
     }
-    if (tokenContainer) tokenContainer.style.display = 'none';
+    if (tokenContainer) {
+        tokenContainer.hidden = true;
+        tokenContainer.style.display = 'none';
+    }
     if (tokenInput) {
         tokenInput.value = '';
         tokenInput.classList.remove('input-error');
@@ -164,9 +169,16 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
         // Special handling for protected tags
         if (errorType === 'apiErrors.protectedTag' || errorType === 'apiErrors.invalidToken') {
             playerTagInput.disabled = true;
+            loadButton.hidden = true;
             loadButton.style.display = 'none';
-            if (verifyButton) verifyButton.style.display = 'block';
-            if (tokenContainer) tokenContainer.style.display = 'block';
+            if (verifyButton) {
+                verifyButton.hidden = false;
+                verifyButton.style.display = 'block';
+            }
+            if (tokenContainer) {
+                tokenContainer.hidden = false;
+                tokenContainer.style.display = 'block';
+            }
 
             if (isForcedVerification) {
                 displayMessage = `${message}\n\n${translate('player.protectedTagNote')}`;

@@ -86,15 +86,20 @@ export function initializeGuidedSetupStepsInputs(modal) {
         guidedSetupState.tempGemsGlowy = parseInt((/** @type {HTMLSelectElement|null} */ (document.getElementById('guided-setup-pref-gems-glowy')))?.value || '0', 10) || 0;
         guidedSetupState.tempGemsShiny = parseInt((/** @type {HTMLSelectElement|null} */ (document.getElementById('guided-setup-pref-gems-shiny')))?.value || '0', 10) || 0;
 
+        const parseIntOrDefault = (raw, fallback) => {
+            const parsed = parseInt(raw ?? '', 10);
+            return Number.isNaN(parsed) ? fallback : parsed;
+        };
+
         guidedSetupState.tempClanWars = clanWarsBuySwitch?.checked || false;
-        guidedSetupState.tempClanWarsCount = parseInt(clanWarsCountInput?.value || '8', 10) || CLAN_WAR_DEFAULTS.WARS_PER_MONTH;
-        guidedSetupState.tempClanWarsWinrate = parseInt(clanWarsWinrateInput?.value || '70', 10) || 70;
-        guidedSetupState.tempClanWarsDrawrate = parseInt(clanWarsDrawrateInput?.value || '0', 10) || 0;
+        guidedSetupState.tempClanWarsCount = parseIntOrDefault(clanWarsCountInput?.value, CLAN_WAR_DEFAULTS.WARS_PER_MONTH);
+        guidedSetupState.tempClanWarsWinrate = parseIntOrDefault(clanWarsWinrateInput?.value, 70);
+        guidedSetupState.tempClanWarsDrawrate = parseIntOrDefault(clanWarsDrawrateInput?.value, 0);
 
         guidedSetupState.tempCwl = cwlBuySwitch?.checked || false;
-        guidedSetupState.tempCwlHits = parseInt(cwlHitsInput?.value || '7', 10) || CWL_DEFAULTS.HITS_PER_SEASON;
-        guidedSetupState.tempCwlWinrate = parseInt(cwlWinrateInput?.value || '50', 10) || 50;
-        guidedSetupState.tempCwlDrawrate = parseInt(cwlDrawrateInput?.value || '0', 10) || 0;
+        guidedSetupState.tempCwlHits = parseIntOrDefault(cwlHitsInput?.value, CWL_DEFAULTS.HITS_PER_SEASON);
+        guidedSetupState.tempCwlWinrate = parseIntOrDefault(cwlWinrateInput?.value, 50);
+        guidedSetupState.tempCwlDrawrate = parseIntOrDefault(cwlDrawrateInput?.value, 0);
 
         guidedSetupState.tempEventPassBuy = eventPassBuySwitch?.checked || false;
         guidedSetupState.tempEventIncludeEquipment = eventIncludeEquipmentSwitch?.checked || false;

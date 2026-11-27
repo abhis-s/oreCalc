@@ -68,11 +68,11 @@ export function renderAccountsGrid(savedProfiles, activeTag, onSelectAccount, on
         }
         const leagueNameDisplay = leagueName || translate('entities.leagues.unranked');
 
-        const card = document.createElement('button');
-        card.type = 'button';
+        const card = document.createElement('div');
         card.className = `landing-account-card ${isActive ? 'is-active' : ''}`;
         card.dataset.tag = profile.cleanTag;
         card.setAttribute('role', 'option');
+        card.setAttribute('tabindex', '0');
         card.setAttribute('aria-selected', isActive ? 'true' : 'false');
         const displayTag = formatDisplayTag(profile.tag || profile.cleanTag) || (profile.tag ? `#${profile.tag.replace(/^#+/, '')}` : '');
         card.title = translate('views.landing.selectVillageAria', { name: profile.name, tag: displayTag });
@@ -130,6 +130,13 @@ export function renderAccountsGrid(savedProfiles, activeTag, onSelectAccount, on
 
         card.addEventListener('click', () => {
             onSelectAccount(profile.cleanTag);
+        });
+        card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectAccount(profile.cleanTag);
+            }
         });
 
         list.appendChild(card);

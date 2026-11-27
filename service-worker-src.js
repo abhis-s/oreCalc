@@ -161,13 +161,23 @@ self.addEventListener('fetch', event => {
     // No respondWith: Workbox routing handles this request.
 });
 
-// Runtime routes
+// Runtime routes (strictly exclude authenticated and private user-data endpoints from shared api-cache)
 registerRoute(
-    /^https:\/\/api\.(orecalc\.tech|clashcalc\.com)\//,
+    ({ url, request }) => {
+        if (!/^https:\/\/api\.(orecalc\.tech|clashcalc\.com)$/.test(url.origin)) return false;
+        if (request.method !== 'GET') return false;
+        if (request.cache === 'no-store') return false;
+        if (request.headers?.has?.('Authorization')) return false;
+        if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/user-data/')) return false;
+        return true;
+    },
     new NetworkFirst({
         cacheName: 'api-cache',
         networkTimeoutSeconds: 10,
-        plugins: [new CacheableResponsePlugin({ statuses: [0, 200] })],
+        plugins: [
+            new CacheableResponsePlugin({ statuses: [200] }),
+            new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 24 * 60 * 60 })
+        ],
     })
 );
 

@@ -223,23 +223,6 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         assert.equal(eventDispatched, true);
     });
 
-    test('username validation rules match server normalization regex', () => {
-        const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
-
-        // Valid usernames
-        assert.ok(usernameRegex.test('valid_user'));
-        assert.ok(usernameRegex.test('user123'));
-        assert.ok(usernameRegex.test('abc'));
-        assert.ok(usernameRegex.test('12345678901234567890'));
-
-        // Invalid usernames
-        assert.equal(usernameRegex.test('ab'), false); // Too short (< 3)
-        assert.equal(usernameRegex.test('a'.repeat(21)), false); // Too long (> 20)
-        assert.equal(usernameRegex.test('user@name'), false); // Disallowed character
-        assert.equal(usernameRegex.test('user name'), false); // Space disallowed
-        assert.equal(usernameRegex.test('user-name'), false); // Hyphen disallowed
-    });
-
     test('updateAccountUI cleanly synchronizes profile card and visibility states', async () => {
         const { updateAccountUI } = await import('../../js/components/appSettings/settingsAccountDisplay.js');
         const elements = new Map();
@@ -574,6 +557,28 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
 
         assert.equal(store.has('clashCalc_player_8PJYGUJC'), false);
         assert.equal(store.get('clashCalc_playerTags'), JSON.stringify(['DEFAULT0']));
+    });
+
+    test('in-place logout({ keepResetLock: false }) clears account data, restores guest defaults, and allows subsequent saveState()', () => {
+        store.set('clashCalc_authToken', 'expired_token');
+        store.set('clashCalc_username', 'clash_user');
+        store.set('clashCalc_player_8PJYGUJC', JSON.stringify({ townHallLevel: 15 }));
+        store.set('clashCalc_playerTags', JSON.stringify(['#8PJYGUJC']));
+
+        state.savedPlayerTags = ['8PJYGUJC'];
+        state.allPlayersData = { '8PJYGUJC': { heroes: {} } };
+
+        logout({ keepResetLock: false });
+
+        assert.equal(getResettingState(), false, 'In-place session expiry must release reset lock so guest edits persist');
+        assert.equal(store.has('clashCalc_authToken'), false);
+        assert.equal(store.has('clashCalc_player_8PJYGUJC'), false);
+        assert.ok(state.heroes && state.storedOres && state.income && state.planner, 'In-place expiry must restore default guest slices');
+
+        state.storedOres.shiny = 777;
+        saveState(state, true);
+        const persisted = JSON.parse(store.get('clashCalc_player_DEFAULT0'));
+        assert.equal(persisted.storedOres.shiny, 777);
     });
 
     test('getActiveUserId enforces authenticated token userId and self-heals local storage', () => {

@@ -73,7 +73,7 @@
         }
 
         &:focus-visible {
-            background-color: rgba($accent-primary, 0.05);
+            background-color: color-mix(in srgb, #{$accent-primary} 5%, transparent);
             outline: 2px solid $accent-primary;
             outline-offset: -2px;
         }

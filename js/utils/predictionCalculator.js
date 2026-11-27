@@ -29,7 +29,8 @@ export function calculateCompletionDates(priorityList) {
         glowy: parseFloat(state.storedOres?.glowy) || 0,
         starry: parseFloat(state.storedOres?.starry) || 0
     };
-    let currentDate = new Date();
+    const now = new Date();
+    let currentDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
     let hasSequenceError = false;
     let cannotCompletePriorItem = false;
 
@@ -79,7 +80,7 @@ export function calculateCompletionDates(priorityList) {
         let totalRequiredShiny = 0;
         let totalRequiredGlowy = 0;
         let totalRequiredStarry = 0;
-        const equipObj = findHeroEquipment(heroDataEntry, item.name, hero?.equipment?.[item.name]);
+        const equipObj = findHeroEquipment(heroDataEntry, item.name, hero?.equipment?.[item.key] || hero?.equipment?.[item.name]);
         const costSchedule = equipObj?.costSchedule || 'classic';
         const isStarryRarity = usesStarryOre(equipmentType);
 

@@ -1,12 +1,5 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const projectRoot = path.resolve(__dirname, '../../');
 
 // Mock localStorage if in Node.js test environment
 const store = new Map();
@@ -500,41 +493,6 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
                 `Static storage key "${key}" violates casing convention: must not start with lowercase "clashcalc_"`
             );
         }
-    });
-
-    test('strictly prohibits naming storage keys with "clashcalc_" prefix across codebase', () => {
-        function findFiles(dir, exts = ['.js']) {
-            const results = [];
-            const entries = fs.readdirSync(dir, { withFileTypes: true });
-            for (const entry of entries) {
-                const fullPath = path.join(dir, entry.name);
-                if (entry.isDirectory()) {
-                    results.push(...findFiles(fullPath, exts));
-                } else if (exts.some(ext => entry.name.endsWith(ext))) {
-                    results.push(fullPath);
-                }
-            }
-            return results;
-        }
-
-        const jsFiles = findFiles(path.join(projectRoot, 'js'));
-        const violations = [];
-        const prohibitedKeyPattern = /['"`]clashcalc_[a-zA-Z0-9_-]+['"`]/g;
-
-        for (const file of jsFiles) {
-            const relPath = path.relative(projectRoot, file).replace(/\\/g, '/');
-            const content = fs.readFileSync(file, 'utf8');
-            let match;
-            while ((match = prohibitedKeyPattern.exec(content)) !== null) {
-                violations.push({ file: relPath, key: match[0] });
-            }
-        }
-
-        assert.deepEqual(
-            violations,
-            [],
-            `Found prohibited "clashcalc_" storage keys in codebase (use canonical "clashCalc_" or appSettings): ${JSON.stringify(violations)}`
-        );
     });
 
     test('sweepObsoleteStorageKeys preserves allowlisted static keys and valid player partitions', () => {

@@ -56,7 +56,7 @@
         }
 
         .changelog-badge-latest {
-            background-color: rgba($color-success, 0.15);
+            background-color: color-mix(in srgb, #{$color-success} 15%, transparent);
             color: $color-success;
             padding: 0.25rem 0.5rem;
             border-radius: $shape-corner-compact;
@@ -97,21 +97,21 @@
         }
 
         &.change-feature .change-badge {
-            background-color: rgba($color-success, 0.15);
+            background-color: color-mix(in srgb, #{$color-success} 15%, transparent);
             color: $color-success;
-            border: 1px solid rgba($color-success, 0.3);
+            border: 1px solid color-mix(in srgb, #{$color-success} 30%, transparent);
         }
 
         &.change-fix .change-badge {
-            background-color: rgba($color-warning, 0.15);
+            background-color: color-mix(in srgb, #{$color-warning} 15%, transparent);
             color: $color-warning;
-            border: 1px solid rgba($color-warning, 0.3);
+            border: 1px solid color-mix(in srgb, #{$color-warning} 30%, transparent);
         }
 
         &.change-chore .change-badge {
-            background-color: rgba($color-info, 0.15);
+            background-color: color-mix(in srgb, #{$color-info} 15%, transparent);
             color: $color-info;
-            border: 1px solid rgba($color-info, 0.3);
+            border: 1px solid color-mix(in srgb, #{$color-info} 30%, transparent);
         }
 
         &.change-default .change-badge {

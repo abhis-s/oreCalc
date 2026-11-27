@@ -5,7 +5,6 @@ import { logger } from '../utils/logger.js';
 import {
     clearColumns,
     COMPACT_CLASS,
-    debounce,
     DEBOUNCE_MS,
     getOrCreateColumns,
     HEIGHT_THRESHOLD,
@@ -199,16 +198,14 @@ function flipAnimate(gridEl, containers, firstPositions) {
             el.style.transform = '';
         }
 
-        const cleanup = () => {
-            for (const el of containers) {
+        for (const el of containers) {
+            const onTransitionEnd = (e) => {
+                if (e.target !== el) return;
                 el.style.willChange = '';
                 el.style.transition = '';
-                el.removeEventListener('transitionend', cleanup);
-            }
-        };
-
-        for (const el of containers) {
-            el.addEventListener('transitionend', cleanup, { once: true });
+                el.removeEventListener('transitionend', onTransitionEnd);
+            };
+            el.addEventListener('transitionend', onTransitionEnd);
         }
     });
 }
@@ -346,7 +343,7 @@ function scheduleRepack(isCompact, currentMode) {
     if (repackTimer !== null) {
         clearTimeout(repackTimer);
     }
-    repackTimer = debounce(() => {
+    repackTimer = setTimeout(() => {
         repackTimer = null;
         if (isCompact) {
             applyPacking(true, currentMode);

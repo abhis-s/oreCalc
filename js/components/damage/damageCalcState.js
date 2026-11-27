@@ -266,7 +266,7 @@ export function loadPersistedState() {
         if (parsed.defenseSuperchargeOverrides && typeof parsed.defenseSuperchargeOverrides === 'object') {
             for (const [k, v] of Object.entries(parsed.defenseSuperchargeOverrides)) {
                 const def = getDefensesData()[k];
-                if (def && isDefenseInSeason(def) && typeof v === 'number' && Number.isInteger(v) && v > 0) {
+                if (def && isDefenseInSeason(def) && typeof v === 'number' && Number.isInteger(v) && v >= 0) {
                     const currentLvl = damageCalcState.defenseLevelOverrides[k] || def.maxLevel;
                     const maxTier = getMaxSuperchargeTier(k, currentLvl);
                     if (maxTier > 0) {

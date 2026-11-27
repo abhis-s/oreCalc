@@ -166,7 +166,7 @@ function getHeroLevels(state, clampToTH = true) {
     } else if (state?.heroes) {
         for (const heroKey in heroData) {
             const heroInfo = heroData[heroKey];
-            const heroState = state.heroes[heroInfo.name];
+            const heroState = state.heroes[heroInfo.name] || state.heroes[heroInfo.key] || state.heroes[heroKey];
             if (heroState && heroState.enabled !== false) {
                 const levelInState = state.heroLevels?.[heroKey] ?? heroState.level ?? 1;
                 assignHeroLevel(heroKey, levelInState);

@@ -371,30 +371,6 @@ export function attachClusterPlannerListeners(state, rootContainer, onStateChang
         });
     });
 
-    // Collapsible Combinations Table Toggle
-    const combosToggleBtn = rootContainer.querySelector('#zq-combos-toggle-btn');
-    if (combosToggleBtn) {
-        combosToggleBtn.addEventListener('click', () => {
-            state.zapQuake.combosExpanded = !state.zapQuake.combosExpanded;
-            persistState();
-            onStateChange();
-        });
-    }
-
-    // Inline Earthquake Trade-off Pills Click
-    const tradeoffPills = rootContainer.querySelectorAll('.calc-tradeoff-pill');
-    tradeoffPills.forEach(pill => {
-        pill.addEventListener('click', (e) => {
-            const btn = /** @type {HTMLElement} */ (e.currentTarget);
-            const idx = Number(btn.getAttribute('data-tradeoff-index'));
-            if (!isNaN(idx) && state.zapQuake.selectedComboIndex !== idx) {
-                state.zapQuake.selectedComboIndex = idx;
-                persistState();
-                onStateChange();
-            }
-        });
-    });
-
     // Mobile Spell Dock Expand/Collapse Toggle & Backdrop Dismiss
     const mobileDockBar = rootContainer.querySelector('.calc-mobile-spell-dock__bar');
     const mobileDockToggle = rootContainer.querySelector('#calc-mobile-dock-toggle');

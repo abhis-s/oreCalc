@@ -103,6 +103,10 @@ $theme-switch-icon-light: $palette-amber-600;
         transform: translateX(20px) scale(1.1);
     }
 
+    input:checked:active + .slider:before {
+        transform: translateX(12px);
+    }
+
     input:focus {
         outline: none;
     }
@@ -137,6 +141,10 @@ $theme-switch-icon-light: $palette-amber-600;
 
         input:checked:hover + .slider:before {
             transform: translateX(26px) scale(1.1);
+        }
+
+        input:checked:active + .slider:before {
+            transform: translateX(14px);
         }
     }
 

@@ -288,7 +288,7 @@ const state = new Proxy({}, {
         return true;
     }
 });
-const { calculateEquipmentProgress } = await import('../../js/components/guidedSetup/guidedSetupEquipmentProgress.js');
+const { calculateEquipmentProgress } = await import('../../js/domain/equipment/equipmentProgressDomain.js');
 const { guidedSetupState, resetGuidedSetupState, applyPreferencesToProfile, syncPreferencesFromProfile } = await import('../../js/components/guidedSetup/guidedSetupState.js');
 const { generateGuestPlayerData, initializeGuestHeroesState } = await import('../../js/components/guidedSetup/guidedSetupGuestState.js');
 const { goToStep, goToNextStep, goToPrevStep, finishSetup } = await import('../../js/components/guidedSetup/guidedSetupNavigation.js');

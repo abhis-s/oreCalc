@@ -224,8 +224,8 @@ export function renderSpotrightResults(container, matches, selectedIndex, curren
             })
             : `<div class="spotright-item-icon-wrapper ${item.iconType === 'image' ? 'spotright-item-icon--image' : 'spotright-item-icon--svg'}">${
                 item.iconType === 'image'
-                    ? `<clashcalc-assets-image src="${item.icon}" alt="${escapeHTML(item.title)}" class="spotright-item-icon"></clashcalc-assets-image>`
-                    : `<clashcalc-assets-svg name="${item.icon}" class="spotright-item-icon"></clashcalc-assets-svg>`
+                    ? `<clashcalc-assets-image src="${escapeHTML(item.icon)}" alt="${escapeHTML(item.title)}" class="spotright-item-icon"></clashcalc-assets-image>`
+                    : `<clashcalc-assets-svg name="${escapeHTML(item.icon)}" class="spotright-item-icon"></clashcalc-assets-svg>`
             }</div>`;
 
         let tagHtml = '';
@@ -369,7 +369,7 @@ export function triggerCardShake(dialog) {
  * @param {HTMLElement} container - The #spotright-results container.
  * @param {number} selectedIndex - New selected item index.
  */
-export function updateSpotrightSelection(container, selectedIndex) {
+export function updateSpotrightSelection(container, selectedIndex, { scrollIntoView = true } = {}) {
     if (!container) return;
     const items = container.querySelectorAll('.spotright-result-item');
 
@@ -378,7 +378,7 @@ export function updateSpotrightSelection(container, selectedIndex) {
         item.classList.toggle('is-selected', isSelected);
         item.classList.toggle('selected', isSelected);
         item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-        if (isSelected) {
+        if (isSelected && scrollIntoView) {
             item.scrollIntoView({ block: 'nearest' });
         }
     });

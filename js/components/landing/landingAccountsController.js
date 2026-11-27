@@ -124,7 +124,7 @@ export async function refreshSavedProfilesSequentially(tags, onProfileUpdatedOrO
  * @param {() => boolean} options.isSearchFormOpen - Function checking if search form is currently open.
  * @param {(open: boolean) => void} options.setToggleAddBtnState - Callback to update toggle add button state.
  * @param {(village: any) => void} options.openLaunchModal - Callback to open launch choice modal.
- * @returns {{ selectVillage: (cleanTag: string) => void, handleDeleteVillage: (cleanTag: string) => void, getActiveTag: () => string | null, getActiveProfile: () => any | null, destroy: () => void }}
+ * @returns {{ selectVillage: (cleanTag: string, options?: { force?: boolean }) => void, handleDeleteVillage: (cleanTag: string) => void, getActiveTag: () => string | null, getActiveProfile: () => any | null, destroy: () => void }}
  */
 export function initLandingAccountsManager({
     onActiveVillageChanged,

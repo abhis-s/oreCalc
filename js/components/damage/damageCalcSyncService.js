@@ -97,9 +97,15 @@ export function syncPlayerVillageData(playerData, options = {}) {
         (playerData.heroes && typeof playerData.heroes === 'object');
     const prevEquipLevels = { ...(damageCalcState.offense?.equipment || {}) };
 
+    const normalizeEquipKey = (rawKey) => String(rawKey || '')
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
     if (Array.isArray(playerData.heroEquipment)) {
         for (const item of playerData.heroEquipment) {
-            const cleanName = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const cleanName = normalizeEquipKey(item.name);
             if (equipmentDamageData[cleanName] && item.level) {
                 damageCalcState.offense.equipment[cleanName] = item.level;
                 ownedEquipKeys.add(cleanName);
@@ -114,7 +120,7 @@ export function syncPlayerVillageData(playerData, options = {}) {
         }
     } else if (playerData.ownedEquipment && typeof playerData.ownedEquipment === 'object') {
         for (const [name, lvl] of Object.entries(playerData.ownedEquipment)) {
-            const cleanName = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const cleanName = normalizeEquipKey(name);
             if (equipmentDamageData[cleanName] && Number(lvl) > 0) {
                 damageCalcState.offense.equipment[cleanName] = Number(lvl);
                 ownedEquipKeys.add(cleanName);
@@ -133,7 +139,8 @@ export function syncPlayerVillageData(playerData, options = {}) {
         for (const heroState of Object.values(playerData.heroes)) {
             if (heroState?.equipment && typeof heroState.equipment === 'object') {
                 for (const [equipName, eqState] of Object.entries(heroState.equipment)) {
-                    const cleanName = equipName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                    if (eqState && typeof eqState === 'object' && eqState.checked === false) continue;
+                    const cleanName = normalizeEquipKey(equipName);
                     const lvl = Number(eqState?.level) || (typeof eqState === 'number' ? eqState : 0);
                     if (equipmentDamageData[cleanName] && lvl > 0) {
                         damageCalcState.offense.equipment[cleanName] = lvl;

@@ -211,7 +211,7 @@ export function initNavigationDrawer(options = {}) {
         if (!target) return;
 
         // Backdrop click detection: clicks directly on dialog bounds outside content area
-        if (target === drawer && typeof drawer.getBoundingClientRect === 'function') {
+        if (target === drawer && e.detail !== 0 && typeof drawer.getBoundingClientRect === 'function') {
             const rect = drawer.getBoundingClientRect();
             const isInDialog = (
                 rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&
@@ -234,6 +234,7 @@ export function initNavigationDrawer(options = {}) {
     const onDrawerKeyDown = (e) => {
         if (e.key === 'Escape') {
             e?.preventDefault?.();
+            e?.stopPropagation?.();
             close();
             if (button instanceof HTMLElement) {
                 button.focus();
@@ -244,7 +245,7 @@ export function initNavigationDrawer(options = {}) {
         if (e.key === 'Tab') {
             const focusable = Array.from(drawer.querySelectorAll(
                 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            )).filter(el => el instanceof HTMLElement && el.offsetParent !== null || el.classList.contains('navigation-drawer__close') || el.classList.contains('navigation-drawer__tab'));
+            )).filter(el => el instanceof HTMLElement && (el.offsetParent !== null || el.classList.contains('navigation-drawer__close') || el.classList.contains('navigation-drawer__tab')));
 
             if (focusable.length === 0) return;
 

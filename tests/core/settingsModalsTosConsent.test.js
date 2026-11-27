@@ -316,7 +316,7 @@ if (typeof globalThis.localStorage === 'undefined') {
 }
 
 const { state } = await import('../../js/core/state.js');
-const { openTermsOfUseModal } = await import('../../js/components/appSettings/settingsModals.js');
+const { openTermsOfUseModal } = await import('../../js/components/appSettings/settingsLegalModals.js');
 const { migrateAppSettings } = await import('../../js/core/stateCleanup.js');
 const { translate } = await import('../../js/i18n/translator.js');
 

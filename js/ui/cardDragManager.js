@@ -434,6 +434,7 @@ export function initCardDragReordering(layout, currentMode, isCompact, onRepack)
         const MOVE_THRESHOLD = 8;
 
         const handleStart = (e) => {
+            if (e.type === 'mousedown' && e.button !== 0) return;
             if (currentActiveMode === 'compact0' || currentActiveMode === 'compact1') return;
             const containerCard = e.target.closest(layout.config.containerSelector);
             if (!containerCard) return;

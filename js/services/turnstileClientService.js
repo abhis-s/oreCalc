@@ -52,11 +52,11 @@ export async function fetchTurnstileConfig(options = {}) {
 
         const envSiteKey = (typeof window !== 'undefined' &&
             /** @type {any} */ (window).__ENV__?.PUBLIC_TURNSTILE_SITE_KEY) || '';
-        cachedConfig = {
+        configPromise = null;
+        return {
             enabled: Boolean(envSiteKey),
             siteKey: envSiteKey
         };
-        return cachedConfig;
     })();
 
     return configPromise;
@@ -81,8 +81,11 @@ function loadTurnstileScript() {
     scriptPromise = new Promise((resolve, reject) => {
         const existingScript = document.querySelector(`script[src^="${TURNSTILE_SCRIPT_URL}"]`);
         if (existingScript) {
-            existingScript.addEventListener('load', () => resolve(/** @type {any} */ (window).turnstile));
-            existingScript.addEventListener('error', (err) => reject(err));
+            existingScript.addEventListener('load', () => resolve(/** @type {any} */ (window).turnstile), { once: true });
+            existingScript.addEventListener('error', (err) => {
+                scriptPromise = null;
+                reject(err);
+            }, { once: true });
             return;
         }
 

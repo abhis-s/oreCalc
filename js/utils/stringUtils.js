@@ -49,7 +49,7 @@ export function escapeHTML(str) {
 }
 
 const ALLOWED_HTML_TAGS = new Set(['span', 'strong', 'em', 'code', 'br', 'p', 'b', 'i', 'a']);
-const ALLOWED_HTML_CLASSES = new Set(['user-id-code', 'external-link', 'theme-link', 'open-inaccuracies-link']);
+const ALLOWED_HTML_CLASSES = new Set(['user-id-code', 'external-link', 'external-link-display', 'theme-link', 'open-inaccuracies-link']);
 const ALLOWED_HTML_IDS = new Set([
     'auth-terms-link',
     'auth-privacy-link',

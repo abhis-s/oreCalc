@@ -321,7 +321,13 @@ export function initPriorityDragAndDrop(modalBody) {
                     }
                 });
             });
-            window.__IS_REORDERING__ = false;
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => {
+                    window.__IS_REORDERING__ = false;
+                });
+            } else {
+                window.__IS_REORDERING__ = false;
+            }
 
             const { globalPriorityList: updatedList } = getGlobalPriorityList();
             const hasErrorAfter = getStepOrderErrors(updatedList).hasError;
@@ -415,7 +421,7 @@ export function initPriorityDragAndDrop(modalBody) {
                 setupPriorityHoldToDrag(e, item);
             }
         }
-    }, { passive: false });
+    }, { passive: true });
 
     modalBody.addEventListener('touchmove', (e) => {
         if (activePriorityDragItem && priorityTouchId !== null) {

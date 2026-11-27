@@ -8,7 +8,7 @@ import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { formatClanRole } from '../common/profileHeaderDisplay.js';
 
-import { calculateEquipmentProgress } from './guidedSetupEquipmentProgress.js';
+import { calculateEquipmentProgress } from '../../domain/equipment/equipmentProgressDomain.js';
 import { renderHeroEquipmentList } from './guidedSetupHeroEquipmentDisplay.js';
 
 /**

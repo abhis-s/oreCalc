@@ -45,19 +45,6 @@ test('regionalNumberFormatting - Regional Formatting & Delimiter Suite', async (
         assert.equal(formatCurrency(12.5), '12,50');
     });
 
-    await t.test('non-digit trophy string parsing correctly strips commas, dots, and non-breaking spaces across locales', () => {
-        const enTrophyText = '1,092';
-        const deTrophyText = '1.092';
-        const frTrophyText = '1\u00A0092';
-        const simpleTrophyText = '500';
-
-        assert.equal(Number(enTrophyText.replace(/\D/g, '')), 1092);
-        assert.equal(Number(deTrophyText.replace(/\D/g, '')), 1092);
-        assert.equal(Number(frTrophyText.replace(/\D/g, '')), 1092);
-        assert.equal(Number(simpleTrophyText.replace(/\D/g, '')), 500);
-        assert.equal(Number(''.replace(/\D/g, '')) || 0, 0);
-    });
-
     await t.test('formatFloat formats decimal numbers with fixed precision and regional decimal point', () => {
         state.uiSettings = { language: 'en' };
         assert.equal(formatFloat(3.5, 1), '3.5');

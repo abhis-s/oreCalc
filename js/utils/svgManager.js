@@ -52,7 +52,7 @@ export function symbolExists(id) {
 if (typeof HTMLElement !== 'undefined') {
     class OrecalcAssetsSvg extends HTMLElement {
         static get observedAttributes() {
-            return ['name', 'class', 'height', 'width', 'fill'];
+            return ['name', 'height', 'width', 'fill'];
         }
 
         connectedCallback() {

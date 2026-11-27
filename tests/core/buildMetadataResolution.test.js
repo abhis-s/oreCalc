@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { resolveBuildMetadata } = require('../../scripts/build.js');
+const { generateLocalizedHtml } = require('../../scripts/build/htmlLocalizer.js');
 
 describe('Build Metadata Resolution Feature Suite', () => {
     test('resolveBuildMetadata exports a function', () => {
@@ -171,5 +172,25 @@ describe('Build Metadata Resolution Feature Suite', () => {
                 process.env.SIMULATE_NO_GIT = previousEnv;
             }
         }
+    });
+
+    test('generateLocalizedHtml handles self-closing canonical, attribute-ordered meta description, and skips title prefixing', () => {
+        const sampleHtml = [
+            '<!DOCTYPE html>',
+            '<html lang="en">',
+            '<head>',
+            '    <title data-i18n="views.appManagement.meta.title">Original Title</title>',
+            '    <meta content="Old description" name="description">',
+            '    <link rel="canonical" href="https://clashcalc.com/app-management/" />',
+            '</head>',
+            '<body></body>',
+            '</html>'
+        ].join('\n');
+
+        const localized = generateLocalizedHtml(sampleHtml, 'de', ['en', 'de'], false, null, process.cwd(), '');
+        assert.ok(localized.includes('<html lang="de">'));
+        assert.ok(localized.includes('<link rel="canonical" href="https://clashcalc.com/de/app-management/">'));
+        assert.ok(!localized.includes('Old description'));
+        assert.ok(!localized.includes('<title data-i18n="views.appManagement.meta.title">[EN]'));
     });
 });

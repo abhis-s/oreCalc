@@ -373,9 +373,6 @@ export async function importUserData(importId) {
                 importedData.uiSettings.cloudSync = true;
                 const targetUserIdKey = isClashCalcHost() ? 'clashCalc_userId' : 'oreCalc_userId';
                 localStorage.setItem(targetUserIdKey, importId);
-                if (!isClashCalcHost()) {
-                    localStorage.setItem('oreCalc_userId', importId);
-                }
                 if (isClashCalcHost()) {
                     markUserMigrated(importId).catch(() => {});
                 }
@@ -497,6 +494,13 @@ export async function triggerCloudSave(options = {}) {
     if (!isAuthed && state.uiSettings?.cloudSync === false) {
         logger.log("Cloud sync is disabled in settings. Skipping save.");
         return false;
+    }
+
+    if (!Array.isArray(state.savedPlayerTags) || !state.allPlayersData || Object.keys(state.allPlayersData).length === 0) {
+        const hydrated = loadState();
+        if (hydrated && Array.isArray(hydrated.savedPlayerTags) && hydrated.allPlayersData && Object.keys(hydrated.allPlayersData).length > 0) {
+            initializeState(hydrated);
+        }
     }
 
     if (!Array.isArray(state.savedPlayerTags) || !state.allPlayersData) {
@@ -684,10 +688,15 @@ export function initializeCloudSaveButtons() {
 
     if (!hasAttachedOnlineSaveListener) {
         hasAttachedOnlineSaveListener = true;
+        let isOnlineSyncInFlight = false;
         // Automatically flush pending offline edits when network connectivity is restored
         window.addEventListener('online', () => {
+            if (isOnlineSyncInFlight) return;
+            isOnlineSyncInFlight = true;
             logger.log('Network connection restored. Syncing offline state to cloud...');
-            triggerCloudSave({ silent: true });
+            Promise.resolve(triggerCloudSave({ silent: true })).finally(() => {
+                isOnlineSyncInFlight = false;
+            });
         });
     }
 }

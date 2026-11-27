@@ -6,7 +6,7 @@
  * seasonal defense availability, building group partitioning, and display sorting.
  */
 
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,11 +14,15 @@ import { fileURLToPath } from 'node:url';
 
 const _testDir = path.dirname(fileURLToPath(import.meta.url));
 const _targetsDir = path.resolve(_testDir, '../../js/data/targets');
+const _originalFetch = globalThis.fetch;
 globalThis.fetch = (url) => {
     const file = String(url).split('/').pop();
     const data = JSON.parse(readFileSync(path.resolve(_targetsDir, file), 'utf8'));
     return Promise.resolve({ json: () => Promise.resolve(data) });
 };
+after(() => {
+    globalThis.fetch = _originalFetch;
+});
 
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import { preloadDefensesData, getDefensesData } from '../../js/data/defenseTargetsData.js';

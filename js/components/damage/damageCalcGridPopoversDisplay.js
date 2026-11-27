@@ -194,8 +194,14 @@ export function getComboBreakdownPopoverContent(elem, state) {
         } else if ((bestAttempt?.zapCount || 0) > 0) {
             const zapCount = bestAttempt.zapCount;
             const zapDmgVal = bestAttempt.zapDamage || 0;
+            const avgZapDmg = zapCount > 0 ? Math.round(zapDmgVal / zapCount) : zapDmg;
+            const hasMixedZaps = (bestAttempt.ccZapCount || 0) > 0 && (bestAttempt.regZapCount || 0) > 0;
+            const perSpellDmg = (bestAttempt.ccZapCount || 0) > 0 && (bestAttempt.regZapCount || 0) === 0 ? avgZapDmg : zapDmg;
+            const eachSuffix = hasMixedZaps
+                ? ''
+                : ` (${formatNumber(perSpellDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`;
             rows.push({
-                name: `${zapCount}x ${zapSpellName} (${formatNumber(zapDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`,
+                name: `${zapCount}x ${zapSpellName}${eachSuffix}`,
                 value: `-${formatNumber(zapDmgVal)} ${hpUnit}`
             });
         }

@@ -87,7 +87,7 @@
             if (segments.length > 0 && ['en', 'de', 'tr', 'zh'].includes(segments[0].toLowerCase())) {
                 lang = segments[0].toLowerCase();
             }
-            const homeUrl = `/${lang}/`;
+            const homeUrl = lang === 'en' ? '/' : `/${lang}/`;
             document.querySelectorAll('.back-link, .btn').forEach(link => {
                 link.href = homeUrl;
                 link.addEventListener('click', (e) => {

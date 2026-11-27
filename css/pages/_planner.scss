@@ -16,11 +16,11 @@
 }
 
 .planner-card {
-    box-shadow: var(--card-shadow);
+    box-shadow: $elevation-1;
 }
 
 .full-width-planner-section {
-    box-shadow: var(--card-shadow);
+    box-shadow: $elevation-1;
     grid-column: 1 / -1;
 }
 

@@ -8,6 +8,7 @@ import {
     calculateWarIncome,
     calculateWeeklyIncome,
     calculateBimonthlyIncome,
+    calculateBimonthlyTraderOfferIncome,
     adjustWarRates
 } from '../../js/utils/incomeUtils.js';
 
@@ -57,7 +58,7 @@ describe('Income Utility Engine Domain Suite', () => {
         assert.equal(getCurrencySymbol('UNKNOWN'), '$');
     });
 
-    test('calculateWarIncome weights win (1.0), draw (0.75), and loss (0.50) accurately', () => {
+    test('calculateWarIncome weights win (1.0), draw (0.75), loss (0.50), and attacksPerEvent=0 fallback accurately', () => {
         // 100% win rate: factor is 1.0
         const winIncome = calculateWarIncome(100, 0, { shiny: 1000, glowy: 50, starry: 10 }, 2, 10);
         // 2 attacks * 10 events * 1000 shiny * 1.0 factor = 20000
@@ -65,10 +66,43 @@ describe('Income Utility Engine Domain Suite', () => {
         assert.equal(winIncome.monthly.glowy, 1000);
         assert.equal(winIncome.monthly.starry, 200);
 
+        // 50% win, 20% draw, 30% loss -> factor = 0.50 + 0.15 + 0.15 = 0.80
+        const drawWeighted = calculateWarIncome(50, 20, { shiny: 1000, glowy: 50, starry: 10 }, 2, 10);
+        assert.equal(drawWeighted.monthly.shiny, 16000);
+        assert.equal(drawWeighted.monthly.glowy, 800);
+        assert.equal(drawWeighted.monthly.starry, 160);
+
         // 0% win rate, 0% draw rate (100% loss): factor is 0.5
         const lossIncome = calculateWarIncome(0, 0, { shiny: 1000, glowy: 50, starry: 10 }, 2, 10);
         // 2 attacks * 10 events * 1000 shiny * 0.5 factor = 10000
         assert.equal(lossIncome.monthly.shiny, 10000);
+
+        // attacksPerEvent = 0 falls back to 1 attack per event
+        const zeroAttacksFallback = calculateWarIncome(100, 0, { shiny: 1000, glowy: 50, starry: 10 }, 0, 10);
+        assert.equal(zeroAttacksFallback.monthly.shiny, 10000);
+        assert.equal(zeroAttacksFallback.perEvent.shiny, 1000);
+    });
+
+    test('calculateBimonthlyTraderOfferIncome aggregates pack ores, costs, and remaining currency', () => {
+        const offers = [
+            { shiny: 350, cost: 325 },
+            { glowy: 60, cost: 280 },
+            { starry: 10, cost: 320 }
+        ];
+        const result = calculateBimonthlyTraderOfferIncome(
+            offers,
+            { packs: { shiny: 2, glowy: 1, starry: 3 } },
+            3100
+        );
+        assert.equal(result.bimonthly.shiny, 700);
+        assert.equal(result.bimonthly.glowy, 60);
+        assert.equal(result.bimonthly.starry, 30);
+        assert.equal(result.monthly.shiny, 350);
+        assert.equal(result.monthly.glowy, 30);
+        assert.equal(result.monthly.starry, 15);
+        assert.equal(result.cost, 325 * 2 + 280 + 320 * 3);
+        assert.equal(result.remaining, 3100 - result.cost);
+        assert.equal(result.totalMedalsEarned, 3100);
     });
 
     test('calculateWeeklyIncome converts weekly rates to monthly, daily, and bimonthly breakdowns', () => {

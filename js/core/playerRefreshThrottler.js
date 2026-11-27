@@ -17,6 +17,35 @@ import {
 /** Default cooldown duration: 10 minutes (600,000 ms) */
 export const ACCOUNT_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
 
+const REFRESH_TIMESTAMPS_KEY = 'clashCalc_refreshTimestamps';
+
+/**
+ * Reads the lightweight fallback refresh timestamp map from localStorage.
+ * @returns {Record<string, number>}
+ */
+function readFallbackRefreshMap() {
+    try {
+        const raw = localStorage.getItem(REFRESH_TIMESTAMPS_KEY);
+        const parsed = safeJsonParse(raw, null);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+/**
+ * Writes a fallback refresh timestamp without creating a partial player partition stub.
+ * @param {string} cleanTag
+ * @param {number} timestamp
+ */
+function writeFallbackRefreshTimestamp(cleanTag, timestamp) {
+    try {
+        const map = readFallbackRefreshMap();
+        map[cleanTag] = timestamp;
+        localStorage.setItem(REFRESH_TIMESTAMPS_KEY, JSON.stringify(map));
+    } catch {}
+}
+
 /**
  * Retrieves the timestamp (epoch ms) when player profile data was last refreshed from the API.
  *
@@ -48,6 +77,9 @@ export function getPlayerLastRefreshed(playerTag) {
         }
     } catch {}
 
+    const fallbackVal = Number(readFallbackRefreshMap()[cleanTag]);
+    if (Number.isFinite(fallbackVal) && fallbackVal > 0) return fallbackVal;
+
     return 0;
 }
 
@@ -61,11 +93,10 @@ export function setPlayerLastRefreshed(playerTag, timestamp = Date.now()) {
     const cleanTag = normalizePlayerTag(playerTag);
     if (!cleanTag || cleanTag === 'DEFAULT0') return;
 
-    if (state?.allPlayersData && typeof state.allPlayersData === 'object') {
-        if (!state.allPlayersData[cleanTag]) {
-            state.allPlayersData[cleanTag] = {};
-        }
+    let updatedPartition = false;
+    if (state?.allPlayersData && typeof state.allPlayersData === 'object' && state.allPlayersData[cleanTag]) {
         state.allPlayersData[cleanTag].lastRefreshedAt = timestamp;
+        updatedPartition = true;
     }
 
     try {
@@ -79,10 +110,19 @@ export function setPlayerLastRefreshed(playerTag, timestamp = Date.now()) {
             playerStr = localStorage.getItem(fallbackKey);
             targetKey = fallbackKey;
         }
-        const parsed = safeJsonParse(playerStr, {}) || {};
-        parsed.lastRefreshedAt = timestamp;
-        localStorage.setItem(targetKey, JSON.stringify(parsed));
+        if (playerStr) {
+            const parsed = safeJsonParse(playerStr, null);
+            if (parsed && typeof parsed === 'object') {
+                parsed.lastRefreshedAt = timestamp;
+                localStorage.setItem(targetKey, JSON.stringify(parsed));
+                updatedPartition = true;
+            }
+        }
     } catch {}
+
+    if (!updatedPartition) {
+        writeFallbackRefreshTimestamp(cleanTag, timestamp);
+    }
 }
 
 /**

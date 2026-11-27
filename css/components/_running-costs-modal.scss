@@ -11,8 +11,8 @@
 
         &:hover, &:focus {
             color: $color-danger !important;
-            border-color: rgba($color-danger, 0.5) !important;
-            background-color: rgba($color-danger, 0.08) !important;
+            border-color: color-mix(in srgb, #{$color-danger} 50%, transparent) !important;
+            background-color: color-mix(in srgb, #{$color-danger} 8%, transparent) !important;
         }
     }
 
@@ -21,8 +21,8 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, rgba($accent-primary, 0.08), rgba($accent-primary, 0.02));
-        border: 1px solid rgba($accent-primary, 0.15);
+        background: linear-gradient(135deg, color-mix(in srgb, #{$accent-primary} 8%, transparent), color-mix(in srgb, #{$accent-primary} 2%, transparent));
+        border: 1px solid color-mix(in srgb, #{$accent-primary} 15%, transparent);
         border-radius: $shape-corner-large;
         padding: 1.5rem;
         margin-bottom: 1.5rem;
@@ -108,7 +108,7 @@
         transition: border-color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth;
 
         &:hover {
-            border-color: rgba($accent-primary, 0.4);
+            border-color: color-mix(in srgb, #{$accent-primary} 40%, transparent);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
@@ -185,7 +185,7 @@
         }
 
         &.highlighted {
-            background-color: rgba($accent-primary, 0.08);
+            background-color: color-mix(in srgb, #{$accent-primary} 8%, transparent);
             border-left: 3px solid $accent-primary;
             padding-left: $spacing-sm;
             padding-right: $spacing-sm;
@@ -208,8 +208,8 @@
         font-style: italic;
         color: $text-secondary;
         padding: $spacing-sm $spacing-lg $spacing-md;
-        border-top: 1px dashed rgba($border-primary, 0.6);
-        background-color: rgba($bg-surface-secondary, 0.5);
+        border-top: 1px dashed color-mix(in srgb, #{$border-primary} 60%, transparent);
+        background-color: color-mix(in srgb, #{$bg-surface-secondary} 50%, transparent);
     }
 
     .costs-toggle-expand-btn {
@@ -221,7 +221,7 @@
         padding: $spacing-sm $spacing-lg;
         background: transparent;
         border: none;
-        border-top: 1px solid rgba($border-primary, 0.4);
+        border-top: 1px solid color-mix(in srgb, #{$border-primary} 40%, transparent);
         color: $text-secondary;
         font-size: 0.8rem;
         font-weight: $font-weight-semibold;
@@ -229,7 +229,7 @@
         transition: background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 
         &:hover {
-            background-color: rgba($accent-primary, 0.04);
+            background-color: color-mix(in srgb, #{$accent-primary} 4%, transparent);
             color: $accent-primary;
         }
 

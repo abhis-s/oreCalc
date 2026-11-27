@@ -563,7 +563,7 @@
         justify-content: center;
         align-items: center;
         padding: $spacing-lg 20px;
-        background-color: var(--bg-surface-primary, $bg-surface-primary);
+        background-color: $bg-surface-primary;
         border: none;
         border-radius: 0 0 $shape-corner-small $shape-corner-small;
         border-top: 1px solid $border-secondary;

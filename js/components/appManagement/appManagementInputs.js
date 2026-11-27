@@ -189,6 +189,8 @@ export function initAppManagementInputs() {
                         activeUpdateStateSetter?.('installing');
                     } else if (target.state === 'installed') {
                         activeUpdateStateSetter?.('installed');
+                    } else if (target.state === 'redundant' || target.state === 'activated') {
+                        activeUpdateStateSetter?.('idle');
                     }
                 });
             }
@@ -204,6 +206,8 @@ export function initAppManagementInputs() {
                             activeUpdateStateSetter?.('installing');
                         } else if (newWorker.state === 'installed') {
                             activeUpdateStateSetter?.('installed');
+                        } else if (newWorker.state === 'redundant' || newWorker.state === 'activated') {
+                            activeUpdateStateSetter?.('idle');
                         }
                     });
                 });
@@ -215,21 +219,34 @@ export function initAppManagementInputs() {
         checkUpdateBtn.addEventListener('click', async () => {
             if (currentUpdateState === 'installed') {
                 checkUpdateBtn.disabled = true;
-                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-                    try {
-                        const reg = await navigator.serviceWorker.getRegistration();
-                        if (reg?.waiting) {
-                            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-                        } else if (typeof window !== 'undefined' && window.__WB__) {
-                            window.__WB__.messageSkipWaiting();
-                        }
-                    } catch (_) {}
-                }
                 try {
                     if (typeof sessionStorage !== 'undefined') {
                         sessionStorage.removeItem('oreCalcUpdateDetectedAt');
                     }
                 } catch (_) {}
+                let didTriggerSkipWaiting = false;
+                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+                    const controllerChanged = new Promise((resolve) => {
+                        const timer = setTimeout(resolve, 1500);
+                        navigator.serviceWorker.addEventListener('controllerchange', () => {
+                            clearTimeout(timer);
+                            resolve(undefined);
+                        }, { once: true });
+                    });
+                    try {
+                        const reg = await navigator.serviceWorker.getRegistration();
+                        if (reg?.waiting) {
+                            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                            didTriggerSkipWaiting = true;
+                        } else if (typeof window !== 'undefined' && window.__WB__) {
+                            window.__WB__.messageSkipWaiting();
+                            didTriggerSkipWaiting = true;
+                        }
+                    } catch (_) {}
+                    if (didTriggerSkipWaiting) {
+                        await controllerChanged;
+                    }
+                }
                 if (typeof window !== 'undefined' && window.location?.reload) {
                     window.location.reload();
                 }

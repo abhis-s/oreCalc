@@ -154,9 +154,30 @@ export function initializeSettingsPricing() {
             const newPricing = {};
 
             inputs.forEach(input => {
-                let val = input.value.trim();
+                let val = input.value.trim().replace(/[\s\u00A0']/g, '');
                 if (val !== '') {
-                    val = val.replace(',', '.');
+                    const lastComma = val.lastIndexOf(',');
+                    const lastDot = val.lastIndexOf('.');
+                    if (lastComma !== -1 && lastDot !== -1) {
+                        if (lastComma > lastDot) {
+                            val = val.replace(/\./g, '').replace(',', '.');
+                        } else {
+                            val = val.replace(/,/g, '');
+                        }
+                    } else if (lastComma !== -1) {
+                        const parts = val.split(',');
+                        if (parts.length === 2 && parts[1].length <= 2) {
+                            val = `${parts[0]}.${parts[1]}`;
+                        } else {
+                            val = val.replace(/,/g, '');
+                        }
+                    } else if (lastDot !== -1) {
+                        const parts = val.split('.');
+                        if (parts.length > 2) {
+                            const frac = parts.pop();
+                            val = `${parts.join('')}.${frac}`;
+                        }
+                    }
                     const tierKey = input.dataset.tierKey;
                     const parsedFloat = parseFloat(val);
                     if (tierKey && !isNaN(parsedFloat)) {
@@ -166,7 +187,7 @@ export function initializeSettingsPricing() {
             });
 
             handleStateUpdate(() => {
-                const activeTag = state.savedPlayerTags[0];
+                const activeTag = state.savedPlayerTags?.[0];
 
                 state.uiSettings.currency = {
                     code: selectedCurrency
@@ -174,6 +195,10 @@ export function initializeSettingsPricing() {
 
                 if (currencySelect) {
                     currencySelect.value = selectedCurrency;
+                }
+
+                if (!activeTag || !state.allPlayersData?.[activeTag]) {
+                    return;
                 }
 
                 if (!state.allPlayersData[activeTag].currency) {

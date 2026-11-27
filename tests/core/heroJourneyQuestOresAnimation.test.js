@@ -486,7 +486,7 @@ describe("Hero's Journey Quest Chest Ore Reward Number Animation & Track Node DO
         renderNodesTrack(state, 285, 16);
 
         const questChip = mockTrack.querySelectorAll('.hero-journey-node-chip')
-            .find(c => c.querySelector('.node-sub-ore-val[data-ore="shiny"]'));
+            .find(c => Number(c.dataset.nodeLevel || c.dataset.level || 0) > 285 && c.querySelector('.node-sub-ore-val[data-ore="shiny"]'));
         assert.ok(questChip);
 
         const shinyValEl = questChip.querySelector('.node-sub-ore-val[data-ore="shiny"]');

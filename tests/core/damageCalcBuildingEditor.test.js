@@ -72,7 +72,7 @@ test('Building Edit Modal - Renders TH boundaries, locked track overlay, and dis
         defenseLevelOverrides: {}
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     // Air Defense at TH12 has maxLevel 16, but TH12 level 10
@@ -119,7 +119,7 @@ test('Building Edit Modal - Disables decrement button at minimum level (Lvl 1)',
         }
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     const adRowHtml = html.split('<div class="calc-building-modal-row ').find(chunk => chunk.includes('data-building-key="air_defense"')) || '';
@@ -163,7 +163,7 @@ test('Building Edit Modal - At max Town Hall (TH19), all levels up to absolute m
         defenseLevelOverrides: {}
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     const adRowHtml = html.split('<div class="calc-building-modal-row ').find(chunk => chunk.includes('data-building-key="air_defense"')) || '';
@@ -226,7 +226,7 @@ test('Building Edit Modal - Search placeholder and empty notice use defense term
         defenseLevelOverrides: {}
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     assert.ok(
@@ -255,7 +255,7 @@ test('Building Edit Modal - Search input renders search icon and clear (x) butto
         defenseLevelOverrides: {}
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     assert.ok(html.includes('class="calc-search-icon"'), 'Must render search icon in search wrap');
@@ -464,7 +464,7 @@ test('Building Edit Modal - Renders 5 collapsible groups with only Defenses open
 
     // Dynamic preference: when user expands Heroes in session, it re-renders open
     setBuildingGroupSessionPreference('heroes', true);
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const updatedHtml = container.innerHTML;
     assert.ok(
         updatedHtml.includes('class="calc-building-group is-open" data-group-id="heroes"'),
@@ -494,7 +494,7 @@ test('Building Group Visibility - Defenses invariant: defenses group has no swit
     assert.strictEqual(isBuildingGroupEnabled(state, 'heroes'), true, 'Heroes group must be enabled');
     assert.strictEqual(isBuildingGroupEnabled(state, 'unavailable'), false, 'Unavailable group must be disabled by default');
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     // Defenses group must NEVER render a toggle switch
@@ -549,7 +549,7 @@ test('Building Group Visibility - Level setting is restricted when group is swit
         }
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     // Extract Barbarian King row (in Heroes group)
@@ -593,7 +593,7 @@ test('Building Group Visibility - Unavailable group: switchable to ON, but level
         }
     };
 
-    renderBuildingEditModal(state, container);
+    renderBuildingEditModal(state, container, null, IN_SEASON_DATE);
     const html = container.innerHTML;
 
     // Switch for unavailable must be active

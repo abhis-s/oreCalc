@@ -7,6 +7,7 @@ import { detectLanguage, getLanguageFromPath, syncLanguageUrl } from './language
 import { loadState } from './localStorageManager.js';
 import { getSavedProfiles } from './playerStorage.js';
 import { initializeState, state } from './state.js';
+import { handleStateUpdate } from './stateManager.js';
 import { consolidateLocalStorageKeys } from './storageMigrations.js';
 
 import { initializeModalHistoryManager } from '../utils/modalHistoryManager.js';
@@ -39,7 +40,9 @@ import { initScreenWakeLock } from '../services/appManagementService.js';
 export async function bootstrapShellLanguageAndStorage(options = {}) {
     registerGlobalErrorBoundaries();
     initializeGlobalInterceptors();
-    consolidateLocalStorageKeys();
+    if (!options.hydrateState) {
+        consolidateLocalStorageKeys();
+    }
 
     if (typeof navigator !== 'undefined' && typeof navigator.storage?.persisted === 'function' && typeof navigator.storage?.persist === 'function') {
         navigator.storage.persisted().then(persisted => {
@@ -78,12 +81,14 @@ export async function bootstrapShellLanguageAndStorage(options = {}) {
             }
         });
     } else {
-        state.uiSettings = {
-            ...(state.uiSettings || {}),
-            language: targetLang,
-            theme: appSettings.theme,
-            accentColor: appSettings.accentColor
-        };
+        handleStateUpdate(() => {
+            state.uiSettings = {
+                ...(state.uiSettings || {}),
+                language: targetLang,
+                theme: appSettings.theme,
+                accentColor: appSettings.accentColor
+            };
+        }, true, { skipSave: true });
     }
 
     if (pathLang) {

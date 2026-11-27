@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/translator.js';
 
+import { state as liveState } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { getCumulativeHeroLevel } from '../../domain/income/heroJourneyLevels.js';
@@ -17,11 +18,14 @@ let hasAttachedHomeHjLangListener = false;
  * @param {import('../../core/types.js').AppState} state - Current global application state.
  */
 export function setupHeroJourneyInputs(state) {
+    const useLiveState = !state || state === liveState;
+    const getActiveState = () => (useLiveState ? liveState : state);
+
     if (!hasAttachedHomeHjLangListener && typeof document !== 'undefined') {
         hasAttachedHomeHjLangListener = true;
         document.addEventListener('languageChanged', () => {
             if (!document.getElementById('orecalc-home-hero-journey-card')) return;
-            renderHeroJourneyDisplay(state, { skipAutoScroll: true });
+            renderHeroJourneyDisplay(getActiveState(), { skipAutoScroll: true });
         });
     }
 
@@ -33,14 +37,16 @@ export function setupHeroJourneyInputs(state) {
 
     const acceleratedSwitch = /** @type {HTMLInputElement | null} */ (document.getElementById('home-hj-accelerated-switch'));
     if (acceleratedSwitch) {
-        const isAccelerated = Boolean(state?.heroJourney?.acceleratedRewards ?? state?.heroJourney?.accelerated ?? (state?.heroJourney?.rewardMode === 'accelerated'));
+        const currentState = getActiveState();
+        const isAccelerated = Boolean(currentState?.heroJourney?.acceleratedRewards ?? currentState?.heroJourney?.accelerated ?? (currentState?.heroJourney?.rewardMode === 'accelerated'));
         acceleratedSwitch.checked = isAccelerated;
 
         acceleratedSwitch.addEventListener('change', (e) => {
             const target = /** @type {HTMLInputElement} */ (e.target);
+            const activeState = getActiveState();
             handleStateUpdate(() => {
-                if (!state.heroJourney) state.heroJourney = {};
-                state.heroJourney.acceleratedRewards = target.checked;
+                if (!activeState.heroJourney) activeState.heroJourney = {};
+                activeState.heroJourney.acceleratedRewards = target.checked;
             });
         });
     }
@@ -53,11 +59,12 @@ export function setupHeroJourneyInputs(state) {
             if (!btn || /** @type {HTMLElement} */ (btn).dataset.unclaimedOnly === undefined) return;
 
             const isUnclaimed = /** @type {HTMLElement} */ (btn).dataset.unclaimedOnly === 'true';
+            const activeState = getActiveState();
             handleStateUpdate(() => {
-                if (!state.heroJourney) state.heroJourney = {};
-                state.heroJourney.unclaimedOnly = isUnclaimed;
+                if (!activeState.heroJourney) activeState.heroJourney = {};
+                activeState.heroJourney.unclaimedOnly = isUnclaimed;
             }, true);
-            renderHeroJourneyDisplay(state);
+            renderHeroJourneyDisplay(activeState);
         });
     }
 
@@ -68,27 +75,29 @@ export function setupHeroJourneyInputs(state) {
             const btn = target.closest('.hj-type-btn');
             if (!btn) return;
 
+            const activeState = getActiveState();
             const filter = btn.getAttribute('data-type-filter') || 'all';
-            const currentFilter = state?.heroJourney?.typeFilter || 'all';
+            const currentFilter = activeState?.heroJourney?.typeFilter || 'all';
             const nextFilter = currentFilter === filter ? null : (filter === 'all' ? null : filter);
 
             handleStateUpdate(() => {
-                if (!state.heroJourney) state.heroJourney = {};
-                state.heroJourney.typeFilter = nextFilter;
+                if (!activeState.heroJourney) activeState.heroJourney = {};
+                activeState.heroJourney.typeFilter = nextFilter;
             }, true);
-            renderHeroJourneyDisplay(state);
+            renderHeroJourneyDisplay(activeState);
         });
 
         const typeSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById('home-hj-type-select'));
         if (typeSelect) {
-            typeSelect.value = state?.heroJourney?.typeFilter || 'all';
+            typeSelect.value = getActiveState()?.heroJourney?.typeFilter || 'all';
             typeSelect.addEventListener('change', (e) => {
                 const val = /** @type {HTMLSelectElement} */ (e.target).value;
+                const activeState = getActiveState();
                 handleStateUpdate(() => {
-                    if (!state.heroJourney) state.heroJourney = {};
-                    state.heroJourney.typeFilter = val === 'all' ? null : val;
+                    if (!activeState.heroJourney) activeState.heroJourney = {};
+                    activeState.heroJourney.typeFilter = val === 'all' ? null : val;
                 }, true);
-                renderHeroJourneyDisplay(state);
+                renderHeroJourneyDisplay(activeState);
             });
         }
     }
@@ -116,7 +125,7 @@ export function setupHeroJourneyInputs(state) {
                     isScrollTickPending = false;
                     updateCustomScrollbar(isDraggingBar);
                     if (!isAutoScrolling()) {
-                        const currentKey = getActiveFilterKey(state);
+                        const currentKey = getActiveFilterKey(getActiveState());
                         saveCurrentFilterScrollPosition(currentKey);
                     }
                 });
@@ -313,8 +322,9 @@ export function setupHeroJourneyInputs(state) {
 
     if (scrollCurrentBtn) {
         scrollCurrentBtn.addEventListener('click', () => {
-            const cumulativeLevel = getCumulativeHeroLevel(state);
-            const currentKey = getActiveFilterKey(state);
+            const activeState = getActiveState();
+            const cumulativeLevel = getCumulativeHeroLevel(activeState);
+            const currentKey = getActiveFilterKey(activeState);
             autoScrollToCompletedNode(cumulativeLevel);
             setTimeout(() => {
                 saveCurrentFilterScrollPosition(currentKey);
@@ -337,45 +347,46 @@ export function setupHeroJourneyInputs(state) {
     if (track) {
         track.addEventListener('click', (e) => {
             const target = /** @type {HTMLElement} */ (e.target);
+            const activeState = getActiveState();
             const resetBtn = target.closest('#home-hj-reset-filters-btn, .hero-journey-empty-filter-btn');
             if (resetBtn) {
                 handleStateUpdate(() => {
-                    if (!state.heroJourney) state.heroJourney = {};
-                    state.heroJourney.unclaimedOnly = false;
-                    state.heroJourney.typeFilter = null;
+                    if (!activeState.heroJourney) activeState.heroJourney = {};
+                    activeState.heroJourney.unclaimedOnly = false;
+                    activeState.heroJourney.typeFilter = null;
                 }, true);
-                renderHeroJourneyDisplay(state);
+                renderHeroJourneyDisplay(activeState);
                 return;
             }
 
             const hideBtn = target.closest('#home-hj-hide-btn');
             if (hideBtn) {
                 handleStateUpdate(() => {
-                    if (!state.heroJourney) state.heroJourney = {};
-                    state.heroJourney.hidden = true;
+                    if (!activeState.heroJourney) activeState.heroJourney = {};
+                    activeState.heroJourney.hidden = true;
                 }, true);
-                renderHeroJourneyDisplay(state, { skipAutoScroll: true });
+                renderHeroJourneyDisplay(activeState, { skipAutoScroll: true });
                 return;
             }
 
             const revealBtn = target.closest('#home-hj-reveal-btn');
             if (revealBtn) {
                 const liveTrackWrapper = document.querySelector('.hero-journey-track-wrapper');
-                const wasRevealed = Boolean(state.heroJourney?.revealBeyondTH);
+                const wasRevealed = Boolean(activeState.heroJourney?.revealBeyondTH);
                 const currentScrollLeft = liveTrackWrapper ? liveTrackWrapper.scrollLeft : (trackWrapper ? trackWrapper.scrollLeft : 0);
 
                 handleStateUpdate(() => {
-                    if (!state.heroJourney) state.heroJourney = {};
-                    state.heroJourney.revealBeyondTH = !wasRevealed;
+                    if (!activeState.heroJourney) activeState.heroJourney = {};
+                    activeState.heroJourney.revealBeyondTH = !wasRevealed;
                 }, true);
 
-                const currentKey = getActiveFilterKey(state);
+                const currentKey = getActiveFilterKey(activeState);
 
                 if (wasRevealed) {
-                    renderHeroJourneyDisplay(state, { skipAutoScroll: true, scrollToTrackEnd: true });
+                    renderHeroJourneyDisplay(activeState, { skipAutoScroll: true, scrollToTrackEnd: true });
                 } else {
                     saveCurrentFilterScrollPosition(currentKey, currentScrollLeft);
-                    renderHeroJourneyDisplay(state, { skipAutoScroll: true, targetScrollLeft: currentScrollLeft });
+                    renderHeroJourneyDisplay(activeState, { skipAutoScroll: true, targetScrollLeft: currentScrollLeft });
                 }
                 return;
             }
@@ -387,11 +398,12 @@ export function setupHeroJourneyInputs(state) {
             const target = /** @type {HTMLElement} */ (e.target);
             const exploreBtn = target.closest('#home-hj-explore-btn');
             if (exploreBtn) {
+                const activeState = getActiveState();
                 handleStateUpdate(() => {
-                    if (!state.heroJourney) state.heroJourney = {};
-                    state.heroJourney.hidden = false;
+                    if (!activeState.heroJourney) activeState.heroJourney = {};
+                    activeState.heroJourney.hidden = false;
                 }, true);
-                renderHeroJourneyDisplay(state);
+                renderHeroJourneyDisplay(activeState);
             }
         });
     }

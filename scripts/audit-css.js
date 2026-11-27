@@ -32,7 +32,6 @@ const DYNAMIC_TEMPLATE_ALLOWLIST = [
     { name: 'badge-result-${result}', pattern: /^badge-result-(?:win|loss|draw)$/ },
     { name: 'badge-${type/rarity}', pattern: /^badge-(?:active|passive|common|epic|legendary)$/ },
     { name: 'ore-text-${ore}', pattern: /^ore-text-(?:shiny|glowy|starry)$/ },
-    { name: 'ore-badge-${ore}', pattern: /^ore-badge-(?:shiny|glowy|starry)$/ },
     { name: 'toast-${type}', pattern: /^toast-(?:info|success|warning|error)$/ },
     { name: 'is-${type}', pattern: /^is-(?:error|notice)$/ }
 ];

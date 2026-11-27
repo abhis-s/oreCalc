@@ -327,4 +327,24 @@ describe('External Link Catcher Domain Suite', () => {
         triggerOk();
         assert.equal(await secondPromise, true);
     });
+
+    test('intercepts external domains containing current host in query or subdomain', async () => {
+        initExternalLinkCatcher(mockDocument);
+        const handler = clickListeners[0];
+
+        for (const spoofedHref of [
+            'https://evil.com/?ref=clashcalc.com',
+            'https://clashcalc.com.evil.com/path'
+        ]) {
+            let defaultPrevented = false;
+            const target = createMockAnchor({ href: spoofedHref });
+            const p = handler({
+                target,
+                preventDefault: () => { defaultPrevented = true; }
+            });
+            triggerCancel();
+            await p;
+            assert.equal(defaultPrevented, true, `Must intercept spoofed URL: ${spoofedHref}`);
+        }
+    });
 });

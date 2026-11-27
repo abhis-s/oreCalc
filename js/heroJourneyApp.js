@@ -43,7 +43,8 @@ import {
 } from './core/shellBootstrapper.js';
 import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
 import { renderHeroJourneyPlayerDropdown } from './components/heroJourney/heroJourneyHeaderDisplay.js';
-import { initHeroJourneyPlayerDropdown, initHeroJourneyAddPlayerModal } from './components/heroJourney/heroJourneyHeaderInputs.js';
+import { initPlayerDropdown as initHeroJourneyPlayerDropdown } from './components/player/playerDropdownInputs.js';
+import { initStandaloneAddPlayerModal as initHeroJourneyAddPlayerModal } from './components/player/standaloneAddPlayerModal.js';
 import { renderPlayerSummary, resetHjRenderState } from './components/heroJourney/heroJourneyPlayerDisplay.js';
 import { renderTableView, updateTableFilterRowLayout, syncTableTheadHeight } from './components/heroJourney/heroJourneyTableDisplay.js';
 import {
@@ -470,18 +471,30 @@ async function init(scope) {
         if (typeof document !== 'undefined' && document?.documentElement?.classList) {
             document.documentElement.classList.add('has-player');
         }
-        let loadResult = await loadPlayer(finalCleanTag);
-        if (!isMounted) return;
-        if ((!loadResult || !loadResult.success) && hasUrlTagParam) {
+        const saved = getSavedProfiles();
+        const isAlreadySaved = saved.some(p => p.cleanTag === finalCleanTag);
+        let loadResult = null;
+        if (!isAlreadySaved && hasUrlTagParam) {
             try {
                 const data = await fetchPlayerData(finalCleanTag);
                 if (!isMounted) return;
                 if (data && data.tag) {
                     savePlayerProfileToStorage(data);
-                    loadResult = await loadPlayer(data.tag || finalCleanTag);
-                    if (!isMounted) return;
+                    const normalizedServer = normalizePlayerTag(data.tag || finalCleanTag);
+                    hjState.playerData = data;
+                    hjState.activeTag = normalizedServer;
+                    hjState.thLevel = Number(data.townHallLevel) || getMaxTownHallLevel();
+                    hjState.cumulativeLevel = computePlayerCumulativeLevel(data);
+                    updateUrlTag(normalizedServer);
+                    syncPlayerToStorage(data, hjState, { syncCloud: false });
+                    renderHeroJourneyPlayerDropdown(normalizedServer);
+                    renderUI();
+                    loadResult = { success: true, data };
                 }
             } catch (_) {}
+        } else {
+            loadResult = await loadPlayer(finalCleanTag);
+            if (!isMounted) return;
         }
         if (!loadResult || !loadResult.success) {
             const errorKey = loadResult?.message || 'apiErrors.notFound';
@@ -580,6 +593,7 @@ export function destroy() {
 
     hjLifecycleScope?.dispose();
     hjLifecycleScope = null;
+    setHeroJourneyStateProvider(null);
     resetHjRenderState();
     hjDrawerInstance?.destroy?.();
     hjDrawerInstance = null;

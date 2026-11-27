@@ -242,8 +242,6 @@ export function attachTargetCombosModalListeners(state, modalBody, onStateChange
                 }
             }
 
-            persistState();
-            onStateChange();
             refreshSubtree();
         });
 
@@ -257,6 +255,8 @@ export function attachTargetCombosModalListeners(state, modalBody, onStateChange
                 levelSlider.value = String(newLvl);
                 levelSlider.dispatchEvent(new Event('input', { bubbles: true }));
             }
+            persistState();
+            onStateChange();
         });
     }
 

@@ -122,8 +122,13 @@ export function isSupercellEventLive(event, now = new Date()) {
     if (typeof event.dailyStartTime === 'string' && typeof event.dailyEndTime === 'string') {
         const [sh, sm = 0] = event.dailyStartTime.split(':').map(Number);
         const [eh, em = 0] = event.dailyEndTime.split(':').map(Number);
-        startDailyMinutes = sh * 60 + sm;
-        endDailyMinutes = eh * 60 + em;
+        if (Number.isFinite(sh) && Number.isFinite(sm) && Number.isFinite(eh) && Number.isFinite(em)) {
+            startDailyMinutes = sh * 60 + sm;
+            endDailyMinutes = eh * 60 + em;
+        } else {
+            startDailyMinutes = startDate.getUTCHours() * 60 + startDate.getUTCMinutes();
+            endDailyMinutes = endDate.getUTCHours() * 60 + endDate.getUTCMinutes();
+        }
     } else {
         startDailyMinutes = startDate.getUTCHours() * 60 + startDate.getUTCMinutes();
         endDailyMinutes = endDate.getUTCHours() * 60 + endDate.getUTCMinutes();
@@ -181,7 +186,8 @@ export function getSupercellEventsForYear(year, supercellEventsData, locale = ge
         let lastMonthlyFinalsDate = null;
 
         if (eventTemplates['Monthly Finals']) {
-            for (const month of eventTemplates['Monthly Finals']) {
+            const sortedMonthlyFinals = [...eventTemplates['Monthly Finals']].sort((a, b) => a - b);
+            for (const month of sortedMonthlyFinals) {
                 const lastSunday = findLastDayOfWeek(year, month, 0); // 0 = Sunday
                 if (lastSunday) {
                     const lastSaturday = addDays(lastSunday, -1);
@@ -204,11 +210,11 @@ export function getSupercellEventsForYear(year, supercellEventsData, locale = ge
         }
 
         if (eventTemplates['World Finals'] && lastMonthlyFinalsDate) {
-            const lcqMonth = lastMonthlyFinalsDate.getUTCMonth();
-            const lcqYear = lastMonthlyFinalsDate.getUTCFullYear();
-            const targetDate = new Date(Date.UTC(lcqYear, lcqMonth + 2, 1, 0, 0, 0));
-            const wfYear = targetDate.getUTCFullYear();
-            const wfMonth = targetDate.getUTCMonth();
+            const templateWfMonths = eventTemplates['World Finals'];
+            const wfMonth = Array.isArray(templateWfMonths) && templateWfMonths.length > 0
+                ? Math.min(11, Math.max(0, Math.max(...templateWfMonths)))
+                : Math.min(11, lastMonthlyFinalsDate.getUTCMonth() + 2);
+            const wfYear = year;
             const lastDayOfWfMonth = new Date(Date.UTC(wfYear, wfMonth + 1, 0)).getUTCDate();
             const wfStart = `${wfYear}-${String(wfMonth + 1).padStart(2, '0')}-01T00:00:00Z`;
             const wfEnd = `${wfYear}-${String(wfMonth + 1).padStart(2, '0')}-${String(lastDayOfWfMonth).padStart(2, '0')}T23:59:59Z`;

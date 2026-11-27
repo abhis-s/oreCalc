@@ -360,10 +360,10 @@ export function renderActiveSessionsList(sessions, newlyPairedSessionId = null, 
         : safeSessions.slice(0, DEFAULT_VISIBLE_SESSIONS);
 
     listEl.innerHTML = visibleSessions.map((sess) => {
-        const safePlatform = escapeHTML(sess.platform || 'Other');
-        const safeBrowser = escapeHTML(sess.browser || 'Browser');
+        const rawPlatform = sess.platform || 'Other';
+        const rawBrowser = sess.browser || 'Browser';
         const safeId = escapeHTML(sess.sessionId);
-        const deviceTitle = `${safeBrowser} on ${safePlatform}`;
+        const deviceTitle = `${rawBrowser} on ${rawPlatform}`;
         const deviceIcon = getDeviceIconName(sess.platform);
         const isNewlyPaired = Boolean(
             newlyPairedSessionId &&
@@ -386,7 +386,7 @@ export function renderActiveSessionsList(sessions, newlyPairedSessionId = null, 
 
         const actionHtml = sess.isCurrent
             ? ''
-            : `<button type="button" class="btn btn-secondary account-session-revoke-btn" data-session-id="${safeId}" data-i18n="actions.remove">${escapeHTML(translate('actions.remove'))}</button>`;
+            : `<button type="button" class="btn btn--secondary account-session-revoke-btn" data-session-id="${safeId}" data-i18n="actions.remove">${escapeHTML(translate('actions.remove'))}</button>`;
 
         const itemClasses = [
             'account-session-item',
@@ -397,7 +397,7 @@ export function renderActiveSessionsList(sessions, newlyPairedSessionId = null, 
         return `
             <div class="${itemClasses}" data-session-id="${safeId}">
                 <div class="account-session-item__main">
-                    <div class="account-item-icon-box">
+                    <div class="management-item-icon-box">
                         <clashcalc-assets-svg name="${deviceIcon}" width="20" height="20"></clashcalc-assets-svg>
                     </div>
                     <div class="account-session-item__info">

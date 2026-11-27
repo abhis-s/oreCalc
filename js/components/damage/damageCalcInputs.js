@@ -47,6 +47,8 @@ import {
     resetTargetCombosSuperchargeMemory
 } from './damageCalcTargetCombosModalInputs.js';
 
+const buildingCardClickBindings = new WeakMap();
+const handledBuildingCardClickEvents = new WeakSet();
 let isSourcesThOutsideClickBound = false;
 
 /**
@@ -328,89 +330,118 @@ export function attachDamageCalcListeners(state, rootContainer, onStateChange, s
         });
     });
 
-    // Building Card Click Handling
+    // Building Card Click Handling (delegated for search grid re-renders + direct fallback for non-bubbling targets)
+    const handleBuildingCardSelect = (btn, activeState, activeOnStateChange) => {
+        const buildingKey = btn.getAttribute('data-building-key');
+        if (!buildingKey || !getDefensesData()[buildingKey]) return;
+
+        const def = getDefensesData()[buildingKey];
+        const activeTh = getShownTownHall(activeState);
+        const maxThLvl = getMaxDefenseLevelForTownHall(buildingKey, activeTh).level;
+        const maxLvl = maxThLvl > 0 ? maxThLvl : (def?.maxLevel || 1);
+        const effectiveLvl = activeState.defenseLevelOverrides?.[buildingKey] || maxLvl;
+        const defaultTier = getDefaultSuperchargeTier(buildingKey, effectiveLvl, activeTh);
+        const effectiveTier = activeState.defenseSuperchargeOverrides?.[buildingKey] !== undefined
+            ? activeState.defenseSuperchargeOverrides[buildingKey]
+            : defaultTier;
+
+        if (!Array.isArray(activeState.zapQuake.selectedCluster)) {
+            activeState.zapQuake.selectedCluster = [];
+        }
+        const existingIdx = activeState.zapQuake.selectedCluster.findIndex(t => t.defenseKey === buildingKey);
+        const existingCraftedIdx = def.subCategory === 'crafted'
+            ? activeState.zapQuake.selectedCluster.findIndex(t => getDefensesData()[t.defenseKey]?.subCategory === 'crafted')
+            : -1;
+        const existingGuardianIdx = def.category === 'guardian'
+            ? activeState.zapQuake.selectedCluster.findIndex(t => getDefensesData()[t.defenseKey]?.category === 'guardian')
+            : -1;
+        const heroIndices = [];
+        activeState.zapQuake.selectedCluster.forEach((t, i) => {
+            if (getDefensesData()[t.defenseKey]?.category === 'hero') {
+                heroIndices.push(i);
+            }
+        });
+        const isHero = def.category === 'hero';
+        const hasMaxHeroes = isHero && heroIndices.length >= 4;
+
+        if (existingIdx !== -1) {
+            activeState.zapQuake.selectedCluster.splice(existingIdx, 1);
+            activeState.zapQuake.adjacentPairs = pruneAdjacentPairsOnRemove(activeState.zapQuake.adjacentPairs, existingIdx);
+            activeState.zapQuake.clusterEquipmentSharing = pruneEquipmentSharingOnRemove(
+                activeState.zapQuake.clusterEquipmentSharing,
+                existingIdx,
+                activeState.zapQuake.selectedCluster.length
+            );
+            activeState.zapQuake.selectedClusterComboIndex = 0;
+        } else if (existingCraftedIdx !== -1) {
+            activeState.zapQuake.selectedCluster[existingCraftedIdx] = {
+                defenseKey: buildingKey,
+                level: effectiveLvl,
+                superchargeTier: effectiveTier
+            };
+            activeState.zapQuake.selectedClusterComboIndex = 0;
+        } else if (existingGuardianIdx !== -1) {
+            activeState.zapQuake.selectedCluster[existingGuardianIdx] = {
+                defenseKey: buildingKey,
+                level: effectiveLvl,
+                superchargeTier: effectiveTier
+            };
+            activeState.zapQuake.selectedClusterComboIndex = 0;
+        } else if (hasMaxHeroes) {
+            const targetHeroIdx = heroIndices.at(-1);
+            activeState.zapQuake.selectedCluster[targetHeroIdx] = {
+                defenseKey: buildingKey,
+                level: effectiveLvl,
+                superchargeTier: effectiveTier
+            };
+            activeState.zapQuake.selectedClusterComboIndex = 0;
+        } else if (activeState.zapQuake.selectedCluster.length < 5) {
+            activeState.zapQuake.selectedCluster.push({
+                defenseKey: buildingKey,
+                level: effectiveLvl,
+                superchargeTier: effectiveTier
+            });
+            activeState.zapQuake.selectedClusterComboIndex = 0;
+        } else {
+            showToast(translate('views.damageCalc.clusterPlanner.clusterLimitToast') || 'Cluster limit reached (maximum 5 defenses)', 'warning');
+            return;
+        }
+
+        persistState();
+        activeOnStateChange();
+        resetMobileDockScrollState();
+    };
+
+    const existingBinding = buildingCardClickBindings.get(rootContainer);
+    if (existingBinding) {
+        existingBinding.state = state;
+        existingBinding.onStateChange = onStateChange;
+    } else {
+        const bindingEntry = { state, onStateChange };
+        buildingCardClickBindings.set(rootContainer, bindingEntry);
+
+        rootContainer.addEventListener('click', (e) => {
+            if (e && typeof e === 'object' && handledBuildingCardClickEvents.has(e)) return;
+            const target = /** @type {HTMLElement | null} */ (e?.target);
+            const btn = /** @type {HTMLElement | null} */ (target?.closest?.('.calc-building-card'));
+            if (!btn || (typeof rootContainer.contains === 'function' && !rootContainer.contains(btn))) return;
+            if (e && typeof e === 'object') handledBuildingCardClickEvents.add(e);
+            handleBuildingCardSelect(btn, bindingEntry.state, bindingEntry.onStateChange);
+        });
+    }
+
+    const activeBinding = buildingCardClickBindings.get(rootContainer);
     const buildingCards = rootContainer.querySelectorAll('.calc-building-card');
     buildingCards.forEach(card => {
+        if (card._buildingCardBound) return;
+        card._buildingCardBound = true;
         card.addEventListener('click', (e) => {
-            const btn = /** @type {HTMLElement} */ (e.currentTarget);
-            const buildingKey = btn.getAttribute('data-building-key');
-            if (!buildingKey || !getDefensesData()[buildingKey]) return;
-
-            const def = getDefensesData()[buildingKey];
-            const activeTh = getShownTownHall(state);
-            const maxThLvl = getMaxDefenseLevelForTownHall(buildingKey, activeTh).level;
-            const maxLvl = maxThLvl > 0 ? maxThLvl : (def?.maxLevel || 1);
-            const effectiveLvl = state.defenseLevelOverrides?.[buildingKey] || maxLvl;
-            const defaultTier = getDefaultSuperchargeTier(buildingKey, effectiveLvl, activeTh);
-            const effectiveTier = state.defenseSuperchargeOverrides?.[buildingKey] !== undefined
-                ? state.defenseSuperchargeOverrides[buildingKey]
-                : defaultTier;
-
-            if (!Array.isArray(state.zapQuake.selectedCluster)) {
-                state.zapQuake.selectedCluster = [];
+            if (e && typeof e === 'object') {
+                if (handledBuildingCardClickEvents.has(e)) return;
+                handledBuildingCardClickEvents.add(e);
             }
-            const existingIdx = state.zapQuake.selectedCluster.findIndex(t => t.defenseKey === buildingKey);
-            const existingCraftedIdx = def.subCategory === 'crafted'
-                ? state.zapQuake.selectedCluster.findIndex(t => getDefensesData()[t.defenseKey]?.subCategory === 'crafted')
-                : -1;
-            const existingGuardianIdx = def.category === 'guardian'
-                ? state.zapQuake.selectedCluster.findIndex(t => getDefensesData()[t.defenseKey]?.category === 'guardian')
-                : -1;
-            const heroIndices = [];
-            state.zapQuake.selectedCluster.forEach((t, i) => {
-                if (getDefensesData()[t.defenseKey]?.category === 'hero') {
-                    heroIndices.push(i);
-                }
-            });
-            const isHero = def.category === 'hero';
-            const hasMaxHeroes = isHero && heroIndices.length >= 4;
-
-            if (existingIdx !== -1) {
-                state.zapQuake.selectedCluster.splice(existingIdx, 1);
-                state.zapQuake.adjacentPairs = pruneAdjacentPairsOnRemove(state.zapQuake.adjacentPairs, existingIdx);
-                state.zapQuake.clusterEquipmentSharing = pruneEquipmentSharingOnRemove(
-                    state.zapQuake.clusterEquipmentSharing,
-                    existingIdx,
-                    state.zapQuake.selectedCluster.length
-                );
-                state.zapQuake.selectedClusterComboIndex = 0;
-            } else if (existingCraftedIdx !== -1) {
-                state.zapQuake.selectedCluster[existingCraftedIdx] = {
-                    defenseKey: buildingKey,
-                    level: effectiveLvl,
-                    superchargeTier: effectiveTier
-                };
-                state.zapQuake.selectedClusterComboIndex = 0;
-            } else if (existingGuardianIdx !== -1) {
-                state.zapQuake.selectedCluster[existingGuardianIdx] = {
-                    defenseKey: buildingKey,
-                    level: effectiveLvl,
-                    superchargeTier: effectiveTier
-                };
-                state.zapQuake.selectedClusterComboIndex = 0;
-            } else if (hasMaxHeroes) {
-                const targetHeroIdx = heroIndices.at(-1);
-                state.zapQuake.selectedCluster[targetHeroIdx] = {
-                    defenseKey: buildingKey,
-                    level: effectiveLvl,
-                    superchargeTier: effectiveTier
-                };
-                state.zapQuake.selectedClusterComboIndex = 0;
-            } else if (state.zapQuake.selectedCluster.length < 5) {
-                state.zapQuake.selectedCluster.push({
-                    defenseKey: buildingKey,
-                    level: effectiveLvl,
-                    superchargeTier: effectiveTier
-                });
-                state.zapQuake.selectedClusterComboIndex = 0;
-            } else {
-                showToast(translate('views.damageCalc.clusterPlanner.clusterLimitToast') || 'Cluster limit reached (maximum 5 defenses)', 'warning');
-                return;
-            }
-
-            persistState();
-            onStateChange();
-            resetMobileDockScrollState();
+            const btn = /** @type {HTMLElement} */ (e?.currentTarget || card);
+            handleBuildingCardSelect(btn, activeBinding.state, activeBinding.onStateChange);
         });
     });
 

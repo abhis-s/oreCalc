@@ -575,7 +575,7 @@ describe('Account Page Presenter & Interaction Suite', () => {
         assert.ok(!listEl.innerHTML.includes('account-badge--current'));
         assert.ok(!listEl.innerHTML.includes('account-session-revoke-btn" data-session-id="sess_1"'));
         assert.ok(listEl.innerHTML.includes('account-session-revoke-btn" data-session-id="sess_2"'));
-        assert.ok(listEl.innerHTML.includes('btn-secondary account-session-revoke-btn'));
+        assert.ok(listEl.innerHTML.includes('btn--secondary account-session-revoke-btn'));
         assert.strictEqual(revokeOtherBtn.disabled, false);
         assert.strictEqual(revokeOtherBtn.classList.contains('is-hidden'), false);
         assert.strictEqual(revokeOtherBtn.hasAttribute('hidden'), false);

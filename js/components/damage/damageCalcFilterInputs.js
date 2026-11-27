@@ -267,10 +267,14 @@ export function attachDamageCalcFilterListeners(state, rootContainer, onStateCha
             activeState.zapQuake.searchQuery = '';
             activeState.zapQuake.buildingFilter = 'all';
             persistState();
-            // DOM-only reset — no combo recalculation
-            applyZqDomFilter('', 'all');
             const input = /** @type {HTMLInputElement | null} */ (document.getElementById('zq-search-input'));
             if (input) input.value = '';
+            if (rootContainer.querySelectorAll('.calc-combo-card').length === 0) {
+                bindingEntry.onStateChange();
+            } else {
+                // DOM-only reset — no combo recalculation
+                applyZqDomFilter('', 'all');
+            }
             return;
         }
 
@@ -283,6 +287,8 @@ export function attachDamageCalcFilterListeners(state, rootContainer, onStateCha
                 updateClusterBuildingGridForSearch(activeState, rootContainer);
                 const sw = rootContainer.querySelector('.calc-view--cluster .calc-view-search-wrapper');
                 sw?.querySelector('[data-action="clear-zq-search"]')?.remove();
+            } else if (rootContainer.querySelectorAll('.calc-combo-card').length === 0) {
+                bindingEntry.onStateChange();
             } else {
                 // Tab 1: DOM-only clear — respects current buildingFilter, no combo recalculation
                 applyZqDomFilter('', activeState.zapQuake.buildingFilter || 'all');

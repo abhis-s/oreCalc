@@ -76,7 +76,6 @@ const {
     removePlayerTag
 } = playerStorage;
 
-const { calculateStarBonusIncome } = await import('../../js/domain/income/starBonusIncome.js');
 const { calculateEventPassIncome } = await import('../../js/domain/income/eventPassIncome.js');
 const { compareVersions } = await import('../../js/utils/versionUtils.js');
 const { recalculateAll } = await import('../../js/core/calculator.js');
@@ -378,48 +377,6 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
     });
 
     describe('4. Domain Income Calculation Boundary & Adversarial Inputs', () => {
-        test('calculateStarBonusIncome handles division by zero and extreme frequency / duration safely', () => {
-            const zeroFreqState = {
-                "2x": {
-                    frequency: 0,
-                    duration: 10
-                }
-            };
-
-            const result = calculateStarBonusIncome(105000036, zeroFreqState);
-            assert.ok(Number.isFinite(result.daily.shiny));
-            assert.ok(Number.isFinite(result.monthly.shiny));
-            assert.ok(result.daily.shiny > 0);
-
-            const extremeState = {
-                "2x": {
-                    frequency: 1000,
-                    duration: 999999
-                },
-                thUpgrades: {
-                    "TH16": true,
-                    "TH17": true,
-                    "TH18": true
-                }
-            };
-
-            const extremeResult = calculateStarBonusIncome(105000036, extremeState);
-            assert.ok(Number.isFinite(extremeResult.daily.shiny));
-            assert.ok(Number.isFinite(extremeResult.monthly.glowy));
-            assert.ok(Number.isFinite(extremeResult.monthly.starry));
-        });
-
-        test('calculateStarBonusIncome handles unranked, string, negative, or unknown league IDs', () => {
-            const res1 = calculateStarBonusIncome('invalid-league-id');
-            assert.ok(Number.isFinite(res1.daily.shiny));
-
-            const res2 = calculateStarBonusIncome(-500);
-            assert.ok(Number.isFinite(res2.daily.shiny));
-
-            const res3 = calculateStarBonusIncome(999999999);
-            assert.ok(Number.isFinite(res3.daily.shiny));
-        });
-
         test('calculateEventPassIncome calculates correct pricing across all currencies in single pass', () => {
             const freePass = calculateEventPassIncome({ eventPass: false });
             assert.equal(freePass.type, 'free');

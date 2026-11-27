@@ -6,12 +6,12 @@
                 <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
             </button>
         </div>
-        <div class="support-modal-tabs segmented-control">
-            <button type="button" id="support-tab-bug" class="segmented-btn is-active" data-support-mode="bug" aria-selected="true">
+        <div class="support-modal-tabs segmented-control" role="tablist">
+            <button type="button" id="support-tab-bug" class="segmented-btn is-active" role="tab" data-support-mode="bug" aria-selected="true">
                 <clashcalc-assets-svg name="bug"></clashcalc-assets-svg>
                 <span data-i18n="views.settings.bugReport.title"></span>
             </button>
-            <button type="button" id="support-tab-feedback" class="segmented-btn" data-support-mode="feedback" aria-selected="false">
+            <button type="button" id="support-tab-feedback" class="segmented-btn" role="tab" data-support-mode="feedback" aria-selected="false">
                 <clashcalc-assets-svg name="feedback"></clashcalc-assets-svg>
                 <span data-i18n="views.settings.feedback.title"></span>
             </button>
@@ -24,13 +24,13 @@
             <div class="form-group">
                 <label for="support-email" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
                 <input type="email" id="support-email" class="input-style" data-i18n-placeholder="views.settings.options.emailPlaceholder" autocomplete="email" data-modal-autofocus>
-                <div id="support-email-error" class="input-error-msg"></div>
+                <div id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></div>
             </div>
             <div class="form-group">
                 <label for="support-desc" id="support-desc-label" class="input-label" data-i18n="views.settings.options.bugDescription"></label>
                 <textarea id="support-desc" class="input-style" maxlength="1000" rows="4" data-i18n-placeholder="views.settings.options.bugDescPlaceholder"></textarea>
                 <div class="textarea-footer">
-                    <span id="support-desc-error" class="input-error-msg"></span>
+                    <span id="support-desc-error" class="input-error-msg" role="alert" aria-live="polite"></span>
                     <span id="support-char-count" class="char-count">0/1000</span>
                 </div>
             </div>

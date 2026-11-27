@@ -248,7 +248,7 @@ describe('Standalone Hero Journey Data & Domain Contract Suite', () => {
 
     test('verifies renderHeroJourneyPlayerDropdown updates selected player and container markup', async () => {
         const { renderHeroJourneyPlayerDropdown } = await import('../../js/components/heroJourney/heroJourneyHeaderDisplay.js');
-        const { initHeroJourneyAddPlayerModal } = await import('../../js/components/heroJourney/heroJourneyHeaderInputs.js');
+        const { initStandaloneAddPlayerModal: initHeroJourneyAddPlayerModal } = await import('../../js/components/player/standaloneAddPlayerModal.js');
         const { hjState } = await import('../../js/components/heroJourney/heroJourneyState.js');
 
         const mockElements = new Map();
@@ -374,7 +374,7 @@ describe('Standalone Hero Journey Data & Domain Contract Suite', () => {
     });
 
     test('verifies initHeroJourneyPlayerDropdown supports hover, focus, and scroll dismissal', async () => {
-        const { initHeroJourneyPlayerDropdown } = await import('../../js/components/heroJourney/heroJourneyHeaderInputs.js');
+        const { initPlayerDropdown: initHeroJourneyPlayerDropdown } = await import('../../js/components/player/playerDropdownInputs.js');
 
         const mockElements = new Map();
         const createElement = (tag, id, className = '') => {

@@ -2,28 +2,17 @@ import { translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
-import { applyAppLanguage } from '../common/appSettingsManager.js';
 
-import { dom } from '../../dom/domElements.js';
 import { applyCardLayout } from '../../ui/cardLayoutManager.js';
 
 /** @type {WeakSet<Element>} */
 const boundAppearanceControls = new WeakSet();
 
 /**
- * Initializes appearance-related settings: theme, language, and card layout.
+ * Initializes appearance-related settings: theme and card layout.
+ * Language dropdown binding is owned centrally by appSettingsManager.js.
  */
 export function initializeSettingsAppearance() {
-    const languageSelect = dom.appSettings?.languageSelect;
-
-    if (languageSelect && !boundAppearanceControls.has(languageSelect)) {
-        boundAppearanceControls.add(languageSelect);
-        languageSelect.addEventListener('change', async (e) => {
-            const newLanguage = /** @type {HTMLSelectElement} */ (e.target).value;
-            await applyAppLanguage(newLanguage, false);
-        });
-    }
-
     const themeToggle = /** @type {HTMLInputElement|null} */ (document.getElementById('settings-theme-switch'));
 
     if (themeToggle) {

@@ -9,12 +9,12 @@ import { getSupercellEventsForYear } from './supercellEventsSchedule.js';
  * @param {{ globalOverride?: boolean, shiny?: number, glowy?: number, starry?: number } | null} [scOverride=null] - Optional manual override ore amounts.
  * @returns {import('../../core/types.js').IncomeResult} Composite supercell events income rates.
  */
-export function calculateSupercellEventsIncome(isWorldChampionshipEnabled, scOverride = null) {
+export function calculateSupercellEventsIncome(isWorldChampionshipEnabled, scOverride = null, now = new Date()) {
     if (scOverride && scOverride.globalOverride) {
         const monthly = {
-            shiny: scOverride.shiny,
-            glowy: scOverride.glowy,
-            starry: scOverride.starry,
+            shiny: Number(scOverride.shiny) || 0,
+            glowy: Number(scOverride.glowy) || 0,
+            starry: Number(scOverride.starry) || 0,
         };
         const daily = {
             shiny: monthly.shiny / DAYS_IN_MONTH,
@@ -49,8 +49,8 @@ export function calculateSupercellEventsIncome(isWorldChampionshipEnabled, scOve
         };
     }
 
-    const now = new Date();
-    const currentYear = now.getUTCFullYear();
+    const refDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+    const currentYear = refDate.getUTCFullYear();
     const events = getSupercellEventsForYear(currentYear, supercellEventsData);
 
     const counts = {

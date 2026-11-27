@@ -222,31 +222,34 @@ export function initializePriorityListModal() {
                     handleStateUpdate(() => {
                         const equipmentGroups = {};
                         globalPriorityList.forEach(item => {
-                            if (!equipmentGroups[item.name]) {
-                                equipmentGroups[item.name] = [];
+                            const groupKey = `${item.heroName}|${item.key || item.name}`;
+                            if (!equipmentGroups[groupKey]) {
+                                equipmentGroups[groupKey] = [];
                             }
-                            equipmentGroups[item.name].push(item);
+                            equipmentGroups[groupKey].push(item);
                         });
 
-                        for (const equipName in equipmentGroups) {
-                            const items = equipmentGroups[equipName];
-                            for (let i = 0; i < items.length - 1; i++) {
-                                if (items[i].step > items[i + 1].step) {
-                                    const itemA = items[i];
-                                    const itemB = items[i + 1];
+                        for (const groupKey in equipmentGroups) {
+                            const items = equipmentGroups[groupKey];
+                            if (items.length < 2) continue;
+                            const sortedByStep = [...items].sort((a, b) => a.step - b.step);
+                            const sortedPriorities = items
+                                .map(it => {
+                                    const heroEq = state.heroes[it.heroName]?.equipment;
+                                    const plan = (heroEq?.[it.key] || heroEq?.[it.name])?.upgradePlan?.[it.step];
+                                    return plan?.priorityIndex;
+                                })
+                                .filter(p => typeof p === 'number')
+                                .sort((a, b) => a - b);
 
-                                    const heroEqA = state.heroes[itemA.heroName]?.equipment;
-                                    const heroEqB = state.heroes[itemB.heroName]?.equipment;
-                                    const planA = (heroEqA?.[itemA.key] || heroEqA?.[itemA.name])?.upgradePlan?.[itemA.step];
-                                    const planB = (heroEqB?.[itemB.key] || heroEqB?.[itemB.name])?.upgradePlan?.[itemB.step];
-
-                                    if (planA && planB) {
-                                        const tempIndex = planA.priorityIndex;
-                                        planA.priorityIndex = planB.priorityIndex;
-                                        planB.priorityIndex = tempIndex;
+                            if (sortedPriorities.length === sortedByStep.length) {
+                                sortedByStep.forEach((it, idx) => {
+                                    const heroEq = state.heroes[it.heroName]?.equipment;
+                                    const plan = (heroEq?.[it.key] || heroEq?.[it.name])?.upgradePlan?.[it.step];
+                                    if (plan) {
+                                        plan.priorityIndex = sortedPriorities[idx];
                                     }
-                                    return;
-                                }
+                                });
                             }
                         }
                     });

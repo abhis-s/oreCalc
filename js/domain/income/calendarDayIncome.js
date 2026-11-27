@@ -10,16 +10,23 @@ import { getProspectorIncomeForDate } from './prospectorManager.js';
 import { getEffectiveTownHallForDate } from './starBonusIncome.js';
 import { getSupercellEventsForYear } from './supercellEventsSchedule.js';
 
+const middleTimesCacheByData = new WeakMap();
+
 /**
- * Resolves Supercell championship events with calculated middle timestamps.
+ * Resolves Supercell championship events with calculated middle timestamps (memoized per year).
  *
  * @param {number} year
  * @param {typeof supercellEventsData} eventsData
  * @returns {Array<{ name: string, middleTime: number }>}
  */
 function getSupercellEventsWithMiddleTimes(year, eventsData) {
+    let yearMap = eventsData && typeof eventsData === 'object' ? middleTimesCacheByData.get(eventsData) : null;
+    if (yearMap && yearMap.has(year)) {
+        return yearMap.get(year);
+    }
+
     const rawEvents = getSupercellEventsForYear(year, eventsData);
-    return rawEvents.map(event => {
+    const computed = rawEvents.map(event => {
         const startDate = new Date(event.start);
         const endDate = new Date(event.end);
         const startUTC = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate()));
@@ -35,6 +42,15 @@ function getSupercellEventsWithMiddleTimes(year, eventsData) {
             middleTime: middleDateUTC.getTime()
         };
     });
+
+    if (eventsData && typeof eventsData === 'object') {
+        if (!yearMap) {
+            yearMap = new Map();
+            middleTimesCacheByData.set(eventsData, yearMap);
+        }
+        yearMap.set(year, computed);
+    }
+    return computed;
 }
 
 /**
@@ -46,7 +62,7 @@ function getSupercellEventsWithMiddleTimes(year, eventsData) {
  */
 export function calculateDailyCalendarIncome(date, appState) {
     const dailyIncome = { shiny: 0, glowy: 0, starry: 0 };
-    if (!date || !appState) return dailyIncome;
+    if (!(date instanceof Date) || Number.isNaN(date.getTime()) || !appState) return dailyIncome;
 
     const displayYear = date.getUTCFullYear();
     const displayMonth = String(date.getUTCMonth() + 1).padStart(2, '0');

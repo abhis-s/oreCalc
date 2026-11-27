@@ -332,13 +332,25 @@ export function registerInputPopover(inputElement, options = {}) {
         };
 
         positionPopoverThrottled();
-        setTimeout(positionPopoverThrottled, 120);
-        setTimeout(positionPopoverThrottled, 280);
+        positionTimers.forEach(clearTimeout);
+        positionTimers = [
+            setTimeout(positionPopoverThrottled, 120),
+            setTimeout(positionPopoverThrottled, 280)
+        ];
     };
 
     let blurTimeout = null;
+    let positionTimers = [];
+
+    const clearPositionTimers = () => {
+        if (positionTimers.length > 0) {
+            positionTimers.forEach(clearTimeout);
+            positionTimers = [];
+        }
+    };
 
     const hidePopover = () => {
+        clearPositionTimers();
         if (blurTimeout) {
             clearTimeout(blurTimeout);
             blurTimeout = null;
@@ -358,6 +370,7 @@ export function registerInputPopover(inputElement, options = {}) {
 
     popover.addEventListener('toggle', (event) => {
         if (event.newState === 'closed') {
+            clearPositionTimers();
             if (blurTimeout) {
                 clearTimeout(blurTimeout);
                 blurTimeout = null;

@@ -132,7 +132,7 @@ export function renderSupercellEvents(referenceDate) {
         if (isLive) {
             const currentLang = state.uiSettings?.language || 'en';
             const url = getSupercellEventUrl(currentLang);
-            watchLiveHtml = `<a href="${url}" target="_blank" class="watch-live-btn"><span class="live-beacon-dot" aria-hidden="true"></span>${translate('views.income.supercellEvents.live')}</a>`;
+            watchLiveHtml = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="watch-live-btn"><span class="live-beacon-dot" aria-hidden="true"></span>${translate('views.income.supercellEvents.live')}</a>`;
         }
 
         let translatedEventName = (() => {
@@ -200,7 +200,7 @@ export function renderSupercellEvents(referenceDate) {
                 }
                 const currentTime = Date.now();
                 let hasActiveTarget = false;
-                targetElements.forEach(el => {
+                for (const el of targetElements) {
                     const targetMs = parseInt(el.getAttribute('data-countdown-target') || '0', 10);
                     const remainingMs = targetMs - currentTime;
                     if (remainingMs > 0) {
@@ -209,8 +209,9 @@ export function renderSupercellEvents(referenceDate) {
                     } else {
                         stopCountdownTimer();
                         renderSupercellEvents();
+                        return;
                     }
-                });
+                }
                 if (!hasActiveTarget) {
                     stopCountdownTimer();
                 }

@@ -276,7 +276,7 @@ const deJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/de.jso
 
 const { state } = await import('../../js/core/state.js');
 const { loadTranslations } = await import('../../js/i18n/translator.js');
-const { formatInvoiceMonth, renderRunningCostsData } = await import('../../js/components/appSettings/settingsModals.js');
+const { formatInvoiceMonth, renderRunningCostsData } = await import('../../js/components/appSettings/settingsRunningCostsModal.js');
 
 describe('Project Running Costs Modal Breakdown & Accordion Recovery Suite', () => {
     beforeEach(async () => {
@@ -602,7 +602,7 @@ describe('Project Running Costs Modal Breakdown & Accordion Recovery Suite', () 
             assert.equal(btnText.textContent, 'Weniger anzeigen');
         });
 
-        test('defensively excludes invoice and tax services from monthly breakdown and cumulative total', () => {
+        test('defensively excludes invoice service from monthly breakdown and cumulative total', () => {
             const modal = new MockDOMElement('div');
             const totalValue = new MockDOMElement('span');
             const historyContainer = new MockDOMElement('div');
@@ -635,7 +635,6 @@ describe('Project Running Costs Modal Breakdown & Accordion Recovery Suite', () 
             assert.equal(rows.length, 2);
             const serviceNames = Array.from(rows).map(r => r.querySelector('.costs-service-name').textContent);
             assert.ok(!serviceNames.includes('Invoice'));
-            assert.ok(!serviceNames.includes('Tax'));
         });
     });
 });

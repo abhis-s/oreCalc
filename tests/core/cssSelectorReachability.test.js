@@ -26,7 +26,7 @@ export const DYNAMIC_TEMPLATE_ALLOWLIST = [
     },
     {
         name: 'spotright-tag--${rarity}',
-        pattern: /^spotright-tag--(?:common|epic)$/,
+        pattern: /^spotright-tag--(?:common|epic|legendary)$/,
         rationale: 'Dynamically constructed in js/components/spotright/spotrightDisplay.js via `spotright-tag--${item.rarity}`'
     },
     {
@@ -36,18 +36,13 @@ export const DYNAMIC_TEMPLATE_ALLOWLIST = [
     },
     {
         name: 'badge-${type/rarity}',
-        pattern: /^badge-(?:active|passive|common|epic)$/,
+        pattern: /^badge-(?:active|passive|common|epic|legendary)$/,
         rationale: 'Dynamically constructed in js/components/equipment/equipmentDetailsHeaderDisplay.js via `badge-${effectiveType}` and `badge-${effectiveRarity}`'
     },
     {
         name: 'ore-text-${ore}',
         pattern: /^ore-text-(?:shiny|glowy|starry)$/,
         rationale: 'Dynamically constructed in js/components/planner/priorityListModalDisplay.js and heroJourneyTableDisplay.js via `ore-text-${resourceType}`'
-    },
-    {
-        name: 'ore-badge-${ore}',
-        pattern: /^ore-badge-(?:shiny|glowy|starry)$/,
-        rationale: 'Dynamically paired with ore-text in css/components/cards/_cards-popovers.scss via `.ore-badge-${ore}`'
     },
     {
         name: 'toast-${type}',

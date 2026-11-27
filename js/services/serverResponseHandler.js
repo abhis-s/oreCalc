@@ -5,8 +5,9 @@ import { getWarOreValue } from '../data/incomeSources/warOres.js';
 import { translate } from '../i18n/translator.js';
 
 import { MAX_TOWN_HALL } from '../core/constants.js';
-import { normalizePlayerTag } from '../core/storageKeys.js';
-import { updateAllPlayersData, updateSavedPlayerTags } from '../core/playerStorage.js';
+import { CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY, getStorageItem, normalizePlayerTag } from '../core/storageKeys.js';
+import { loadPlayerData, updateAllPlayersData, updateSavedPlayerTags } from '../core/playerStorage.js';
+import { safeJsonParse } from '../utils/jsonUtils.js';
 import { sanitizePlayerProfile } from '../core/playerStorageSanitizer.js';
 import { getDefaultPlayerState, state } from '../core/state.js';
 import { attachHeroStateAliases } from '../core/stateCleanup.js';
@@ -96,6 +97,18 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
         state.savedPlayerTags = [];
     }
 
+    if (state.savedPlayerTags.length === 0 || state.savedPlayerTags.every(t => !t || normalizePlayerTag(t) === 'DEFAULT0')) {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const storedTagsRaw = getStorageItem(CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY);
+                const storedTags = safeJsonParse(storedTagsRaw, []);
+                if (Array.isArray(storedTags) && storedTags.some(t => t && normalizePlayerTag(t) !== 'DEFAULT0')) {
+                    state.savedPlayerTags = storedTags.map(normalizePlayerTag).filter(Boolean);
+                }
+            }
+        } catch {}
+    }
+
     const hasOnlyGuest = !state.savedPlayerTags || state.savedPlayerTags.length === 0 ||
         state.savedPlayerTags.every(t => !t || normalizePlayerTag(t) === 'DEFAULT0');
 
@@ -122,6 +135,14 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
     }
 
     let basePlayerState;
+    if (!state.allPlayersData[cleanedTag]?.heroes && typeof localStorage !== 'undefined') {
+        try {
+            const diskPlayer = loadPlayerData(cleanedTag);
+            if (diskPlayer?.heroes) {
+                state.allPlayersData[cleanedTag] = diskPlayer;
+            }
+        } catch {}
+    }
     const isExistingPlayer = Boolean(state.allPlayersData[cleanedTag]?.heroes);
     const prevHeroesJson = isExistingPlayer ? JSON.stringify(state.allPlayersData[cleanedTag].heroes) : '';
     if (isExistingPlayer) {

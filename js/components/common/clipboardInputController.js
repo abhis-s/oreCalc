@@ -155,6 +155,9 @@ export function applyValueToInput(input, value) {
  * @returns {Promise<boolean>}
  */
 export async function handleManualPasteClick(input, button) {
+    if (!input || input.disabled || input.readOnly) {
+        return false;
+    }
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
         triggerButtonErrorFeedback(button);
         showToast(translate('alerts.clipboardPermissionDenied') || 'Failed to read from clipboard. Please ensure clipboard permission is granted.', 'error');
@@ -210,7 +213,7 @@ export async function handleManualPasteClick(input, button) {
  * @returns {Promise<boolean>} True if content was auto-pasted, false otherwise.
  */
 export async function triggerAutoPaste(input) {
-    if (!input || !input.dataset) return false;
+    if (!input || !input.dataset || input.disabled || input.readOnly) return false;
 
     // Auto-paste is optional and strictly disabled unless data-clipboard-auto is set to "true"
     if (input.dataset.clipboardAuto !== 'true') {
@@ -236,6 +239,9 @@ export async function triggerAutoPaste(input) {
 
     try {
         const rawText = await navigator.clipboard.readText();
+        if (input.disabled || input.readOnly || (input.value && input.value.trim().length > 0)) {
+            return false;
+        }
         if (!rawText || rawText.length > GLOBAL_MAX_CLIPBOARD_LENGTH) {
             return false;
         }

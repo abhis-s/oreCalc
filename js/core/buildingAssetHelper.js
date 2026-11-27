@@ -24,11 +24,12 @@ const HERO_ASSET_MAP = Object.freeze({
 export function getBuildingAssetUrl(buildingKey, level = 1) {
     if (!buildingKey) return '';
 
-    const def = getDefensesData()[buildingKey];
+    const defenses = getDefensesData();
+    const def = defenses && Object.hasOwn(defenses, buildingKey) ? defenses[buildingKey] : null;
     if (!def) return '';
 
     if (def.category === 'hero') {
-        const fileBase = HERO_ASSET_MAP[buildingKey] || buildingKey;
+        const fileBase = Object.hasOwn(HERO_ASSET_MAP, buildingKey) ? HERO_ASSET_MAP[buildingKey] : buildingKey;
         return `/assets/heroes/${fileBase}.png`;
     }
 

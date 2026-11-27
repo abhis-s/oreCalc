@@ -31,10 +31,15 @@ export function getDefaultDateLocale() {
  * @param {Intl.DateTimeFormatOptions} [options] - Formatting options.
  * @returns {Intl.DateTimeFormat} Formatter instance.
  */
+const MAX_FORMAT_CACHE_SIZE = 50;
+
 function getCachedDateTimeFormat(locale, options) {
     const key = options ? `${locale}|${JSON.stringify(options)}` : locale;
     let formatter = dateTimeFormatCache.get(key);
     if (!formatter) {
+        if (dateTimeFormatCache.size >= MAX_FORMAT_CACHE_SIZE) {
+            dateTimeFormatCache.delete(dateTimeFormatCache.keys().next().value);
+        }
         formatter = new Intl.DateTimeFormat(locale, options);
         dateTimeFormatCache.set(key, formatter);
     }
@@ -424,7 +429,8 @@ export function getScheduleDates(year, month, schedule) {
         case 'monthly':
         case 'custom':
             if (schedule.dateStart) {
-                let endDate = schedule.dateEnd || (schedule.availableTillEndOfMonth ? daysInMonth : schedule.dateStart);
+                const rawEnd = schedule.dateEnd || (schedule.availableTillEndOfMonth ? daysInMonth : schedule.dateStart);
+                const endDate = Math.min(rawEnd, daysInMonth);
                 for (let day = schedule.dateStart; day <= endDate; day++) {
                     dates.push(new Date(Date.UTC(year, month, day)));
                 }
@@ -433,7 +439,8 @@ export function getScheduleDates(year, month, schedule) {
         case 'bimonthly':
             if (schedule.availableMonths && schedule.availableMonths[year] && schedule.availableMonths[year].includes(month + 1)) {
                 if (schedule.dateStart) {
-                    let endDate = schedule.dateEnd || (schedule.availableTillEndOfMonth ? daysInMonth : schedule.dateStart);
+                    const rawEnd = schedule.dateEnd || (schedule.availableTillEndOfMonth ? daysInMonth : schedule.dateStart);
+                    const endDate = Math.min(rawEnd, daysInMonth);
                     for (let day = schedule.dateStart; day <= endDate; day++) {
                         dates.push(new Date(Date.UTC(year, month, day)));
                     }
@@ -477,13 +484,25 @@ export function extractScheduleStartDate(dateOrRange) {
  * @returns {string} Formatted localized date string.
  */
 export function formatRegionalDate(isoDateStr, language = defaultDateLocale) {
-    if (!isoDateStr) return '';
+    if (!isoDateStr || typeof isoDateStr !== 'string') return '';
     try {
-        const parts = isoDateStr.split('-');
-        if (parts.length !== 3) return isoDateStr;
-        const [year, month, day] = parts.map(Number);
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDateStr.trim());
+        if (!match) return isoDateStr;
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        if (month < 1 || month > 12 || day < 1 || day > 31) return isoDateStr;
         const date = new Date(Date.UTC(year, month - 1, day));
-        return getCachedDateTimeFormat(language || defaultDateLocale || 'en', {
+        if (
+            Number.isNaN(date.getTime()) ||
+            date.getUTCFullYear() !== year ||
+            date.getUTCMonth() !== month - 1 ||
+            date.getUTCDate() !== day
+        ) {
+            return isoDateStr;
+        }
+        const normalizedLocale = getLocale(language || defaultDateLocale || 'en');
+        return getCachedDateTimeFormat(normalizedLocale, {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
@@ -503,7 +522,7 @@ export function formatRegionalDate(isoDateStr, language = defaultDateLocale) {
 export function getAppLastUpdatedDateFormatted(locale = defaultDateLocale) {
     let dateObj;
     const swUpdateTime = typeof localStorage !== 'undefined'
-        ? (localStorage.getItem('oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime'))
+        ? (localStorage.getItem('clashCalc_SWUpdatedTime') || localStorage.getItem('oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime'))
         : null;
     if (swUpdateTime) {
         dateObj = new Date(swUpdateTime);

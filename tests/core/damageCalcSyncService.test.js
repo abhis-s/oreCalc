@@ -114,4 +114,29 @@ test('Damage Calculator Sync Service Suite', async (t) => {
         assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
         assert.equal(damageCalcState.offense.ccSpells.earthquake, 8);
     });
+
+    await t.test('syncPlayerVillageData normalizes camelCase hero equipment keys and respects checked flag', () => {
+        syncPlayerVillageData({
+            townHallLevel: 18,
+            heroes: {
+                barbarianKing: {
+                    equipment: {
+                        spikyBall: { level: 24, checked: true },
+                        giantGauntlet: { level: 18, checked: false }
+                    }
+                },
+                archerQueen: {
+                    equipment: {
+                        giantArrow: { level: 15, checked: true }
+                    }
+                }
+            }
+        });
+
+        assert.equal(damageCalcState.offense.equipment.spiky_ball, 24);
+        assert.equal(damageCalcState.offense.enabledSources.spiky_ball, true);
+        assert.equal(damageCalcState.offense.equipment.giant_arrow, 15);
+        assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
+        assert.equal(damageCalcState.offense.enabledSources.fireball, false);
+    });
 });

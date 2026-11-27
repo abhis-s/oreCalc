@@ -81,4 +81,21 @@ describe('Storage Forecast Domain Engine (storageForecastDomain.js)', () => {
         assert.ok(day2Bal.shiny < 35000, 'Shiny balance on day 2 must reflect deduction of 20,000 shiny');
     });
 
+    test('calculateStorageForecast records overflow on the exact day storage crosses cap with excess', () => {
+        const mockState = {
+            storedOres: { shiny: 49900, glowy: 0, starry: 0 },
+            playerProfile: { townHallLevel: 18 },
+            income: { starBonus: { league: 'Titan I', thUpgrades: {} }, prospector: { goldPass: false }, supercellEvents: { worldChampionship: false } },
+            planner: { calendar: { dates: {} } }
+        };
+        const startDate = new Date(Date.UTC(2026, 4, 1));
+        const endDate = new Date(Date.UTC(2026, 4, 3));
+        const forecast = calculateStorageForecast(mockState, startDate, endDate, {});
+
+        assert.ok(forecast.firstFullDates.shiny);
+        const crossingDate = forecast.firstFullDates.shiny.dateStr;
+        assert.ok(forecast.overflowByDate[crossingDate]?.shiny, 'Crossing day with excess must record overflow');
+        assert.ok(forecast.overflowByDate[crossingDate].shiny.dailyExcess > 0);
+    });
+
 });

@@ -126,4 +126,25 @@ describe('Supercell Events Schedule Domain Suite', () => {
         // After tournament ends
         assert.equal(isSupercellEventLive(monthlyFinals, new Date('2026-06-28T23:01:00Z')), false);
     });
+
+    test('getSupercellEventsForYear keeps World Finals in target year and sorts Monthly Finals for 2027+', () => {
+        const unsortedTemplate = {
+            events: {
+                2026: [
+                    { name: 'Monthly Finals', start: '2026-11-28T16:00:00Z', end: '2026-11-29T23:00:00Z' },
+                    { name: 'Monthly Finals', start: '2026-06-27T16:00:00Z', end: '2026-06-28T23:00:00Z' },
+                    { name: 'World Finals', start: '2026-11-14T14:00:00Z', end: '2026-11-15T23:59:59Z' }
+                ]
+            }
+        };
+        const events2027 = getSupercellEventsForYear(2027, unsortedTemplate, 'en');
+        const monthlyFinals = events2027.filter(e => e.name === 'Monthly Finals');
+        assert.equal(monthlyFinals.length, 2);
+        assert.ok(monthlyFinals[0].start.startsWith('2027-06-'));
+        assert.ok(monthlyFinals[1].start.startsWith('2027-11-'));
+
+        const worldFinals = events2027.find(e => e.name === 'World Finals');
+        assert.ok(worldFinals);
+        assert.ok(worldFinals.start.startsWith('2027-11-'), `World Finals must remain in 2027, got ${worldFinals.start}`);
+    });
 });

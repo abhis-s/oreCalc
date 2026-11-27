@@ -1272,7 +1272,7 @@
             }
         }
 
-        tr.total-cost-row {
+        &.total-cost-row {
             background-color: color-mix(in srgb, $bg-surface-tertiary 80%, transparent) !important;
             border-top: 2px solid $border-primary;
             font-weight: $font-weight-bold;

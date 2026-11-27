@@ -5,7 +5,7 @@ import { state } from '../../core/state.js';
 import { calculateCumulativeOres } from '../../utils/chipManager.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 
 import { getHeroColor, getMidnightUTCTime } from './calendarScheduler.js';
 
@@ -45,9 +45,9 @@ export function handleEquipmentBadgeMouseEnter(e, item) {
     }
 
     tooltip.innerHTML = `
-        <div class="tooltip-header" style="color: ${getHeroColor(item.heroName)};">${translatedEquipName} (${lvlPrefix} ${targetLvl})</div>
-        ${item.message ? `<div class="tooltip-message">${item.message}</div>` : ''}
-        ${item.bottleneckOre ? `<div class="tooltip-bottleneck">${translate('views.income.ores.bottleneckLabel')}: ${bottleneckTrans}</div>` : ''}
+        <div class="tooltip-header" style="color: ${escapeHTML(getHeroColor(item.heroName))};">${escapeHTML(translatedEquipName)} (${escapeHTML(lvlPrefix)} ${escapeHTML(String(targetLvl))})</div>
+        ${item.message ? `<div class="tooltip-message">${escapeHTML(item.message)}</div>` : ''}
+        ${item.bottleneckOre ? `<div class="tooltip-bottleneck">${escapeHTML(translate('views.income.ores.bottleneckLabel'))}: ${escapeHTML(bottleneckTrans)}</div>` : ''}
         ${requiredHtml}
     `;
 
@@ -128,12 +128,14 @@ export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { ranges: [
         const translatedItemName = translate(`entities.equipment.${toCamelCase(activeRange.item.name)}`);
         const lvlPrefix = translate('views.equipment.lvl');
 
+        const safeHeroColor = escapeHTML(heroColor);
+        const safeItemName = escapeHTML(translatedItemName);
         inProgressHtml = `
             <div class="tooltip-in-progress">
-                <div class="in-progress-title">${translate('views.income.ores.byLabel')}: ${compDateFormatted}</div>
-                <div class="in-progress-badge" style="--equip-color: ${heroColor}; border-color: ${heroColor};">
-                    ${activeRange.item.image ? `<clashcalc-assets-image src="${activeRange.item.image}" class="in-progress-icon" alt="${translatedItemName}"></clashcalc-assets-image>` : `<span class="in-progress-fallback">${activeRange.item.name.substring(0, 2).toUpperCase()}</span>`}
-                    <span class="in-progress-level">${lvlPrefix} ${activeRange.item.targetLevel}</span>
+                <div class="in-progress-title">${escapeHTML(translate('views.income.ores.byLabel'))}: ${escapeHTML(compDateFormatted)}</div>
+                <div class="in-progress-badge" style="--equip-color: ${safeHeroColor}; border-color: ${safeHeroColor};">
+                    ${activeRange.item.image ? `<clashcalc-assets-image src="${escapeHTML(activeRange.item.image)}" class="in-progress-icon" alt="${safeItemName}"></clashcalc-assets-image>` : `<span class="in-progress-fallback">${escapeHTML((activeRange.item.name || '').substring(0, 2).toUpperCase())}</span>`}
+                    <span class="in-progress-level">${escapeHTML(lvlPrefix)} ${escapeHTML(String(activeRange.item.targetLevel ?? ''))}</span>
                 </div>
             </div>
         `;

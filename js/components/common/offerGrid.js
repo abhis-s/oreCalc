@@ -92,11 +92,19 @@ export function initializeOfferGrid({ container, offers, onStateChange, getDynam
     });
 }
 
+const pendingEmptyClearTimers = new WeakMap();
+
 /**
  * @param {{ container: HTMLElement|Element|any, offers: any[] | ReadonlyArray<any>, stateSelector?: Function, renderRow?: Function, onRowAppended?: Function }} options
  */
 export function renderOfferGrid({ container, offers, stateSelector, renderRow, onRowAppended }) {
     if (!container) return;
+
+    const existingTimer = pendingEmptyClearTimers.get(container);
+    if (existingTimer) {
+        clearTimeout(existingTimer);
+        pendingEmptyClearTimers.delete(container);
+    }
 
     if (offers.length === 0) {
         if (container.children.length > 0) {
@@ -104,13 +112,15 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
             container.style.opacity = '0';
             container.style.transform = 'translateY(-10px)';
 
-            setTimeout(() => {
+            const timerId = setTimeout(() => {
+                pendingEmptyClearTimers.delete(container);
                 container.innerHTML = '';
                 container.style.opacity = '';
                 container.style.transform = '';
                 container.style.transition = '';
                 repackCards();
             }, 200);
+            pendingEmptyClearTimers.set(container, timerId);
         } else {
             container.innerHTML = '';
         }

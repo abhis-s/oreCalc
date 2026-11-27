@@ -4,6 +4,7 @@
  */
 
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 const SIZE_CLASSES = {
     xs: 'th-badge--xs',
@@ -36,12 +37,12 @@ export function renderTownHallBadge({
     imgAlt = ''
 }) {
     const levelNum = Number(thLevel) || 1;
-    const src = imgSrc || getTownHallIconUrl(levelNum);
-    const alt = imgAlt || `Town Hall ${levelNum}`;
+    const src = escapeHTML(imgSrc || getTownHallIconUrl(levelNum));
+    const alt = escapeHTML(imgAlt || `Town Hall ${levelNum}`);
     const sizeModifier = SIZE_CLASSES[size] || 'th-badge--md';
     const silhouetteClass = isSilhouette ? ' is-silhouette' : '';
-    const extraClass = className ? ` ${className}` : '';
-    const idAttr = id ? ` id="${id}"` : '';
+    const extraClass = className ? ` ${escapeHTML(className)}` : '';
+    const idAttr = id ? ` id="${escapeHTML(id)}"` : '';
 
     return `<div${idAttr} class="th-badge ${sizeModifier}${extraClass}">
         <clashcalc-assets-image class="th-badge__img${silhouetteClass}" src="${src}" alt="${alt}" size="standard"></clashcalc-assets-image>

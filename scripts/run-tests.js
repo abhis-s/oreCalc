@@ -41,15 +41,30 @@ const args = process.argv.slice(2);
 let targetFilter = null;
 const passthroughFlags = [];
 
-for (const arg of args) {
+const VALUE_TAKING_NODE_FLAGS = new Set([
+    '--test-name-pattern',
+    '--test-skip-pattern',
+    '--test-reporter',
+    '--test-reporter-destination',
+    '--test-concurrency',
+    '--test-timeout',
+    '--test-shard'
+]);
+
+for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
     if (arg.startsWith('--filter=')) {
         targetFilter = arg.slice(9).trim();
     } else if (arg.startsWith('-f=')) {
         targetFilter = arg.slice(3).trim();
-    } else if (arg.startsWith('--filter') || arg === '-f') {
-        const nextIdx = args.indexOf(arg) + 1;
-        if (nextIdx < args.length) {
-            targetFilter = args[nextIdx].trim();
+    } else if (arg === '--filter' || arg === '-f') {
+        if (i + 1 < args.length) {
+            targetFilter = args[++i].trim();
+        }
+    } else if (VALUE_TAKING_NODE_FLAGS.has(arg)) {
+        passthroughFlags.push(arg);
+        if (i + 1 < args.length) {
+            passthroughFlags.push(args[++i]);
         }
     } else if (!arg.startsWith('-')) {
         targetFilter = arg.trim();
@@ -80,5 +95,9 @@ if (targetFilter) {
 const result = spawnSync(process.execPath, ['--test', ...passthroughFlags, ...testsToRun], {
     stdio: 'inherit'
 });
+
+if (result.error) {
+    console.error('[Test Runner] Failed to spawn test process:', result.error);
+}
 
 process.exit(result.status ?? 1);

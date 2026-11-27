@@ -102,13 +102,16 @@ export function updateTabIndicator(modifierTabsContainer, activeModifierTab = nu
         const width = activeBtn.offsetWidth;
 
         if (width === 0) {
-            if (typeof requestAnimationFrame === 'function') {
+            const retries = Number(modifierTabsContainer._indicatorRetries || 0);
+            if (modifierTabsContainer.isConnected && retries < 5 && typeof requestAnimationFrame === 'function') {
+                modifierTabsContainer._indicatorRetries = retries + 1;
                 requestAnimationFrame(() => {
                     updateTabIndicator(modifierTabsContainer, keyToFind, isInstant);
                 });
             }
             return;
         }
+        modifierTabsContainer._indicatorRetries = 0;
 
         if (isInstant) {
             /** @type {HTMLElement} */ (indicator).style.transition = 'none';

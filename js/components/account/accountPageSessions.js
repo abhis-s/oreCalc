@@ -348,6 +348,9 @@ async function checkAndHandlePairingParam() {
     const cleanUrl = window.location.pathname;
     window.history.replaceState({}, document.title, cleanUrl);
 
+    const confirmed = await showConfirm(translate('confirms.pairDeviceLink'));
+    if (!confirmed) return;
+
     try {
         const result = await claimPairingToken(pairToken);
         if (result?.alreadyLinked) {

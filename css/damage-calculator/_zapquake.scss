@@ -324,7 +324,7 @@
 .calc-filter-tabs {
     display: flex;
     gap: $spacing-sm;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
 }
 
 .calc-filter-tab {

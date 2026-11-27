@@ -96,7 +96,7 @@
 
             &.input-error {
                 border-color: $color-danger;
-                box-shadow: 0 0 0 4px rgba($color-danger, 0.1);
+                box-shadow: 0 0 0 4px color-mix(in srgb, #{$color-danger} 10%, transparent);
             }
         }
     }
@@ -137,7 +137,7 @@
 }
 
 .api-token-hint {
-    color: var(--color-grey-400);
+    color: $text-muted;
     font-size: 0.85em;
     margin-top: 5px;
     display: block;

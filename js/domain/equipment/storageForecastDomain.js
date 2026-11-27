@@ -64,10 +64,13 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
         }
     }
 
+    const MAX_FORECAST_DAYS = 2000;
     let currentDate = new Date(startUTC);
     currentDate.setUTCDate(currentDate.getUTCDate() + 1);
+    let daysSimulated = 0;
 
-    while (currentDate.getTime() <= endUTC.getTime()) {
+    while (currentDate.getTime() <= endUTC.getTime() && daysSimulated < MAX_FORECAST_DAYS) {
+        daysSimulated++;
         const year = currentDate.getUTCFullYear();
         const month = String(currentDate.getUTCMonth() + 1).padStart(2, '0');
         const day = String(currentDate.getUTCDate()).padStart(2, '0');
@@ -95,7 +98,7 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
         for (const ore of ores) {
             const currentBal = balance[ore];
             const earned = dayIncome[ore] || 0;
-            const newBal = currentBal + earned;
+            const newBal = Math.max(0, currentBal + earned);
             const cap = STORAGE_LIMITS[ore];
 
             // Transition check: crossed from < cap to >= cap
@@ -120,11 +123,12 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
                 });
             }
 
-            // Overflow check: storage was already at cap and earned positive income
-            if (currentBal >= cap && earned > 0) {
+            // Overflow check: storage was at cap with positive income, or crossed cap with excess
+            if ((currentBal >= cap && earned > 0) || (currentBal < cap && newBal > cap)) {
+                const dailyExcess = currentBal >= cap ? earned : (newBal - cap);
                 if (!overflowByDate[dateStr]) overflowByDate[dateStr] = {};
                 overflowByDate[dateStr][ore] = {
-                    dailyExcess: earned,
+                    dailyExcess,
                     totalBalance: newBal,
                     overflowAmount: newBal - cap
                 };

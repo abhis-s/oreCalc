@@ -54,7 +54,7 @@ export function getGlobalPriorityList() {
             if (equipment?.upgradePlan) {
                 for (const stepNum in equipment.upgradePlan) {
                     const stepData = equipment.upgradePlan[stepNum];
-                    const currentLevel = state.heroes[heroKey]?.equipment[equipName]?.level || 1;
+                    const currentLevel = state.heroes[heroKey]?.equipment?.[equipName]?.level || 1;
                     if (stepData.enabled && stepData.targetLevel > currentLevel) {
                         const heroDataKey = HERO_NAME_TO_KEY[heroKey] || heroKey;
                         const heroEntry = heroData[heroDataKey];

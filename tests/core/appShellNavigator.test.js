@@ -282,42 +282,6 @@ describe('Persistent App Shell Navigator Suite', () => {
         test('exports NAVIGATION_TIMEOUT_MS set to exactly 6000ms', () => {
             assert.equal(NAVIGATION_TIMEOUT_MS, 6000);
         });
-
-        test('watchdog abort controller signals abort when timeout elapses', async () => {
-            const controller = new AbortController();
-            let aborted = false;
-            controller.signal.addEventListener('abort', () => {
-                aborted = true;
-            });
-
-            const timeoutId = setTimeout(() => {
-                controller.abort();
-            }, 10);
-
-            await new Promise(resolve => setTimeout(resolve, 30));
-            clearTimeout(timeoutId);
-
-            assert.equal(aborted, true);
-            assert.equal(controller.signal.aborted, true);
-        });
-
-        test('clearing watchdog timer prevents abort signal from firing', async () => {
-            const controller = new AbortController();
-            let aborted = false;
-            controller.signal.addEventListener('abort', () => {
-                aborted = true;
-            });
-
-            const timeoutId = setTimeout(() => {
-                controller.abort();
-            }, 50);
-
-            clearTimeout(timeoutId);
-            await new Promise(resolve => setTimeout(resolve, 80));
-
-            assert.equal(aborted, false);
-            assert.equal(controller.signal.aborted, false);
-        });
     });
 
     describe('Drawer Forward Navigation & Modal History Contract', () => {

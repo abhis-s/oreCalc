@@ -140,10 +140,10 @@ export async function promptPwaInstall() {
  * Implements user-controlled update prompt with safe background auto-activation on tab hide.
  */
 export function initializePwaService() {
-    if (!('serviceWorker' in navigator) || !('workbox' in window)) {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || typeof window === 'undefined' || !('workbox' in window)) {
         return;
     }
-    if (typeof window !== 'undefined' && window.__WB__) {
+    if (window.__WB__) {
         return;
     }
 
@@ -151,7 +151,8 @@ export function initializePwaService() {
     window.__WB__ = wb;
 
     let refreshing = false;
-    let hasController = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller);
+    let hasController = Boolean(navigator.serviceWorker?.controller);
+    let activeVisibilityHandler = null;
 
     const markSWUpdated = () => {
         try {
@@ -176,14 +177,20 @@ export function initializePwaService() {
             document.dispatchEvent(new CustomEvent('app:pwa-update-waiting', { detail: { wb, registration: reg } }));
         }
 
-        const onVisibilityChange = () => {
-            if (document.visibilityState === 'hidden') {
-                logger.log('Tab hidden while update waiting. Triggering background skipWaiting...');
-                wb.messageSkipWaiting();
-                document.removeEventListener('visibilitychange', onVisibilityChange);
+        if (typeof document !== 'undefined') {
+            if (activeVisibilityHandler) {
+                document.removeEventListener('visibilitychange', activeVisibilityHandler);
             }
-        };
-        document.addEventListener('visibilitychange', onVisibilityChange);
+            activeVisibilityHandler = () => {
+                if (document.visibilityState === 'hidden') {
+                    logger.log('Tab hidden while update waiting. Triggering background skipWaiting...');
+                    wb.messageSkipWaiting();
+                    document.removeEventListener('visibilitychange', activeVisibilityHandler);
+                    activeVisibilityHandler = null;
+                }
+            };
+            document.addEventListener('visibilitychange', activeVisibilityHandler);
+        }
     };
 
     // Reload cleanly ONLY when replacing an active controller to avoid aborting first-visit loads
@@ -253,8 +260,9 @@ export function initializePwaService() {
                 markSWUpdated();
             });
 
-            // Check for updates periodically (every 6 hours)
+            // Check for updates periodically (every 6 hours) when online
             setInterval(() => {
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
                 wb.update().catch(err => logger.error('SW manual update check failed:', err));
             }, 6 * 60 * 60 * 1000);
         }

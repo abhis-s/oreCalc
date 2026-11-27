@@ -317,7 +317,7 @@ export function renderAccountPageShell(isAuthenticated, user = null, { skipPassk
             resetSupporterFormState();
         }
         if (usernameEl) {
-            usernameEl.textContent = escapeHTML(user.username);
+            usernameEl.textContent = user.username;
             usernameEl.setAttribute('data-active-username', user.username);
         }
 

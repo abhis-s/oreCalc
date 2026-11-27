@@ -19,7 +19,7 @@ export {
 
 export {
     calculateEquipmentProgress
-} from './guidedSetupEquipmentProgress.js';
+} from '../../domain/equipment/equipmentProgressDomain.js';
 
 export {
     renderProfilePreviewCard

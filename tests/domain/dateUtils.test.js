@@ -1,12 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    addDays,
     formatDate,
     formatDateRange,
     getDefaultDateLocale,
     getDaysInMonth,
     getISOWeekNumber,
     getDateOfWeek,
+    getMaxDate,
+    getMinDate,
+    getScheduleDates,
     getShortDayNames,
     setDefaultDateLocale,
     extractScheduleStartDate,
@@ -174,9 +178,68 @@ test('formatDate enforces textual month format and prevents ambiguous numeric MM
     assert.ok(!enNumericMonth.includes('9/25') && !enNumericMonth.includes('09/25'), 'Must never emit 9/25 or 09/25');
 });
 
-test('formatRegionalDate formats ISO dates with regional locale or falls back gracefully', () => {
+test('formatRegionalDate formats ISO dates with regional locale, auto fallback, or invalid passthrough', () => {
     assert.equal(formatRegionalDate(''), '');
     assert.ok(formatRegionalDate('2026-06-05', 'en').includes('2026'));
     assert.ok(formatRegionalDate('2026-06-05', 'en').includes('Jun'));
+    const autoFormatted = formatRegionalDate('2026-06-05', 'auto');
+    assert.ok(autoFormatted.includes('2026'));
+    assert.ok(autoFormatted.includes('5'));
     assert.equal(formatRegionalDate('invalid-date'), 'invalid-date');
+    assert.equal(formatRegionalDate('2026-02-31', 'en'), '2026-02-31');
+    assert.equal(formatRegionalDate('2026-99-99', 'en'), '2026-99-99');
+});
+
+test('addDays shifts UTC dates across month, leap-year, and year boundaries without mutating input', () => {
+    const base = new Date(Date.UTC(2024, 1, 28));
+    const nextDay = addDays(base, 1);
+    assert.equal(base.toISOString(), '2024-02-28T00:00:00.000Z');
+    assert.equal(nextDay.toISOString(), '2024-02-29T00:00:00.000Z');
+    assert.equal(addDays(base, 2).toISOString(), '2024-03-01T00:00:00.000Z');
+    assert.equal(addDays(new Date(Date.UTC(2026, 0, 1)), -1).toISOString(), '2025-12-31T00:00:00.000Z');
+});
+
+test('getISOWeekNumber handles ISO Week 53 and cross-year January 1 boundaries', () => {
+    assert.deepEqual(getISOWeekNumber(new Date(Date.UTC(2026, 11, 31))), [2026, 53]);
+    assert.deepEqual(getISOWeekNumber(new Date(Date.UTC(2023, 0, 1))), [2022, 52]);
+});
+
+test('getMinDate and getMaxDate enforce 2026-07 floor and +2 year ceiling deterministically', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-15T12:00:00Z') });
+    assert.deepEqual(getMinDate(), { year: 2026, month: 7 });
+    assert.deepEqual(getMaxDate(), { year: 2028, month: 12 });
+
+    t.mock.timers.setTime(new Date('2026-10-15T12:00:00Z').getTime());
+    assert.deepEqual(getMinDate(), { year: 2026, month: 10 });
+
+    t.mock.timers.setTime(new Date('2027-02-15T12:00:00Z').getTime());
+    assert.deepEqual(getMinDate(), { year: 2027, month: 2 });
+    assert.deepEqual(getMaxDate(), { year: 2029, month: 12 });
+});
+
+test('getScheduleDates clamps dateEnd to February month length in non-leap and leap years', () => {
+    const feb2026 = getScheduleDates(2026, 1, { type: 'monthly', dateStart: 25, dateEnd: 30 });
+    assert.equal(feb2026.length, 4);
+    assert.equal(feb2026.at(-1).getUTCDate(), 28);
+
+    const feb2024 = getScheduleDates(2024, 1, { type: 'monthly', dateStart: 25, dateEnd: 30 });
+    assert.equal(feb2024.length, 5);
+    assert.equal(feb2024.at(-1).getUTCDate(), 29);
+
+    const bimonthlyActive = getScheduleDates(2026, 1, {
+        type: 'bimonthly',
+        dateStart: 27,
+        dateEnd: 31,
+        availableMonths: { 2026: [2, 4] }
+    });
+    assert.equal(bimonthlyActive.length, 2);
+    assert.equal(bimonthlyActive.at(-1).getUTCDate(), 28);
+
+    const bimonthlyInactive = getScheduleDates(2026, 2, {
+        type: 'bimonthly',
+        dateStart: 1,
+        dateEnd: 10,
+        availableMonths: { 2026: [2, 4] }
+    });
+    assert.equal(bimonthlyInactive.length, 0);
 });

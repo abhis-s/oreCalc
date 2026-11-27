@@ -558,5 +558,3 @@ export function initPlayerDropdown(options = {}) {
 export function initializePlayerDropdown() {
     initPlayerDropdown();
 }
-
-export { initPlayerDropdown as initStandalonePlayerDropdown };

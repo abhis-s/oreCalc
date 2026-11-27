@@ -17,7 +17,7 @@ import { initializeModalHistoryManager } from '../utils/modalHistoryManager.js';
 import { updateResponsiveText } from '../utils/responsiveTextHandler.js';
 import { initializeViewportHandler } from '../utils/viewportHandler.js';
 
-import { initializeAppSettings } from '../components/appSettings/appSettings.js';
+import { initializeAppSettings } from '../components/appSettings/appSettingsInputs.js';
 import { renderState, triggerFillAnimation } from '../components/home/homeProfileAnimations.js';
 import { initializeChangelogModal } from '../components/changelog/changelogModal.js';
 import { initializeCommitsModal } from '../components/changelog/commitsModal.js';

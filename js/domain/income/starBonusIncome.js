@@ -81,16 +81,20 @@ export function calculateStarBonusIncome(townHallLevel, starBonusState = {}) {
  */
 export function getEffectiveTownHallForDate(date, state) {
     let effectiveTH = Math.max(1, Number(state?.playerProfile?.townHallLevel) || MAX_TOWN_HALL);
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+        return effectiveTH;
+    }
     const upgrades = state?.income?.starBonus?.thUpgrades;
     if (upgrades && typeof upgrades === 'object') {
         const year = date.getUTCFullYear();
         const month = date.getUTCMonth() + 1;
         const dateKey = `${year}-${String(month).padStart(2, '0')}`;
         for (const thStr in upgrades) {
+            if (!Object.hasOwn(upgrades, thStr)) continue;
             const targetKey = upgrades[thStr];
             if (targetKey && targetKey <= dateKey) {
                 const thNum = Number(thStr);
-                if (thNum > effectiveTH) {
+                if (Number.isFinite(thNum) && thNum > effectiveTH) {
                     effectiveTH = thNum;
                 }
             }

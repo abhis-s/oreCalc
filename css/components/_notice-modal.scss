@@ -47,8 +47,8 @@ dialog#notice-modal,
         .external-link-display {
             display: inline-block;
             color: $accent-primary;
-            background-color: rgba($accent-primary-soft, 0.1);
-            border: 1px dashed rgba($accent-primary, 0.35);
+            background-color: $accent-primary-soft;
+            border: 1px dashed color-mix(in srgb, #{$accent-primary} 35%, transparent);
             padding: $spacing-sm 14px;
             border-radius: $shape-corner-compact;
             font-family: 'Roboto Mono', monospace;

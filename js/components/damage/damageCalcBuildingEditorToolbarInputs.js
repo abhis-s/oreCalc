@@ -297,8 +297,8 @@ export function attachBuildingEditorToolbarListeners(state, modalBody, onStateCh
 
                     const lvlStat = row.querySelector('.calc-building-stat--lvl')?.textContent || '';
                     const match = lvlStat.match(/(\d+)\s*\/\s*(\d+)/);
-                    const currentLvl = match ? Number(match[1]) : 1;
-                    const maxAllowed = match ? Number(match[2]) : 1;
+                    const currentLvl = Number(slider?.value) || (match ? Number(match[1]) : 1);
+                    const maxAllowed = Number(slider?.dataset?.maxAllowed) || (match ? Number(match[2]) : 1);
                     const bKey = row.getAttribute('data-building-key') || '';
                     const minLvl = getMinDefenseLevel(bKey);
 

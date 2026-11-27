@@ -347,11 +347,11 @@ async function handlePasskeyRegisterClick() {
     } catch (err) {
         if (err.message !== 'passkeyCancelled') {
             setRegisterStatus(resolveErrorMessage(err), true);
-            resetTurnstileWidget(registerWidgetId);
-            registerToken = '';
         } else {
             setRegisterStatus('');
         }
+        resetTurnstileWidget(registerWidgetId);
+        registerToken = '';
     } finally {
         isSubmitting = false;
     }
@@ -445,11 +445,13 @@ export function initializeAuthModal() {
         }
     });
     tabSignin?.addEventListener('click', () => {
+        if (tabSignin.classList.contains('is-active')) return;
         setAuthMode('signin');
         ensureTurnstileWidget('signin');
         initConditionalAutofill();
     });
     tabRegister?.addEventListener('click', () => {
+        if (tabRegister.classList.contains('is-active')) return;
         cancelWebAuthnCeremony();
         setAuthMode('register');
         if (registerUsernameInput && registerFormUsername) {

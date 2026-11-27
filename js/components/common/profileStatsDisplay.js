@@ -125,7 +125,7 @@ export function renderProfileStatsHtml({
                     <span class="overall-progress-value" data-ore-value="overall">${escapeHTML(overallValueText)}</span>
                 </div>
                 <div class="progress-bar-overall" data-ore="overall">
-                    <div class="progress-bar-fill overall-fill${isMaxed ? ' maxed-fill' : ''}" data-bar-width="${overallPct}%"${overallBarStyle ? ` style="${overallBarStyle}"` : ''}></div>
+                    <div class="progress-bar-fill overall-fill${isMaxed ? ' maxed-fill' : ''}" data-bar-width="${overallPct}%"${overallBarStyle ? ` style="${escapeHTML(overallBarStyle)}"` : ''}></div>
                 </div>
             </div>
 

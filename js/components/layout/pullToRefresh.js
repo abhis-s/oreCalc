@@ -35,6 +35,7 @@ export function initializePullToRefresh() {
     let startX = 0;
     let isPulling = false;
     let currentStage = 0; // 0: initial, 1: sync data, 2: hard reload app
+    let resetTimerId = null;
     const STAGE1_THRESHOLD = 110;
     const STAGE2_THRESHOLD = 165;
 
@@ -44,7 +45,7 @@ export function initializePullToRefresh() {
             return true;
         }
         return Boolean(target.closest(
-            '.modal, .player-dropdown-list, .hero-carousel, .updatable, input, textarea, select, button, .eq-details-modal, .priority-list-modal, .guided-setup-modal, .card-drag-handle, .drag-handle, .income-chip, .dragging, .dragging-clone, .card-drag-preview-pill'
+            '.modal, dialog[open], .navigation-drawer, #overlay, #app-account-popover, .player-dropdown-list, .hero-carousel, .updatable, input, textarea, select, button, .eq-details-modal, .priority-list-modal, .guided-setup-modal, .card-drag-handle, .drag-handle, .income-chip, .dragging, .dragging-clone, .card-drag-preview-pill'
         ));
     };
 
@@ -52,11 +53,16 @@ export function initializePullToRefresh() {
         if (typeof window !== 'undefined' && window.location?.pathname && !window.location.pathname.includes('/ore-calculator')) {
             return;
         }
+        if (resetTimerId !== null) {
+            clearTimeout(resetTimerId);
+            resetTimerId = null;
+            ptrContainer.classList.remove('ptr-resetting', 'ptr-releasing');
+        }
         if (isRefreshing) return;
         if (window.scrollY > 2) return;
         if (isTargetExcluded(e.target)) return;
 
-        const activeOverlay = document.querySelector('.modal-overlay.active, .modal.open, .guided-setup-modal.active');
+        const activeOverlay = document.querySelector('.modal-overlay.active, .modal.open, .modal.show, dialog[open], .navigation-drawer[open], .navigation-drawer.is-open, #overlay.show, #app-account-popover.show, .guided-setup-modal.active');
         if (activeOverlay) return;
 
         startY = e.touches[0].clientY;
@@ -260,7 +266,11 @@ export function initializePullToRefresh() {
             mainContainer.style.transform = '';
         }
 
-        setTimeout(() => {
+        if (resetTimerId !== null) {
+            clearTimeout(resetTimerId);
+        }
+        resetTimerId = setTimeout(() => {
+            resetTimerId = null;
             ptrContainer.classList.remove('ptr-resetting', 'ptr-releasing');
             if (ptrLabel) ptrLabel.textContent = translate('nav.pullToRefresh.pullToRefresh');
             if (ptrIconWrapper) ptrIconWrapper.style.transform = '';

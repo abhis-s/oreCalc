@@ -629,8 +629,10 @@ test('Target Combos Modal - Renders Shared (n) badge with correct ordering', () 
     assert.ok(infoIndex < selectedIndex, 'Info button must precede Selected pill');
 });
 
-test('Target Combos Modal - Renders all dashboard shared defenses (including default optimal assignments)', () => {
-    const container = createMockContainer();
+test('Target Combos Modal - Renders all dashboard shared defenses (including default optimal assignments)', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-09-18T10:00:00Z') });
+    try {
+        const container = createMockContainer();
     const state = {
         ...damageCalcState,
         playerTownHall: 18,
@@ -678,6 +680,9 @@ test('Target Combos Modal - Renders all dashboard shared defenses (including def
     }
     assert.equal(sharedKeys.includes('clan_castle'), false, 'Target itself must not appear in shared defenses');
     assert.equal(sharedKeys.includes('hero_hunter'), false, 'Defense with distinct combo override must be excluded');
+    } finally {
+        t.mock.timers.reset();
+    }
 });
 
 test('Target Combos Modal - getSharedComboPopoverContent formats defense names and assets', () => {

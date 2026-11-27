@@ -347,15 +347,15 @@ export function packIncomeChips() {
         width: /** @type {HTMLElement} */ (g).offsetWidth
     }));
 
+    const gap = 8;
+    const containerWidth = container.clientWidth - 20;
+    if (containerWidth <= 0) return;
+
     const totalWidth = items.reduce((sum, item) => sum + item.width, 0);
     if (totalWidth === 0) {
         requestAnimationFrame(packIncomeChips);
         return;
     }
-
-    const gap = 8;
-    const containerWidth = container.clientWidth - 20;
-    if (containerWidth <= 0) return;
 
     // Computation Phase: First-Fit bin packing
     const bins = [];

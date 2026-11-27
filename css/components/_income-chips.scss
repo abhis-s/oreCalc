@@ -253,7 +253,7 @@
         }
     }
 
-    &[draggable="false"]:not(.legend-highlight):not(.persistent-glow) {
+    &[data-draggable="false"]:not(.legend-highlight):not(.persistent-glow) {
         cursor: default;
         box-shadow: none;
         user-select: none;

@@ -217,12 +217,16 @@ async function triggerCwlLogFetch(clanTag) {
         const cleanClanTag = clanTag.startsWith('#') ? clanTag : `#${clanTag}`;
 
         // Fetch server cached wars and live group data concurrently
+        let serverWarsError = null;
+        let groupError = null;
         const [serverWars, groupData] = await Promise.all([
             fetchCwlWarsFromServer(clanTag).catch(e => {
+                serverWarsError = e;
                 logger.error("Failed to fetch CWL wars from server:", e);
                 return [];
             }),
             fetchCwlLeagueGroup(clanTag).catch(e => {
+                groupError = e;
                 logger.warn("Live CWL group fetch failed (likely not in CWL):", e.message);
                 return null;
             })
@@ -231,6 +235,29 @@ async function triggerCwlLogFetch(clanTag) {
         cwlCooldowns.set(clanTag, now);
         if (state.playerProfile) {
             state.playerProfile.lastCwlFetchTime = new Date(now).toISOString();
+        }
+
+        if (groupError) {
+            const groupErrMsg = groupError.message || '';
+            const isGroup404 = groupErrMsg.includes('404') || groupErrMsg.includes('notFound');
+            if (isGroup404 && state.playerProfile?.cwlSeasons) {
+                for (const s of state.playerProfile.cwlSeasons) {
+                    if (s.inProgress) {
+                        s.inProgress = false;
+                    }
+                }
+            }
+        }
+
+        if (serverWarsError && !groupData) {
+            if (state.playerProfile?.cwlSeasons && state.playerProfile.cwlSeasons.length > 0) {
+                updateCalculatedStatsFromCache();
+            } else {
+                calculatedCwlStats.winRate = 50;
+                calculatedCwlStats.drawRate = 0;
+                calculatedCwlStats.hitsCount = 7;
+            }
+            return;
         }
 
         const warsMap = new Map();

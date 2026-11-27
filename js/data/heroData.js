@@ -104,22 +104,31 @@ export const HERO_KEY_TO_NAME = deepFreeze(
     Object.fromEntries(Object.values(heroData).map(h => [h.key, h.name]))
 );
 
+const EMPTY_EPIC_POOL = Object.freeze([]);
+const HERO_EPIC_EQUIPMENT_POOLS = deepFreeze(
+    Object.fromEntries(
+        Object.entries(heroData).map(([heroKey, hero]) => [
+            heroKey,
+            (hero.equipment || [])
+                .filter(eq => eq.type === 'epic' && eq.inHeroJourneyPool === true && eq.key !== 'comingSoon' && eq.name !== 'Coming Soon')
+                .map(eq => ({
+                    key: eq.key,
+                    name: eq.name,
+                    icon: eq.image,
+                    heroJourneyNode: eq.heroJourneyNode || null
+                }))
+        ])
+    )
+);
+
 /**
  * Returns the pool of epic equipment (name and image icon) for a given hero key derived directly from heroData.
  *
  * @param {string} heroKey - Hero identifier key.
- * @returns {Array<{ key: string, name: string, icon: string, image?: string, heroJourneyNode: number|null }>} Pool of epic equipment.
+ * @returns {ReadonlyArray<{ key: string, name: string, icon: string, image?: string, heroJourneyNode: number|null }>} Pool of epic equipment.
  */
 export function getHeroEpicEquipmentPool(heroKey) {
-    const hero = heroData[heroKey];
-    if (!hero || !hero.equipment) return [];
-
-    return hero.equipment
-        .filter(eq => eq.type === 'epic' && eq.inHeroJourneyPool === true && eq.key !== 'comingSoon' && eq.name !== 'Coming Soon')
-        .map(eq => ({
-            key: eq.key,
-            name: eq.name,
-            icon: eq.image,
-            heroJourneyNode: eq.heroJourneyNode || null
-        }));
+    return Object.hasOwn(HERO_EPIC_EQUIPMENT_POOLS, heroKey)
+        ? HERO_EPIC_EQUIPMENT_POOLS[heroKey]
+        : EMPTY_EPIC_POOL;
 }

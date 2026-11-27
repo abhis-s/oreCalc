@@ -19,15 +19,26 @@ const verbose = process.argv.includes('--verbose') || process.env.VERBOSE === 't
  * @param {string} htmlContent - The raw HTML content containing potential include tags.
  * @returns {string} The fully compiled HTML content with all includes recursively injected.
  */
-function processHtmlIncludes(htmlContent) {
+function processHtmlIncludes(htmlContent, visited = new Set()) {
+    const rootWithSep = projectRoot.endsWith(path.sep) ? projectRoot : `${projectRoot}${path.sep}`;
     return htmlContent.replace(/<!--\s*include:\s*(.*?)\s*-->/g, (match, filePath) => {
-        const fullPath = path.join(projectRoot, filePath.trim());
+        const fullPath = path.resolve(projectRoot, filePath.trim());
+        if (!fullPath.startsWith(rootWithSep)) {
+            console.warn(`Warning: Blocked out-of-root include path: ${filePath}`);
+            return match;
+        }
+        if (visited.has(fullPath)) {
+            console.warn(`Warning: Circular include detected: ${fullPath}`);
+            return '';
+        }
         if (fs.existsSync(fullPath)) {
             if (verbose) {
                 console.log(`Including: ${fullPath}`);
             }
+            const nextVisited = new Set(visited);
+            nextVisited.add(fullPath);
             let content = fs.readFileSync(fullPath, 'utf8');
-            return processHtmlIncludes(content);
+            return processHtmlIncludes(content, nextVisited);
         } else {
             console.warn(`Warning: Include file not found: ${fullPath}`);
             return match;

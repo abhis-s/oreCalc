@@ -47,7 +47,9 @@ export function formatInvoiceMonth(invoiceMonth) {
     if (!match) return invoiceMonth;
 
     const year = match[1];
-    const monthIndex = parseInt(match[2], 10) - 1;
+    const monthNum = parseInt(match[2], 10);
+    if (monthNum < 1 || monthNum > 12) return invoiceMonth;
+    const monthIndex = monthNum - 1;
 
     const lang = state.uiSettings?.language || 'en';
     const date = new Date(parseInt(year, 10), monthIndex, 1);
@@ -85,7 +87,7 @@ export function renderRunningCostsData(modal, data, totalValue, historyContainer
                     }
                 });
             });
-            endVal = parseFloat(endVal.toFixed(2));
+            endVal = Math.max(0, parseFloat(endVal.toFixed(2)));
         }
         totalValue._currentNumericValue = endVal;
 

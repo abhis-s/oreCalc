@@ -20,14 +20,16 @@ const distPath = path.join(__dirname, '../../dist');
 
 // Redirect direct requests for HTML files to canonical trailing-slash directory URLs
 app.use((req, res, next) => {
+    const safeRedirectPath = (p) => '/' + String(p || '').replace(/^\/+/, '');
+
     if (req.path.endsWith('/index.html') && req.path !== '/index.html') {
-        const cleanDir = req.path.slice(0, -'index.html'.length);
+        const cleanDir = safeRedirectPath(req.path.slice(0, -'index.html'.length));
         const query = req.url.substring(req.path.length);
         return res.redirect(301, cleanDir + query);
     }
 
     if (req.path.endsWith('.html') && req.path !== '/index.html') {
-        const cleanPath = req.path.substring(0, req.path.length - 5);
+        const cleanPath = safeRedirectPath(req.path.substring(0, req.path.length - 5));
         const query = req.url.substring(req.path.length);
         return res.redirect(301, cleanPath + '/' + query);
     }
@@ -35,7 +37,7 @@ app.use((req, res, next) => {
     // Explicit 301 redirects for legacy non-trailing-slash routes
     if (['/privacy', '/terms', '/licenses', '/de/privacy', '/de/terms', '/hero-journey', '/de/hero-journey', '/tr/hero-journey', '/zh/hero-journey', '/account', '/de/account', '/tr/account', '/zh/account'].includes(req.path)) {
         const query = req.url.substring(req.path.length);
-        return res.redirect(301, req.path + '/' + query);
+        return res.redirect(301, safeRedirectPath(req.path) + '/' + query);
     }
     if (req.path === '/de/licenses' || req.path === '/de/licenses/') {
         return res.redirect(301, '/licenses/');
@@ -44,7 +46,7 @@ app.use((req, res, next) => {
         return res.redirect(301, '/');
     }
     if (req.path.startsWith('/en/')) {
-        return res.redirect(301, req.path.replace(/^\/en/, '') || '/');
+        return res.redirect(301, safeRedirectPath(req.path.replace(/^\/en/, '')));
     }
     next();
 });

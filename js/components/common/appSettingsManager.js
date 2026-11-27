@@ -187,9 +187,15 @@ export function getAppSettings() {
         const settings = loadStoredAppSettings();
         const pathLang = getLanguageFromPath();
         const savedLang = pathLang || (state.uiSettings?.language && state.uiSettings.language !== 'auto' ? state.uiSettings.language : null) || settings.language || 'en';
+        const stateTheme = (state.uiSettings?.theme === 'light' || state.uiSettings?.theme === 'dark')
+            ? state.uiSettings.theme
+            : null;
+        const resolvedTheme = (settings.theme === 'light' || settings.theme === 'dark')
+            ? settings.theme
+            : (stateTheme || 'dark');
         return {
-            theme: settings.theme === 'light' ? 'light' : 'dark',
-            accentColor: settings.accentColor || 'blue',
+            theme: resolvedTheme,
+            accentColor: settings.accentColor || state.uiSettings?.accentColor || 'blue',
             language: savedLang,
             hideProfileStats: Boolean(settings.hideProfileStats),
             startupRoute: settings.startupRoute || '/',

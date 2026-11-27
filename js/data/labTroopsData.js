@@ -29,11 +29,11 @@ const LAB_TROOP_MAX_LEVELS_BY_TH = Object.freeze({
  * @returns {number | null} Maximum unlocked level, or null if unitType has no TH table.
  */
 export function getMaxLabTroopLevelForTownHall(unitType, townHallLevel = MAX_TOWN_HALL) {
+    if (!unitType || !Object.hasOwn(LAB_TROOP_MAX_LEVELS_BY_TH, unitType)) return null;
     const thTable = LAB_TROOP_MAX_LEVELS_BY_TH[unitType];
-    if (!thTable) return null;
 
     const rawTh = Math.floor(Number(townHallLevel) || MAX_TOWN_HALL);
-    const boundedTh = Math.max(1, rawTh);
+    const boundedTh = Math.min(MAX_TOWN_HALL, Math.max(1, rawTh));
     for (let th = boundedTh; th >= 1; th--) {
         if (thTable[th] !== undefined) {
             return thTable[th];

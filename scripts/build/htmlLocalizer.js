@@ -103,7 +103,7 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
 
     let resolvedRoutePath = routePath;
     if (!resolvedRoutePath) {
-        const canonicalMatch = baseHtml.match(/<link rel="canonical" href="https:\/\/(?:clashcalc\.com|orecalc\.tech)\/([^"\/]+)\/">/);
+        const canonicalMatch = baseHtml.match(/<link rel="canonical" href="https:\/\/(?:clashcalc\.com|orecalc\.tech)\/([^"\/]+)\/"\s*\/?>/);
         if (canonicalMatch && !['de', 'tr', 'zh'].includes(canonicalMatch[1])) {
             resolvedRoutePath = canonicalMatch[1];
         }
@@ -148,8 +148,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
     let html = baseHtml;
     html = html.replace(/<html lang="[^"]*">/, `<html lang="${lang}">`);
     html = html.replace(/<title[^>]*>.*?<\/title>/s, `<title data-i18n="${titleKey}">${title}</title>`);
-    html = html.replace(/<meta name="description"\s+content="[^"]*"[^>]*>/s, `<meta name="description" content="${description}">`);
-    html = html.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`);
+    html = html.replace(/<meta\b(?=[^>]*\bname="description")[^>]*>/is, `<meta name="description" content="${description}">`);
+    html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}">`);
 
     const hreflangTags = supportedLanguages.map(l => {
         const prefix = l === 'en' ? '' : l + '/';
@@ -184,6 +184,9 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
 
     // Pre-render static body elements marked with data-i18n
     html = html.replace(/<([a-z1-6]+)([^>]*?)\s+data-i18n="([^"]+)"([^>]*)>([\s\S]*?)<\/\1>/gi, (match, tagName, attrsBefore, key, attrsAfter) => {
+        if (tagName.toLowerCase() === 'title') {
+            return match;
+        }
         const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
         if (val !== null && val.trim()) {
             return `<${tagName}${attrsBefore} data-i18n="${key}"${attrsAfter}>${val}</${tagName}>`;

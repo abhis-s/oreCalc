@@ -170,8 +170,48 @@ export function getWakeLockPreference() {
     return Boolean(stored.screenWakeLock);
 }
 
+let isAcquiringWakeLock = false;
+
 /**
- * Requests or releases Screen Wake Lock based on user preference.
+ * Acquires or releases the hardware Screen Wake Lock without persisting preferences.
+ *
+ * @param {boolean} enable
+ * @returns {Promise<boolean>} Whether wake lock is active.
+ */
+async function syncHardwareWakeLock(enable) {
+    if (!isWakeLockSupported()) {
+        return false;
+    }
+
+    try {
+        if (enable) {
+            if (wakeLockSentinel) return true;
+            if (isAcquiringWakeLock) return false;
+            isAcquiringWakeLock = true;
+            try {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                wakeLockSentinel.addEventListener('release', () => {
+                    wakeLockSentinel = null;
+                });
+                return true;
+            } finally {
+                isAcquiringWakeLock = false;
+            }
+        } else {
+            if (wakeLockSentinel) {
+                await wakeLockSentinel.release();
+                wakeLockSentinel = null;
+            }
+            return false;
+        }
+    } catch (err) {
+        logger.warn('Failed to toggle screen wake lock:', err);
+        return false;
+    }
+}
+
+/**
+ * Acquires or releases the Screen Wake Lock and persists the user preference.
  *
  * @param {boolean} enable
  * @returns {Promise<boolean>} Whether wake lock active state matches enable
@@ -186,30 +226,7 @@ export async function toggleWakeLock(enable) {
     }, true, { preferencesOnly: true });
     persistStoredAppSettings({ screenWakeLock: isEnabled });
 
-    if (!isWakeLockSupported()) {
-        return false;
-    }
-
-    try {
-        if (isEnabled) {
-            if (!wakeLockSentinel) {
-                wakeLockSentinel = await navigator.wakeLock.request('screen');
-                wakeLockSentinel.addEventListener('release', () => {
-                    wakeLockSentinel = null;
-                });
-            }
-            return true;
-        } else {
-            if (wakeLockSentinel) {
-                await wakeLockSentinel.release();
-                wakeLockSentinel = null;
-            }
-            return false;
-        }
-    } catch (err) {
-        logger.warn('Failed to toggle screen wake lock:', err);
-        return false;
-    }
+    return await syncHardwareWakeLock(isEnabled);
 }
 
 let hasAttachedWakeLockVisibilityListener = false;
@@ -228,14 +245,14 @@ export async function initScreenWakeLock() {
         if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', async () => {
                 if (document.visibilityState === 'visible' && getWakeLockPreference()) {
-                    await toggleWakeLock(true);
+                    await syncHardwareWakeLock(true);
                 }
             });
         }
     }
 
     if (getWakeLockPreference()) {
-        return await toggleWakeLock(true);
+        return await syncHardwareWakeLock(true);
     }
     return false;
 }

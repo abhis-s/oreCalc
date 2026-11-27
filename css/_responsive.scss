@@ -13,7 +13,7 @@
         --font-size-xs: 11px;
     }
 
-    .bottom-nav-bar {
+    .bottom-nav-bar:not([hidden]) {
         display: flex !important;
         opacity: 1;
         transform: translateY(0);

@@ -2,12 +2,19 @@
         (function() {
             try {
                 var isLight = false;
+                var parsed = null;
                 var raw = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state');
                 if (raw) {
-                    var parsed = JSON.parse(raw);
-                    isLight = Boolean(parsed && (parsed.theme === 'light' || (parsed.settings && parsed.settings.theme === 'light')));
-                    var accent = (parsed && (parsed.accentColor || (parsed.settings && parsed.settings.accentColor))) || 'blue';
-                    document.documentElement.setAttribute('data-accent', accent);
+                    try {
+                        parsed = JSON.parse(raw);
+                    } catch (_) {
+                        parsed = null;
+                    }
+                    if (parsed) {
+                        isLight = Boolean(parsed.theme === 'light' || (parsed.settings && parsed.settings.theme === 'light'));
+                        var accent = (parsed.accentColor || (parsed.settings && parsed.settings.accentColor)) || 'blue';
+                        document.documentElement.setAttribute('data-accent', accent);
+                    }
                 }
 
                 // Immediate synchronous PWA startup route resolution (eliminates hub flash on cold launch)
@@ -22,7 +29,7 @@
 
                 if (isStandalone && isColdLaunch && isHubRoute) {
                     var startup = parsed && (parsed.startupRoute || (parsed.settings && parsed.settings.startupRoute));
-                    if (startup && startup !== '/') {
+                    if (typeof startup === 'string' && /^\/(?!\/)/.test(startup) && startup !== '/') {
                         sessionStorage.setItem('clashCalc_sessionLaunched', 'true');
                         var langMatch = path.match(/^\/(de|tr|zh)(?:\/|$)/);
                         var langPrefix = langMatch ? '/' + langMatch[1] : '';
@@ -48,7 +55,7 @@
                         hasValidTag = Array.isArray(parsedTags) && parsedTags.some(function(t) { return t && t !== 'DEFAULT0'; });
                     } catch (_) {}
                 }
-                if (/[?&]tag=/.test(window.location.search) || hasValidTag) {
+                if (/[?&](tag|p|player)=/.test(window.location.search) || hasValidTag) {
                     document.documentElement.classList.add('has-player');
                 }
             } catch (e) {}

@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/translator.js';
 import { showConfirm } from '../../ui/noticeModal.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 const boundLinkCatcherRoots = new WeakSet();
 const handledLinkEvents = new WeakSet();
@@ -30,14 +31,29 @@ export function initExternalLinkCatcher(root = document) {
         const href = link.getAttribute('href');
         if (!href) return;
 
+        const trimmedHref = href.trim();
         // Skip internal in-page anchors and void scripts
-        if (href.startsWith('#') || href.startsWith('javascript:')) return;
+        if (trimmedHref.startsWith('#') || /^javascript:/i.test(trimmedHref)) return;
 
-        // Skip domain migration banner navigation between legacy and current domain
+        const isMailto = /^mailto:/i.test(trimmedHref);
+        let isHttpExternal = false;
+        let resolvedHref = trimmedHref;
 
-        const isMailto = href.startsWith('mailto:');
-        const currentHost = typeof window !== 'undefined' ? window.location.host : '';
-        const isHttpExternal = !isMailto && (href.startsWith('http://') || href.startsWith('https://')) && !href.includes(currentHost);
+        if (!isMailto && (/^https?:\/\//i.test(trimmedHref) || trimmedHref.startsWith('//'))) {
+            try {
+                const baseOrigin = (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null')
+                    ? window.location.origin
+                    : 'https://clashcalc.com';
+                const parsedUrl = new URL(trimmedHref, baseOrigin);
+                const rawHost = (typeof window !== 'undefined' && (window.location?.hostname || window.location?.host)) || '';
+                const currentHostname = String(rawHost).split(':')[0].toLowerCase();
+                isHttpExternal = (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') &&
+                    (!currentHostname || parsedUrl.hostname.toLowerCase() !== currentHostname);
+                resolvedHref = parsedUrl.href;
+            } catch (_) {
+                return;
+            }
+        }
 
         if (!isMailto && !isHttpExternal) return;
 
@@ -51,16 +67,16 @@ export function initExternalLinkCatcher(root = document) {
             if (isMailto) {
                 const confirmed = await showConfirm(translate('confirms.mailtoLink'));
                 if (confirmed) {
-                    window.location.href = href;
+                    window.location.href = trimmedHref;
                 }
                 return;
             }
 
             const confirmed = await showConfirm(
-                `${translate('confirms.externalLink')}<br><code class="external-link-display">${href}</code><br><br>${translate('confirms.externalLinkConfirm')}`
+                `${translate('confirms.externalLink')}<br><code class="external-link-display">${escapeHTML(resolvedHref)}</code><br><br>${translate('confirms.externalLinkConfirm')}`
             );
             if (confirmed) {
-                window.open(href, '_blank', 'noopener,noreferrer');
+                window.open(resolvedHref, '_blank', 'noopener,noreferrer');
             }
         } finally {
             isPromptOpen = false;

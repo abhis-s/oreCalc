@@ -192,7 +192,7 @@ export function calculateUpgradePlanPriorities(oldUpgradePlan = {}, rawUiSteps =
                 if (index < N_old) {
                     const matchingOld = oldSteps.find(o => o.level === step.level);
                     step.priorityIndex = matchingOld ? matchingOld.priorityIndex : oldSteps[index].priorityIndex;
-                } else if (step.priorityIndex === undefined) {
+                } else if (!step.priorityIndex || step.priorityIndex >= maxPriority + 1) {
                     step.priorityIndex = maxPriority + 1 + (index - N_old);
                 }
             });

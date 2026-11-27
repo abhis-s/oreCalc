@@ -5,6 +5,8 @@
 
 let announcerElement = null;
 let debounceTimer = null;
+let pendingRafId = null;
+let pendingMode = null;
 
 /**
  * Retrieves or lazily creates the singleton aria-live live region DOM container.
@@ -43,15 +45,25 @@ export function announce(message, mode = 'polite') {
     const el = getOrCreateAnnouncer();
     if (!el) return;
 
-    if (el.getAttribute('aria-live') !== mode) {
-        el.setAttribute('aria-live', mode);
+    const effectiveMode = (pendingMode === 'assertive' && debounceTimer !== null) ? 'assertive' : mode;
+    pendingMode = effectiveMode;
+
+    if (el.getAttribute('aria-live') !== effectiveMode) {
+        el.setAttribute('aria-live', effectiveMode);
     }
 
     clearTimeout(debounceTimer);
+    if (pendingRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(pendingRafId);
+        pendingRafId = null;
+    }
     debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        pendingMode = null;
         el.textContent = '';
         if (typeof requestAnimationFrame !== 'undefined') {
-            requestAnimationFrame(() => {
+            pendingRafId = requestAnimationFrame(() => {
+                pendingRafId = null;
                 el.textContent = cleanMsg;
             });
         } else {

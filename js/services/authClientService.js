@@ -16,7 +16,7 @@ import {
 } from '../core/storageKeys.js';
 import { setResettingState } from '../core/localStorageManager.js';
 import { syncPlayerTagToUrl } from '../core/playerUrlRouter.js';
-import { state } from '../core/state.js';
+import { state, getDefaultPlayerState } from '../core/state.js';
 import { CLASSIC_AVATARS } from '../utils/avatarUtils.js';
 import { detectOperatingSystem } from '../utils/devicePlatform.js';
 import { generateUUID } from '../utils/uuidGenerator.js';
@@ -175,6 +175,7 @@ export function isTokenLocallyExpired(token, now = Date.now()) {
  */
 export function applyAuthSession(data, action = 'login') {
     if (!data || !data.token || !data.username) return;
+    setResettingState(false);
     if (typeof localStorage !== 'undefined') {
         const shouldPreserveLocalData = action === 'register' ||
             action === 'pairing-already-linked' ||
@@ -268,6 +269,16 @@ export async function loginWithPassword(username, password, turnstileToken = '')
  * @param {string} incomingUserId - The userId from the server login response.
  */
 export function purgeLocalDataOnLogin(incomingUserId) {
+    if (state) {
+        state.savedPlayerTags = ['DEFAULT0'];
+        state.allPlayersData = {};
+        state.playerProfile = null;
+        state.heroes = null;
+        state.storedOres = null;
+        state.income = null;
+        state.planner = null;
+    }
+
     if (typeof localStorage === 'undefined') return;
 
     // Wipe all player partitions and sub-partitions
@@ -329,91 +340,109 @@ export function purgeLocalDataOnLogin(incomingUserId) {
 /**
  * Surgically purges all account-linked data on logout. Preserves only true
  * device/browser preferences and legal consent timestamps.
+ *
+ * @param {{ keepResetLock?: boolean }} [options={}] - Keep reset lock active for reload-bound logouts; release and restore guest defaults for in-place expiry.
  */
-export function purgeAccountDataOnLogout() {
+export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
     setResettingState(true);
 
-    if (state) {
-        state.savedPlayerTags = ['DEFAULT0'];
-        state.allPlayersData = {};
-        state.playerProfile = null;
-        state.heroes = null;
-        state.storedOres = null;
-        state.income = null;
-        state.planner = null;
-    }
-
-    if (typeof localStorage === 'undefined') return;
-
-    localStorage.removeItem(AUTH_TOKEN_KEY);
-    localStorage.removeItem(AUTH_USERNAME_KEY);
-    localStorage.removeItem(AUTH_AVATAR_KEY);
-    localStorage.removeItem(AUTH_HAS_PASSWORD_KEY);
-    localStorage.removeItem(AUTH_IS_SUPPORTER_KEY);
-
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (
-            key.startsWith('clashCalc_player_') ||
-            key.startsWith('oreCalc_player_') ||
-            key.startsWith('clashCalc_planner_') ||
-            key.startsWith('oreCalc_planner_') ||
-            key.startsWith('clashCalc_history_') ||
-            key.startsWith('oreCalc_history_')
-        )) {
-            keysToRemove.push(key);
+    try {
+        if (state) {
+            state.savedPlayerTags = ['DEFAULT0'];
+            state.allPlayersData = {};
+            state.playerProfile = null;
+            if (keepResetLock) {
+                state.heroes = null;
+                state.storedOres = null;
+                state.income = null;
+                state.planner = null;
+            } else {
+                const defaults = getDefaultPlayerState();
+                state.heroes = defaults.heroes;
+                state.storedOres = defaults.storedOres;
+                state.income = defaults.income;
+                state.planner = defaults.planner;
+            }
         }
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
 
-    localStorage.removeItem('clashCalc_playerTags');
-    localStorage.removeItem('oreCalc_playerTags');
-    localStorage.setItem(getActivePlayerTagsKey(), JSON.stringify(['DEFAULT0']));
+        if (typeof localStorage === 'undefined') return;
 
-    localStorage.removeItem('clashCalc_activePlayerTag');
-    localStorage.removeItem('oreCalc_activePlayerTag');
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_USERNAME_KEY);
+        localStorage.removeItem(AUTH_AVATAR_KEY);
+        localStorage.removeItem(AUTH_HAS_PASSWORD_KEY);
+        localStorage.removeItem(AUTH_IS_SUPPORTER_KEY);
 
-    const newGuestUserId = generateUUID();
-    localStorage.setItem(getActiveUserIdKey(), newGuestUserId);
-    const altUserIdKey = isClashCalcHost() ? 'oreCalc_userId' : 'clashCalc_userId';
-    localStorage.removeItem(altUserIdKey);
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (
+                key.startsWith('clashCalc_player_') ||
+                key.startsWith('oreCalc_player_') ||
+                key.startsWith('clashCalc_planner_') ||
+                key.startsWith('oreCalc_planner_') ||
+                key.startsWith('clashCalc_history_') ||
+                key.startsWith('oreCalc_history_')
+            )) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
 
-    const syncKeys = [
-        'clashCalc_stateResetEpoch',
-        'clashCalc_activePasskeyId',
-        'clashCalc_damageCalcState',
-        'oreCalculatorState',
-        'OreCalculatorState'
-    ];
-    syncKeys.forEach(k => localStorage.removeItem(k));
+        localStorage.removeItem('clashCalc_playerTags');
+        localStorage.removeItem('oreCalc_playerTags');
+        localStorage.setItem(getActivePlayerTagsKey(), JSON.stringify(['DEFAULT0']));
 
-    const settingsKey = getActiveAppSettingsKey();
-    const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
-    const sanitizedSettings = {
-        theme: rawSettings.theme || 'dark',
-        accentColor: rawSettings.accentColor || 'blue',
-        language: rawSettings.language || 'en',
-        uiTimestamps: {
-            tour: rawSettings.uiTimestamps?.tour ?? null
-        },
-        appVersion: rawSettings.appVersion || '3.1.0',
-        timestamp: new Date().toISOString()
-    };
-    localStorage.setItem(settingsKey, JSON.stringify(sanitizedSettings));
+        localStorage.removeItem('clashCalc_activePlayerTag');
+        localStorage.removeItem('oreCalc_activePlayerTag');
 
-    if (typeof sessionStorage !== 'undefined') {
-        try {
-            sessionStorage.clear();
-        } catch (_) {}
+        const newGuestUserId = generateUUID();
+        localStorage.setItem(getActiveUserIdKey(), newGuestUserId);
+        const altUserIdKey = isClashCalcHost() ? 'oreCalc_userId' : 'clashCalc_userId';
+        localStorage.removeItem(altUserIdKey);
+
+        const syncKeys = [
+            'clashCalc_stateResetEpoch',
+            'clashCalc_activePasskeyId',
+            'clashCalc_damageCalcState',
+            'oreCalculatorState',
+            'OreCalculatorState'
+        ];
+        syncKeys.forEach(k => localStorage.removeItem(k));
+
+        const settingsKey = getActiveAppSettingsKey();
+        const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
+        const sanitizedSettings = {
+            theme: rawSettings.theme || 'dark',
+            accentColor: rawSettings.accentColor || 'blue',
+            language: rawSettings.language || 'en',
+            uiTimestamps: {
+                tour: rawSettings.uiTimestamps?.tour ?? null
+            },
+            appVersion: rawSettings.appVersion || '3.1.0',
+            timestamp: new Date().toISOString()
+        };
+        localStorage.setItem(settingsKey, JSON.stringify(sanitizedSettings));
+
+        if (typeof sessionStorage !== 'undefined') {
+            try {
+                sessionStorage.clear();
+            } catch (_) {}
+        }
+    } finally {
+        if (!keepResetLock) {
+            setResettingState(false);
+        }
     }
 }
 
 /**
  * Logs out the active user, clears authentication tokens, and dispatches logout event.
+ *
+ * @param {{ keepResetLock?: boolean }} [options={}]
  */
-export function logout() {
-    purgeAccountDataOnLogout();
+export function logout(options = {}) {
+    purgeAccountDataOnLogout(options);
     if (typeof document !== 'undefined') {
         document.dispatchEvent(new CustomEvent('auth:state-change', { detail: { action: 'logout' } }));
     }

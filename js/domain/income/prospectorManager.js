@@ -5,7 +5,7 @@ import { findHeroEquipment } from '../equipment/comingSoonEquipmentDomain.js';
 import { prospectorData } from '../../data/incomeSources/prospector.js';
 import { conversionRates, oreMaxValues } from '../../data/oreConversionData.js';
 import { currencyData } from '../../data/pricingData.js';
-import { DAYS_IN_MONTH_AVERAGE } from '../../data/timeConstants.js';
+import { DAYS_IN_MONTH, DAYS_IN_MONTH_AVERAGE, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
 import { getPriceForTier } from '../../utils/incomeUtils.js';
 
@@ -475,9 +475,9 @@ export function calculateProspectorIncome(prospectorState = {}, assistedContext 
 
         // Derive other timeframes without premature rounding
         for (const ore of ORE_TYPES) {
-            daily[ore] = monthly[ore] / 30;
-            weekly[ore] = monthly[ore] * (7 / 30);
-            bimonthly[ore] = monthly[ore] * 2;
+            daily[ore] = monthly[ore] / DAYS_IN_MONTH;
+            weekly[ore] = monthly[ore] * (DAYS_IN_WEEK / DAYS_IN_MONTH);
+            bimonthly[ore] = monthly[ore] * MONTHS_IN_BIMONTH;
         }
     } else {
         // Manual mode: daily is the true source
@@ -486,16 +486,20 @@ export function calculateProspectorIncome(prospectorState = {}, assistedContext 
         daily[toOre]   += toAmount;
 
         for (const ore of ORE_TYPES) {
-            monthly[ore] = daily[ore] * 30;
-            weekly[ore] = daily[ore] * 7;
-            bimonthly[ore] = monthly[ore] * 2;
+            monthly[ore] = daily[ore] * DAYS_IN_MONTH;
+            weekly[ore] = daily[ore] * DAYS_IN_WEEK;
+            bimonthly[ore] = monthly[ore] * MONTHS_IN_BIMONTH;
         }
     }
 
     // Gold Pass subscription cost
     if (prospectorData.priceTier) {
         for (const currencyCode in currencyData) {
-            monthly[currencyCode] = getPriceForTier(prospectorData.priceTier, currencyCode);
+            const monthlyCost = getPriceForTier(prospectorData.priceTier, currencyCode);
+            monthly[currencyCode] = monthlyCost;
+            daily[currencyCode] = monthlyCost / DAYS_IN_MONTH;
+            weekly[currencyCode] = monthlyCost * (DAYS_IN_WEEK / DAYS_IN_MONTH);
+            bimonthly[currencyCode] = monthlyCost * MONTHS_IN_BIMONTH;
         }
     }
 
@@ -527,7 +531,8 @@ export function getUpgradeRequirements(items, isSingle = false, appState) {
         const actualLevel = (heroState?.equipment?.[eqKeyFound] || heroState?.equipment?.[item.name])?.level || 1;
         const fromLevel = startLevels[key] !== undefined ? startLevels[key] : actualLevel;
 
-        if (fromLevel >= item.targetLevel) {
+        const clampedTargetLevel = Math.min(50, Math.floor(Number(item.targetLevel) || 0));
+        if (fromLevel >= clampedTargetLevel) {
             continue;
         }
 
@@ -535,7 +540,7 @@ export function getUpgradeRequirements(items, isSingle = false, appState) {
         const costSchedule = eqObj?.costSchedule || 'classic';
         const isStarryRarity = usesStarryOre(equipmentType);
 
-        for (let level = fromLevel + 1; level <= item.targetLevel; level++) {
+        for (let level = fromLevel + 1; level <= clampedTargetLevel; level++) {
             const cost = getEquipmentUpgradeCost(level, equipmentType, costSchedule);
             if (cost) {
                 req.shiny += cost.shiny || 0;

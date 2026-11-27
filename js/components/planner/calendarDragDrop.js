@@ -179,6 +179,49 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
             };
         }
 
+        const draggedType = incomeChipData.type;
+        const draggedOriginalId = incomeChipData.id.split('-cal')[0];
+        const baseDraggedType = draggedType.replace(/^custom-/, '');
+        const effectiveType = incomeChipData.customType || baseDraggedType;
+        const incomeSource = getSourceById(effectiveType) || getSourceById(draggedType);
+        const isWeekly = incomeSource?.schedule?.type === 'weekly' || effectiveType === 'raidMedalTrader' || effectiveType === 'gemTrader';
+
+        // Pre-validate blocking collision rules BEFORE mutating source dates or customChips
+        const targetDayChips = state.planner.calendar.dates?.[monthYearKey]?.[day] || [];
+        if (!isWeekly) {
+            if (baseDraggedType.startsWith('starBonus')) {
+                const hasAutoMultiplier = targetDayChips.some(id => id.startsWith('starBonus') && id.endsWith('-auto'));
+                if (hasAutoMultiplier && incomeChipData.isCustom) {
+                    console.warn('[Calendar] Cannot place manually created multiplier chip on an already auto placed multiplier');
+                    return;
+                }
+            } else if (baseDraggedType === 'shopOffers' || baseDraggedType === 'eventTrader' || baseDraggedType === 'craftPassTrader' || baseDraggedType === 'eventPass' || baseDraggedType === 'craftPass' || baseDraggedType === 'supercellEvents') {
+                const hasAutoChip = targetDayChips.some(id => id.startsWith(baseDraggedType) && id.endsWith('-auto'));
+                if (hasAutoChip) {
+                    console.warn(`[Calendar] Cannot place manual chip on an auto-placed ${baseDraggedType}`);
+                    return;
+                }
+            } else if (
+                baseDraggedType !== 'clanWar' &&
+                baseDraggedType !== 'cwl' &&
+                baseDraggedType !== 'prospector' &&
+                draggedType !== 'custom' &&
+                draggedType !== 'extras' &&
+                !draggedType.startsWith('custom-') &&
+                !draggedType.startsWith('extras')
+            ) {
+                const hasDuplicate = targetDayChips.some(id => {
+                    const type = id.split('-')[0];
+                    const originalId = id.split('-cal')[0];
+                    return type === draggedType && originalId !== draggedOriginalId;
+                });
+                if (hasDuplicate) {
+                    console.warn(`[Calendar] Prevented duplicate chip of type ${draggedType} on day ${day}`);
+                    return;
+                }
+            }
+        }
+
         if (!isNewChip) {
             const originalId = incomeChipData.id.split('-cal')[0];
             for (const mYKey in state.planner.calendar.dates) {
@@ -219,12 +262,6 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
         if (!state.planner.calendar.dates[monthYearKey][day]) state.planner.calendar.dates[monthYearKey][day] = [];
 
         const existingChips = state.planner.calendar.dates[monthYearKey][day];
-        const draggedType = incomeChipData.type;
-        const draggedOriginalId = incomeChipData.id.split('-cal')[0];
-        const baseDraggedType = draggedType.replace(/^custom-/, '');
-        const effectiveType = incomeChipData.customType || baseDraggedType;
-        const incomeSource = getSourceById(effectiveType) || getSourceById(draggedType);
-        const isWeekly = incomeSource?.schedule?.type === 'weekly' || effectiveType === 'raidMedalTrader' || effectiveType === 'gemTrader';
 
         if (isWeekly) {
             const [targetYear, targetMonth] = monthYearKey.split('-').map(Number);

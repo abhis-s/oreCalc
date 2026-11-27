@@ -128,6 +128,13 @@
             border-color: $color-warning;
         }
     }
+
+    &.is-active .calc-cluster-equip-switch__lvl--downgraded,
+    &.is-inactive .calc-cluster-equip-switch__lvl--downgraded {
+        background-color: $color-warning;
+        color: $text-inverse;
+        border-color: $color-warning;
+    }
 }
 
 .calc-cluster-equipment-sharing {

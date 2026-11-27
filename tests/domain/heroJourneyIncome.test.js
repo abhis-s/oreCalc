@@ -9,9 +9,15 @@ import {
     getCumulativeHeroLevel,
     getRawCumulativeHeroLevel,
     getTownHallLevel,
+    getNodeTownHallLevel,
+    getTownHallStartLevel,
+    getEquipmentUnlockLevelForTH,
+    hasSyncedHeroInfo,
+    isDefaultOrGuestPlayer,
     isTrueMaxCumulativeLevel
 } from '../../js/domain/income/heroJourneyLevels.js';
 import {
+    getEffectiveQuestNodeTH,
     getQuestChestReward,
     calculateHeroJourneyUpcomingOres
 } from '../../js/domain/income/heroJourneyIncome.js';
@@ -105,24 +111,88 @@ test('getQuestChestReward returns valid non-zero rewards across TH tiers includi
     assert.equal(th19SyncedUpcomingAccelerated.starry, 130 + 50 + 60);
 });
 
-test('calculateHeroJourneyUpcomingOres returns 0 ores for maxed player', () => {
-    const mockState = {
-        heroes: {
-            barbarianKing: { level: 95 },
-            archerQueen: { level: 95 },
-            grandWarden: { level: 70 },
-            royalChampion: { level: 45 },
-            minionPrince: { level: 90 }
-        },
+test('calculateHeroJourneyUpcomingOres returns 0 ores for synced true-max player and positive ores below max', () => {
+    const maxedState = {
         playerProfile: {
-            townHallLevel: 18,
-            ownedHeroes: ['barbarianKing', 'archerQueen', 'grandWarden', 'royalChampion', 'minionPrince']
+            tag: '8PJYGUJC',
+            townHallLevel: 19,
+            ownedHeroes: {
+                'Barbarian King': { level: 115 },
+                'Archer Queen': { level: 115 },
+                'Minion Prince': { level: 100 },
+                'Grand Warden': { level: 90 },
+                'Royal Champion': { level: 60 },
+                'Dragon Duke': { level: 30 }
+            }
         }
     };
-    const upcoming = calculateHeroJourneyUpcomingOres(mockState);
-    assert.equal(upcoming.shiny, 0);
-    assert.equal(upcoming.glowy, 0);
-    assert.equal(upcoming.starry, 0);
+    assert.equal(hasSyncedHeroInfo(maxedState), true);
+    assert.equal(getCumulativeHeroLevel(maxedState), getMaxCumulativeHeroLevel());
+    const upcomingMaxed = calculateHeroJourneyUpcomingOres(maxedState);
+    assert.deepEqual(upcomingMaxed, { shiny: 0, glowy: 0, starry: 0 });
+
+    const partialTh18State = {
+        playerProfile: {
+            tag: '8PJYGUJC',
+            townHallLevel: 18,
+            ownedHeroes: {
+                'Barbarian King': { level: 110 },
+                'Archer Queen': { level: 110 },
+                'Minion Prince': { level: 95 },
+                'Grand Warden': { level: 85 },
+                'Royal Champion': { level: 55 },
+                'Dragon Duke': { level: 25 }
+            }
+        }
+    };
+    const upcomingPartial = calculateHeroJourneyUpcomingOres(partialTh18State);
+    assert.equal(upcomingPartial.starry, 60);
+});
+
+test('hasSyncedHeroInfo and isDefaultOrGuestPlayer distinguish synced profiles from default/guest state', () => {
+    assert.equal(isDefaultOrGuestPlayer({}), true);
+    assert.equal(isDefaultOrGuestPlayer({ playerProfile: { tag: 'DEFAULT0' } }), true);
+    assert.equal(isDefaultOrGuestPlayer({ playerProfile: { tag: 'default_guest' } }), true);
+    assert.equal(isDefaultOrGuestPlayer({ playerProfile: { tag: '8PJYGUJC' } }), false);
+
+    assert.equal(hasSyncedHeroInfo({}), false);
+    assert.equal(hasSyncedHeroInfo({ playerProfile: { tag: 'DEFAULT0' } }), false);
+    assert.equal(hasSyncedHeroInfo({ playerProfile: { tag: '8PJYGUJC' } }), true);
+    assert.equal(hasSyncedHeroInfo({
+        savedPlayerTags: ['8PJYGUJC'],
+        allPlayersData: { '8PJYGUJC': { playerProfile: { tag: '8PJYGUJC' } } }
+    }), true);
+});
+
+test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH, and getEffectiveQuestNodeTH resolve tier boundaries', () => {
+    const caps = getMaxCumulativeLevelsByTH();
+    assert.equal(getNodeTownHallLevel(1), 7);
+    assert.equal(getNodeTownHallLevel(caps[10]), 10);
+    assert.equal(getNodeTownHallLevel(caps[10] + 1), 11);
+    assert.equal(getNodeTownHallLevel(9999), getMaxTownHallLevel());
+
+    assert.equal(getTownHallStartLevel(7), 1);
+    assert.equal(getTownHallStartLevel(10), caps[9] + 1);
+    assert.equal(getTownHallStartLevel(19), caps[18] + 1);
+
+    assert.equal(getEquipmentUnlockLevelForTH(8), 1);
+    assert.equal(getEquipmentUnlockLevelForTH(9), 6);
+    assert.equal(getEquipmentUnlockLevelForTH(10), 9);
+    assert.equal(getEquipmentUnlockLevelForTH(13), 12);
+    assert.equal(getEquipmentUnlockLevelForTH(14), 15);
+    assert.equal(getEquipmentUnlockLevelForTH(19), 15);
+
+    const lowHeroHighThState = {
+        playerProfile: {
+            tag: '8PJYGUJC',
+            townHallLevel: 17,
+            ownedHeroes: { 'Barbarian King': { level: 5 } }
+        }
+    };
+    // Claimed node (level 5 <= cumulative 5) retains its original nodeTH (7)
+    assert.equal(getEffectiveQuestNodeTH({ level: 5 }, lowHeroHighThState), 7);
+    // Unclaimed node (level 20 > cumulative 5) scales up to playerTH (17)
+    assert.equal(getEffectiveQuestNodeTH({ level: 20 }, lowHeroHighThState), 17);
 });
 
 test('getResolvedEquipmentReward resolves exact canonical equipment and unlock levels', async () => {

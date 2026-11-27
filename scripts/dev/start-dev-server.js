@@ -245,7 +245,7 @@ function getCompiledAppManagementHtml(lang = 'en') {
 function createDevServerParams(overrides = {}) {
     return {
         port: Number(process.env.PORT) || 8080,
-        host: "0.0.0.0",
+        host: process.env.DEV_HOST || "127.0.0.1",
         root: ".",
         open: openBrowser,
         wait: 1000,
@@ -268,11 +268,19 @@ function createDevServerParams(overrides = {}) {
             const exactLangRegex = new RegExp(`^\\/(${langPatternStr})\\/?$`);
             const exactLangNoSlash = supportedLanguages.map(l => `/${l}`);
 
+            const normalizeRedirectPath = (p) => '/' + String(p || '').replace(/^\/+/, '');
+            const isWithinDir = (rootDir, targetPath) => {
+                const resolvedRoot = path.resolve(rootDir);
+                const resolvedTarget = path.resolve(targetPath);
+                return resolvedTarget === resolvedRoot || resolvedTarget.startsWith(resolvedRoot + path.sep);
+            };
+
             // Strip language prefix (/en/, /de/, /tr/, /zh/) for static asset requests if present
             const langPrefixMatch = req.url.match(langAssetRegex);
             if (langPrefixMatch) {
-                const potentialAssetPath = path.join(process.cwd(), langPrefixMatch[2]);
-                if (fs.existsSync(potentialAssetPath) && fs.statSync(potentialAssetPath).isFile()) {
+                const candidateRel = langPrefixMatch[2].split('?')[0];
+                const potentialAssetPath = path.resolve(process.cwd(), candidateRel);
+                if (isWithinDir(process.cwd(), potentialAssetPath) && fs.existsSync(potentialAssetPath) && fs.statSync(potentialAssetPath).isFile()) {
                     req.url = '/' + langPrefixMatch[2];
                 }
             }
@@ -299,7 +307,7 @@ function createDevServerParams(overrides = {}) {
             }
 
             if (pathname.endsWith('.html') && pathname !== '/index.html' && pathname !== '/404.html') {
-                const cleanPath = pathname.substring(0, pathname.length - 5);
+                const cleanPath = normalizeRedirectPath(pathname.substring(0, pathname.length - 5));
                 res.writeHead(301, { Location: `${cleanPath}/${query}` });
                 return res.end();
             }
@@ -475,7 +483,7 @@ function createDevServerParams(overrides = {}) {
                 res.writeHead(301, { Location: `/${query}` });
                 return res.end();
             } else if (pathname.startsWith('/en/')) {
-                res.writeHead(301, { Location: (pathname.replace(/^\/en/, '') || '/') + query });
+                res.writeHead(301, { Location: normalizeRedirectPath(pathname.replace(/^\/en/, '')) + query });
                 return res.end();
             }
 
@@ -504,8 +512,9 @@ function createDevServerParams(overrides = {}) {
                 }
                 return next();
             } else if (pathname.startsWith('/licenses/') && pathname.endsWith('.txt')) {
-                const textPath = path.join(process.cwd(), 'legal', pathname);
-                if (fs.existsSync(textPath)) {
+                const licensesRoot = path.resolve(process.cwd(), 'legal', 'licenses');
+                const textPath = path.resolve(process.cwd(), 'legal', pathname.replace(/^\/+/, ''));
+                if (isWithinDir(licensesRoot, textPath) && fs.existsSync(textPath) && fs.statSync(textPath).isFile()) {
                     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
                     return res.end(fs.readFileSync(textPath, 'utf8'));
                 } else {
@@ -551,9 +560,18 @@ function createDevServerParams(overrides = {}) {
                 return res.end(html);
             }
 
-            if (pathname.startsWith('/assets/avatars/emotes/') && pathname.endsWith('.webp')) {
-                const distEmotePath = path.join(process.cwd(), 'dist', pathname);
-                if (fs.existsSync(distEmotePath) && fs.statSync(distEmotePath).isFile()) {
+            let decodedPathname = pathname;
+            try {
+                decodedPathname = decodeURIComponent(pathname);
+            } catch (_) {
+                res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('Bad Request');
+            }
+
+            if (decodedPathname.startsWith('/assets/avatars/emotes/') && decodedPathname.endsWith('.webp')) {
+                const emotesRoot = path.resolve(process.cwd(), 'dist', 'assets', 'avatars', 'emotes');
+                const distEmotePath = path.resolve(process.cwd(), 'dist', decodedPathname.replace(/^\/+/, ''));
+                if (isWithinDir(emotesRoot, distEmotePath) && fs.existsSync(distEmotePath) && fs.statSync(distEmotePath).isFile()) {
                     res.writeHead(200, {
                         'Content-Type': 'image/webp',
                         'Cache-Control': 'public, max-age=3600'
@@ -563,8 +581,9 @@ function createDevServerParams(overrides = {}) {
             }
 
             // Check if the requested path corresponds to an existing static file on disk
-            const staticFilePath = path.join(process.cwd(), pathname);
-            if (fs.existsSync(staticFilePath) && fs.statSync(staticFilePath).isFile()) {
+            const workspaceRoot = path.resolve(process.cwd());
+            const staticFilePath = path.resolve(workspaceRoot, decodedPathname.replace(/^\/+/, ''));
+            if (isWithinDir(workspaceRoot, staticFilePath) && fs.existsSync(staticFilePath) && fs.statSync(staticFilePath).isFile()) {
                 return next();
             }
 

@@ -707,9 +707,9 @@ function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes 
 
         const langKeysMap = getAllKeys(data);
 
-        // Auto-clean 0% / empty translation files downloaded from Crowdin
         if (Object.keys(langKeysMap).length === 0) {
-            try { fs.unlinkSync(filePath); } catch (e) {}
+            hasErrors = true;
+            errors.push(`[ERROR] [${lang}] Translation file "${file}" is empty (0 keys).`);
             continue;
         }
         let missingCount = 0;

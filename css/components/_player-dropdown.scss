@@ -83,15 +83,16 @@
     padding: 6px;
     background-color: $bg-surface-primary;
     border: 1px solid $border-primary;
-    z-index: $z-index-component;
+    z-index: $z-index-popover;
     box-shadow: $elevation-3;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     box-sizing: border-box;
     opacity: 0;
+    visibility: hidden;
     transform: translateY(-8px) scale(0.96);
-    transition: opacity $duration-base $ease-spring, transform $duration-base $ease-spring;
+    transition: opacity $duration-base $ease-spring, transform $duration-base $ease-spring, visibility 0s linear $duration-base;
     pointer-events: none;
 }
 
@@ -105,7 +106,9 @@
 
 .player-dropdown-list.show {
     opacity: 1;
+    visibility: visible;
     transform: translateY(0) scale(1);
+    transition: opacity $duration-base $ease-spring, transform $duration-base $ease-spring, visibility 0s;
     pointer-events: auto;
 }
 

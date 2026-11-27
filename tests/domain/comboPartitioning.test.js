@@ -4,18 +4,22 @@
  * and segregated from the primary optimal combinations counter.
  */
 
-import { test, describe } from 'node:test';
+import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const _testDir = path.dirname(fileURLToPath(import.meta.url));
 const _targetsDir = path.resolve(_testDir, '../../js/data/targets');
+const _originalFetch = globalThis.fetch;
 globalThis.fetch = (url) => {
     const file = String(url).split('/').pop();
     const data = JSON.parse(readFileSync(path.resolve(_targetsDir, file), 'utf8'));
     return Promise.resolve({ json: () => Promise.resolve(data) });
 };
+after(() => {
+    globalThis.fetch = _originalFetch;
+});
 import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
 import {
     solveZapQuakeCombinations,

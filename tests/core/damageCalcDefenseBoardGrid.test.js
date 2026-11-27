@@ -1330,100 +1330,110 @@ test('Town Hall Adaptive Recommended Cluster Presets - Resolves accurate defense
     }
 });
 
-test('Cluster Planner Empty State - Displays presets for TH 16-19 and hides presets section for TH 9-15', () => {
-    for (const th of [16, 17, 18, 19]) {
-        const container = createMockContainer();
-        const state = {
-            ...damageCalcState,
-            activeTab: 'cluster_planner',
-            playerTownHall: th,
-            zapQuake: {
-                ...damageCalcState.zapQuake,
-                selectedCluster: []
-            }
-        };
-        renderDefenseBoardPanel(state, container);
-        assert.ok(container.innerHTML.includes('calc-cluster-presets'), `TH ${th} must display calc-cluster-presets`);
-        assert.ok(container.innerHTML.includes('data-i18n="views.damageCalc.presets.fireballBlastPresetTitle"'), `TH ${th} must use canonical preset 1 title`);
-        assert.ok(container.innerHTML.includes('data-i18n="views.damageCalc.presets.arrowBackpackPresetTitle"'), `TH ${th} must use canonical preset 2 title`);
-        assert.ok(container.innerHTML.includes('calc-cluster-workflow'), `TH ${th} must display workflow guide`);
-        assert.equal(container.innerHTML.includes('calc-cluster-pro-tip'), false, `TH ${th} must NOT display pro tip`);
-    }
+test('Cluster Planner Empty State - Displays presets for TH 16-19 and hides presets section for TH 9-15', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: IN_SEASON_DATE });
+    try {
+        for (const th of [16, 17, 18, 19]) {
+            const container = createMockContainer();
+            const state = {
+                ...damageCalcState,
+                activeTab: 'cluster_planner',
+                playerTownHall: th,
+                zapQuake: {
+                    ...damageCalcState.zapQuake,
+                    selectedCluster: []
+                }
+            };
+            renderDefenseBoardPanel(state, container);
+            assert.ok(container.innerHTML.includes('calc-cluster-presets'), `TH ${th} must display calc-cluster-presets`);
+            assert.ok(container.innerHTML.includes('data-i18n="views.damageCalc.presets.fireballBlastPresetTitle"'), `TH ${th} must use canonical preset 1 title`);
+            assert.ok(container.innerHTML.includes('data-i18n="views.damageCalc.presets.arrowBackpackPresetTitle"'), `TH ${th} must use canonical preset 2 title`);
+            assert.ok(container.innerHTML.includes('calc-cluster-workflow'), `TH ${th} must display workflow guide`);
+            assert.equal(container.innerHTML.includes('calc-cluster-pro-tip'), false, `TH ${th} must NOT display pro tip`);
+        }
 
-    for (const th of [9, 11, 15]) {
-        const container = createMockContainer();
-        const state = {
-            ...damageCalcState,
-            activeTab: 'cluster_planner',
-            playerTownHall: th,
-            zapQuake: {
-                ...damageCalcState.zapQuake,
-                selectedCluster: []
-            }
-        };
-        renderDefenseBoardPanel(state, container);
-        assert.equal(container.innerHTML.includes('calc-cluster-presets'), false, `TH ${th} must NOT display calc-cluster-presets`);
-        assert.ok(container.innerHTML.includes('calc-cluster-workflow'), `TH ${th} must still display workflow guide`);
-        assert.equal(container.innerHTML.includes('calc-cluster-pro-tip'), false, `TH ${th} must NOT display pro tip`);
+        for (const th of [9, 11, 15]) {
+            const container = createMockContainer();
+            const state = {
+                ...damageCalcState,
+                activeTab: 'cluster_planner',
+                playerTownHall: th,
+                zapQuake: {
+                    ...damageCalcState.zapQuake,
+                    selectedCluster: []
+                }
+            };
+            renderDefenseBoardPanel(state, container);
+            assert.equal(container.innerHTML.includes('calc-cluster-presets'), false, `TH ${th} must NOT display calc-cluster-presets`);
+            assert.ok(container.innerHTML.includes('calc-cluster-workflow'), `TH ${th} must still display workflow guide`);
+            assert.equal(container.innerHTML.includes('calc-cluster-pro-tip'), false, `TH ${th} must NOT display pro tip`);
+        }
+    } finally {
+        t.mock.timers.reset();
     }
 });
 
-test('Popular Cluster Presets - Clicking apply-cluster-preset populates selectedCluster with TH-active presets across TH 16-19', () => {
-    function createPresetButton(presetId) {
-        const listeners = {};
-        return {
-            dataset: { presetId },
-            addEventListener: (evt, fn) => {
-                listeners[evt] = fn;
-            },
-            click: () => {
-                listeners['click']?.();
-            }
-        };
-    }
-
-    const preset1Btn = createPresetButton('preset_1');
-    const preset2Btn = createPresetButton('preset_2');
-    const mockRoot = {
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        querySelector: () => null,
-        querySelectorAll: (sel) => {
-            if (sel === '[data-action="apply-cluster-preset"]') {
-                return [preset1Btn, preset2Btn];
-            }
-            return [];
+test('Popular Cluster Presets - Clicking apply-cluster-preset populates selectedCluster with TH-active presets across TH 16-19', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: IN_SEASON_DATE });
+    try {
+        function createPresetButton(presetId) {
+            const listeners = {};
+            return {
+                dataset: { presetId },
+                addEventListener: (evt, fn) => {
+                    listeners[evt] = fn;
+                },
+                click: () => {
+                    listeners['click']?.();
+                }
+            };
         }
-    };
 
-    for (const th of [16, 17, 18, 19]) {
-        const expectedPresets = getClusterPresetsForTownHall(th);
-        assert.equal(expectedPresets.length, 2, `TH ${th} must resolve 2 active presets`);
-
-        const state = {
-            ...damageCalcState,
-            playerTownHall: th,
-            zapQuake: {
-                ...damageCalcState.zapQuake,
-                selectedCluster: [],
-                adjacentPairs: [[0, 1]],
-                clusterEquipmentSharing: { '0': ['fireball'] },
-                selectedClusterComboIndex: 2
+        const preset1Btn = createPresetButton('preset_1');
+        const preset2Btn = createPresetButton('preset_2');
+        const mockRoot = {
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            querySelector: () => null,
+            querySelectorAll: (sel) => {
+                if (sel === '[data-action="apply-cluster-preset"]') {
+                    return [preset1Btn, preset2Btn];
+                }
+                return [];
             }
         };
-        attachDamageCalcListeners(state, mockRoot, () => {});
 
-        preset1Btn.click();
-        assert.deepEqual(state.zapQuake.selectedCluster.map(t => t.defenseKey), expectedPresets[0].targets);
-        assert.deepEqual(state.zapQuake.clusterEquipment, expectedPresets[0].equipment);
-        assert.deepEqual(state.zapQuake.adjacentPairs, [], 'Applying preset must clear previous adjacentPairs');
-        assert.deepEqual(state.zapQuake.clusterEquipmentSharing, {}, 'Applying preset must reset clusterEquipmentSharing');
-        assert.equal(state.zapQuake.selectedClusterComboIndex, 0, 'Applying preset must reset selectedClusterComboIndex');
-        assert.ok(state.zapQuake.selectedCluster.every(t => t.level > 0), 'Each preset target must resolve a positive level');
+        for (const th of [16, 17, 18, 19]) {
+            const expectedPresets = getClusterPresetsForTownHall(th);
+            assert.equal(expectedPresets.length, 2, `TH ${th} must resolve 2 active presets`);
 
-        preset2Btn.click();
-        assert.deepEqual(state.zapQuake.selectedCluster.map(t => t.defenseKey), expectedPresets[1].targets);
-        assert.deepEqual(state.zapQuake.clusterEquipment, expectedPresets[1].equipment);
+            const state = {
+                ...damageCalcState,
+                playerTownHall: th,
+                zapQuake: {
+                    ...damageCalcState.zapQuake,
+                    selectedCluster: [],
+                    adjacentPairs: [[0, 1]],
+                    clusterEquipmentSharing: { '0': ['fireball'] },
+                    selectedClusterComboIndex: 2
+                }
+            };
+            attachDamageCalcListeners(state, mockRoot, () => {});
+
+            preset1Btn.click();
+            assert.deepEqual(state.zapQuake.selectedCluster.map(t => t.defenseKey), expectedPresets[0].targets);
+            assert.deepEqual(state.zapQuake.clusterEquipment, expectedPresets[0].equipment);
+            assert.deepEqual(state.zapQuake.adjacentPairs, [], 'Applying preset must clear previous adjacentPairs');
+            assert.deepEqual(state.zapQuake.clusterEquipmentSharing, {}, 'Applying preset must reset clusterEquipmentSharing');
+            assert.equal(state.zapQuake.selectedClusterComboIndex, 0, 'Applying preset must reset selectedClusterComboIndex');
+            assert.ok(state.zapQuake.selectedCluster.every(t => t.level > 0), 'Each preset target must resolve a positive level');
+
+            preset2Btn.click();
+            assert.deepEqual(state.zapQuake.selectedCluster.map(t => t.defenseKey), expectedPresets[1].targets);
+            assert.deepEqual(state.zapQuake.clusterEquipment, expectedPresets[1].equipment);
+        }
+    } finally {
+        t.mock.timers.reset();
     }
 });
 

@@ -4,7 +4,7 @@
  * and per-chip action controls for calendar day cells.
  */
 
-import { incomeData } from '../../data/incomeSourceRegistry.js';
+import { getSourceById, incomeData } from '../../data/incomeSourceRegistry.js';
 import { translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
@@ -12,7 +12,7 @@ import { state } from '../../core/state.js';
 import { getProspectorIncomeForDate } from '../../domain/income/prospectorManager.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 
 import { getHeroColor } from './calendarScheduler.js';
 import { openCreateCustomChipsModal } from './createCustomChipsModalDisplay.js';
@@ -223,9 +223,10 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
             type = parts[0];
         }
 
-        const customChip = (plannerState?.customChips || []).find(c => c.id === chipId);
-        const storedData = plannerState?.customChipData?.[chipId];
-        const incomeSource = incomeData[type];
+        const customChips = plannerState?.calendar?.customChips || plannerState?.customChips || [];
+        const customChip = customChips.find(c => c.id === chipId);
+        const storedData = plannerState?.calendar?.customChipData?.[chipId] || plannerState?.customChipData?.[chipId];
+        const incomeSource = getSourceById(type) || incomeData[type];
 
         if (customChip || storedData) {
             const data = customChip || storedData;
@@ -280,15 +281,17 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
                 <div class="day-overview-section-title" data-i18n="views.planner.dayOverview.equipmentMilestone">${translate('views.planner.dayOverview.equipmentMilestone')}</div>
                 <div class="day-overview-milestones-list">
                     ${milestones.map(m => {
-                        const heroColor = getHeroColor(m.heroName);
-                        const transName = translate(`entities.equipment.${toCamelCase(m.name || '')}`);
-                        const lvlPrefix = translate('views.equipment.lvl');
+                        const heroColor = escapeHTML(getHeroColor(m.heroName));
+                        const transName = escapeHTML(translate(`entities.equipment.${toCamelCase(m.name || '')}`));
+                        const lvlPrefix = escapeHTML(translate('views.equipment.lvl'));
+                        const safeTargetLevel = escapeHTML(String(m.targetLevel ?? ''));
+                        const safeBottleneck = m.bottleneckOre ? escapeHTML(translate(`entities.ores.${m.bottleneckOre}`)) : '';
                         return `
                             <div class="day-overview-milestone-item" style="--equip-color: ${heroColor};">
-                                ${m.image ? `<clashcalc-assets-image src="${m.image}" class="milestone-icon"></clashcalc-assets-image>` : `<span class="milestone-fallback">${(m.name || '').substring(0, 2).toUpperCase()}</span>`}
+                                ${m.image ? `<clashcalc-assets-image src="${escapeHTML(m.image)}" class="milestone-icon"></clashcalc-assets-image>` : `<span class="milestone-fallback">${escapeHTML((m.name || '').substring(0, 2).toUpperCase())}</span>`}
                                 <div class="milestone-text-group">
-                                    <div class="milestone-title">${transName} (${lvlPrefix} ${m.targetLevel})</div>
-                                    ${m.bottleneckOre ? `<div class="milestone-bottleneck">${translate('views.income.ores.bottleneckLabel')}: ${translate(`entities.ores.${m.bottleneckOre}`)}</div>` : ''}
+                                    <div class="milestone-title">${transName} (${lvlPrefix} ${safeTargetLevel})</div>
+                                    ${m.bottleneckOre ? `<div class="milestone-bottleneck">${escapeHTML(translate('views.income.ores.bottleneckLabel'))}: ${safeBottleneck}</div>` : ''}
                                 </div>
                             </div>
                         `;
@@ -366,9 +369,9 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
             ` : `
                 <div class="day-overview-chips-list">
                     ${items.map(item => `
-                        <div class="day-overview-chip-row ${item.className}">
+                        <div class="day-overview-chip-row ${escapeHTML(item.className || '')}">
                             <div class="chip-row-info">
-                                <span class="chip-row-title">${item.name}</span>
+                                <span class="chip-row-title">${escapeHTML(item.name || '')}</span>
                                 <div class="chip-row-ores">
                                     ${item.shiny ? `<span>+${formatNumber(item.shiny)} <clashcalc-assets-image src="assets/shiny_ore.png" class="ore-icon-tiny"></clashcalc-assets-image></span>` : ''}
                                     ${item.glowy ? `<span>+${formatNumber(item.glowy)} <clashcalc-assets-image src="assets/glowy_ore.png" class="ore-icon-tiny"></clashcalc-assets-image></span>` : ''}
@@ -377,12 +380,12 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
                             </div>
                             <div class="chip-row-actions">
                                 ${!item.isAuto ? `
-                                    <button class="chip-action-btn btn-remove" data-action="return-chip" data-chip-id="${item.id}" data-chip-type="${item.type}" data-i18n-aria-label="views.planner.dayOverview.returnToPool" data-i18n-title="views.planner.dayOverview.returnToPool" title="${translate('views.planner.dayOverview.returnToPool')}">
+                                    <button class="chip-action-btn btn-remove" data-action="return-chip" data-chip-id="${escapeHTML(item.id || '')}" data-chip-type="${escapeHTML(item.type || '')}" data-i18n-aria-label="views.planner.dayOverview.returnToPool" data-i18n-title="views.planner.dayOverview.returnToPool" title="${escapeHTML(translate('views.planner.dayOverview.returnToPool'))}">
                                         <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
                                     </button>
                                 ` : ''}
                                 ${item.isCustom ? `
-                                    <button class="chip-action-btn btn-edit" data-action="edit-chip" data-chip-id="${item.id}" data-i18n-aria-label="views.planner.dayOverview.editCustom" data-i18n-title="views.planner.dayOverview.editCustom" title="${translate('views.planner.dayOverview.editCustom')}">
+                                    <button class="chip-action-btn btn-edit" data-action="edit-chip" data-chip-id="${escapeHTML(item.id || '')}" data-i18n-aria-label="views.planner.dayOverview.editCustom" data-i18n-title="views.planner.dayOverview.editCustom" title="${escapeHTML(translate('views.planner.dayOverview.editCustom'))}">
                                         <clashcalc-assets-svg name="edit"></clashcalc-assets-svg>
                                     </button>
                                 ` : ''}

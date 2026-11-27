@@ -141,7 +141,9 @@ export function renderShopOfferSelector(shopOfferState) {
     if (selector) {
         let selected = shopOfferState.selectedSet;
         if (selected === undefined || selected === null) {
-            const firstKey = Object.keys(shopOfferState).find(k => k !== 'selectedSet');
+            const firstKey = Object.keys(shopOfferState).find(
+                k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
+            );
             selected = firstKey || '0';
         }
         selector.value = String(selected);
@@ -158,7 +160,9 @@ export function renderShopOfferGrid(shopOfferState) {
 
     let selected = shopOfferState.selectedSet;
     if (selected === undefined || selected === null) {
-        const firstKey = Object.keys(shopOfferState).find(k => k !== 'selectedSet');
+        const firstKey = Object.keys(shopOfferState).find(
+            k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
+        );
         selected = firstKey || '0';
     }
     const setKey = String(selected);

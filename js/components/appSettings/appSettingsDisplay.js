@@ -101,8 +101,10 @@ export function renderGlobalPricingGrid(currencyCode) {
 
     if (resetBtn) {
         if (Object.keys(customPricing).length > 0) {
+            resetBtn.hidden = false;
             resetBtn.style.display = 'block';
         } else {
+            resetBtn.hidden = true;
             resetBtn.style.display = 'none';
         }
     }
@@ -162,54 +164,4 @@ export function renderGlobalPricingGrid(currencyCode) {
 
         gridBody.appendChild(row);
     });
-}
-
-/**
- * Populates and synchronizes UI input states in the main App Settings modal.
- * @param {import('../../core/types.js').UISettingsState} uiSettings - Active UI settings configuration.
- */
-export function renderAppSettings(uiSettings) {
-    const currencySelect = dom.appSettings?.currencySelect;
-    const languageSelect = dom.appSettings?.languageSelect;
-    const enableLevelInputToggle = dom.equipment?.enableLevelInputToggle;
-    const themeToggle = document.getElementById('settings-theme-switch');
-
-    if (currencySelect) {
-        currencySelect.value = uiSettings.currency.code;
-    }
-
-    if (languageSelect) {
-        languageSelect.value = getLanguageFromPath() || uiSettings.language || 'en';
-    }
-
-    if (enableLevelInputToggle) {
-        enableLevelInputToggle.checked = uiSettings.enableLevelInput;
-    }
-
-    const hideMaxedToggle = dom.equipment?.hideMaxedToggle;
-    if (hideMaxedToggle) {
-        hideMaxedToggle.checked = uiSettings.hideMaxedEquipment;
-    }
-
-    const hideLockedToggle = dom.equipment?.hideLockedToggle;
-    if (hideLockedToggle) {
-        hideLockedToggle.checked = uiSettings.hideLockedEquipment;
-    }
-
-    if (themeToggle) {
-        themeToggle.checked = uiSettings.theme === 'light';
-        const themeLabel = document.querySelector('label[for="settings-theme-switch"]');
-        if (themeLabel) {
-            const labelKey = themeToggle.checked ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
-            themeLabel.textContent = translate(labelKey);
-            themeLabel.setAttribute('data-i18n', labelKey);
-        }
-    }
-
-    const cozyQuiltToggle = /** @type {HTMLInputElement|null} */ (document.getElementById('app-card-layout-switch') || document.getElementById('settings-cozy-quilt-switch'));
-
-    if (cozyQuiltToggle) {
-        const isCompact = uiSettings.cardLayout === 'compact0' || uiSettings.cardLayout === 'compact1' || uiSettings.cardLayout === 'quilt';
-        cozyQuiltToggle.checked = isCompact;
-    }
 }

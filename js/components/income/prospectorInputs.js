@@ -442,7 +442,7 @@ export function initializeProspector() {
         });
     }
 
-    const tipContainer = document.getElementById('prospector-tip-container');
+    const tipContainer = document.getElementById('inc-prospector-tip-container');
     if (tipContainer) {
         tipContainer.addEventListener('click', (e) => {
             const target = /** @type {HTMLElement | null} */ (e.target);

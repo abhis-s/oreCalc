@@ -330,6 +330,7 @@
         "importOverwrite": "Import data for User ID {userId}? This will overwrite your current data.",
         "importSameId": "User ID {userId} is already active on this device. To sync, paste it on another device. Load anyway?",
         "mailtoLink": "You are about to open your default mail client to send an email. Do you want to continue?",
+        "pairDeviceLink": "Link this device to the scanned account? This will replace your current local session on this device.",
         "resetGlobalPricing": "Are you sure you want to reset custom pricing for this currency? This will restore the default store prices.",
         "resetVillageData": "Are you sure you want to reset village data?",
         "restoreBackup": "Restoring this backup will replace current village data in your account. Are you sure you want to proceed?",

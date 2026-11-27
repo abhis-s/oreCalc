@@ -10,14 +10,14 @@
     --bg-surface-primary: #{$palette-slate-300};
     --bg-surface-secondary: #{$palette-slate-100};
     --bg-surface-tertiary: #{$palette-grey-800};
-    --bg-surface-popover: color-mix(in srgb, $bg-surface-secondary 85%, transparent);
+    --bg-surface-popover: color-mix(in srgb, #{$bg-surface-secondary} 85%, transparent);
     --bg-overlay: #{$palette-overlay-dark-70};
 
     --accent-primary: #{$palette-blue-300};
     --accent-primary-hover: #{$palette-blue-200};
     --accent-primary-active: #{$palette-blue-400};
     --accent-primary-soft: rgba(138, 180, 248, 0.1);
-    --accent-soft: $accent-primary-soft;
+    --accent-soft: #{$accent-primary-soft};
 
     --accent-secondary: #{$palette-lavender-200};
     --accent-secondary-hover: #{$palette-lavender-100};
@@ -89,12 +89,12 @@
     --color-income-custom: #{$palette-pink-200};
     --color-on-income: #{$palette-grey-900};
 
-    --bg-primary: $bg-app;
-    --bg-secondary: $bg-surface-primary;
-    --surface-card: $bg-surface-secondary;
-    --border-color: $border-primary;
-    --color-success-400: $color-success;
-    --color-danger-300: $color-danger;
+    --bg-primary: #{$bg-app};
+    --bg-secondary: #{$bg-surface-primary};
+    --surface-card: #{$bg-surface-secondary};
+    --border-color: #{$border-primary};
+    --color-success-400: #{$color-success};
+    --color-danger-300: #{$color-danger};
 
     --font-family-base: #{$font-family-sans};
     --font-size-3xs: 0.5625rem;
@@ -207,14 +207,14 @@
     --bg-surface-primary: #{$palette-white};
     --bg-surface-secondary: #{$palette-grey-100};
     --bg-surface-tertiary: #{$palette-grey-200};
-    --bg-surface-popover: color-mix(in srgb, $bg-surface-secondary 85%, transparent);
+    --bg-surface-popover: color-mix(in srgb, #{$bg-surface-secondary} 85%, transparent);
     --bg-overlay: #{$palette-overlay-dark-30};
 
     --accent-primary: #{$palette-blue-600};
     --accent-primary-hover: #{$palette-blue-700};
     --accent-primary-active: #{$palette-blue-800};
     --accent-primary-soft: rgba(26, 115, 232, 0.12);
-    --accent-soft: $accent-primary-soft;
+    --accent-soft: #{$accent-primary-soft};
 
     --accent-secondary: #{$palette-lavender-700};
     --accent-secondary-hover: #{$palette-lavender-900};
@@ -740,7 +740,9 @@ clashcalc-assets-image {
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
+    *::after,
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;

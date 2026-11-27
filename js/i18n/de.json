@@ -330,6 +330,7 @@
         "importOverwrite": "Daten für Nutzer-ID {userId} importieren? Dies überschreibt deine aktuellen Daten.",
         "importSameId": "Die Nutzer-ID {userId} ist auf diesem Gerät bereits aktiv. Um zu synchronisieren, füge sie auf einem anderen Gerät ein. Trotzdem laden?",
         "mailtoLink": "Du bist im Begriff, dein Standard-E-Mail-Programm zu öffnen, um eine E-Mail zu senden. Möchtest du fortfahren?",
+        "pairDeviceLink": "Dieses Gerät mit dem gescannten Konto verknüpfen? Dadurch wird deine aktuelle lokale Sitzung auf diesem Gerät ersetzt.",
         "resetGlobalPricing": "Sind Sie sicher, dass Sie die individuelle Preisgestaltung für diese Währung zurücksetzen möchten? Dadurch werden die Standard-Store-Preise wiederhergestellt.",
         "resetVillageData": "Bist du sicher, dass du die Dorfdaten zurücksetzen möchtest?",
         "restoreBackup": "Das Wiederherstellen dieser Sicherung ersetzt die aktuellen Dorfdaten in deinem Konto. Möchtest du wirklich fortfahren?",

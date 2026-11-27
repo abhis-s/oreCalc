@@ -153,10 +153,8 @@ function getNestedTranslation(language, key) {
  * @returns {string} Localized text string.
  */
 export function translate(key, ...args) {
-    if (state.uiSettings?.language === 'auto') {
-        state.uiSettings.language = 'en';
-    }
-    const language = state.uiSettings?.language || 'en';
+    const rawLang = state.uiSettings?.language;
+    const language = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
 
     if (typeof key === 'string' && key.startsWith('apiErrors.rateLimitedWithTime:')) {
         const rawSec = key.split(':')[1];

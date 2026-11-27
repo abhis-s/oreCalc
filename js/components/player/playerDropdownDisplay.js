@@ -170,5 +170,3 @@ export function renderPlayerDropdown(activeTagOrOptions = '', options = {}) {
         idPrefix: configOptions.idPrefix || ''
     });
 }
-
-export { renderPlayerDropdown as renderStandalonePlayerDropdown };

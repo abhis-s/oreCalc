@@ -165,7 +165,7 @@ export function showUpdateModal(wb) {
         const oneHourMs = 1 * 60 * 60 * 1000;
         if (timeLeft > 0 && timeLeft < oneHourMs) {
             if (!hasAddedGrace) {
-                let newDetectedAt = currentDetectedAt - (2 * 60 * 1000); // Shift backward to add 2 mins
+                let newDetectedAt = currentDetectedAt + (2 * 60 * 1000); // Shift forward to extend deadline by 2 mins
                 let newTimeLeft = limitMs - (Date.now() - newDetectedAt);
                 if (newTimeLeft > oneHourMs) {
                     newDetectedAt = Date.now() - limitMs + oneHourMs; // Cap at 1 hour max
@@ -215,7 +215,7 @@ export function showUpdateModal(wb) {
     }
 
     updateCountdown();
-    countdownInterval = setInterval(updateCountdown, 3600000); // Check every 1 hour (3,600,000 ms)
+    countdownInterval = setInterval(updateCountdown, 60000); // Check every 1 minute (60,000 ms)
 
     if (laterBtn) {
         laterBtn.onclick = () => {

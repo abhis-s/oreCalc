@@ -185,6 +185,10 @@ body.open-fab {
         pointer-events: auto;
         transform: translateY(0) scale(1);
 
+        &:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
         &:nth-child(1) {
             transition: transform $duration-moderate $ease-spring,
                         opacity $duration-base $ease-decelerate;

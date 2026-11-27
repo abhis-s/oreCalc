@@ -130,7 +130,6 @@
     font-size: $font-size-md;
     font-weight: $font-weight-semibold;
     cursor: pointer;
-    border: 1px solid transparent;
     transition: transform $duration-fast $ease-decelerate, background-color $transition-fast, opacity $transition-fast;
 
     &:hover:not(:disabled) {

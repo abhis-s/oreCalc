@@ -9,7 +9,6 @@ import {
 } from './cardDragManager.js';
 import {
     COMPACT_CLASS,
-    debounce,
     DEBOUNCE_MS,
     enforcePlannerHalfWidthAdjacency,
     LAYOUT_CONFIGS,
@@ -58,7 +57,7 @@ function onWindowResize() {
     if (resizeTimer !== null) {
         clearTimeout(resizeTimer);
     }
-    resizeTimer = debounce(() => {
+    resizeTimer = setTimeout(() => {
         resizeTimer = null;
         if (isCompact) {
             applyPacking(true, currentMode);

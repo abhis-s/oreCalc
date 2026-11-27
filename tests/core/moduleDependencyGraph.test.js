@@ -127,9 +127,6 @@ export function findCircularDependencies(graph) {
  * Authorized Component Façades that serve as public feature entry-points.
  */
 export const AUTHORIZED_COMPONENT_FACADES = new Set([
-    'js/components/appSettings/appSettings.js',
-    'js/components/appSettings/settingsModals.js',
-    'js/components/equipment/equipmentDetailsModal.js',
     'js/components/planner/calendar.js',
     'js/components/planner/priorityListModal.js',
     'js/components/player/playerDropdown.js',

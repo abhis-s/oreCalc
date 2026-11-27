@@ -66,32 +66,32 @@
                 box-sizing: border-box;
 
                 &.type-feat {
-                    background-color: rgba($color-success, 0.15);
+                    background-color: color-mix(in srgb, #{$color-success} 15%, transparent);
                     color: $color-success;
-                    border: 1px solid rgba($color-success, 0.3);
+                    border: 1px solid color-mix(in srgb, #{$color-success} 30%, transparent);
                 }
 
                 &.type-fix {
-                    background-color: rgba($color-warning, 0.15);
+                    background-color: color-mix(in srgb, #{$color-warning} 15%, transparent);
                     color: $color-warning;
-                    border: 1px solid rgba($color-warning, 0.3);
+                    border: 1px solid color-mix(in srgb, #{$color-warning} 30%, transparent);
                 }
 
                 &.type-chore, &.type-perf, &.type-docs, &.type-style, &.type-refactor, &.type-test {
-                    background-color: rgba($color-info, 0.15);
+                    background-color: color-mix(in srgb, #{$color-info} 15%, transparent);
                     color: $color-info;
-                    border: 1px solid rgba($color-info, 0.3);
+                    border: 1px solid color-mix(in srgb, #{$color-info} 30%, transparent);
                 }
 
                 &.type-milestone {
-                    background-color: color-mix(in srgb, $color-warning 15%, transparent);
+                    background-color: color-mix(in srgb, #{$color-warning} 15%, transparent);
                     color: $color-warning;
-                    border: 1px solid color-mix(in srgb, $color-warning 30%, transparent);
+                    border: 1px solid color-mix(in srgb, #{$color-warning} 30%, transparent);
                 }
             }
 
             .commit-hash {
-                background-color: rgba($accent-primary, 0.1);
+                background-color: color-mix(in srgb, #{$accent-primary} 10%, transparent);
                 color: $accent-primary;
                 padding: 0.2rem 0.4rem;
                 border-radius: $shape-corner-xs;
@@ -123,8 +123,8 @@
 
     .milestones-section {
         margin-bottom: 1.5rem;
-        background: linear-gradient(135deg, rgba($accent-primary, 0.08) 0%, rgba($color-success, 0.04) 50%, rgba($color-warning, 0.02) 100%);
-        border: 1px solid rgba($accent-primary, 0.22);
+        background: linear-gradient(135deg, color-mix(in srgb, #{$accent-primary} 8%, transparent) 0%, color-mix(in srgb, #{$color-success} 4%, transparent) 50%, color-mix(in srgb, #{$color-warning} 2%, transparent) 100%);
+        border: 1px solid color-mix(in srgb, #{$accent-primary} 22%, transparent);
         border-radius: $shape-corner-medium;
         padding: 1.25rem;
         display: flex;
@@ -146,7 +146,7 @@
                 color: $color-warning;
                 height: 20px;
                 width: 20px;
-                filter: drop-shadow(0 0 4px rgba($color-warning, 0.6));
+                filter: drop-shadow(0 0 4px color-mix(in srgb, #{$color-warning} 60%, transparent));
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -166,7 +166,7 @@
             display: flex;
             align-items: center;
             gap: 0.65rem;
-            background: rgba($bg-surface-primary, 0.45);
+            background: color-mix(in srgb, #{$bg-surface-primary} 45%, transparent);
             border: 1px solid $border-secondary;
             border-radius: $shape-corner-small;
             padding: 0.65rem 0.85rem;
@@ -175,7 +175,7 @@
             line-height: 1.45;
 
             .commit-scope {
-                background: rgba($accent-primary, 0.12);
+                background: color-mix(in srgb, #{$accent-primary} 12%, transparent);
                 color: $accent-primary;
                 padding: $spacing-2xs 5px;
                 border-radius: $shape-corner-xs;
@@ -187,7 +187,7 @@
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid rgba($accent-primary, 0.18);
+                border: 1px solid color-mix(in srgb, #{$accent-primary} 18%, transparent);
                 height: fit-content;
                 line-height: 1;
             }
@@ -210,7 +210,7 @@
         margin-top: 1.5rem;
         border: 1px solid $border-secondary;
         border-radius: $shape-corner-small;
-        background-color: rgba($bg-surface-primary, 0.5);
+        background-color: color-mix(in srgb, #{$bg-surface-primary} 50%, transparent);
         overflow: hidden;
 
         &[open] {

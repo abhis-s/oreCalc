@@ -31,10 +31,15 @@ export function setNumberFormatterLocale(lang) {
  * @param {Intl.NumberFormatOptions} [options] - Formatter configuration options.
  * @returns {Intl.NumberFormat} Formatter instance.
  */
+const MAX_NUMBER_FORMAT_CACHE_SIZE = 50;
+
 function getCachedNumberFormat(locale, options) {
     const key = options ? `${locale}|${JSON.stringify(options)}` : locale;
     let formatter = numberFormatCache.get(key);
     if (!formatter) {
+        if (numberFormatCache.size >= MAX_NUMBER_FORMAT_CACHE_SIZE) {
+            numberFormatCache.delete(numberFormatCache.keys().next().value);
+        }
         formatter = new Intl.NumberFormat(locale, options);
         numberFormatCache.set(key, formatter);
     }

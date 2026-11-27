@@ -102,7 +102,7 @@ clashcalc-assets-image.ore-image {
     input:focus ~ clashcalc-assets-image,
     input:focus ~ .ore-image {
         transform: scale(1.15);
-        filter: drop-shadow(0 0 6px rgba($accent-primary, 0.4));
+        filter: drop-shadow(0 0 6px color-mix(in srgb, #{$accent-primary} 40%, transparent));
     }
 }
 

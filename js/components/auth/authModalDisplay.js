@@ -6,6 +6,39 @@
 import { translate } from '../../i18n/translator.js';
 
 /**
+ * Copies credential field values between Sign In and Create Account views when switching tabs.
+ *
+ * @param {'signin'|'register'} fromMode
+ * @param {'signin'|'register'} toMode
+ */
+function syncAuthCredentialsAcrossModes(fromMode, toMode) {
+    if (fromMode === toMode) return;
+
+    const signinUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-username'));
+    const signinPass = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-password'));
+    const regUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-username'));
+    const regFormUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-form-username'));
+    const regPass = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-password'));
+
+    if (fromMode === 'signin' && toMode === 'register') {
+        if (signinUser && regUser) {
+            regUser.value = signinUser.value;
+            if (regFormUser) regFormUser.value = signinUser.value;
+        }
+        if (signinPass && regPass) {
+            regPass.value = signinPass.value;
+        }
+    } else if (fromMode === 'register' && toMode === 'signin') {
+        if (regUser && signinUser) {
+            signinUser.value = regUser.value;
+        }
+        if (regPass && signinPass) {
+            signinPass.value = regPass.value;
+        }
+    }
+}
+
+/**
  * Switches the active tab view between Sign In and Register.
  *
  * @param {'signin'|'register'} mode
@@ -16,6 +49,17 @@ export function setAuthMode(mode) {
     const tabRegister = document.getElementById('auth-tab-register');
     const viewSignin = document.getElementById('auth-signin-view');
     const viewRegister = document.getElementById('auth-register-view');
+
+    const wasRegister = Boolean(
+        tabRegister?.classList?.contains('is-active') ||
+        (viewRegister && !viewRegister.classList?.contains('is-hidden'))
+    );
+    const wasSignin = Boolean(
+        tabSignin?.classList?.contains('is-active') ||
+        (viewSignin && !viewSignin.classList?.contains('is-hidden'))
+    );
+    const previousMode = wasRegister && !wasSignin ? 'register' : (wasSignin && !wasRegister ? 'signin' : mode);
+    syncAuthCredentialsAcrossModes(previousMode, mode);
 
     if (mode === 'register') {
         tabRegister?.classList.add('is-active');
@@ -93,6 +137,7 @@ export function resetAuthModalState() {
     const signinUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-username'));
     const signinPass = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-password'));
     const regUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-username'));
+    const regFormUser = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-form-username'));
     const regPass = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-password'));
 
     if (signinUser) signinUser.value = '';
@@ -101,6 +146,7 @@ export function resetAuthModalState() {
         signinPass.type = 'password';
     }
     if (regUser) regUser.value = '';
+    if (regFormUser) regFormUser.value = '';
     if (regPass) {
         regPass.value = '';
         regPass.type = 'password';

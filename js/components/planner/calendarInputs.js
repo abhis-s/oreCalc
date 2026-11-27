@@ -150,6 +150,8 @@ export function initializeCalendarEventListeners() {
 
             const dayCell = /** @type {HTMLElement | null} */ (target.closest('.day-cell'));
             if (dayCell && !dayCell.classList.contains('other-month')) {
+                const related = /** @type {Node | null} */ (e.relatedTarget);
+                if (related && dayCell.contains(related)) return;
                 const activeEquipmentSchedule = getEquipmentSchedule();
                 handleDayCellMouseEnter(/** @type {any} */ ({ currentTarget: dayCell }), activeEquipmentSchedule);
             }

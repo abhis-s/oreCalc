@@ -144,16 +144,27 @@ export function switchActivePlayer(newTag, options = {}) {
         state.savedPlayerTags = state.savedPlayerTags.filter(tag => normalizePlayerTag(tag) !== cleanTag);
         state.savedPlayerTags.unshift(cleanTag);
         if (state.savedPlayerTags.length > MAX_SAVED_PLAYERS) {
-            state.savedPlayerTags.pop();
+            const poppedTag = state.savedPlayerTags.pop();
+            if (poppedTag) {
+                const cleanPopped = normalizePlayerTag(poppedTag);
+                if (state.allPlayersData) {
+                    delete state.allPlayersData[cleanPopped];
+                    delete state.allPlayersData[poppedTag];
+                }
+                try {
+                    localStorage.removeItem(getPlayerStorageKey(cleanPopped));
+                } catch {}
+            }
         }
 
         // ponytail: direct reference binding over JSON clone. Active player references point to partition.
-        const defaultState = getDefaultPlayerState();
-        if (!newPlayerData.heroes) newPlayerData.heroes = defaultState.heroes;
-        if (!newPlayerData.storedOres) newPlayerData.storedOres = defaultState.storedOres;
-        if (!newPlayerData.income) newPlayerData.income = defaultState.income;
-        if (!newPlayerData.planner) newPlayerData.planner = defaultState.planner;
-        if (!newPlayerData.heroJourney) newPlayerData.heroJourney = defaultState.heroJourney;
+        let defaultState = null;
+        const ensureDefaultPlayer = () => (defaultState || (defaultState = getDefaultPlayerState()));
+        if (!newPlayerData.heroes) newPlayerData.heroes = ensureDefaultPlayer().heroes;
+        if (!newPlayerData.storedOres) newPlayerData.storedOres = ensureDefaultPlayer().storedOres;
+        if (!newPlayerData.income) newPlayerData.income = ensureDefaultPlayer().income;
+        if (!newPlayerData.planner) newPlayerData.planner = ensureDefaultPlayer().planner;
+        if (!newPlayerData.heroJourney) newPlayerData.heroJourney = ensureDefaultPlayer().heroJourney;
 
         state.heroes = newPlayerData.heroes;
         state.storedOres = newPlayerData.storedOres;
@@ -165,12 +176,18 @@ export function switchActivePlayer(newTag, options = {}) {
         state.playerProfile = newPlayerData.playerProfile || null;
         state.heroJourney = newPlayerData.heroJourney;
         state.onboardingTimestamp = newPlayerData.onboardingTimestamp ?? null;
-        state.sliceTimestamps = newPlayerData.sliceTimestamps || defaultState.sliceTimestamps;
+        state.sliceTimestamps = newPlayerData.sliceTimestamps || ensureDefaultPlayer().sliceTimestamps;
 
         if (newPlayerData.currency && typeof newPlayerData.currency === 'object') {
             state.uiSettings.currency = {
                 code: newPlayerData.currency.code || 'USD'
             };
+        } else if (typeof newPlayerData.currency === 'string' && newPlayerData.currency) {
+            state.uiSettings.currency = {
+                code: newPlayerData.currency
+            };
+        } else {
+            state.uiSettings.currency = { code: 'USD' };
         }
     }, Boolean(options.silent), options);
 }

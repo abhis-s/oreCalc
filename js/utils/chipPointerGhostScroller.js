@@ -145,7 +145,9 @@ export function animateGhostTransition(ghost, dropTarget, startX, startY, onComp
     ghost.style.transition = 'transform 0.22s cubic-bezier(0.2, 1, 0.2, 1), opacity 0.2s ease-out';
 
     if (dropTarget) {
-        const targetRect = dropTarget.getBoundingClientRect();
+        const targetRect = typeof dropTarget.getBoundingClientRect === 'function'
+            ? dropTarget.getBoundingClientRect()
+            : dropTarget;
         const targetX = targetRect.left + (targetRect.width - ghostRect.width) / 2;
         const targetY = targetRect.top + (targetRect.height - ghostRect.height) / 2;
 

@@ -14,6 +14,7 @@ function toggleFabMenu() {
 
     if (!main || !menu) return;
     const isActive = main.classList.toggle('is-active');
+    main.setAttribute('aria-expanded', isActive ? 'true' : 'false');
     menu.classList.toggle('show', isActive);
     if (overlay) {
         overlay.classList.toggle('show', isActive);
@@ -30,6 +31,7 @@ export function closeFabMenu() {
 
     if (main) {
         main.classList.remove('is-active');
+        main.setAttribute('aria-expanded', 'false');
     }
     if (menu) {
         menu.classList.remove('show');
@@ -37,7 +39,9 @@ export function closeFabMenu() {
     if (overlay) {
         overlay.classList.remove('show');
     }
-    document.body.classList.remove('open-fab');
+    if (typeof document !== 'undefined' && document.body?.classList) {
+        document.body.classList.remove('open-fab');
+    }
 }
 
 /**
@@ -81,7 +85,7 @@ export function initializeFab() {
                 pills.refresh.classList.add('success');
                 setTimeout(() => {
                     pills.refresh.classList.remove('success');
-                    toggleFabMenu();
+                    closeFabMenu();
                 }, 1500);
             } else {
                 pills.refresh.classList.add('error');
@@ -107,6 +111,9 @@ export function renderFab(playerTag) {
 
     if (dom.fab.main) {
         dom.fab.main.disabled = isDisabled;
+        if (isDisabled) {
+            closeFabMenu();
+        }
     }
 
     const floatingSaveBtn = dom.controls?.saveButton;

@@ -562,7 +562,7 @@
         margin: 0;
 
         &:not(:first-child) {
-            border-top: 1px solid rgba($accent-primary, 0.2);
+            border-top: 1px solid color-mix(in srgb, #{$accent-primary} 20%, transparent);
             margin-top: 0;
         }
 
