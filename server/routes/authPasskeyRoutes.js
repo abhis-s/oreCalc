@@ -205,27 +205,11 @@ router.post('/login-passkey-verify', async (req, res) => {
 
         if (!accountDoc) {
             const credentialId = assertionResponse.id;
-            if (typeof credentialId === 'string' && credentialId) {
+            if (typeof credentialId === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(credentialId)) {
                 const indexDoc = await db.collection('passkeyCredentials').doc(credentialId).get();
                 if (indexDoc.exists && indexDoc.data()?.username) {
                     const doc = await db.collection('accounts').doc(indexDoc.data().username).get();
                     if (doc.exists) accountDoc = doc;
-                }
-            }
-            if (!accountDoc) {
-                const snapshot = await db.collection('accounts').get();
-                for (const doc of snapshot.docs) {
-                    const acc = doc.data();
-                    if (Array.isArray(acc.passkeys) && acc.passkeys.some(pk => pk.credentialID === credentialId)) {
-                        accountDoc = doc;
-                        if (typeof credentialId === 'string' && credentialId) {
-                            db.collection('passkeyCredentials').doc(credentialId).set({
-                                username: doc.id,
-                                createdAt: Date.now()
-                            }).catch(() => {});
-                        }
-                        break;
-                    }
                 }
             }
         }
@@ -359,7 +343,7 @@ router.post('/passkey/add-verify', requireAuth, async (req, res) => {
         if (addResult.status !== 200) {
             return res.status(addResult.status).json(addResult.body);
         }
-        if (credential.credentialID) {
+        if (typeof credential.credentialID === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(credential.credentialID)) {
             await db.collection('passkeyCredentials').doc(credential.credentialID).set({
                 username: cleanUsername,
                 createdAt: Date.now()
@@ -397,6 +381,9 @@ router.get('/passkeys', requireAuth, async (req, res) => {
 router.delete('/passkeys/:credentialId', requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const credentialId = req.params.credentialId;
+    if (typeof credentialId !== 'string' || !/^[A-Za-z0-9_-]{1,512}$/.test(credentialId)) {
+        return res.status(400).json({ reason: 'invalidCredentialId', message: 'Invalid passkey credential ID.' });
+    }
     const cleanUsername = authUser.username.toLowerCase();
 
     try {

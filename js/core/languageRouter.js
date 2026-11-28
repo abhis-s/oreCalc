@@ -130,37 +130,21 @@ export function syncLanguageUrl(lang, replace = false) {
     if (!SUPPORTED_LANGUAGES.includes(lang)) return;
 
     const newUrl = getLocalizedPath(lang);
-
-    const pathSegments = window.location.pathname.split('/').filter(Boolean);
-    const hasLangPrefix = pathSegments.length > 0 && SUPPORTED_LANGUAGES.includes(pathSegments[0].toLowerCase());
-
-    if (hasLangPrefix) {
-        pathSegments.shift();
-    }
-
-    if (pathSegments.length > 0 && pathSegments.at(-1)?.toLowerCase() === 'index.html') {
-        pathSegments.pop();
-    }
-
-    let formattedPath = pathSegments.join('/');
-    if (formattedPath && !formattedPath.endsWith('/') && !formattedPath.includes('.')) {
-        formattedPath = `${formattedPath}/`;
-    }
+    const effectivePathname = newUrl.split(/[?#]/)[0] || '/';
 
     const baseOrigin = (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null')
         ? window.location.origin
         : 'https://clashcalc.com';
 
-    const canonicalHref = (lang === 'en')
-        ? (formattedPath ? `${baseOrigin}/${formattedPath}` : `${baseOrigin}/`)
-        : (formattedPath ? `${baseOrigin}/${lang}/${formattedPath}` : `${baseOrigin}/${lang}/`);
+    const canonicalHref = `${baseOrigin}${effectivePathname}`;
 
     if (window.location.pathname + window.location.search + window.location.hash !== newUrl) {
+        const preservedState = window.history?.state ? { ...window.history.state } : null;
         const shouldReplace = replace || (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false);
         if (shouldReplace) {
-            history.replaceState(null, '', newUrl);
+            history.replaceState(preservedState, '', newUrl);
         } else {
-            history.pushState(null, '', newUrl);
+            history.pushState(preservedState, '', newUrl);
         }
         languageUrlSyncHandler?.(window.location.pathname + window.location.search);
     }

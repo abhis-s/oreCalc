@@ -68,7 +68,7 @@ describe('Prospector Manager Domain Suite', () => {
         assert.equal(convs[0].days, 30);
     });
 
-    test('getProspectorIncomeForDate clamps day 31 safely to day 29', () => {
+    test('getProspectorIncomeForDate returns zero on day 31 to respect 30-day conversion cycle', () => {
         const state = {
             income: {
                 prospector: {
@@ -85,16 +85,19 @@ describe('Prospector Manager Domain Suite', () => {
         };
 
         const day1 = new Date('2026-05-01T12:00:00Z');
+        const day30 = new Date('2026-05-30T12:00:00Z');
         const day31 = new Date('2026-05-31T12:00:00Z');
 
         const inc1 = getProspectorIncomeForDate(day1, state);
+        const inc30 = getProspectorIncomeForDate(day30, state);
         const inc31 = getProspectorIncomeForDate(day31, state);
 
         assert.equal(inc1.shiny, -500);
         assert.ok(inc1.glowy > 0);
-        // Day 31 must clamp to last index and not throw or return NaN
-        assert.equal(inc31.shiny, -500);
-        assert.ok(inc31.glowy > 0);
+        assert.equal(inc30.shiny, -500);
+        assert.ok(inc30.glowy > 0);
+        // Day 31 must return zero so 31-day months never exceed the 30-day schedule
+        assert.deepEqual(inc31, { shiny: 0, glowy: 0, starry: 0 });
     });
 
     test('calculateProspectorIncome computes monthly net changes', () => {

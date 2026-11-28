@@ -27,9 +27,9 @@ const {
 } = require('../services/turnstileService.js');
 const {
     isAvatarUnlockedForUser,
-    reconcileEquippedAvatar,
-    verifyAndRedeemSupporterCode
+    reconcileEquippedAvatar
 } = require('../services/avatarLockService.js');
+const { redeemSupporterCodeAtomic } = require('../services/supporterCodeService.js');
 const { sendSupporterRedeemedAdminEmail } = require('../services/supporterMailService.js');
 
 /**
@@ -368,7 +368,7 @@ router.post('/redeem-supporter', requireAuth, supporterRedeemLimiter, async (req
         }
 
         const accountData = doc.data() || {};
-        const result = await verifyAndRedeemSupporterCode(accountData, code, db);
+        const result = await redeemSupporterCodeAtomic({ db, account: accountData, rawCode: code });
         if (!result.success) {
             return res.status(400).json({ reason: result.reason, message: result.message });
         }
@@ -423,6 +423,21 @@ router.delete('/account', deleteAccountLimiter, requireAuth, async (req, res) =>
                 deletedAt: new Date().toISOString(),
                 reason: 'user_requested_account_deletion'
             });
+        }
+
+        const accountPasskeys = Array.isArray(accountData?.passkeys) ? accountData.passkeys : [];
+        if (accountPasskeys.length > 0) {
+            const validCredIds = accountPasskeys
+                .map(pk => pk?.credentialID)
+                .filter(id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(id));
+            const PASSKEY_CHUNK = 450;
+            for (let i = 0; i < validCredIds.length; i += PASSKEY_CHUNK) {
+                const pkBatch = db.batch();
+                for (const credId of validCredIds.slice(i, i + PASSKEY_CHUNK)) {
+                    pkBatch.delete(db.collection('passkeyCredentials').doc(credId));
+                }
+                await pkBatch.commit();
+            }
         }
 
         await accountRef.delete();

@@ -419,6 +419,7 @@ async function init(scope) {
     }
     setHeroJourneyStateProvider(() => buildStateFromPlayerData(hjState.playerData, hjState));
     await bootstrapShellLanguageAndStorage();
+    if (!isMounted) return;
     initSharedShellChrome({
         headerOptions: {
             headerElement: '.app-header',
@@ -491,7 +492,9 @@ async function init(scope) {
                     renderUI();
                     loadResult = { success: true, data };
                 }
-            } catch (_) {}
+            } catch (err) {
+                loadResult = { success: false, message: err?.message || 'apiErrors.notFound' };
+            }
         } else {
             loadResult = await loadPlayer(finalCleanTag);
             if (!isMounted) return;
@@ -573,6 +576,7 @@ export async function mount(options = {}) {
         const scope = new RouteLifecycleScope();
         hjLifecycleScope = scope;
         await init(scope);
+        if (!isMounted) return;
         finalizeRouteMount('hero-journey', { mount, destroy });
     })();
 
@@ -632,7 +636,7 @@ function syncHjFromStorage() {
             const normalizedClean = normalizePlayerTag(cachedProfile.tag);
             hjState.playerData = cachedProfile;
             hjState.activeTag = normalizedClean;
-            hjState.thLevel = Number(cachedProfile.townHallLevel) || 16;
+            hjState.thLevel = Number(cachedProfile.townHallLevel) || getMaxTownHallLevel();
             hjState.cumulativeLevel = computePlayerCumulativeLevel(cachedProfile);
             if (cached.heroJourney) {
                 hjState.isAccelerated = Boolean(cached.heroJourney.acceleratedRewards ?? cached.heroJourney.accelerated ?? (cached.heroJourney.rewardMode === 'accelerated'));
@@ -653,7 +657,10 @@ function syncHjFromStorage() {
  */
 function initHjSpecificSync(scope) {
     scope.listen(window, 'storage', (event) => {
-        if (!event.key || !event.newValue) return;
+        if (event.key === null) {
+            syncHjFromStorage();
+            return;
+        }
         if (
             event.key === 'clashCalc_playerTags' ||
             event.key === 'oreCalc_playerTags' ||

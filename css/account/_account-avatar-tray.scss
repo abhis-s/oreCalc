@@ -1,23 +1,5 @@
 @use '../abstracts/variables' as *;
 
-@keyframes avatar-in-game-pop {
-    0% {
-        transform: scale(1);
-    }
-    14% {
-        transform: scale(1.22);
-    }
-    75% {
-        transform: scale(1.20);
-    }
-    92% {
-        transform: scale(1.06);
-    }
-    100% {
-        transform: scale(1);
-    }
-}
-
 .account-avatar-tray {
     position: relative;
     padding: $spacing-md;
@@ -60,7 +42,7 @@
 
     &[hidden],
     &.is-hidden {
-        display: none !important;
+        display: none;
     }
 
     &--animated {
@@ -160,17 +142,17 @@
     }
 
     &.is-animating {
-        z-index: 1;
+        z-index: $z-index-base;
 
         .avatar-lock-overlay,
         .avatar-lock-badge {
-            opacity: 0 !important;
+            opacity: 0;
             pointer-events: none;
         }
 
         &.is-popout {
             overflow: visible;
-            z-index: 2;
+            z-index: $z-index-interactive;
 
             &:hover {
                 transform: none;
@@ -211,7 +193,7 @@
 
     &[hidden],
     &.is-hidden {
-        display: none !important;
+        display: none;
     }
 
     clashcalc-assets-svg,
@@ -253,7 +235,7 @@
 
     &[hidden],
     &.is-hidden {
-        display: none !important;
+        display: none;
     }
 
     @media (forced-colors: active) {

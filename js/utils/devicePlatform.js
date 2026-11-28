@@ -12,11 +12,12 @@
 export function detectBrowserEngine(customUa = null) {
     const ua = customUa ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '') ?? '';
     if (!ua) return 'Unknown';
+    if (/crios|fxios|edgios|opios/i.test(ua)) return 'WebKit';
     if (/opr\//i.test(ua)) return 'Chromium';
     if (/edg\//i.test(ua)) return 'Chromium';
-    if (/chrome|crios|chromium/i.test(ua)) return 'Chromium';
-    if (/firefox|fxios/i.test(ua)) return 'Gecko';
-    if (/safari/i.test(ua) && !/chrome|crios|chromium|android/i.test(ua)) return 'WebKit';
+    if (/chrome|chromium/i.test(ua)) return 'Chromium';
+    if (/firefox/i.test(ua)) return 'Gecko';
+    if (/safari/i.test(ua) && !/chrome|chromium|android/i.test(ua)) return 'WebKit';
     return 'Unknown';
 }
 

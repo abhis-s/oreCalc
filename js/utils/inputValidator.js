@@ -2,6 +2,9 @@ import { translate } from '../i18n/translator.js';
 
 import { formatCurrency } from './numberFormatter.js';
 
+const boundCurrencyInputs = new WeakSet();
+const boundValidatedInputs = new WeakSet();
+
 /**
  * Emits a validation notification event from the target input element.
  * @param {HTMLInputElement|any} inputElement
@@ -33,7 +36,8 @@ function getNumericBounds(inputElement) {
  * @param {string} [currencyCode='USD'] - ISO currency code for decimal formatting.
  */
 export function addCurrencyValidation(inputElement, currencyCode = 'USD') {
-    if (!inputElement) return;
+    if (!inputElement || boundCurrencyInputs.has(inputElement)) return;
+    boundCurrencyInputs.add(inputElement);
 
     inputElement.addEventListener('input', (event) => {
         let value = event.target.value;
@@ -90,6 +94,9 @@ export function addValidation(inputElement, options = {}) {
     const { min } = getNumericBounds(inputElement);
 
     inputElement.dataset.lastValidValue = inputElement.value.trim() === '' ? (inputElement.dataset.allowEmpty === 'true' ? '' : min.toString()) : inputElement.value;
+
+    if (boundValidatedInputs.has(inputElement)) return;
+    boundValidatedInputs.add(inputElement);
 
     let warningTimeout = null;
     let errorTimeout = null;

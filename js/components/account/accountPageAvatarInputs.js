@@ -29,6 +29,7 @@ import {
 } from './accountPageDisplay.js';
 
 let isUnlockActionListenerBound = false;
+let avatarSelectSeq = 0;
 
 /**
  * Resolves the active column count for an avatar options grid, preserving the 5-column
@@ -64,14 +65,18 @@ async function handleSelectAvatar(avatar) {
         return;
     }
 
+    const seq = ++avatarSelectSeq;
+
     try {
         await updateAvatar(avatar);
+        if (seq !== avatarSelectSeq) return;
         const profileImg = document.getElementById('account-profile-avatar-img');
         if (profileImg) {
             stopAvatarAnimation(profileImg, avatar, '200');
         }
         highlightActiveAvatarInTray(avatar);
     } catch (err) {
+        if (seq !== avatarSelectSeq) return;
         logger.error('[Account] Failed to update avatar:', err);
         const errorMsg = resolveErrorMessage(err);
         showToast(errorMsg, 'error');
@@ -152,7 +157,10 @@ export function initAccountAvatarModule(scope = null) {
             renderAvatarLockStates(getAvatarMilestoneContext(user));
             if (user?.avatar) {
                 highlightActiveAvatarInTray(user.avatar, { syncTab: true });
-                const activeBtn = document.querySelector(`.avatar-option-btn[data-avatar="${user.avatar}"]`);
+                const escapedAvatar = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                    ? CSS.escape(user.avatar)
+                    : String(user.avatar).replace(/["\\]/g, '\\$&');
+                const activeBtn = document.querySelector(`.avatar-option-btn[data-avatar="${escapedAvatar}"]`);
                 /** @type {HTMLElement | null} */ (activeBtn)?.focus();
             }
         }

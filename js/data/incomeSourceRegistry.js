@@ -18,7 +18,7 @@ const resolvedEventPassAvailableMonths = resolveEventPassAvailableMonths(
     craftPassScheduleData.availableMonths
 );
 
-export const CANONICAL_CHIP_PRIORITY_ORDER = [
+export const CANONICAL_CHIP_PRIORITY_ORDER = Object.freeze([
     'starBonus2x',
     'starBonus3x',
     'starBonus4x',
@@ -39,13 +39,13 @@ export const CANONICAL_CHIP_PRIORITY_ORDER = [
     'supercellEvents',
     'custom',
     'extras'
-];
+]);
 
-const SUPERCELL_EVENT_REWARD_MAP = {
+const SUPERCELL_EVENT_REWARD_MAP = Object.freeze({
     'Monthly Finals': 'monthlyQualifiers',
     'Last Chance Qualifier': 'lastChanceQualifiers',
     'World Finals': 'worldChampionships'
-};
+});
 
 /**
  * Pure accessor for derived income sources without importing higher-tier core state selectors.
@@ -83,7 +83,7 @@ function getCostString(state, sourceId) {
     const timeframe = incomeData[sourceId]?.schedule?.type === 'bimonthly' ? 'bimonthly' : 'monthly';
     const rates = state.derived?.incomeSources?.[sourceId]?.[timeframe];
     const cost = rates?.[upperCode] ?? rates?.USD ?? 0;
-    return (currencyData[code]?.symbol || '') + formatCurrency(toMajorUnits(cost, code), code);
+    return (currencyData[upperCode]?.symbol || '') + formatCurrency(toMajorUnits(cost, upperCode), upperCode);
 }
 
 /**
@@ -99,7 +99,7 @@ const formatWarResource = (count, winRate, i18nKey) => (
         : translate(i18nKey.replace('.resource', '.none'))
 );
 
-export const incomeData = {
+export const incomeData = Object.freeze({
     starBonus: {
         id: 'starBonus',
         nameI18nKey: 'views.income.starBonus.title',
@@ -196,20 +196,20 @@ export const incomeData = {
         getResourceString: (state) => {
             const selected = state.income?.shopOffers?.selectedSet;
             if (!selected) return '';
-            const code = state.uiSettings?.currency?.code || 'USD';
-            const symbol = currencyData[code]?.symbol || '';
-            const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[code.toUpperCase()] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;
-            return `${symbol} ${formatCurrency(toMajorUnits(cost, code), code)}`;
+            const upperCode = (state.uiSettings?.currency?.code || 'USD').toUpperCase();
+            const symbol = currencyData[upperCode]?.symbol || '';
+            const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[upperCode] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;
+            return `${symbol} ${formatCurrency(toMajorUnits(cost, upperCode), upperCode)}`;
         },
         getResourceMeta: (state) => {
             const selected = state.income?.shopOffers?.selectedSet;
             if (!selected) return { icon: '', text: '' };
-            const code = state.uiSettings?.currency?.code || 'USD';
-            const symbol = currencyData[code]?.symbol || '';
-            const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[code.toUpperCase()] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;
+            const upperCode = (state.uiSettings?.currency?.code || 'USD').toUpperCase();
+            const symbol = currencyData[upperCode]?.symbol || '';
+            const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[upperCode] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;
             return {
                 icon: 'assets/resources/shopOffers.png',
-                text: `${symbol} ${formatCurrency(toMajorUnits(cost, code), code)}`
+                text: `${symbol} ${formatCurrency(toMajorUnits(cost, upperCode), upperCode)}`
             };
         }
     },
@@ -472,7 +472,7 @@ export const incomeData = {
             return (!income.shiny && !income.glowy && !income.starry) ? null : { instance: date.getUTCDate(), income };
         }
     },
-};
+});
 
 /**
  * Finds an income source (or subcategory) by its ID.
@@ -480,7 +480,8 @@ export const incomeData = {
  * @returns {Object|null}
  */
 export function getSourceById(id) {
-    if (incomeData[id]) return incomeData[id];
+    if (typeof id !== 'string' || !id) return null;
+    if (Object.hasOwn(incomeData, id)) return incomeData[id];
 
     for (const key in incomeData) {
         if (incomeData[key].subCategories) {
@@ -489,20 +490,23 @@ export function getSourceById(id) {
         }
     }
 
-    if (id && id.startsWith('starBonus') && id.length > 9) {
+    if (id.startsWith('starBonus') && id.length > 9) {
         const multiplierStr = id.substring(9);
-        const mult = parseInt(multiplierStr.replace('x', ''), 10);
-        if (!isNaN(mult)) {
-            return {
-                id: id,
-                nameI18nKey: `views.income.starBonus.event${multiplierStr}`,
-                type: id,
-                className: `star-bonus-${multiplierStr}`,
-                schedule: { type: 'custom' },
-                getSVGUrl: (state) => incomeData.starBonus.getSVGUrl(state),
-                getIncome: (state) => multiplyOres(getDerivedSourceIncome(state, 'starBonus', 'baseDaily'), mult),
-                isValidDate: () => true
-            };
+        const match = /^(\d+)x$/.exec(multiplierStr);
+        if (match) {
+            const mult = Number(match[1]);
+            if (mult > 0) {
+                return {
+                    id: id,
+                    nameI18nKey: `views.income.starBonus.event${multiplierStr}`,
+                    type: id,
+                    className: `star-bonus-${multiplierStr}`,
+                    schedule: { type: 'custom' },
+                    getSVGUrl: (state) => incomeData.starBonus.getSVGUrl(state),
+                    getIncome: (state) => multiplyOres(getDerivedSourceIncome(state, 'starBonus', 'baseDaily'), mult),
+                    isValidDate: () => true
+                };
+            }
         }
     }
 

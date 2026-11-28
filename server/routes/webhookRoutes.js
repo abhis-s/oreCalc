@@ -2,10 +2,14 @@ const express = require('express');
 const { db } = require('../services/firebase.js');
 const {
     verifyBmcSignature,
+    toSafeFirestoreDocId,
     extractBmcEventMetadata,
     mintSupporterCode
 } = require('../services/supporterCodeService.js');
-const { sendSupporterCodeEmail } = require('../services/supporterMailService.js');
+const {
+    sendSupporterCodeEmail,
+    sendSupporterDeliveryFailureAlert
+} = require('../services/supporterMailService.js');
 const { safeJsonParse } = require('../utils/jsonUtils.js');
 
 const router = express.Router();
@@ -36,9 +40,15 @@ router.post('/bmc', express.raw({ type: 'application/json', limit: '1mb' }), asy
         return res.status(200).json({ received: true, ignored: true, eventType: meta.eventType });
     }
 
+    if (process.env.NODE_ENV === 'production' && meta.liveMode === false) {
+        return res.status(200).json({ received: true, ignored: true, reason: 'testMode', eventType: meta.eventType });
+    }
+
     if (!meta.eventId) {
         return res.status(400).json({ reason: 'missingEventId', message: 'Missing transaction or event identifier.' });
     }
+
+    const safeEventDocId = toSafeFirestoreDocId(meta.eventId);
 
     try {
         const mintResult = await mintSupporterCode({
@@ -65,13 +75,30 @@ router.post('/bmc', express.raw({ type: 'application/json', limit: '1mb' }), asy
 
             if (emailSent) {
                 try {
-                    await db.collection('bmcWebhookEvents').doc(meta.eventId).update({
+                    await db.collection('bmcWebhookEvents').doc(safeEventDocId).update({
                         emailSent: true,
                         emailedAt: Date.now()
                     });
                 } catch (updateErr) {
                     console.warn('[Webhook:BMC] [WARN] Failed to record emailSent flag:', updateErr);
                 }
+            } else {
+                const emailError = mailResult.error || (mailResult.skipped ? 'skipped' : 'sendFailed');
+                console.error(`[Webhook:BMC] [ERROR] Failed to deliver supporter code email for event ${meta.eventId}: ${emailError}`);
+                try {
+                    await db.collection('bmcWebhookEvents').doc(safeEventDocId).update({
+                        emailSent: false,
+                        emailError: String(emailError).slice(0, 300),
+                        emailAttemptedAt: Date.now()
+                    });
+                } catch (updateErr) {
+                    console.warn('[Webhook:BMC] [WARN] Failed to record emailError flag:', updateErr);
+                }
+                sendSupporterDeliveryFailureAlert({
+                    bmcEventId: meta.eventId,
+                    supporterEmail: meta.supporterEmail,
+                    error: emailError
+                }).catch(() => {});
             }
         }
 

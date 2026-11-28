@@ -118,12 +118,12 @@
 
     &.is-animating {
         .account-profile-avatar-overlay {
-            opacity: 0 !important;
+            opacity: 0;
             pointer-events: none;
         }
 
         &.is-popout {
-            z-index: 2;
+            z-index: $z-index-interactive;
 
             &:hover {
                 transform: none;
@@ -409,7 +409,7 @@
 
     &[hidden],
     &.is-hidden {
-        display: none !important;
+        display: none;
     }
 
     &:hover,

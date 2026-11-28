@@ -113,6 +113,11 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
 
+    // Let navigation requests fall through to the NetworkFirst navigationStrategy below
+    if (event.request.mode === 'navigate') {
+        return;
+    }
+
     // Bypass Service Worker completely for decoupled legal/policy and 404 pages
     if (
         url.pathname.includes('/privacy') ||
@@ -140,12 +145,14 @@ self.addEventListener('fetch', event => {
             try {
                 const cached = await precacheController.matchPrecache(targetUrl);
                 if (cached) return cached;
-                const handled = await precacheController.strategy.handle({
-                    event,
-                    request: event.request,
-                    params: { cacheKey }
-                });
-                if (handled) return handled;
+                if (event.request.destination !== 'image') {
+                    const handled = await precacheController.strategy.handle({
+                        event,
+                        request: event.request,
+                        params: { cacheKey }
+                    });
+                    if (handled) return handled;
+                }
             } catch (_) {}
 
             try {

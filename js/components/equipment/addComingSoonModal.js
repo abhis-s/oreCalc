@@ -136,7 +136,7 @@ function initModalListeners() {
     });
 
     confirmBtn?.addEventListener('click', () => {
-        if (!canAddComingSoonEquipment(state.heroes, selectedHeroKey)) {
+        if (!canAddComingSoonEquipment(state.heroes)) {
             closeModalAnimated('add-coming-soon-modal');
             return;
         }

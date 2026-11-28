@@ -13,14 +13,15 @@ import { sanitizeHTML } from '../utils/stringUtils.js';
  * @param {boolean} [isInitialLoad=false]
  */
 export function updateUIWithTranslations(isInitialLoad = false) {
-    const currentLang = state.uiSettings?.language || 'en';
+    const rawLang = state.uiSettings?.language;
+    const currentLang = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
     setDefaultDateLocale(currentLang);
 
     if (!hasAnyTranslations()) {
         if (!isInitialLoad && state.uiSettings) {
             applyThemeSettings(state.uiSettings.theme || 'dark', state.uiSettings.accentColor || 'blue');
         }
-        document.documentElement.lang = state.uiSettings?.language || 'auto';
+        document.documentElement.lang = currentLang;
         return;
     }
 
@@ -125,7 +126,7 @@ export function updateUIWithTranslations(isInitialLoad = false) {
         applyThemeSettings(state.uiSettings.theme || 'dark', state.uiSettings.accentColor || 'blue');
     }
 
-    document.documentElement.lang = state.uiSettings?.language || 'auto';
+    document.documentElement.lang = currentLang;
     if (!isInitialLoad) {
         document.dispatchEvent(new CustomEvent('languageChanged'));
     }

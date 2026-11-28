@@ -18,6 +18,18 @@ let modalStack = [];
 let isPoppingForClose = false;
 let isModalPopping = false;
 let suppressHistoryPop = false;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let suppressHistoryPopTimer = null;
+
+function scheduleReleaseSuppressHistoryPop(delayMs) {
+    if (suppressHistoryPopTimer !== null) {
+        clearTimeout(suppressHistoryPopTimer);
+    }
+    suppressHistoryPopTimer = setTimeout(() => {
+        suppressHistoryPopTimer = null;
+        suppressHistoryPop = false;
+    }, delayMs);
+}
 
 /**
  * Returns true for dialogs that manage their own backdrop and Escape dismissal lifecycle.
@@ -396,8 +408,7 @@ export function initializeModalHistoryManager() {
                 activeHistoryObserver.observe(document.body, {
                     attributes: true,
                     attributeFilter: ['class'],
-                    childList: true,
-                    subtree: true
+                    childList: true
                 });
             }
         }
@@ -483,6 +494,10 @@ function handleModalStateChange(element, isOpen, options = {}) {
                 : true;
             const shouldReplace = Boolean(options.replace) || isReplacingDrawer || !hasUserInteracted;
 
+            const baseHistoryState = (typeof window !== 'undefined' && window.history?.state && typeof window.history.state === 'object')
+                ? { ...window.history.state }
+                : {};
+
             if (shouldReplace) {
                 if (modalStack.length > 0 && (isReplacingDrawer || options.replace)) {
                     const replaced = modalStack.pop();
@@ -492,12 +507,12 @@ function handleModalStateChange(element, isOpen, options = {}) {
                 }
                 modalStack.push({ element, stateId, previousActiveElement, trapHandler, options, wasPushed: false });
                 if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
-                    window.history.replaceState({ modalStateId: stateId }, '');
+                    window.history.replaceState({ ...baseHistoryState, modalStateId: stateId }, '');
                 }
             } else {
                 modalStack.push({ element, stateId, previousActiveElement, trapHandler, options, wasPushed: true });
                 if (typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function') {
-                    window.history.pushState({ modalStateId: stateId }, '');
+                    window.history.pushState({ ...baseHistoryState, modalStateId: stateId }, '');
                 }
             }
         }
@@ -516,7 +531,7 @@ function handleModalStateChange(element, isOpen, options = {}) {
             }
 
             // Restore focus to opening trigger element
-            if (removed && removed.previousActiveElement && typeof removed.previousActiveElement.focus === 'function') {
+            if (removed && removed.previousActiveElement && removed.previousActiveElement.isConnected !== false && typeof removed.previousActiveElement.focus === 'function') {
                 try {
                     removed.previousActiveElement.focus();
                 } catch (e) {}
@@ -571,9 +586,7 @@ export function dismissModalsForNavigation() {
     try {
         closeAllModals();
     } finally {
-        setTimeout(() => {
-            suppressHistoryPop = false;
-        }, 150);
+        scheduleReleaseSuppressHistoryPop(150);
     }
 
     return true;
@@ -624,8 +637,6 @@ export function closeAllModals() {
         });
         document.body.classList.remove('open-drawer', 'open-fab');
     } finally {
-        setTimeout(() => {
-            suppressHistoryPop = false;
-        }, 100);
+        scheduleReleaseSuppressHistoryPop(100);
     }
 }

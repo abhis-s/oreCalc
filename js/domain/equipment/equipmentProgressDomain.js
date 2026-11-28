@@ -83,10 +83,11 @@ export function calculateEquipmentProgress(ownedEquipmentOrPlayerData = {}, owne
                 continue;
             }
 
-            const currentLevel = ownedEquip[equipKey] !== undefined
+            const rawLevel = ownedEquip[equipKey] !== undefined
                 ? ownedEquip[equipKey]
                 : (ownedEquip[equip.name] !== undefined ? ownedEquip[equip.name] : 1);
             const maxLevel = getEquipmentMaxLevel(equip.type);
+            const currentLevel = Math.max(1, Math.min(maxLevel, Math.floor(Number(rawLevel)) || 1));
             const costSchedule = equip.costSchedule || 'classic';
 
             if (isExplicitlyOwned || heroesFilter === null) {

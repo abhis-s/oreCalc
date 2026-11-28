@@ -155,7 +155,7 @@ async function sendSupporterCodeEmail({
     transporterOverride = null
 }) {
     const cleanEmail = typeof toEmail === 'string' ? toEmail.trim() : '';
-    if (!cleanEmail || !code) {
+    if (!cleanEmail || !code || /[\r\n,;]/.test(cleanEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         return { sent: false, skipped: true };
     }
 
@@ -247,9 +247,58 @@ async function sendSupporterRedeemedAdminEmail({
     }
 }
 
+/**
+ * Sends an admin alert email when automated supporter code email delivery fails.
+ *
+ * @param {{
+ *     bmcEventId: string,
+ *     supporterEmail?: string,
+ *     error?: string,
+ *     env?: Record<string, string | undefined>,
+ *     transporterOverride?: { sendMail: (opts: any) => Promise<any> }
+ * }} params
+ * @returns {Promise<{ sent: boolean, skipped?: boolean, error?: string }>}
+ */
+async function sendSupporterDeliveryFailureAlert({
+    bmcEventId,
+    supporterEmail = '',
+    error = 'unknown',
+    env = process.env,
+    transporterOverride = null
+}) {
+    const toRecipient = env.RECIPIENT_EMAIL_ALERTS || env.RECIPIENT_EMAIL_SUPPORT || '';
+    if (!toRecipient || (!transporterOverride && (!env.SMTP_USER || !env.SMTP_HOST))) {
+        return { sent: false, skipped: true };
+    }
+
+    try {
+        const transporter = transporterOverride || createSmtpTransporter(env);
+        const subject = `[ClashCalc] Supporter Email Delivery Failed (${String(bmcEventId || 'unknown').slice(0, 64)})`;
+        const text = [
+            'SUPPORTER CODE EMAIL DELIVERY FAILURE',
+            `BMC Event ID    : ${bmcEventId || 'unknown'}`,
+            `Supporter Email : ${supporterEmail || 'none'}`,
+            `Error           : ${error || 'unknown'}`,
+            `Timestamp       : ${new Date().toISOString()}`
+        ].join('\n');
+
+        await transporter.sendMail({
+            from: `"ClashCalc System" <${env.EMAIL_FROM || 'noreply@clashcalc.com'}>`,
+            to: toRecipient,
+            subject,
+            text
+        });
+        return { sent: true };
+    } catch (alertErr) {
+        console.error('[SupporterMail] [ERROR] Failed to send delivery failure alert:', alertErr);
+        return { sent: false, error: alertErr instanceof Error ? alertErr.message : String(alertErr) };
+    }
+}
+
 module.exports = {
     buildSupporterCodeEmail,
     buildSupporterRedeemedAdminEmail,
     sendSupporterCodeEmail,
-    sendSupporterRedeemedAdminEmail
+    sendSupporterRedeemedAdminEmail,
+    sendSupporterDeliveryFailureAlert
 };

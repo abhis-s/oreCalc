@@ -35,6 +35,7 @@ import { initCrossTabAuthSync } from './services/authClientService.js';
 import { getPlayerTagFromUrl, syncPlayerTagToUrl } from './core/playerUrlRouter.js';
 import { showApiErrorToast, showToast } from './ui/toast.js';
 import { safeJsonParse } from './utils/jsonUtils.js';
+import { isValidUUID } from './utils/uuidGenerator.js';
 import { initAppFooter } from './components/common/appFooter.js';
 import { persistAppSettings } from './components/common/appSettingsManager.js';
 import { logger } from './utils/logger.js';
@@ -96,7 +97,7 @@ export async function mount(options = {}) {
         let tagFromUrl = urlParams.get('tag');
         let pendingQrUserId = null;
 
-        if (userIdFromUrl) {
+        if (userIdFromUrl && isValidUUID(userIdFromUrl)) {
             const playerTagsStr = getStorageItem('clashCalc_playerTags', 'oreCalc_playerTags');
             const legacyStateStr = localStorage.getItem('oreCalculatorState') || localStorage.getItem('OreCalculatorState');
             const currentUserId = getStorageItem('clashCalc_userId', 'oreCalc_userId');

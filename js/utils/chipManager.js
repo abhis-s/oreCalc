@@ -27,6 +27,38 @@ export function calculateCumulativeOres(targetDate, initialOres) {
 
     let currentDate = new Date(todayUTC);
     currentDate.setUTCDate(currentDate.getUTCDate() + 1); // Start calculations from the next day
+    /** @type {Map<number, Array<{ middleMs: number, rewards: { shiny: number, glowy: number, starry: number } }>>} */
+    const supercellEventsByYear = new Map();
+    const getYearSupercellEventEntries = (year) => {
+        if (supercellEventsByYear.has(year)) {
+            return supercellEventsByYear.get(year);
+        }
+        let rewardsYear = year;
+        if (!supercellEventsData.rewards[rewardsYear]) rewardsYear = year - 1;
+        if (!supercellEventsData.rewards[rewardsYear]) {
+            const availableYears = Object.keys(supercellEventsData.rewards).map(Number).sort((a, b) => b - a);
+            rewardsYear = availableYears[0] || 2025;
+        }
+        const entries = getSupercellEventsForYear(year, supercellEventsData).map((event) => {
+            const startDate = new Date(event.start);
+            const endDate = new Date(event.end);
+            const startUTC = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate()));
+            const endUTC = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate()));
+            const diffDays = Math.round((endUTC.getTime() - startUTC.getTime()) / (1000 * 60 * 60 * 24));
+            const middleDateUTC = new Date(startUTC);
+            middleDateUTC.setUTCDate(startUTC.getUTCDate() + Math.floor(diffDays / 2));
+
+            let rewardType = 'otherEvents';
+            if (event.name === 'Monthly Finals') rewardType = 'monthlyQualifiers';
+            else if (event.name === 'Last Chance Qualifier') rewardType = 'lastChanceQualifiers';
+            else if (event.name === 'World Finals') rewardType = 'worldChampionships';
+
+            const rewards = (supercellEventsData.rewards[rewardsYear] && supercellEventsData.rewards[rewardsYear][rewardType]) || { shiny: 0, glowy: 0, starry: 0 };
+            return { middleMs: middleDateUTC.getTime(), rewards };
+        });
+        supercellEventsByYear.set(year, entries);
+        return entries;
+    };
 
     while (currentDate.getTime() <= targetDate.getTime()) {
         const monthYearKey = `${currentDate.getUTCFullYear()}-${String(currentDate.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -58,38 +90,15 @@ export function calculateCumulativeOres(targetDate, initialOres) {
 
         const hasCustomSupercellEvent = chipsForThisDay.some(id => id.startsWith('custom-supercellEvents'));
         if (state.income.supercellEvents && state.income.supercellEvents.worldChampionship && !hasCustomSupercellEvent) {
-            const supercellEvents = getSupercellEventsForYear(currentDate.getUTCFullYear(), supercellEventsData);
-            supercellEvents.forEach((event) => {
-                const startDate = new Date(event.start);
-                const endDate = new Date(event.end);
-
-            const startUTC = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate()));
-                const endUTC = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate()));
-
-                const diffDays = Math.round((endUTC.getTime() - startUTC.getTime()) / (1000 * 60 * 60 * 24));
-                const middleDayOffset = Math.floor(diffDays / 2);
-                const middleDateUTC = new Date(startUTC);
-                middleDateUTC.setUTCDate(startUTC.getUTCDate() + middleDayOffset);
-
-                if (currentDate.getTime() === middleDateUTC.getTime()) {
-                    let rewardType = 'otherEvents';
-                    if (event.name === 'Monthly Finals') rewardType = 'monthlyQualifiers';
-                    else if (event.name === 'Last Chance Qualifier') rewardType = 'lastChanceQualifiers';
-                    else if (event.name === 'World Finals') rewardType = 'worldChampionships';
-
-                    let rewardsYear = currentDate.getUTCFullYear();
-                    if (!supercellEventsData.rewards[rewardsYear]) rewardsYear = currentDate.getUTCFullYear() - 1;
-                    if (!supercellEventsData.rewards[rewardsYear]) {
-                        const availableYears = Object.keys(supercellEventsData.rewards).map(Number).sort((a, b) => b - a);
-                        rewardsYear = availableYears[0] || 2025;
-                    }
-                    const rewards = (supercellEventsData.rewards[rewardsYear] && supercellEventsData.rewards[rewardsYear][rewardType]) || { shiny: 0, glowy: 0, starry: 0 };
-
-                    cumulativeOres.shiny += Math.round(rewards.shiny || 0);
-                    cumulativeOres.glowy += Math.round(rewards.glowy || 0);
-                    cumulativeOres.starry += Math.round(rewards.starry || 0);
+            const eventEntries = getYearSupercellEventEntries(currentDate.getUTCFullYear());
+            const currentMs = currentDate.getTime();
+            for (const entry of eventEntries) {
+                if (currentMs === entry.middleMs) {
+                    cumulativeOres.shiny += Math.round(entry.rewards.shiny || 0);
+                    cumulativeOres.glowy += Math.round(entry.rewards.glowy || 0);
+                    cumulativeOres.starry += Math.round(entry.rewards.starry || 0);
                 }
-            });
+            }
         }
 
         chipsForThisDay.forEach(chipId => {
@@ -144,7 +153,9 @@ export function checkAndGenerateRecurringChips() {
 
     const settings = state.planner.calendar.customChipSettings;
     if (!settings) {
-        state.planner.calendar.lastRecurringProcessed = currentMonthYear;
+        handleStateUpdate(() => {
+            state.planner.calendar.lastRecurringProcessed = currentMonthYear;
+        }, true);
         return;
     }
 
@@ -261,7 +272,9 @@ export function checkAndGenerateRecurringChips() {
     }
 
     if (generatedChips.length === 0) {
-        state.planner.calendar.lastRecurringProcessed = currentMonthYear;
+        handleStateUpdate(() => {
+            state.planner.calendar.lastRecurringProcessed = currentMonthYear;
+        }, true);
         return;
     }
 

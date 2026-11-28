@@ -45,6 +45,9 @@ export function convertOres(fromOre, toOre, fromAmount) {
 
     const fromValue = getOreValue(fromOre);
     const toValue = getOreValue(toOre);
+    if (fromValue <= 0 || toValue <= 0) {
+        return 0;
+    }
 
     const conversionFactor = fromValue / toValue;
 
@@ -419,7 +422,11 @@ export function getProspectorIncomeForDate(date, state) {
         return { shiny: 0, glowy: 0, starry: 0 };
     }
 
-    const dayIndex = Math.min(29, date.getUTCDate() - 1);
+    const dayOfMonth = date.getUTCDate();
+    if (dayOfMonth < 1 || dayOfMonth > 30) {
+        return { shiny: 0, glowy: 0, starry: 0 };
+    }
+    const dayIndex = dayOfMonth - 1;
     const item = cachedPattern[dayIndex];
 
     if (!item || item.type === 'none') {

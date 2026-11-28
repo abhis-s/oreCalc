@@ -83,14 +83,11 @@ describe('Custom Coming Soon Equipment Domain Engine', () => {
             }
         };
 
-        assert.equal(canAddComingSoonEquipment(heroesMap, 'barbarianKing'), true);
+        assert.equal(canAddComingSoonEquipment(heroesMap), true);
         heroesMap.barbarianKing.equipment.comingSoon = createComingSoonEquipmentItem('epic');
 
-        // Cannot add to the same hero
-        assert.equal(canAddComingSoonEquipment(heroesMap, 'barbarianKing'), false);
-
-        // Cannot add to another hero because global max is 1
-        assert.equal(canAddComingSoonEquipment(heroesMap, 'archerQueen'), false);
+        // Cannot add when one already exists globally
+        assert.equal(canAddComingSoonEquipment(heroesMap), false);
         assert.equal(hasComingSoonEquipment(heroesMap.archerQueen), false);
     });
 

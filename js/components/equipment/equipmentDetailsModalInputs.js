@@ -9,7 +9,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import { computeEffectiveLevels, getDefaultModifierKey, resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
 import { hideCardHelpPopover } from '../../utils/cardHelpPopover.js';
 import { canDismissModalOnEscape, closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 
 import { renderEmptyState, renderFooterMeta, renderModalHeader, renderModifierTabs } from './equipmentDetailsHeaderDisplay.js';
 import { updateTabIndicator } from '../common/battleModifierSwitcher.js';
@@ -27,6 +27,7 @@ let activeTabSelectCallback = null;
 let activeRowHoverCallback = null;
 let activeRowLeaveCallback = null;
 let modalOpenSequence = 0;
+let navRequestSeq = 0;
 
 async function navigateEquipment(direction) {
     const session = getModalSessionState();
@@ -48,8 +49,9 @@ async function navigateEquipment(direction) {
     if (currentIdx === -1) return;
 
     const navSeq = modalOpenSequence;
+    const myNavSeq = ++navRequestSeq;
     const targetIdx = await findValidEquipmentIndex(list, currentIdx, direction);
-    if (navSeq !== modalOpenSequence) return;
+    if (myNavSeq !== navRequestSeq || navSeq !== modalOpenSequence) return;
     if (targetIdx !== -1) {
         hideCardHelpPopover();
         const targetEquip = list[targetIdx];
@@ -112,6 +114,10 @@ export function initializeEquipmentDetailsModal(scope = null) {
     }
 
     if (modal) {
+        modal.addEventListener('modalClosed', () => {
+            modalOpenSequence += 1;
+            resetModalSessionState();
+        });
         modal.addEventListener('click', (e) => {
             const target = /** @type {HTMLElement | null} */ (e.target);
             if (!target) return;
@@ -347,8 +353,6 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
         return;
     }
 
-    renderModalHeader(modal, data, activeKey, heroInfo, equipInfo, equipmentRarity, equipmentType);
-
     const activeTag = state.savedPlayerTags?.[0] || 'DEFAULT0';
     const playerData = state.allPlayersData?.[activeTag];
     const userTH = Number(state.playerProfile?.townHallLevel || state.playerProfile?.townHall || playerData?.playerProfile?.townHallLevel || playerData?.townHallLevel || MAX_TOWN_HALL);
@@ -412,7 +416,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
 
         if (maxLvlText) {
             const prefixKey = isEffectiveModified ? 'views.equipment.modifiers.effectiveMaxLevel' : 'views.equipment.maxLevel';
-            const prefix = translate(prefixKey);
+            const prefix = escapeHTML(translate(prefixKey));
             maxLvlText.innerHTML = `${prefix} <strong>${effective.effectiveMaxLevel}</strong>`;
             delete maxLvlText.dataset.i18n;
         }
@@ -524,7 +528,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
             const applyViewMode = (mode, isAnimate = false) => {
                 currentViewMode = mode;
                 const isUnit = mode === 'unitStats';
-                unitStatsToggleBtn.innerHTML = `<clashcalc-assets-svg name="group" class="toggle-btn-icon"></clashcalc-assets-svg> <span>${isUnit ? overviewBtnLabel : unitStatsBtnLabel}</span>`;
+                unitStatsToggleBtn.innerHTML = `<clashcalc-assets-svg name="group" class="toggle-btn-icon"></clashcalc-assets-svg> <span>${escapeHTML(isUnit ? overviewBtnLabel : unitStatsBtnLabel)}</span>`;
                 overviewElements.forEach(el => /** @type {HTMLElement} */ (el).style.display = isUnit ? 'none' : '');
                 if (unitStatsContent) {
                     unitStatsContent.hidden = !isUnit;
@@ -571,7 +575,6 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
         }
     }
 
-    renderStatsProgressList(statsProgressList, data, levelsArray, currentLevel, calculatedMaxLevel, equipmentRarity, activeModifierTab, true);
     updateAllViewsForModifier();
 
     if (expandBtn && tableWrapper) {

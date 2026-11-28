@@ -77,8 +77,10 @@ export function initAccountSupporterModule() {
 
         if (!redeemed) return;
 
-        renderSupporterStatus(true);
         const user = getAuthenticatedUser();
+        if (!user) return;
+
+        renderSupporterStatus(true);
         const ctx = getAvatarMilestoneContext(user);
         ctx.isSupporter = true;
         renderAvatarLockStates(ctx);

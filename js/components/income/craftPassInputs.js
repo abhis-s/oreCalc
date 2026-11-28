@@ -9,11 +9,15 @@ function ensureCraftPassState() {
     return state.income.craftPass;
 }
 
+const boundCraftPassToggles = new WeakSet();
+
 /**
  * Initializes Craft Pass input event listeners and state synchronization.
  */
 export function initializeCraftPassInputs() {
     const passToggle = dom.income?.craftPass?.passToggle;
+    if (!passToggle || boundCraftPassToggles.has(passToggle)) return;
+    boundCraftPassToggles.add(passToggle);
 
     bindToggleInput(passToggle, {
         onUpdate: (checked) => {

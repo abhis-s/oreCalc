@@ -33,9 +33,22 @@ import {
  *   }>
  * }>} Map of node level to resolved equipment metadata.
  */
+/**
+ * Resolves effective cumulative hero level, returning 0 for guest or unsynced profiles.
+ *
+ * @param {import('../../core/types.js').AppState | any} state
+ * @returns {number}
+ */
+function getEffectiveCumulativeLevel(state) {
+    if (!state || isDefaultOrGuestPlayer(state) || !hasSyncedHeroInfo(state)) {
+        return 0;
+    }
+    return getCumulativeHeroLevel(state);
+}
+
 export function resolveHeroJourneyTrack(state) {
     const isGuest = isDefaultOrGuestPlayer(state) || !hasSyncedHeroInfo(state);
-    const cumulativeLevel = isGuest ? 0 : getCumulativeHeroLevel(state);
+    const cumulativeLevel = getEffectiveCumulativeLevel(state);
     const maxLevelsByTH = getMaxCumulativeLevelsByTH();
     const allMaxValues = Object.values(maxLevelsByTH);
     const overallTrueMaxLevel = allMaxValues.length > 0 ? Math.max(...allMaxValues) : 0;
@@ -357,7 +370,7 @@ export function getResolvedEquipmentReward(node, state, trackResolution = null) 
 export function getAssignedEquipmentTrackNode(eqKey, eqName, trackResolution, state = null) {
     if (!trackResolution) return null;
 
-    const cumulativeLevel = state ? getCumulativeHeroLevel(state) : 0;
+    const cumulativeLevel = getEffectiveCumulativeLevel(state);
 
     // Priority: future unreached node where equipment is awarded
     const futureAwardLevel = Object.keys(trackResolution).find(lvl => {
@@ -489,6 +502,9 @@ export function isEquipmentServerUnowned(equipNameOrKey, state) {
         } else {
             if (equipName && Object.hasOwn(oe, equipName)) return false;
             if (equipKey && Object.hasOwn(oe, equipKey)) return false;
+            if (targetNorm && Object.keys(oe).some(k => k.toLowerCase().replace(/[\s_-]+/g, '') === targetNorm)) {
+                return false;
+            }
             for (const hKey in heroData) {
                 const match = heroData[hKey]?.equipment?.find(e => e.key === equipKey || e.name === equipName || e.key === equipName || e.name === equipKey);
                 if (match) {
@@ -540,7 +556,7 @@ export function isHeroJourneyFutureOrUnclaimedEquipment(heroNameOrKey, equipName
     const assignedNode = getAssignedEquipmentTrackNode(eqKey, eqName, trackResolution, state);
 
     if (assignedNode) {
-        const cumulativeLevel = getCumulativeHeroLevel(state);
+        const cumulativeLevel = getEffectiveCumulativeLevel(state);
         return cumulativeLevel < Number(assignedNode.node.level);
     }
 
@@ -559,7 +575,7 @@ export function isHeroJourneyFutureOrUnclaimedEquipment(heroNameOrKey, equipName
 
     if (!targetNodeLevel) return false;
 
-    const cumulativeLevel = getCumulativeHeroLevel(state);
+    const cumulativeLevel = getEffectiveCumulativeLevel(state);
     return cumulativeLevel < targetNodeLevel;
 }
 

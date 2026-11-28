@@ -88,20 +88,8 @@
     }
 }
 
-@keyframes shake {
-	0%, 100% {
-		transform: translateX(0);
-	}
-	20%, 60% {
-		transform: translateX(-4px);
-	}
-	40%, 80% {
-		transform: translateX(4px);
-	}
-}
-
 .shake {
-	animation: shake 500ms $ease-smooth;
+	animation: soft-shake 500ms $ease-smooth;
 }
 
 @keyframes avatar-in-game-pop {

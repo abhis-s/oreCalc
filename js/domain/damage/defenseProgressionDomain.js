@@ -454,18 +454,19 @@ export function getPrevDefenseLevel(defenseKey, currentLevel) {
  */
 export function getNextDefenseLevel(defenseKey, currentLevel, maxAllowedLevel = null) {
     const def = getDefensesData()[defenseKey];
+    const minLevel = getMinDefenseLevel(defenseKey);
     const maxCap = (maxAllowedLevel !== undefined && maxAllowedLevel !== null && Number(maxAllowedLevel) > 0)
-        ? Math.min(Number(maxAllowedLevel), def?.maxLevel || 1)
-        : (def?.maxLevel || 1);
+        ? Math.min(Number(maxAllowedLevel), def?.maxLevel || minLevel)
+        : (def?.maxLevel || minLevel);
 
-    const raw = Number(currentLevel) || 1;
+    const raw = Number(currentLevel) || minLevel;
 
     if (def?.category === 'hero') {
         if (raw < 5) return Math.min(maxCap, 5);
         return Math.min(maxCap, Math.floor(raw / 5) * 5 + 5);
     }
 
-    return Math.min(maxCap, raw + 1);
+    return Math.min(maxCap, Math.max(minLevel, raw + 1));
 }
 
 let _defenseCanonicalIndices = null;

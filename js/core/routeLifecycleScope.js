@@ -70,6 +70,10 @@ export class RouteLifecycleScope {
         target.addEventListener(type, scopedHandler, listenerOptions);
 
         const cleanup = () => {
+            const idx = this.#cleanups.indexOf(cleanup);
+            if (idx !== -1) {
+                this.#cleanups.splice(idx, 1);
+            }
             if (typeof target.removeEventListener === 'function') {
                 try {
                     target.removeEventListener(type, scopedHandler, normalizedOpts);
@@ -124,16 +128,34 @@ export class RouteLifecycleScope {
      * @returns {T}
      */
     track(resource) {
-        if (!this.#active || !resource) return resource;
+        if (!resource) return resource;
 
-        if (typeof resource === 'function') {
-            this.#cleanups.push(/** @type {() => void} */ (resource));
-        } else if (typeof (/** @type {any} */ (resource)).dispose === 'function') {
-            this.#cleanups.push(() => (/** @type {any} */ (resource)).dispose());
-        } else if (typeof (/** @type {any} */ (resource)).destroy === 'function') {
-            this.#cleanups.push(() => (/** @type {any} */ (resource)).destroy());
-        } else if (typeof (/** @type {any} */ (resource)).disconnect === 'function') {
-            this.#cleanups.push(() => (/** @type {any} */ (resource)).disconnect());
+        const disposeNow = () => {
+            try {
+                if (typeof resource === 'function') {
+                    /** @type {() => void} */ (resource)();
+                } else if (typeof (/** @type {any} */ (resource)).dispose === 'function') {
+                    (/** @type {any} */ (resource)).dispose();
+                } else if (typeof (/** @type {any} */ (resource)).destroy === 'function') {
+                    (/** @type {any} */ (resource)).destroy();
+                } else if (typeof (/** @type {any} */ (resource)).disconnect === 'function') {
+                    (/** @type {any} */ (resource)).disconnect();
+                }
+            } catch (_) {}
+        };
+
+        if (!this.#active) {
+            disposeNow();
+            return resource;
+        }
+
+        if (
+            typeof resource === 'function' ||
+            typeof (/** @type {any} */ (resource)).dispose === 'function' ||
+            typeof (/** @type {any} */ (resource)).destroy === 'function' ||
+            typeof (/** @type {any} */ (resource)).disconnect === 'function'
+        ) {
+            this.#cleanups.push(disposeNow);
         }
 
         return resource;

@@ -19,6 +19,9 @@ let escapeDismissTimer = null;
  * @returns {boolean}
  */
 export function isCardHelpPopoverOpen() {
+    if (helpPopover && helpPopover.isConnected === false) {
+        helpPopover = null;
+    }
     if (!helpPopover && typeof document !== 'undefined') {
         helpPopover = document.getElementById('card-help-popover');
     }
@@ -102,6 +105,9 @@ function bindOutsideDismissListener() {
 }
 
 function getOrCreateHelpPopover() {
+    if (helpPopover && helpPopover.isConnected === false) {
+        helpPopover = null;
+    }
     if (!helpPopover) {
         helpPopover = document.getElementById('card-help-popover');
     }
@@ -194,6 +200,27 @@ export function hideCardHelpPopover() {
 }
 
 /**
+ * Strips executable markup, inline event handlers, and unsafe URL schemes from popover HTML
+ * while preserving benign layout elements and custom asset tags.
+ * @param {string | null | undefined} html
+ * @returns {string}
+ */
+function sanitizePopoverHtml(html) {
+    if (!html || typeof html !== 'string') return '';
+    let s = html.replace(/<(script|style|iframe|object|embed)\b[^<]*(?:(?!<\/\1>)<[^<]*)*<\/\1>/gi, '');
+    s = s.replace(/<(script|style|iframe|object|embed)\b[^>]*>/gi, '');
+    s = s.replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '');
+    s = s.replace(/\b(href|src)\s*=\s*(?:'([^']*)'|"([^"]*)"|([^\s>]+))/gi, (match, attr, q1, q2, uq) => {
+        const val = (q1 ?? q2 ?? uq ?? '').trim();
+        if (/^(javascript|vbscript|data):/i.test(val)) {
+            return `${attr}="#"`;
+        }
+        return match;
+    });
+    return s;
+}
+
+/**
  * Displays contextual help popover tooltip positioned relative to a target button element.
  * @param {HTMLElement} targetElem - Anchor trigger element.
  * @param {string|Record<string, any>} content - Localized help tooltip text content or structured parts.
@@ -251,11 +278,11 @@ export function showCardHelpPopover(targetElem, content, { isToggle = false } = 
 
     let innerHTML = '';
     if (headerHtml) {
-        innerHTML += `<div class="popover-header">${headerHtml}</div>`;
+        innerHTML += `<div class="popover-header">${sanitizePopoverHtml(headerHtml)}</div>`;
     }
-    innerHTML += `<div class="popover-body">${bodyHtml}</div>`;
+    innerHTML += `<div class="popover-body">${sanitizePopoverHtml(bodyHtml)}</div>`;
     if (footerHtml) {
-        innerHTML += `<div class="popover-footer">${footerHtml}</div>`;
+        innerHTML += `<div class="popover-footer">${sanitizePopoverHtml(footerHtml)}</div>`;
     }
 
     popover.innerHTML = innerHTML;
@@ -268,14 +295,17 @@ export function showCardHelpPopover(targetElem, content, { isToggle = false } = 
         const popoverRect = popover.getBoundingClientRect();
         const elemRect = targetElem.getBoundingClientRect();
 
-        const viewportHeight = window.innerHeight;
-        const viewportWidth = window.innerWidth;
+        const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+        const viewportHeight = vv ? vv.height : window.innerHeight;
+        const viewportWidth = vv ? vv.width : window.innerWidth;
+        const vvTop = vv ? (vv.offsetTop || 0) : 0;
+        const vvLeft = vv ? (vv.offsetLeft || 0) : 0;
 
         const popoverHeight = popoverRect.height || 140;
         const popoverWidth = popoverRect.width || 230;
 
-        const spaceAbove = elemRect.top;
-        const spaceBelow = viewportHeight - elemRect.bottom;
+        const spaceAbove = elemRect.top - vvTop;
+        const spaceBelow = (vvTop + viewportHeight) - elemRect.bottom;
 
         let top = 0;
         // Prefer placing ABOVE if space above is sufficient or greater than space below
@@ -288,18 +318,22 @@ export function showCardHelpPopover(targetElem, content, { isToggle = false } = 
         const effectiveHeight = Math.min(popoverHeight, Math.max(0, viewportHeight - 24));
         const effectiveWidth = Math.min(popoverWidth, Math.max(0, viewportWidth - 24));
 
-        // Clamp top so popover is always 100% inside viewport vertical bounds
-        top = Math.max(12, Math.min(top, viewportHeight - effectiveHeight - 12));
+        // Clamp top so popover is always 100% inside visual viewport vertical bounds
+        top = Math.max(vvTop + 12, Math.min(top, vvTop + viewportHeight - effectiveHeight - 12));
 
         let left = elemRect.left + (elemRect.width / 2) - (effectiveWidth / 2);
-        left = Math.max(12, Math.min(left, viewportWidth - effectiveWidth - 12));
+        left = Math.max(vvLeft + 12, Math.min(left, vvLeft + viewportWidth - effectiveWidth - 12));
 
         popover.style.top = `${top}px`;
         popover.style.left = `${left}px`;
     };
 
     positionPopover();
-    setTimeout(positionPopover, 0);
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(positionPopover);
+    } else {
+        setTimeout(positionPopover, 0);
+    }
 }
 
 /**

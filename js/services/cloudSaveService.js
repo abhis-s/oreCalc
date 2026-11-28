@@ -628,13 +628,18 @@ export async function triggerPreferencesSave(options = {}) {
     });
 }
 
+/** @type {Promise<boolean> | null} */
+let activeCloudSavePromise = null;
+/** @type {{ silent: boolean, targetTag: string | null } | null} */
+let queuedCloudSaveOptions = null;
+
 /**
- * Pushes application state or single player state to cloud Firestore database.
+ * Executes a single cloud save operation.
  *
- * @param {{ silent?: boolean, targetTag?: string | null }} [options={}] - Options.
- * @returns {Promise<boolean>} Whether save succeeded.
+ * @param {{ silent?: boolean, targetTag?: string | null }} [options={}]
+ * @returns {Promise<boolean>}
  */
-export async function triggerCloudSave(options = {}) {
+async function executeCloudSave(options = {}) {
     const { silent = false, targetTag = null } = options;
 
     if (typeof localStorage === 'undefined') return false;
@@ -734,6 +739,57 @@ export async function triggerCloudSave(options = {}) {
         }
     }
     return false;
+}
+
+/**
+ * Pushes application state or single player state to cloud Firestore database.
+ * Serializes concurrent calls and coalesces queued saves so overlapping writes cannot race.
+ *
+ * @param {{ silent?: boolean, targetTag?: string | null }} [options={}] - Options.
+ * @returns {Promise<boolean>} Whether save succeeded.
+ */
+export async function triggerCloudSave(options = {}) {
+    const normalized = {
+        silent: Boolean(options.silent),
+        targetTag: options.targetTag || null
+    };
+
+    if (activeCloudSavePromise) {
+        if (!queuedCloudSaveOptions) {
+            queuedCloudSaveOptions = { ...normalized };
+        } else {
+            queuedCloudSaveOptions.silent = queuedCloudSaveOptions.silent && normalized.silent;
+            if (queuedCloudSaveOptions.targetTag !== normalized.targetTag) {
+                queuedCloudSaveOptions.targetTag = null;
+            }
+        }
+        await activeCloudSavePromise;
+        if (queuedCloudSaveOptions) {
+            const nextOpts = queuedCloudSaveOptions;
+            queuedCloudSaveOptions = null;
+            return triggerCloudSave(nextOpts);
+        }
+        return true;
+    }
+
+    const runPromise = executeCloudSave(normalized);
+    activeCloudSavePromise = runPromise;
+    let result = false;
+    try {
+        result = await runPromise;
+    } finally {
+        if (activeCloudSavePromise === runPromise) {
+            activeCloudSavePromise = null;
+        }
+    }
+
+    if (queuedCloudSaveOptions) {
+        const nextOpts = queuedCloudSaveOptions;
+        queuedCloudSaveOptions = null;
+        return triggerCloudSave(nextOpts);
+    }
+
+    return result;
 }
 
 const boundCloudSaveButtons = new WeakSet();

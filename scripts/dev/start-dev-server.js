@@ -158,7 +158,14 @@ function getDevEnvironmentData() {
 }
 
 function getDevEnvScript(appVersion, buildTime) {
-    return `<meta charset="UTF-8">\n    <meta name="build-version" content="${appVersion}">\n    <script>window.__ENV__ = { PUBLIC_API_BASE_URL: "${devApiBaseUrl}", PUBLIC_TURNSTILE_SITE_KEY: "${devTurnstileSiteKey}", APP_VERSION: "${appVersion}", BUILD_TIME: "${buildTime}" };</script>`;
+    const envPayload = JSON.stringify({
+        PUBLIC_API_BASE_URL: devApiBaseUrl,
+        PUBLIC_TURNSTILE_SITE_KEY: devTurnstileSiteKey,
+        APP_VERSION: appVersion,
+        BUILD_TIME: buildTime
+    }).replace(/</g, '\\u003c');
+    const safeVersionAttr = String(appVersion).replace(/"/g, '&quot;');
+    return `<meta charset="UTF-8">\n    <meta name="build-version" content="${safeVersionAttr}">\n    <script>window.__ENV__ = ${envPayload};</script>`;
 }
 
 function getCompiledIndexHtml(lang = 'en') {
@@ -167,10 +174,10 @@ function getCompiledIndexHtml(lang = 'en') {
         let content = fs.readFileSync(indexPath, 'utf8');
         content = processHtmlIncludes(content, process.cwd());
 
-        const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
+        const { appVersion, buildTime } = getDevEnvironmentData();
 
         // Inject global environment context into index.html head for runtime API endpoint resolving
-        content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+        content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
         cachedHtml = content;
     }
     return generateLocalizedHtml(cachedHtml, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), '', getSupercellEquipmentBlogUrl);
@@ -182,8 +189,8 @@ function getCompiledHeroJourneyHtml(lang = 'en') {
     let content = fs.readFileSync(hjPath, 'utf8');
     content = processHtmlIncludes(content, process.cwd());
 
-    const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+    const { appVersion, buildTime } = getDevEnvironmentData();
+    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'hero-journey', getSupercellEquipmentBlogUrl);
 }
@@ -194,8 +201,8 @@ function getCompiledClashCalcHtml(lang = 'en') {
     let content = fs.readFileSync(calcPath, 'utf8');
     content = processHtmlIncludes(content, process.cwd());
 
-    const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+    const { appVersion, buildTime } = getDevEnvironmentData();
+    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'ore-calculator', getSupercellEquipmentBlogUrl);
 }
@@ -206,8 +213,8 @@ function getCompiledDamageCalcHtml(lang = 'en') {
     let content = fs.readFileSync(calcPath, 'utf8');
     content = processHtmlIncludes(content, process.cwd());
 
-    const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+    const { appVersion, buildTime } = getDevEnvironmentData();
+    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'damage-calculator', getSupercellEquipmentBlogUrl);
 }
@@ -218,8 +225,8 @@ function getCompiledAccountHtml(lang = 'en') {
     let content = fs.readFileSync(accountPath, 'utf8');
     content = processHtmlIncludes(content, process.cwd());
 
-    const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+    const { appVersion, buildTime } = getDevEnvironmentData();
+    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'account', getSupercellEquipmentBlogUrl);
 }
@@ -230,8 +237,8 @@ function getCompiledAppManagementHtml(lang = 'en') {
     let content = fs.readFileSync(appManagementPath, 'utf8');
     content = processHtmlIncludes(content, process.cwd());
 
-    const { appVersion, buildTime, commitsSinceTag } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime, commitsSinceTag));
+    const { appVersion, buildTime } = getDevEnvironmentData();
+    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'app-management', getSupercellEquipmentBlogUrl);
 }

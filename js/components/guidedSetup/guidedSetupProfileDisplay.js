@@ -183,5 +183,17 @@ export function renderProfilePreviewCard(playerData) {
     container.style.display = '';
 
     const infoTabBtn = document.getElementById('guided-setup-tab-btn-info');
-    if (infoTabBtn && typeof infoTabBtn.click === 'function') infoTabBtn.click();
+    const equipTabBtn = document.getElementById('guided-setup-tab-btn-equipment');
+    const infoTabContent = document.getElementById('guided-setup-tab-content-info');
+    const equipTabContent = document.getElementById('guided-setup-tab-content-equipment');
+    if (infoTabBtn) infoTabBtn.classList.add('is-active');
+    if (equipTabBtn) equipTabBtn.classList.remove('is-active');
+    if (infoTabContent) {
+        infoTabContent.classList.add('is-active');
+        infoTabContent.hidden = false;
+    }
+    if (equipTabContent) {
+        equipTabContent.classList.remove('is-active');
+        equipTabContent.hidden = true;
+    }
 }

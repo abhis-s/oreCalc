@@ -120,7 +120,8 @@ export function getEffectiveEquipmentLevel(equipmentId, requestedLevel, modifier
         epic: 'equipLevelLossEpic',
         common: 'equipLevelLossCommon'
     };
-    const lossKey = rarityLossKeyMap[equip.rarity] || 'equipLevelLossCommon';
+    const rarityKey = String(equip.rarity || '').toLowerCase();
+    const lossKey = rarityLossKeyMap[rarityKey] || 'equipLevelLossCommon';
     const loss = league[lossKey] || 0;
 
     const maxLevel = getDefaultDamageEquipmentLevel(equip);
@@ -145,7 +146,8 @@ export function calculateEquipmentTargetDamage(equipmentId, effectiveLevel, defe
     if (!equip || targetMaxHp <= 0) return 0;
     if (!canEquipmentTarget(equipmentId, defenseKey, options)) return 0;
 
-    const validLevel = Math.max(1, effectiveLevel || 1);
+    const maxEquipLevel = getDefaultDamageEquipmentLevel(equip);
+    const validLevel = Math.min(Math.max(1, Math.floor(Number(effectiveLevel) || 1)), maxEquipLevel);
     const def = getDefensesData()[defenseKey];
 
     if (equip.damageType === 'percentage' || !equip.damageByLevel) {
@@ -229,7 +231,9 @@ export function calculateCumulativeEarthquakeDamage(maxHp, eqLevel, count = 1, t
 export function getSpellCapacities(townHallLevel = MAX_TOWN_HALL) {
     const capacityKeys = Object.keys(spellsData.spellCapacitiesByTH || {}).map(Number).filter(n => Number.isFinite(n) && n > 0);
     const maxCapacityTH = capacityKeys.length > 0 ? Math.max(...capacityKeys) : MAX_TOWN_HALL;
-    const th = Math.min(Math.max(1, Number(townHallLevel) || MAX_TOWN_HALL), maxCapacityTH);
+    const rawTh = Number(townHallLevel);
+    const resolvedTh = Number.isFinite(rawTh) ? Math.floor(rawTh) : MAX_TOWN_HALL;
+    const th = Math.min(Math.max(1, resolvedTh), maxCapacityTH);
     const regularCapacity = spellsData.spellCapacitiesByTH[th] ?? 11;
     const ccCapacity = spellsData.ccSpellCapacitiesByTH[th] ?? 4;
     return {

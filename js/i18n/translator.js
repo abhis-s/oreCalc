@@ -214,6 +214,7 @@ export function translate(key, ...args) {
  * @returns {object} Dictionary mapping translation keys to strings.
  */
 export function getTranslations() {
-    const language = state.uiSettings?.language || 'en';
+    const rawLang = state.uiSettings?.language;
+    const language = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
     return translations[language] || {};
 }

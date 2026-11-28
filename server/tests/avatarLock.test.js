@@ -3,10 +3,12 @@ const assert = require('node:assert/strict');
 
 const {
     isAvatarUnlockedForUser,
-    reconcileEquippedAvatar,
-    verifyAndRedeemSupporterCode
+    reconcileEquippedAvatar
 } = require('../services/avatarLockService.js');
-const { mintSupporterCode } = require('../services/supporterCodeService.js');
+const {
+    mintSupporterCode,
+    redeemSupporterCodeAtomic
+} = require('../services/supporterCodeService.js');
 
 test('avatarLockService - isAvatarUnlockedForUser correctly evaluates milestones', async () => {
     // Non-bonus avatars always unlocked
@@ -124,26 +126,26 @@ function createMockTransactionalDb(initialAccounts = {}) {
     };
 }
 
-test('avatarLockService - verifyAndRedeemSupporterCode validates and applies minted Firestore codes', async () => {
+test('supporterCodeService - redeemSupporterCodeAtomic validates and applies minted Firestore codes', async () => {
     const mockDb = createMockTransactionalDb({
         testuser: { username: 'TestUser', isSupporter: false }
     });
 
     // Invalid code rejection
-    const invalidRes = await verifyAndRedeemSupporterCode({ username: 'testuser' }, 'WRONG-CODE', mockDb, { NODE_ENV: 'production' });
+    const invalidRes = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'testuser' }, rawCode: 'WRONG-CODE', env: { NODE_ENV: 'production' } });
     assert.equal(invalidRes.success, false);
     assert.equal(invalidRes.reason, 'invalidSupporterCode');
     assert.equal(mockDb.collections.get('accounts').get('testuser').isSupporter, false);
 
     // Mint and redeem a real single-use Firestore code
     const { code } = await mintSupporterCode({ db: mockDb, source: 'manual', note: 'unit-test' });
-    const validRes = await verifyAndRedeemSupporterCode({ username: 'TestUser' }, code, mockDb, { NODE_ENV: 'production' });
+    const validRes = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'TestUser' }, rawCode: code, env: { NODE_ENV: 'production' } });
     assert.equal(validRes.success, true);
     assert.equal(mockDb.collections.get('accounts').get('testuser').isSupporter, true);
     assert.ok(mockDb.collections.get('accounts').get('testuser').supporterSince > 0);
 
     // Invalid code must still be rejected even when account is already a verified supporter
-    const invalidWhenSupporter = await verifyAndRedeemSupporterCode({ username: 'TestUser', isSupporter: true }, 'WRONG-CODE', mockDb, { NODE_ENV: 'production' });
+    const invalidWhenSupporter = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'TestUser', isSupporter: true }, rawCode: 'WRONG-CODE', env: { NODE_ENV: 'production' } });
     assert.equal(invalidWhenSupporter.success, false);
     assert.equal(invalidWhenSupporter.reason, 'invalidSupporterCode');
 });
@@ -191,5 +193,19 @@ test('avatarLockService - reconcileEquippedAvatar revokes bonus avatar when mile
     const keptAq = await reconcileEquippedAvatar({ username: 'u1', avatar: 'aq_ranked_bonus', passkeys: [{ credentialID: 'pk1' }] }, mockAccountRef, emptyPlayersDb);
     assert.equal(keptAq.revoked, false);
     assert.equal(keptAq.avatar, 'aq_ranked_bonus');
+    assert.equal(persistedUpdate, null);
+
+    // DD bonus without supporter status is revoked and persisted to a classic fallback
+    persistedUpdate = null;
+    const revokedDd = await reconcileEquippedAvatar({ username: 'u1', avatar: 'dd_ranked_bonus', isSupporter: false }, mockAccountRef, emptyPlayersDb);
+    assert.equal(revokedDd.revoked, true);
+    assert.ok(AUTH_CONSTANTS.VALID_CLASSIC_AVATARS.includes(revokedDd.avatar));
+    assert.equal(persistedUpdate?.avatar, revokedDd.avatar);
+
+    // DD bonus with active supporter status remains equipped
+    persistedUpdate = null;
+    const keptDd = await reconcileEquippedAvatar({ username: 'u1', avatar: 'dd_ranked_bonus', isSupporter: true }, mockAccountRef, emptyPlayersDb);
+    assert.equal(keptDd.revoked, false);
+    assert.equal(keptDd.avatar, 'dd_ranked_bonus');
     assert.equal(persistedUpdate, null);
 });

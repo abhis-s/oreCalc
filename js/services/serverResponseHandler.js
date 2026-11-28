@@ -5,7 +5,15 @@ import { getWarOreValue } from '../data/incomeSources/warOres.js';
 import { translate } from '../i18n/translator.js';
 
 import { MAX_TOWN_HALL } from '../core/constants.js';
-import { CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY, getStorageItem, normalizePlayerTag } from '../core/storageKeys.js';
+import {
+    CANONICAL_PLAYER_PREFIX,
+    CANONICAL_PLAYER_TAGS_KEY,
+    PLAYER_PREFIX,
+    PLAYER_TAGS_KEY,
+    getPlayerStorageKey,
+    getStorageItem,
+    normalizePlayerTag
+} from '../core/storageKeys.js';
 import { loadPlayerData, updateAllPlayersData, updateSavedPlayerTags } from '../core/playerStorage.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { sanitizePlayerProfile } from '../core/playerStorageSanitizer.js';
@@ -130,7 +138,8 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
             delete state.allPlayersData['DEFAULT0'];
         }
         try {
-            localStorage.removeItem('oreCalc_player_DEFAULT0');
+            localStorage.removeItem(getPlayerStorageKey('DEFAULT0', CANONICAL_PLAYER_PREFIX));
+            localStorage.removeItem(getPlayerStorageKey('DEFAULT0', PLAYER_PREFIX));
         } catch (e) {}
     }
 
@@ -431,7 +440,7 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
         state.heroJourney = newPlayerState.heroJourney;
         state.sliceTimestamps = newPlayerState.sliceTimestamps;
         reindexGlobalPriority();
-        updateSavedPlayerTags(cleanedTag);
+        updateSavedPlayerTags(cleanedTag, { skipSave: true });
     } else {
         const activePlayerTag = state.savedPlayerTags[0];
         if (cleanedTag === activePlayerTag) {

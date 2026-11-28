@@ -39,7 +39,8 @@ function createDefaultState() {
         : null;
     const defaultSimDefKey = 'scattershot';
     /** @type {number} */
-    const defaultSimMaxLvl = defenses?.[defaultSimDefKey]?.maxLevel || 7;
+    const defaultSimMaxLvl = defenses?.[defaultSimDefKey]?.maxLevel || getMaxDefenseLevelForTownHall(defaultSimDefKey, defaultTh)?.level || 1;
+    const defaultFireballLvl = equipmentDamageData.fireball?.maxLevel || EQUIPMENT_MAX_LEVELS.epic;
 
     const stateObj = {
         activeTab: 'zapquake',
@@ -108,7 +109,7 @@ function createDefaultState() {
             buildingFilter: 'all',
             searchQuery: '',
             steps: [
-                { type: 'equipment', id: 'fireball', level: 27 },
+                { type: 'equipment', id: 'fireball', level: defaultFireballLvl },
                 { type: 'spell', id: 'earthquake', level: defaultEqLevel, count: 1 },
                 { type: 'spell', id: 'lightning', level: defaultZapLevel, count: 2 }
             ]
@@ -712,9 +713,7 @@ export function setGlobalSuperchargeTier(tier) {
     }
 
     if (Array.isArray(damageCalcState.zapQuake.selectedCluster)) {
-        damageCalcState.zapQuake.selectedCluster = damageCalcState.zapQuake.selectedCluster.filter(
-            item => item && isDefenseInSeason(item.defenseKey)
-        );
+        pruneSelectedClusterForTownHall(damageCalcState.zapQuake, currentTH, { enforceCaps: true });
         damageCalcState.zapQuake.selectedCluster.forEach(item => {
             const maxTier = getMaxSuperchargeTier(item.defenseKey, item.level);
             item.superchargeTier = Math.min(validTier, maxTier);

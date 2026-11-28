@@ -9,6 +9,7 @@ const { db } = require('./firebase.js');
 const { resolveEmailDomain } = require('./alertDiagnostics.js');
 
 const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 /**
  * Checks whether an object key is safe to assign onto a plain object.
@@ -113,7 +114,7 @@ function sanitizePlayerData(playerData) {
     const clean = { ...playerData };
     if (clean.playerProfile && typeof clean.playerProfile === 'object') {
         const p = clean.playerProfile;
-        const cleanTag = (p.tag || '').toUpperCase().replace(/^#+/, '');
+        const cleanTag = (typeof p.tag === 'string' ? p.tag : '').toUpperCase().replace(/^#+/, '');
         let spells = null;
         if (p.spells && typeof p.spells === 'object' && !Array.isArray(p.spells)) {
             spells = {
@@ -124,7 +125,7 @@ function sanitizePlayerData(playerData) {
             let zapLvl = 1;
             let eqLvl = 1;
             for (const sp of p.spells) {
-                if (!sp || !sp.name) continue;
+                if (!sp || typeof sp.name !== 'string' || !sp.name) continue;
                 const spClean = sp.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
                 if (spClean === 'lightning_spell' || spClean === 'lightning') zapLvl = Number(sp.level) || 1;
                 else if (spClean === 'earthquake_spell' || spClean === 'earthquake') eqLvl = Number(sp.level) || 1;
@@ -214,11 +215,12 @@ function sanitizePlayerData(playerData) {
     }
     if (clean.sliceTimestamps && typeof clean.sliceTimestamps === 'object' && !Array.isArray(clean.sliceTimestamps)) {
         const cleanTimestamps = {};
+        const maxAllowedTs = Date.now() + MAX_FUTURE_SKEW_MS;
         for (const key of LWW_PLAYER_SLICES) {
             if (clean.sliceTimestamps[key] !== undefined) {
                 const ts = Number(clean.sliceTimestamps[key]);
                 if (Number.isFinite(ts) && ts >= 0) {
-                    cleanTimestamps[key] = Math.trunc(ts);
+                    cleanTimestamps[key] = Math.min(Math.trunc(ts), maxAllowedTs);
                 }
             }
         }
@@ -429,7 +431,7 @@ function sanitizePreferences(prefs) {
         sanitized.stateResetEpoch = prefs.stateResetEpoch;
     }
     if (typeof prefs.updatedAt === 'number' && Number.isFinite(prefs.updatedAt) && prefs.updatedAt >= 0) {
-        sanitized.updatedAt = Math.trunc(prefs.updatedAt);
+        sanitized.updatedAt = Math.min(Math.trunc(prefs.updatedAt), Date.now() + MAX_FUTURE_SKEW_MS);
     }
     return sanitized;
 }

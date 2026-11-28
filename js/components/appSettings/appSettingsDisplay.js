@@ -100,13 +100,7 @@ export function renderGlobalPricingGrid(currencyCode) {
     const customPricing = playerState?.currency?.globalPricing?.[currencyCode] || {};
 
     if (resetBtn) {
-        if (Object.keys(customPricing).length > 0) {
-            resetBtn.hidden = false;
-            resetBtn.style.display = 'block';
-        } else {
-            resetBtn.hidden = true;
-            resetBtn.style.display = 'none';
-        }
+        resetBtn.hidden = Object.keys(customPricing).length === 0;
     }
 
     const tiers = Object.keys(priceTierRegistry).sort((a, b) => {

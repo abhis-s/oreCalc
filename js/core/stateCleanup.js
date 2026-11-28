@@ -6,12 +6,7 @@ import {
     isComingSoonEquipment,
     LEGACY_PLAYER_PREFIX
 } from './constants.js';
-const normalizePlayerTag = (tag) => {
-    if (!tag) return '';
-    const trimmed = String(tag).trim().toUpperCase();
-    if (trimmed === 'DEFAULT0') return 'DEFAULT0';
-    return trimmed.replace(/#/g, '');
-};
+import { normalizePlayerTag } from './storageKeys.js';
 
 /**
  * Cleans up and sorts upgrade plan steps against the equipment current level.

@@ -73,6 +73,9 @@ export function sanitizeHTML(html) {
         if (typeof DOMParser === 'undefined' || typeof document === 'undefined') {
             let s = html.replace(/<(script|style|iframe|object|embed|svg|img|video|audio|meta|link)\b[^<]*(?:(?!<\/\1>)<[^<]*)*<\/\1>/gi, '');
             s = s.replace(/<(script|style|iframe|object|embed|svg|img|video|audio|meta|link)\b[^>]*>/gi, '');
+            s = s.replace(/<\/?([a-z][a-z0-9-]*)\b[^>]*>/gi, (match, tag) => (
+                ALLOWED_HTML_TAGS.has(tag.toLowerCase()) ? match : ''
+            ));
             s = s.replace(/\s*on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '');
             s = s.replace(/\s+id\s*=\s*(?:'([^']*)'|"([^"]*)"|([^\s>]+))/gi, (_, q1, q2, uq) => {
                 const idVal = q1 ?? q2 ?? uq ?? '';
@@ -80,9 +83,9 @@ export function sanitizeHTML(html) {
             });
             s = s.replace(/<a\b([^>]*)>/gi, (_, attrs) => {
                 let cleanAttrs = attrs;
-                const hrefMatch = cleanAttrs.match(/\bhref\s*=\s*(['"])(.*?)\1/i);
+                const hrefMatch = cleanAttrs.match(/\bhref\s*=\s*(?:'([^']*)'|"([^"]*)"|([^\s>]+))/i);
                 if (hrefMatch) {
-                    const rawHref = hrefMatch[2].trim();
+                    const rawHref = (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? '').trim();
                     const isSafe = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(rawHref) &&
                         !/^javascript:/i.test(rawHref) &&
                         !/^data:/i.test(rawHref);

@@ -9,7 +9,6 @@ import { getSavedProfiles } from '../../core/playerStorage.js';
 import { state } from '../../core/state.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 import { translate } from '../../i18n/translator.js';
-import { fetchPasskeys } from '../../services/authPasskeyClientService.js';
 import { formatDate, getDefaultDateLocale } from '../../utils/dateUtils.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getAvatarSrc, stopAvatarAnimation, syncSupporterIconState } from '../../utils/avatarUtils.js';
@@ -21,7 +20,7 @@ import {
     resetAvatarMilestoneCache,
     toggleAvatarTray
 } from './accountPageAvatarDisplay.js';
-import { renderPasswordSection, togglePasswordDrawer } from './accountPagePasswordDisplay.js';
+import { togglePasswordDrawer } from './accountPagePasswordDisplay.js';
 import {
     renderAccountGuestPairingCard,
     setGuestPairingActiveTab,
@@ -297,9 +296,8 @@ export function hasRealPlayerProfile() {
  *
  * @param {boolean} isAuthenticated - Whether a valid cloud user session exists.
  * @param {{ username: string, avatar?: string, hasPassword?: boolean, isSupporter?: boolean } | null} [user=null] - Authenticated user details.
- * @param {{ skipPasskeysFetch?: boolean }} [options={}] - Optional render flags to avoid redundant network fetches on lightweight profile updates.
  */
-export function renderAccountPageShell(isAuthenticated, user = null, { skipPasskeysFetch = false } = {}) {
+export function renderAccountPageShell(isAuthenticated, user = null) {
     const guestView = document.getElementById('account-guest-view');
     const authView = document.getElementById('account-auth-view');
 
@@ -341,20 +339,6 @@ export function renderAccountPageShell(isAuthenticated, user = null, { skipPassk
         const pairingDrawer = document.getElementById('account-pairing-drawer');
         const isPairingOpen = Boolean(pairingDrawer && !pairingDrawer.hasAttribute('hidden'));
         togglePairingDrawer(isPairingOpen);
-
-        if (!skipPasskeysFetch) {
-            fetchPasskeys().then((passkeys) => {
-                const count = Array.isArray(passkeys) ? passkeys.length : 0;
-                renderPasskeysInlineList(passkeys);
-                renderPasswordSection(user.hasPassword !== false, count);
-                renderAvatarLockStates(getAvatarMilestoneContext(user, passkeys));
-            }).catch(() => {
-                resetAvatarMilestoneCache();
-                renderPasskeysInlineList([]);
-                renderPasswordSection(user.hasPassword !== false, 0);
-                renderAvatarLockStates(getAvatarMilestoneContext(user, []));
-            });
-        }
     } else {
         resetAvatarMilestoneCache();
         stopAvatarAnimation(document.getElementById('account-profile-avatar-img'), 'archer', '200');
@@ -409,7 +393,7 @@ export function getResetVillageDataCopy(isAuthed, hasRealPlayer) {
 
     const description = scope ? `${action} ${scope}` : action;
     const confirmPrompt = translate('confirms.resetVillageData');
-    const confirmMessage = `<p>${confirmPrompt}</p><p class="account-confirm-detail">${description}</p>`;
+    const confirmMessage = `<p>${escapeHTML(confirmPrompt)}</p><p class="account-confirm-detail">${escapeHTML(description)}</p>`;
 
     return { description, confirmMessage };
 }

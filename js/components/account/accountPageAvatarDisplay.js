@@ -33,10 +33,8 @@ export function toggleAvatarTray(forceState) {
     const isOpen = forceState !== undefined ? forceState : tray.hasAttribute('hidden');
     if (isOpen) {
         tray.removeAttribute('hidden');
-        tray.setAttribute('aria-expanded', 'true');
     } else {
         tray.setAttribute('hidden', '');
-        tray.setAttribute('aria-expanded', 'false');
     }
 
     const avatarBtn = document.getElementById('account-profile-avatar-btn');

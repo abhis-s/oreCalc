@@ -2,6 +2,8 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import { getSupercellEquipmentBlogUrl } from '../../data/languagesData.js';
 
+let isEconomyNoticeLangBound = false;
+
 /**
  * Updates the visibility and localized article link of the economy notice banner based on uiSettings.
  *
@@ -40,8 +42,8 @@ export function initializeEquipmentEconomyNotice() {
 
     updateEquipmentEconomyNoticeDisplay(state.uiSettings);
 
-    if (!noticeEl.dataset.langBound) {
-        noticeEl.dataset.langBound = 'true';
+    if (!isEconomyNoticeLangBound) {
+        isEconomyNoticeLangBound = true;
         document.addEventListener('languageChanged', () => {
             updateEquipmentEconomyNoticeDisplay();
         });
@@ -57,6 +59,7 @@ export function initializeEquipmentEconomyNotice() {
                 state.uiSettings.dismissedEconomyNotice = true;
             });
             updateEquipmentEconomyNoticeDisplay(state.uiSettings);
+            reopenBtn?.focus?.();
         });
     }
 
@@ -71,6 +74,7 @@ export function initializeEquipmentEconomyNotice() {
             });
             updateEquipmentEconomyNoticeDisplay(state.uiSettings);
             noticeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            dismissBtn?.focus?.();
         });
     }
 }

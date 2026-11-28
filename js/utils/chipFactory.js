@@ -503,8 +503,9 @@ export function renderIncomeChipsLegend(legendContainer) {
     });
 
     sortedEntries.forEach(([, value]) => {
-        if (!value.schedule && !value.autoGenerateInCalendar) return;
-        processLegendItem(value);
+        const source = /** @type {any} */ (value);
+        if (!source.schedule && !source.autoGenerateInCalendar) return;
+        processLegendItem(source);
     });
 
     const customLegendItem = {

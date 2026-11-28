@@ -105,6 +105,7 @@ if (typeof HTMLElement !== 'undefined') {
 
         attributeChangedCallback(name, oldValue, newValue) {
             if (oldValue === newValue) return;
+            if (!this.isConnected && !this._hasRendered) return;
             if (this._hasRendered) {
                 const existingImg = this.querySelector('img');
                 if (existingImg) {

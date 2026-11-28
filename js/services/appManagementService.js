@@ -9,7 +9,7 @@ import { detectBrowserEngine, detectOperatingSystem } from '../utils/devicePlatf
 import { isRunningStandalone } from './pwaService.js';
 import { state } from '../core/state.js';
 import { handleStateUpdate } from '../core/stateManager.js';
-import { loadStoredAppSettings, persistStoredAppSettings } from '../core/localStorageManager.js';
+import { loadStoredAppSettings } from '../core/localStorageManager.js';
 
 /**
  * Canonical startup destinations supported by the application.
@@ -118,7 +118,6 @@ export function setStartupRoutePreference(route) {
         }
         state.uiSettings.startupRoute = route;
     }, true, { preferencesOnly: true });
-    persistStoredAppSettings({ startupRoute: route });
     return true;
 }
 
@@ -171,6 +170,7 @@ export function getWakeLockPreference() {
 }
 
 let isAcquiringWakeLock = false;
+let desiredWakeLockState = false;
 
 /**
  * Acquires or releases the hardware Screen Wake Lock without persisting preferences.
@@ -179,17 +179,23 @@ let isAcquiringWakeLock = false;
  * @returns {Promise<boolean>} Whether wake lock is active.
  */
 async function syncHardwareWakeLock(enable) {
+    desiredWakeLockState = Boolean(enable);
     if (!isWakeLockSupported()) {
         return false;
     }
 
     try {
-        if (enable) {
+        if (desiredWakeLockState) {
             if (wakeLockSentinel) return true;
             if (isAcquiringWakeLock) return false;
             isAcquiringWakeLock = true;
             try {
-                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                const sentinel = await navigator.wakeLock.request('screen');
+                if (!desiredWakeLockState) {
+                    await sentinel.release().catch(() => {});
+                    return false;
+                }
+                wakeLockSentinel = sentinel;
                 wakeLockSentinel.addEventListener('release', () => {
                     wakeLockSentinel = null;
                 });
@@ -224,7 +230,6 @@ export async function toggleWakeLock(enable) {
         }
         state.uiSettings.screenWakeLock = isEnabled;
     }, true, { preferencesOnly: true });
-    persistStoredAppSettings({ screenWakeLock: isEnabled });
 
     return await syncHardwareWakeLock(isEnabled);
 }

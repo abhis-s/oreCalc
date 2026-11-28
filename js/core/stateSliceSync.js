@@ -413,6 +413,13 @@ export function mergeAppStatesLWW(localData, cloudData, nowMs = Date.now()) {
         if (Math.max(lUiTime, cUiTime) > 0) {
             mergedUiSettings.updatedAt = Math.max(lUiTime, cUiTime);
         }
+        if (serializeUiSettings(localData?.uiSettings) !== serializeUiSettings(cloudData?.uiSettings)) {
+            if (cloudIsNewerRoot) {
+                hasCloudNewer = true;
+            } else {
+                hasLocalNewer = true;
+            }
+        }
     }
 
     const activePlayer = savedPlayerTags[0] ? mergedAllPlayers[savedPlayerTags[0]] : null;

@@ -270,7 +270,9 @@ async function navigateTo(targetUrl, options = {}) {
 
         await ensureStylesheets(newDoc);
 
+        let swapStarted = false;
         const performSwap = async () => {
+            swapStarted = true;
             if (currentActiveRoute) {
                 const activeHandler = routeHandlers.get(currentActiveRoute);
                 if (activeHandler && typeof activeHandler.destroy === 'function') {
@@ -380,7 +382,7 @@ async function navigateTo(targetUrl, options = {}) {
                     }
                 }
             } catch (err) {
-                if (updateCallbackFailed) {
+                if (updateCallbackFailed || swapStarted) {
                     throw err;
                 }
                 await performSwap();

@@ -57,4 +57,11 @@ describe('Image Manager & Asset Normalization Suite', () => {
         assert.doesNotMatch(blobMarkup, /<picture/);
         assert.ok(blobMarkup.includes(`src="${blobUrl}"`));
     });
+
+    it('returns empty string for empty, null, undefined, or data URI inputs', () => {
+        assert.equal(getImage(''), '');
+        assert.equal(getImage(null), '');
+        assert.equal(getImage(undefined), '');
+        assert.equal(getImage('data:image/png;base64,iVBORw0KGgo='), '');
+    });
 });

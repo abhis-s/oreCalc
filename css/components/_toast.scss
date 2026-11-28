@@ -2,7 +2,7 @@
 
 #toast-container {
     position: fixed;
-    bottom: calc(24px + var(--toast-keyboard-offset, 0px));
+    bottom: 24px;
     right: 24px;
     width: 320px;
     height: 0;
@@ -13,7 +13,8 @@
     overflow: visible;
     z-index: $z-index-toast;
     pointer-events: none;
-    transition: bottom $duration-fast $ease-smooth;
+    transform: translateY(calc(-1 * var(--toast-keyboard-offset, 0px)));
+    transition: transform $duration-fast $ease-smooth;
 
     &[popover],
     &:popover-open {
@@ -22,7 +23,7 @@
         border: none;
         background: transparent;
         overflow: visible;
-        inset: auto 24px calc(24px + var(--toast-keyboard-offset, 0px)) auto;
+        inset: auto 24px 24px auto;
     }
 
     &::backdrop {
@@ -101,18 +102,18 @@
     #toast-container {
         left: 50%;
         right: auto;
-        transform: translateX(-50%);
+        transform: translate(-50%, calc(-1 * var(--toast-keyboard-offset, 0px)));
         width: calc(100% - 32px);
         max-width: 340px;
-        bottom: calc(74px + var(--toast-keyboard-offset, 0px));
-        transition: bottom $duration-fast $ease-smooth;
+        bottom: 74px;
+        transition: transform $duration-fast $ease-smooth;
 
         &[popover],
         &:popover-open {
             left: 50%;
             right: auto;
-            inset: auto auto calc(74px + var(--toast-keyboard-offset, 0px)) 50%;
-            transform: translateX(-50%);
+            inset: auto auto 74px 50%;
+            transform: translate(-50%, calc(-1 * var(--toast-keyboard-offset, 0px)));
         }
     }
 

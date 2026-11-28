@@ -1,5 +1,4 @@
 const { AUTH_CONSTANTS, getRandomAvatar } = require('../constants.js');
-const { redeemSupporterCodeAtomic } = require('./supporterCodeService.js');
 
 /**
  * Checks whether an avatar is locked for a specific account.
@@ -48,28 +47,6 @@ async function isAvatarUnlockedForUser(account, avatar, db) {
 }
 
 /**
- * Verifies and redeems a supporter activation code atomically against Firestore.
- *
- * @param {{ userId?: string, username?: string, passkeys?: Array<any>, isSupporter?: boolean, [key: string]: any }} account - Current account data.
- * @param {string} rawCode - Supporter code entered by the user.
- * @param {any} db - Firestore database instance.
- * @param {Record<string, string | undefined>} [env=process.env] - Environment configuration.
- * @returns {Promise<{
- *     success: boolean,
- *     newlyActivated?: boolean,
- *     source?: string,
- *     note?: string,
- *     bmcEventId?: string | null,
- *     codeHash?: string,
- *     reason?: string,
- *     message?: string
- * }>}
- */
-async function verifyAndRedeemSupporterCode(account, rawCode, db, env = process.env) {
-    return redeemSupporterCodeAtomic({ db, account, rawCode, env });
-}
-
-/**
  * Reconciles a user's currently equipped avatar against milestone eligibility.
  * If a bonus avatar's unlock milestone is no longer satisfied, falls back to a classic avatar
  * and persists the change to Firestore.
@@ -103,6 +80,5 @@ async function reconcileEquippedAvatar(account, accountRef, db) {
 
 module.exports = {
     isAvatarUnlockedForUser,
-    reconcileEquippedAvatar,
-    verifyAndRedeemSupporterCode
+    reconcileEquippedAvatar
 };

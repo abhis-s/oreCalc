@@ -69,7 +69,10 @@ const renderedCustomPanels = new Set();
  * @param {boolean} [forceState]
  */
 export function togglePopoverPanel(panelId, forceState) {
-    const panel = document.querySelector(`[data-popover-panel="${panelId}"]`);
+    const escapedPanelId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(panelId)
+        : String(panelId).replace(/["\\]/g, '\\$&');
+    const panel = document.querySelector(`[data-popover-panel="${escapedPanelId}"]`);
     if (!panel) return;
 
     const summaryBtn = panel.querySelector('.account-popover-panel-summary');
@@ -256,7 +259,10 @@ function applyPopoverConfiguration() {
 
     if (panelsContainer && currentPopoverOptions.customPanels.length > 0) {
         for (const customDef of currentPopoverOptions.customPanels) {
-            let customPanel = panelsContainer.querySelector(`[data-popover-panel="${customDef.id}"]`);
+            const escapedDefId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                ? CSS.escape(customDef.id)
+                : String(customDef.id).replace(/["\\]/g, '\\$&');
+            let customPanel = panelsContainer.querySelector(`[data-popover-panel="${escapedDefId}"]`);
             if (!customPanel) {
                 customPanel = document.createElement('div');
                 customPanel.className = 'account-popover-panel';
@@ -264,20 +270,21 @@ function applyPopoverConfiguration() {
                 customPanel.setAttribute('data-custom-panel', 'true');
                 customPanel.id = `account-popover-panel-${customDef.id}`;
 
-                const icon = customDef.icon || 'settings-filled';
-                const i18nAttr = customDef.i18nKey ? ` data-i18n="${customDef.i18nKey}"` : '';
+                const safeId = escapeHTML(customDef.id);
+                const icon = escapeHTML(customDef.icon || 'settings-filled');
+                const i18nAttr = customDef.i18nKey ? ` data-i18n="${escapeHTML(customDef.i18nKey)}"` : '';
                 const titleText = escapeHTML(customDef.title || customDef.id);
 
                 customPanel.innerHTML = `
-                    <button type="button" class="account-popover-panel-summary" id="account-popover-panel-${customDef.id}-summary"
-                        aria-expanded="false" aria-controls="account-popover-panel-${customDef.id}-body">
+                    <button type="button" class="account-popover-panel-summary" id="account-popover-panel-${safeId}-summary"
+                        aria-expanded="false" aria-controls="account-popover-panel-${safeId}-body">
                         <span class="account-popover-prefs-title">
                             <clashcalc-assets-svg name="${icon}" width="16" height="16" class="pref-label-icon"></clashcalc-assets-svg>
                             <span${i18nAttr}>${titleText}</span>
                         </span>
                         <clashcalc-assets-svg name="chevron-down" width="14" height="14" class="account-popover-prefs-chevron"></clashcalc-assets-svg>
                     </button>
-                    <div id="account-popover-panel-${customDef.id}-body" class="account-popover-panel-body" role="region" aria-labelledby="account-popover-panel-${customDef.id}-summary">
+                    <div id="account-popover-panel-${safeId}-body" class="account-popover-panel-body" role="region" aria-labelledby="account-popover-panel-${safeId}-summary">
                         <div class="account-popover-panel-inner">
                             ${customDef.contentHtml || ''}
                         </div>

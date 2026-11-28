@@ -142,7 +142,7 @@ export function saveState(state, immediate = false) {
                     heroes: isProfileMatch ? (state.heroes || existingData.heroes) : (existingData.heroes || initializeDefaultPlayerState().heroes),
                     storedOres: isProfileMatch ? (state.storedOres || existingData.storedOres) : (existingData.storedOres || initializeDefaultPlayerState().storedOres),
                     income: isProfileMatch ? (state.income || existingData.income) : (existingData.income || initializeDefaultPlayerState().income),
-                    planner: isProfileMatch ? (serializedPlanner || existingData.planner) : (existingData.planner || initializeDefaultPlayerState().planner),
+                    planner: isProfileMatch ? (state.planner || existingData.planner) : (existingData.planner || initializeDefaultPlayerState().planner),
                     playerProfile: isProfileMatch ? (state.playerProfile || existingData.playerProfile || null) : (existingData.playerProfile || null),
                     heroJourney: isProfileMatch ? (serializedHeroJourney || existingData.heroJourney || null) : (existingData.heroJourney || null),
                     onboardingTimestamp: existingData.onboardingTimestamp !== undefined
@@ -156,11 +156,6 @@ export function saveState(state, immediate = false) {
                         ? (existingData.sliceTimestamps || state.sliceTimestamps)
                         : existingData.sliceTimestamps
                 };
-
-                // Strip auto-placed events from calendar dates before saving
-                if (playerData.planner?.calendar?.dates) {
-                    playerData.planner.calendar.dates = stripAutoPlacedCalendarChips(playerData.planner.calendar.dates);
-                }
 
                 // Sanitize player profile to prevent raw API bloat persistence
                 if (playerData.playerProfile) {
@@ -176,9 +171,24 @@ export function saveState(state, immediate = false) {
                     delete state.allPlayersData[currentPlayerTag];
                 }
 
+                // Strip auto-placed events and transient flags only on the serialized disk copy
+                const storagePlayerData = {
+                    ...playerData,
+                    planner: isProfileMatch ? (serializedPlanner || existingData.planner) : playerData.planner
+                };
+                if (storagePlayerData.planner?.calendar?.dates) {
+                    storagePlayerData.planner = {
+                        ...storagePlayerData.planner,
+                        calendar: {
+                            ...storagePlayerData.planner.calendar,
+                            dates: stripAutoPlacedCalendarChips(storagePlayerData.planner.calendar.dates)
+                        }
+                    };
+                }
+
                 const targetPrefix = getActivePlayerPrefix();
                 const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-                localStorage.setItem(getPlayerStorageKey(cleanPlayerTag, targetPrefix), JSON.stringify(playerData));
+                localStorage.setItem(getPlayerStorageKey(cleanPlayerTag, targetPrefix), JSON.stringify(storagePlayerData));
                 localStorage.removeItem(getPlayerStorageKey(cleanPlayerTag, inactivePrefix));
                 if (cleanPlayerTag !== 'DEFAULT0') {
                     localStorage.removeItem(`${PLAYER_PREFIX}#${cleanPlayerTag}`);

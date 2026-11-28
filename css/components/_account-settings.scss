@@ -56,7 +56,7 @@
         &.is-animating {
             &.is-popout {
                 overflow: visible;
-                z-index: 2;
+                z-index: $z-index-interactive;
 
                 &:hover {
                     transform: none;
@@ -252,7 +252,7 @@
         background-color: $color-warning;
         box-shadow: 0 0 4px $color-warning;
         border: 1.5px solid $border-primary;
-        z-index: 2;
+        z-index: $z-index-interactive;
         pointer-events: none;
 
         &.is-hidden {
@@ -303,59 +303,6 @@
         .animated-btn-icon-wrapper {
             display: none !important;
         }
-    }
-}
-
-.avatar-options-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: $spacing-md;
-    padding: $spacing-md 0;
-    justify-items: center;
-}
-
-.avatar-option-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 56px;
-    height: 56px;
-    border-radius: $shape-corner-full;
-    border: 2px solid $border-secondary;
-    background-color: $bg-surface-tertiary;
-    padding: 0;
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform $transition-fast, box-shadow $transition-fast, border-color $transition-fast;
-
-    clashcalc-assets-image,
-    orecalc-assets-image {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-
-        img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-    }
-
-    &:hover {
-        transform: scale(1.08);
-        border-color: $border-card-hover;
-    }
-
-    &.is-selected {
-        border-color: $outline-focus;
-        box-shadow: 0 0 0 2px $outline-focus;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $outline-focus;
-        outline-offset: 2px;
     }
 }
 

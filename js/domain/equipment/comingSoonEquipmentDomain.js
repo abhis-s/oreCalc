@@ -135,10 +135,9 @@ export function withoutComingSoonEquipment(heroState) {
  * Checks whether the user is eligible to add a custom Coming Soon equipment item (strictly max 1 globally).
  *
  * @param {Record<string, import('../../core/types.js').HeroItem> | import('../../core/types.js').HeroItem | null | undefined} heroesStateOrHero
- * @param {string | null} [heroKey=null]
  * @returns {boolean}
  */
-export function canAddComingSoonEquipment(heroesStateOrHero, heroKey = null) {
+export function canAddComingSoonEquipment(heroesStateOrHero) {
     if (isOfficialComingSoonDefined()) return false;
     if (!heroesStateOrHero || typeof heroesStateOrHero !== 'object') return false;
     if ('equipment' in heroesStateOrHero && typeof heroesStateOrHero.equipment === 'object') {
@@ -194,7 +193,7 @@ export function getHeroEquipmentList(heroDef, heroOrEquipState = null) {
             name: COMING_SOON_DISPLAY_NAME,
             key: COMING_SOON_KEY,
             type: csItem.type,
-            costSchedule: csItem.type === 'legendary' ? 'modern' : 'classic',
+            costSchedule: csItem.type === 'common' ? 'classic' : 'modern',
             image: COMING_SOON_IMAGE,
             isCustom: true,
             isUnreleased: false

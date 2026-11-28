@@ -239,6 +239,8 @@ export function initializeViewportHandler() {
     /** @type {ReturnType<typeof setTimeout> | null} */
     let focusScrollTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
+    let focusOutTimer = null;
+    /** @type {ReturnType<typeof setTimeout> | null} */
     let vvResizeScrollTimer = null;
     /** @type {number | null} */
     let settleRafId = null;
@@ -251,6 +253,10 @@ export function initializeViewportHandler() {
         if (vvResizeScrollTimer !== null) {
             clearTimeout(vvResizeScrollTimer);
             vvResizeScrollTimer = null;
+        }
+        if (focusOutTimer !== null) {
+            clearTimeout(focusOutTimer);
+            focusOutTimer = null;
         }
     };
 
@@ -334,7 +340,7 @@ export function initializeViewportHandler() {
                     layoutHeight,
                     vvHeight,
                     vvTop,
-                    screenHeight: baselineVvHeight > 0 ? 0 : (window.screen ? window.screen.height : 0)
+                    screenHeight: window.screen ? window.screen.height : 0
                 })
                 : 0;
 
@@ -392,14 +398,14 @@ export function initializeViewportHandler() {
         cancelPendingInputScrolls();
         syncViewportChrome();
         scheduleTrailingSync();
-        setTimeout(syncViewportChrome, 350);
+        focusOutTimer = setTimeout(() => {
+            focusOutTimer = null;
+            syncViewportChrome();
+        }, 350);
     }, { passive: true });
 
     if (window.visualViewport) {
-        window.visualViewport.addEventListener('scroll', () => {
-            syncViewportChrome();
-            scheduleTrailingSync();
-        }, { passive: true });
+        window.visualViewport.addEventListener('scroll', scheduleTrailingSync, { passive: true });
 
         window.visualViewport.addEventListener('resize', () => {
             const currentVvHeight = window.visualViewport?.height || 0;
@@ -429,7 +435,7 @@ export function initializeViewportHandler() {
         }, { passive: true });
     }
 
-    window.addEventListener('scroll', syncViewportChrome, { passive: true });
+    window.addEventListener('scroll', scheduleTrailingSync, { passive: true });
     window.addEventListener('resize', syncViewportChrome, { passive: true });
     window.addEventListener('orientationchange', () => {
         baselineVvHeight = 0;

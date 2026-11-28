@@ -56,6 +56,7 @@ import { initAccountSupporterModule } from './accountPageSupporter.js';
 let cachedPasskeys = [];
 let isPasskeySubmitting = false;
 let isAccountInputsInitialized = false;
+let passkeyRefreshSeq = 0;
 
 /**
  * Handles signing out the active user session with user confirmation.
@@ -145,18 +146,22 @@ async function handleRestoreBackupFile(file) {
 /**
  * Loads registered passkey authenticators from server and updates the inline view.
  */
-async function refreshInlinePasskeys() {
+export async function refreshInlinePasskeys() {
+    const seq = ++passkeyRefreshSeq;
     try {
         const passkeys = await fetchPasskeys();
+        if (seq !== passkeyRefreshSeq || !getAuthenticatedUser()) return;
         cachedPasskeys = Array.isArray(passkeys) ? passkeys : [];
         renderPasskeysInlineList(cachedPasskeys);
     } catch {
+        if (seq !== passkeyRefreshSeq || !getAuthenticatedUser()) return;
         cachedPasskeys = [];
         renderPasskeysInlineList([]);
     }
 
     const user = getAuthenticatedUser();
-    renderPasswordSection(user?.hasPassword !== false, cachedPasskeys.length);
+    if (!user) return;
+    renderPasswordSection(user.hasPassword !== false, cachedPasskeys.length);
     renderAvatarLockStates(getAvatarMilestoneContext(user, cachedPasskeys));
 
     const nameInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-add-passkey-name'));

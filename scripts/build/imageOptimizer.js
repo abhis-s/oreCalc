@@ -97,6 +97,7 @@ async function optimizeImages(distDir, verbose = false) {
                         try {
                             fs.unlinkSync(fullPath);
                         } catch (e) {
+                            console.warn(`[WARN] Failed to remove source APNG ${file}:`, e.message);
                         }
                     }
                     resizedCount++;
@@ -122,6 +123,7 @@ async function optimizeImages(distDir, verbose = false) {
                     try {
                         fs.unlinkSync(fullPath);
                     } catch (e) {
+                        console.warn(`[WARN] Failed to remove source PNG ${file}:`, e.message);
                     }
                 }
                 resizedCount++;
@@ -151,6 +153,7 @@ async function optimizeImages(distDir, verbose = false) {
                         try {
                             fs.unlinkSync(fullPath);
                         } catch (e) {
+                            console.warn(`[WARN] Failed to remove source APNG ${file}:`, e.message);
                         }
                     }
                     convertedCount++;
@@ -170,6 +173,7 @@ async function optimizeImages(distDir, verbose = false) {
         try {
             fs.rmSync(distStaticEmotesDir, { recursive: true, force: true });
         } catch (e) {
+            console.warn('[WARN] Failed to remove dist static emotes directory:', e.message);
         }
     }
 

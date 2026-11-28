@@ -64,7 +64,9 @@ export function getQuestChestReward(thLevel, mode = 'normal') {
     const rewardMode = mode === 'accelerated' ? 'accelerated' : 'normal';
     const table = rewardMode === 'accelerated' ? oreChestRewardsAccelerated : oreChestRewardsNormal;
     const maxChestTH = MAX_CHEST_TH_BY_MODE[rewardMode];
-    const thClamped = Math.max(8, Math.min(maxChestTH, Number(thLevel) || MAX_TOWN_HALL));
+    const rawTh = Number(thLevel);
+    const thVal = Number.isFinite(rawTh) ? rawTh : MAX_TOWN_HALL;
+    const thClamped = Math.max(8, Math.min(maxChestTH, thVal));
     const rewards = table[thClamped] || table[maxChestTH];
 
     // Each quest grants 3 Ore Chests (1 Shiny, 1 Glowy, 1 Starry)
@@ -109,6 +111,7 @@ export function calculateHeroJourneyUpcomingOres(state) {
     let upcomingStarry = 0;
 
     const trackResolution = resolveHeroJourneyTrack(state);
+    const playerTH = getTownHallLevel(state);
 
     for (const node of heroJourneyNodes) {
         const isReached = cumulativeLevel >= node.level;
@@ -116,7 +119,7 @@ export function calculateHeroJourneyUpcomingOres(state) {
 
         if (!isClaimed) {
             if (node.type === 'quest') {
-                const effectiveTH = getEffectiveQuestNodeTH(node, state);
+                const effectiveTH = Math.max(playerTH, getNodeTownHallLevel(node.level));
                 const chestReward = getQuestChestReward(effectiveTH, mode);
                 upcomingShiny += chestReward.shiny;
                 upcomingGlowy += chestReward.glowy;

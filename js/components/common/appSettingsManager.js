@@ -299,6 +299,8 @@ export function toggleAppTheme() {
     return targetTheme;
 }
 
+let languageApplySeq = 0;
+
 /**
  * Applies language setting dynamically across state, storage, router, and DOM without reloading.
  * @param {string} targetLang - 2-letter language code ('en', 'de', 'tr', 'zh').
@@ -310,7 +312,9 @@ export async function applyAppLanguage(targetLang, replaceUrl = false) {
     const currentLang = state.uiSettings?.language || getAppSettings().language;
     if (targetLang === currentLang && document.documentElement?.lang === targetLang) return;
 
+    const seq = ++languageApplySeq;
     await loadTranslations(targetLang);
+    if (seq !== languageApplySeq) return;
     setDefaultDateLocale(targetLang);
 
     handleStateUpdate(() => {

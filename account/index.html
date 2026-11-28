@@ -72,17 +72,17 @@
                                 <p class="management-card__desc" data-i18n="views.settings.cloudSync.deviceInfo">Link and sync your progress across multiple devices.</p>
                             </div>
                             <div class="management-card__actions">
-                                <button type="button" class="btn btn--secondary" id="account-guest-btn-toggle-pairing" data-i18n="actions.link">Link</button>
+                                <button type="button" class="btn btn--secondary" id="account-guest-btn-toggle-pairing" aria-expanded="false" aria-controls="account-guest-pairing-drawer" data-i18n="actions.link">Link</button>
                             </div>
                         </div>
 
-                        <div id="account-guest-pairing-drawer" class="account-pairing-drawer" hidden aria-expanded="false">
+                        <div id="account-guest-pairing-drawer" class="account-pairing-drawer" hidden>
                             <div class="account-pairing-tabs segmented-control" role="tablist">
-                                <button type="button" id="account-guest-tab-qr" class="segmented-btn is-active" role="tab" aria-selected="true" data-i18n="views.settings.cloudSync.yourSyncCode">Your Sync Code</button>
-                                <button type="button" id="account-guest-tab-sync-code" class="segmented-btn" role="tab" aria-selected="false" data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</button>
+                                <button type="button" id="account-guest-tab-qr" class="segmented-btn is-active" role="tab" aria-selected="true" aria-controls="account-guest-pane-qr" data-i18n="views.settings.cloudSync.yourSyncCode">Your Sync Code</button>
+                                <button type="button" id="account-guest-tab-sync-code" class="segmented-btn" role="tab" aria-selected="false" aria-controls="account-guest-pane-sync-code" data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</button>
                             </div>
 
-                            <div id="account-guest-pane-qr" class="account-guest-pairing-pane" role="tabpanel">
+                            <div id="account-guest-pane-qr" class="account-guest-pairing-pane" role="tabpanel" aria-labelledby="account-guest-tab-qr">
                                 <div class="account-pairing-body">
                                     <div class="account-pairing-qr-wrap">
                                         <div id="account-guest-qr-canvas" class="account-pairing-qr-canvas"></div>
@@ -117,7 +117,7 @@
                                 </div>
                             </div>
 
-                            <div id="account-guest-pane-sync-code" class="account-guest-pairing-pane is-hidden" role="tabpanel" hidden>
+                            <div id="account-guest-pane-sync-code" class="account-guest-pairing-pane is-hidden" role="tabpanel" aria-labelledby="account-guest-tab-sync-code" hidden>
                                 <div class="account-guest-input-hub">
                                     <div class="account-guest-input-group">
                                         <label for="account-guest-sync-input" class="account-form-label" data-i18n="views.settings.cloudSync.enterCodePrompt">Enter the 36-character Sync Code from your other device:</label>
@@ -174,7 +174,7 @@
                 <div class="management-grid">
                     <div class="management-card" id="account-profile-card">
                         <div class="account-profile-header">
-                            <button type="button" id="account-profile-avatar-btn" class="account-profile-avatar-btn" aria-label="Change Avatar" data-i18n-aria-label="auth.changeAvatar" title="Change Avatar" data-i18n-title="auth.changeAvatar" aria-expanded="false">
+                            <button type="button" id="account-profile-avatar-btn" class="account-profile-avatar-btn" aria-label="Change Avatar" data-i18n-aria-label="auth.changeAvatar" title="Change Avatar" data-i18n-title="auth.changeAvatar" aria-expanded="false" aria-controls="account-avatar-tray">
                                 <clashcalc-assets-image id="account-profile-avatar-img" class="account-profile-avatar" src="/assets/avatars/archer.png" alt="Avatar" data-i18n-alt="auth.avatarAlt" size="standard"></clashcalc-assets-image>
                                 <span class="account-profile-avatar-overlay" aria-hidden="true">
                                     <clashcalc-assets-svg name="edit"></clashcalc-assets-svg>
@@ -201,7 +201,7 @@
                                 <button type="button" class="btn btn--danger-outline btn--sm" id="account-btn-signout" data-i18n="auth.signOut">Sign Out</button>
                             </div>
                         </div>
-                        <div id="account-avatar-tray" class="account-avatar-tray" hidden aria-expanded="false">
+                        <div id="account-avatar-tray" class="account-avatar-tray" hidden>
                             <div class="account-avatar-tray__header">
                                 <h4 class="account-avatar-tray__title" data-i18n="auth.chooseAvatar">Choose Avatar</h4>
                                 <button type="button" id="account-btn-avatar-done" class="btn btn--secondary" data-i18n="actions.done">Done</button>
@@ -377,7 +377,7 @@
 
                                     <div class="account-add-passkey-form">
                                         <div class="account-add-passkey-input-wrap">
-                                            <input type="text" id="account-add-passkey-name" class="account-input account-passkey-input" maxlength="30" spellcheck="false" placeholder="e.g. iCloud Keychain, Google Passwords, Security Key" data-i18n-placeholder="auth.passkeyNamePlaceholder">
+                                            <input type="text" id="account-add-passkey-name" class="account-input account-passkey-input" maxlength="30" spellcheck="false" aria-label="Passkey name" data-i18n-aria-label="auth.passkeyNamePlaceholder" placeholder="e.g. iCloud Keychain, Google Passwords, Security Key" data-i18n-placeholder="auth.passkeyNamePlaceholder">
                                         </div>
                                         <button type="button" id="account-btn-add-passkey" class="btn btn--secondary" data-i18n="auth.addPasskey">Add Passkey</button>
                                     </div>
@@ -396,11 +396,11 @@
                                         <p id="account-password-desc" class="management-item-desc" data-i18n="views.account.passwordConfiguredDesc">Your account has a password configured. You can use it to sign in on any device.</p>
                                     </div>
                                     <div class="management-item-actions">
-                                        <button type="button" id="account-btn-toggle-password-drawer" class="btn btn--secondary" data-i18n="auth.changePassword">Change Password</button>
+                                        <button type="button" id="account-btn-toggle-password-drawer" class="btn btn--secondary" aria-expanded="false" aria-controls="account-password-drawer" data-i18n="auth.changePassword">Change Password</button>
                                     </div>
                                 </div>
 
-                                <div id="account-password-drawer" class="account-password-drawer" hidden aria-expanded="false">
+                                <div id="account-password-drawer" class="account-password-drawer" hidden>
                                     <form id="account-password-form" class="account-password-form" novalidate autocomplete="off">
                                         <input type="text" id="account-password-username" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" hidden readonly>
                                         <div id="account-password-current-group" class="form-group">
@@ -510,10 +510,10 @@
                                 <p class="management-card__desc" data-i18n="auth.pairDeviceDesc">Scan this QR code from your phone or tablet camera to instantly sign in without typing your credentials.</p>
                             </div>
                             <div class="management-card__actions">
-                                <button type="button" class="btn btn--secondary" id="account-btn-toggle-pairing" data-i18n="actions.link">Link</button>
+                                <button type="button" class="btn btn--secondary" id="account-btn-toggle-pairing" aria-expanded="false" aria-controls="account-pairing-drawer" data-i18n="actions.link">Link</button>
                             </div>
                         </div>
-                        <div id="account-pairing-drawer" class="account-pairing-drawer" hidden aria-expanded="false">
+                        <div id="account-pairing-drawer" class="account-pairing-drawer" hidden>
                             <div class="account-pairing-body">
                                 <div id="account-pairing-qr-wrap" class="account-pairing-qr-wrap">
                                     <div id="account-pairing-qr-canvas" class="account-pairing-qr-canvas"></div>
@@ -582,7 +582,7 @@
                                 <div id="account-delete-stepup-panel" class="account-delete-stepup" hidden>
                                     <p id="account-delete-stepup-desc" class="account-delete-stepup__desc"></p>
                                     <div class="account-delete-stepup__controls">
-                                        <input type="text" id="account-delete-confirm-input" class="account-input account-input--danger account-delete-input" autocomplete="off" spellcheck="false" placeholder="">
+                                        <input type="text" id="account-delete-confirm-input" class="account-input account-input--danger account-delete-input" autocomplete="off" spellcheck="false" placeholder="" aria-labelledby="account-delete-stepup-desc">
                                         <div class="account-delete-stepup__actions">
                                             <button type="button" id="account-delete-cancel-btn" class="btn btn--secondary" data-i18n="actions.cancel">Cancel</button>
                                             <button type="button" id="account-delete-execute-btn" class="btn btn--danger" data-i18n="actions.delete" disabled>Delete</button>

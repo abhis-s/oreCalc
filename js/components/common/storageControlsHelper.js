@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import { getActiveCustomComingSoon } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { translate } from '../../i18n/translator.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 /**
  * Renders inner markup for the storage overflow warning strip.
@@ -16,13 +17,14 @@ import { translate } from '../../i18n/translator.js';
  * @returns {string}
  */
 function buildOverflowWarningInnerHtml(contextId) {
+    const safeContext = escapeHTML(contextId);
     return `
         <span class="post-max-goal-overflow-lead">
             <clashcalc-assets-svg name="warning"></clashcalc-assets-svg>
-            <span class="post-max-goal-overflow-text" data-i18n="views.equipment.goals.requiresOverflowHint">${translate('views.equipment.goals.requiresOverflowHint')}</span>
+            <span class="post-max-goal-overflow-text" data-i18n="views.equipment.goals.requiresOverflowHint">${escapeHTML(translate('views.equipment.goals.requiresOverflowHint'))}</span>
         </span>
-        <button type="button" class="btn-enable-overflow-inline" data-action="enable-overflow" data-context="${contextId}" data-i18n="views.equipment.goals.enableOverflow">
-            ${translate('views.equipment.goals.enableOverflow')}
+        <button type="button" class="btn-enable-overflow-inline" data-action="enable-overflow" data-context="${safeContext}" data-i18n="views.equipment.goals.enableOverflow">
+            ${escapeHTML(translate('views.equipment.goals.enableOverflow'))}
         </button>
     `;
 }
@@ -166,12 +168,13 @@ function renderPostMaxGoalBannerHtml(activeGoal, isEquipmentMaxed, allowOverflow
         { id: 'none', labelKey: 'views.equipment.goals.none' }
     ];
 
+    const safeContext = escapeHTML(contextId);
     const pillsHtml = presets.map(p => {
         const isSelected = currentPreset === p.id;
         const activeClass = isSelected ? ' is-active' : '';
         return `
-            <button type="button" class="segmented-btn post-max-goal-btn${activeClass}" data-goal-preset="${p.id}" data-context="${contextId}" aria-selected="${isSelected}">
-                <span data-i18n="${p.labelKey}">${translate(p.labelKey)}</span>
+            <button type="button" class="segmented-btn post-max-goal-btn${activeClass}" data-goal-preset="${p.id}" data-context="${safeContext}" aria-pressed="${isSelected}">
+                <span data-i18n="${p.labelKey}">${escapeHTML(translate(p.labelKey))}</span>
             </button>
         `;
     }).join('');
@@ -186,8 +189,8 @@ function renderPostMaxGoalBannerHtml(activeGoal, isEquipmentMaxed, allowOverflow
     }
 
     return `
-        <div class="post-max-goal-bar" id="${contextId}-storage-goal-bar">
-            <div class="segmented-control post-max-goal-group" role="group" aria-label="${translate('views.equipment.goals.goalBarLabel')}" data-i18n-aria-label="views.equipment.goals.goalBarLabel">
+        <div class="post-max-goal-bar" id="${safeContext}-storage-goal-bar">
+            <div class="segmented-control post-max-goal-group" role="group" aria-label="${escapeHTML(translate('views.equipment.goals.goalBarLabel'))}" data-i18n-aria-label="views.equipment.goals.goalBarLabel">
                 ${pillsHtml}
             </div>
             ${overflowHintHtml}
@@ -247,7 +250,7 @@ export function syncPostMaxGoalBanner(container, activeGoal, isEquipmentMaxed, a
         const presetId = btn.getAttribute('data-goal-preset');
         const isMatch = presetId === currentPreset;
         btn.classList.toggle('is-active', isMatch);
-        btn.setAttribute('aria-selected', String(isMatch));
+        btn.setAttribute('aria-pressed', String(isMatch));
 
         const labelKey = presetsMap[presetId];
         if (labelKey) {

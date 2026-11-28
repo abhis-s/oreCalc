@@ -20,7 +20,7 @@ import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
 import { fetchAccountDetails, getAuthenticatedUser, isAuthenticated, initCrossTabAuthSync } from './services/authClientService.js';
 import { initializeAppData } from './services/cloudSaveService.js';
 import { renderAccountPageShell } from './components/account/accountPageDisplay.js';
-import { initAccountPageInputs } from './components/account/accountPageInputs.js';
+import { initAccountPageInputs, refreshInlinePasskeys } from './components/account/accountPageInputs.js';
 import { loadAndRenderSessions } from './components/account/accountPageSessions.js';
 import './utils/imageManager.js';
 import './console.js';
@@ -54,14 +54,13 @@ function renderDrawer() {
 
 /**
  * Main application initialization sequence.
-/**
- * Main application initialization sequence.
  *
  * @param {RouteLifecycleScope} scope
  */
 async function initAccountApp(scope) {
     window.isAppStartingUp = true;
     await bootstrapShellLanguageAndStorage({ hydrateState: true });
+    if (!isMounted) return;
 
     initSharedShellChrome({
         headerOptions: {
@@ -117,6 +116,7 @@ async function initAccountApp(scope) {
                 renderAccountPageShell(true, getAuthenticatedUser());
             }
         }).catch(() => {});
+        void refreshInlinePasskeys();
         loadAndRenderSessions();
         syncAccountCloudData();
     }
@@ -128,10 +128,9 @@ async function initAccountApp(scope) {
         const isLightweightProfileUpdate = action === 'profile-update' ||
             action === 'supporter-update' ||
             action === 'supporter-redeemed';
-        renderAccountPageShell(authed, getAuthenticatedUser(), {
-            skipPasskeysFetch: isLightweightProfileUpdate
-        });
+        renderAccountPageShell(authed, getAuthenticatedUser());
         if (authed && !isLightweightProfileUpdate) {
+            void refreshInlinePasskeys();
             loadAndRenderSessions();
             if (action === 'pairing-claim' || action === 'login') {
                 syncAccountCloudData();
@@ -145,6 +144,7 @@ async function initAccountApp(scope) {
         const authed = isAuthenticated();
         renderAccountPageShell(authed, getAuthenticatedUser());
         if (authed) {
+            void refreshInlinePasskeys();
             loadAndRenderSessions();
         }
         renderDrawer();
@@ -180,6 +180,7 @@ export async function mount(options = {}) {
         const scope = new RouteLifecycleScope();
         accountLifecycleScope = scope;
         await initAccountApp(scope);
+        if (!isMounted) return;
         finalizeRouteMount('account', { mount, destroy });
     })();
 

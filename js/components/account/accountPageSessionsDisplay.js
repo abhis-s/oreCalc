@@ -33,12 +33,11 @@ export function togglePairingDrawer(forceState) {
 
     if (isOpen) {
         drawer.removeAttribute('hidden');
-        drawer.setAttribute('aria-expanded', 'true');
     } else {
         drawer.setAttribute('hidden', '');
-        drawer.setAttribute('aria-expanded', 'false');
     }
     if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         toggleBtn.setAttribute('data-i18n', key);
         setAnimatedButtonContent(toggleBtn, translate(key) || (isOpen ? 'Dismiss' : 'Link'), icon);
     }
@@ -62,12 +61,11 @@ export function toggleGuestPairingDrawer(forceState) {
 
     if (isOpen) {
         drawer.removeAttribute('hidden');
-        drawer.setAttribute('aria-expanded', 'true');
     } else {
         drawer.setAttribute('hidden', '');
-        drawer.setAttribute('aria-expanded', 'false');
     }
     if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         toggleBtn.setAttribute('data-i18n', key);
         setAnimatedButtonContent(toggleBtn, translate(key) || (isOpen ? 'Dismiss' : 'Link'), icon);
     }

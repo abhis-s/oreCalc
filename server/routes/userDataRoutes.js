@@ -32,7 +32,7 @@ router.use((_req, res, next) => {
 });
 
 router.post('/save', requireMinAppVersion, async (req, res) => {
-    const { userId, data } = req.body;
+    const { userId, data } = req.body || {};
 
     if (!isValidUserId(userId)) {
         return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });
@@ -93,13 +93,12 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
         const batch = db.batch();
 
         const allPlayers = data.allPlayersData || {};
-        const uiSettings = (data.uiSettings && typeof data.uiSettings === 'object') ? { ...data.uiSettings } : {};
-        delete uiSettings.saveError;
+        let uiSettings = sanitizePreferences(data.uiSettings);
         if (existingData?.uiSettings && typeof existingData.uiSettings === 'object') {
             const existingUiTs = Number(existingData.uiSettings.updatedAt) || 0;
             const incomingUiTs = Number(uiSettings.updatedAt) || 0;
             if (existingUiTs > incomingUiTs) {
-                Object.assign(uiSettings, existingData.uiSettings);
+                uiSettings = { ...existingData.uiSettings };
                 delete uiSettings.saveError;
             }
         }
@@ -166,7 +165,7 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
 
         for (const [tag, playerData] of Object.entries(allPlayers)) {
             if (isValidTag(tag) && playerData && typeof playerData === 'object') {
-                const cleanedDocTag = tag.startsWith('#') ? tag.substring(1) : tag;
+                const cleanedDocTag = normalizeTag(tag);
                 incomingCleanTags.add(cleanedDocTag);
                 const playerDocRef = playersCollection.doc(cleanedDocTag);
                 const sanitizedPlayer = sanitizePlayerData(playerData);
@@ -222,7 +221,7 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
  * @param {import('express').Response} res
  */
 async function handleUpdatePreferences(req, res) {
-    const { userId, preferences } = req.body;
+    const { userId, preferences } = req.body || {};
 
     if (!isValidUserId(userId)) {
         return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });
@@ -269,7 +268,15 @@ async function handleUpdatePreferences(req, res) {
             }
         }
 
-        const sanitized = sanitizePreferences(preferences);
+        let sanitized = sanitizePreferences(preferences);
+        if (existingData?.uiSettings && typeof existingData.uiSettings === 'object') {
+            const existingUiTs = Number(existingData.uiSettings.updatedAt) || 0;
+            const incomingUiTs = Number(sanitized.updatedAt) || 0;
+            if (existingUiTs > incomingUiTs) {
+                sanitized = { ...existingData.uiSettings };
+                delete sanitized.saveError;
+            }
+        }
         const updateData = {
             uiSettings: sanitized,
             timestamp: existingData?.timestamp || new Date().toISOString(),
@@ -287,7 +294,7 @@ async function handleUpdatePreferences(req, res) {
             updateData.appVersion = req.headers['x-app-version'] || SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
             updateData.savedPlayerTags = [];
             updateData.isMigrated = true;
-            updateData.ownerAccount = (/** @type {any} */ (req).authUser).username;
+            updateData.ownerAccount = String((/** @type {any} */ (req).authUser).username || '').toLowerCase();
             updateData.authRequired = true;
         }
 
@@ -303,7 +310,7 @@ router.patch('/preferences', requireMinAppVersion, handleUpdatePreferences);
 router.post('/preferences', requireMinAppVersion, handleUpdatePreferences);
 
 router.post('/save-player', requireMinAppVersion, async (req, res) => {
-    const { userId, tag, playerData } = req.body;
+    const { userId, tag, playerData } = req.body || {};
 
     if (!isValidUserId(userId)) {
         return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });
@@ -334,7 +341,7 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
             });
         }
 
-        const cleanedTag = tag.startsWith('#') ? tag.substring(1) : tag;
+        const cleanedTag = normalizeTag(tag);
         const userRef = db.collection('userStates').doc(userId);
         const userDoc = await userRef.get();
         const existingUserData = userDoc.exists ? userDoc.data() : null;
@@ -352,35 +359,38 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
             });
         }
         const playerDocRef = userRef.collection('players').doc(cleanedTag);
-        const sanitizedPlayer = sanitizePlayerData(playerData);
-        const existingDoc = await playerDocRef.get();
-        const existingDocData = existingDoc.exists ? existingDoc.data() : null;
-        if (existingDocData) {
-            preserveExistingPlayerSlices(sanitizedPlayer, existingDocData);
+        const baseSanitizedPlayer = sanitizePlayerData(playerData);
+        let cachedProfile = null;
+        if (!baseSanitizedPlayer.playerProfile || !baseSanitizedPlayer.playerProfile.townHallLevel) {
+            cachedProfile = await hydratePlayerProfileFromCache(cleanedTag, 'UserData SaveSingle');
         }
-        // Save protection: do not clobber existing valid playerProfile with null/missing
-        if (!sanitizedPlayer.playerProfile || !sanitizedPlayer.playerProfile.townHallLevel) {
-            if (existingDocData?.playerProfile) {
-                sanitizedPlayer.playerProfile = existingDocData.playerProfile;
-            } else {
-                const hydrated = await hydratePlayerProfileFromCache(cleanedTag, 'UserData SaveSingle');
-                if (hydrated) {
-                    sanitizedPlayer.playerProfile = hydrated;
+
+        const nowIso = new Date().toISOString();
+        await db.runTransaction(async (tx) => {
+            const existingDoc = await tx.get(playerDocRef);
+            const existingDocData = existingDoc.exists ? existingDoc.data() : null;
+            const mergedPlayer = { ...baseSanitizedPlayer };
+            if (existingDocData) {
+                preserveExistingPlayerSlices(mergedPlayer, existingDocData);
+            }
+            // Save protection: do not clobber existing valid playerProfile with null/missing
+            if (!mergedPlayer.playerProfile || !mergedPlayer.playerProfile.townHallLevel) {
+                if (existingDocData?.playerProfile) {
+                    mergedPlayer.playerProfile = existingDocData.playerProfile;
+                } else if (cachedProfile) {
+                    mergedPlayer.playerProfile = cachedProfile;
                 }
             }
-        }
 
-        const batch = db.batch();
-        // Atomic overwrite without merge: true to prevent trapping deleted or obsolete properties
-        batch.set(playerDocRef, sanitizedPlayer);
-        batch.set(userRef, {
-            timestamp: new Date().toISOString(),
-            isMigrated: true,
-            isMigratedToClashCalc: true,
-            migratedAt: existingUserData?.migratedAt || new Date().toISOString()
-        }, { merge: true });
-
-        await batch.commit();
+            // Atomic overwrite without merge: true to prevent trapping deleted or obsolete properties
+            tx.set(playerDocRef, mergedPlayer);
+            tx.set(userRef, {
+                timestamp: nowIso,
+                isMigrated: true,
+                isMigratedToClashCalc: true,
+                migratedAt: existingUserData?.migratedAt || nowIso
+            }, { merge: true });
+        });
         const authUser = /** @type {any} */ (req).authUser;
         if (authUser?.username && authUser?.sid) {
             void touchSessionActivity(authUser.username, authUser.sid, db);
@@ -480,7 +490,7 @@ router.get('/load/:userId', async (req, res) => {
         const clientVersion = String(req.headers['x-app-version'] || '');
 
         // Backward compatibility shim: if client is older than v2, convert currency object to string to prevent crashes on startup
-        if (!clientVersion.startsWith('2')) {
+        if (!clientVersion || compareVersions(clientVersion, '2.0.0') < 0) {
             const uiSettings = /** @type {any} */ (assembledData.uiSettings);
             if (uiSettings && typeof uiSettings.currency === 'object' && uiSettings.currency !== null) {
                 uiSettings.currency = uiSettings.currency.code || 'USD';
@@ -525,10 +535,16 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
             });
         }
         const playersSnapshot = await userRef.collection('players').get();
-        const deleteBatch = db.batch();
-        playersSnapshot.forEach(pDoc => deleteBatch.delete(pDoc.ref));
-        deleteBatch.delete(userRef);
-        await deleteBatch.commit();
+        const playerDocs = Array.isArray(playersSnapshot.docs) ? playersSnapshot.docs : [];
+        const CHUNK_SIZE = 450;
+        for (let i = 0; i < playerDocs.length; i += CHUNK_SIZE) {
+            const chunkBatch = db.batch();
+            for (const pDoc of playerDocs.slice(i, i + CHUNK_SIZE)) {
+                chunkBatch.delete(pDoc.ref);
+            }
+            await chunkBatch.commit();
+        }
+        await userRef.delete();
 
         const nowIso = new Date().toISOString();
         await db.collection('deletedUuids').doc(userId).set({
@@ -547,7 +563,7 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
 });
 
 router.post('/mark-migrated', async (req, res) => {
-    const { userId } = req.body;
+    const { userId } = req.body || {};
 
     if (!isValidUserId(userId)) {
         return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });

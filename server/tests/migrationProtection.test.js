@@ -679,7 +679,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         assert.equal(result.status, 200);
         assert.equal(mockUserStore.has(testUserId), true);
         const doc = mockUserStore.get(testUserId);
-        assert.equal(doc.ownerAccount, 'PrefUser');
+        assert.equal(doc.ownerAccount, 'prefuser');
         assert.equal(doc.authRequired, true);
     });
 

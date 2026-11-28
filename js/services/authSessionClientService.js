@@ -22,6 +22,7 @@ const TOKEN_RENEWAL_WINDOW_MS = 15 * 24 * 60 * 60 * 1000; // 15 days
 
 /** @type {Promise<{ status: 'guest'|'valid'|'renewed'|'expired'|'offline', renewed?: boolean }> | null} */
 let activeSessionValidationPromise = null;
+let activeSessionValidationForced = false;
 
 /**
  * Clears the cached session verification timestamp from sessionStorage.
@@ -93,22 +94,30 @@ export async function revokeCurrentSession() {
  */
 export async function validateAndRenewSession(options = {}) {
     if (activeSessionValidationPromise) {
+        if (options.force && !activeSessionValidationForced) {
+            await activeSessionValidationPromise;
+            return validateAndRenewSession(options);
+        }
         return activeSessionValidationPromise;
     }
+
+    const isForced = Boolean(options.force);
+    activeSessionValidationForced = isForced;
 
     const run = async () => {
         const user = getAuthenticatedUser();
         if (!user) {
             return { status: /** @type {'guest'} */ ('guest') };
         }
+        const requestToken = user.token;
 
-        if (isTokenLocallyExpired(user.token)) {
+        if (isTokenLocallyExpired(requestToken)) {
             clearSessionVerificationTimestamp();
             logout({ keepResetLock: false });
             return { status: /** @type {'expired'} */ ('expired') };
         }
 
-        const payload = decodeJwtPayload(user.token);
+        const payload = decodeJwtPayload(requestToken);
         const now = Date.now();
         const isWithinRenewalWindow = Boolean(
             payload &&
@@ -119,7 +128,7 @@ export async function validateAndRenewSession(options = {}) {
         const lastVerifiedAt = getSessionVerifiedAt();
 
         if (
-            !options.force &&
+            !isForced &&
             !isWithinRenewalWindow &&
             !isLegacyWithoutSid &&
             lastVerifiedAt > 0 &&
@@ -140,6 +149,10 @@ export async function validateAndRenewSession(options = {}) {
                 body: JSON.stringify({ clientPlatform: detectOperatingSystem() })
             });
 
+            if (getAuthenticatedUser()?.token !== requestToken) {
+                return { status: getAuthenticatedUser() ? /** @type {'valid'} */ ('valid') : /** @type {'guest'} */ ('guest'), renewed: false };
+            }
+
             if (response.status === 401 || response.status === 410) {
                 clearSessionVerificationTimestamp();
                 logout({ keepResetLock: false });
@@ -151,6 +164,9 @@ export async function validateAndRenewSession(options = {}) {
             }
 
             const data = await response.json();
+            if (getAuthenticatedUser()?.token !== requestToken) {
+                return { status: getAuthenticatedUser() ? /** @type {'valid'} */ ('valid') : /** @type {'guest'} */ ('guest'), renewed: false };
+            }
             markSessionVerifiedNow();
 
             if (data?.renewed && data.token) {
@@ -166,6 +182,7 @@ export async function validateAndRenewSession(options = {}) {
 
     activeSessionValidationPromise = run().finally(() => {
         activeSessionValidationPromise = null;
+        activeSessionValidationForced = false;
     });
 
     return activeSessionValidationPromise;
@@ -280,11 +297,12 @@ export async function claimPairingToken(pairingToken) {
  * @returns {Promise<{ status: 'pending'|'claimed'|'expired'|'notFound', deviceName?: string, sessionId?: string, alreadyLinked?: boolean }>}
  */
 export async function fetchPairingStatus(pairingToken) {
-    const url = `${getApiBaseUrl()}/api/auth/pairing/status?token=${encodeURIComponent(pairingToken)}`;
+    const url = `${getApiBaseUrl()}/api/auth/pairing/status`;
     const response = await fetch(url, {
-        method: 'GET',
+        method: 'POST',
         cache: 'no-store',
-        headers: getRequestHeaders()
+        headers: getRequestHeaders(),
+        body: JSON.stringify({ pairingToken })
     });
 
     if (!response.ok) {

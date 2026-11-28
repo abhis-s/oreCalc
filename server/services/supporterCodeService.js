@@ -40,6 +40,21 @@ function verifyBmcSignature(rawBody, signatureHeader, secret) {
 }
 
 /**
+ * Converts an arbitrary external event ID into a safe Firestore document ID.
+ * Preserves safe IDs intact while replacing path separators and hashing reserved names.
+ *
+ * @param {string} eventId
+ * @returns {string}
+ */
+function toSafeFirestoreDocId(eventId) {
+    const cleaned = String(eventId || '').trim().replace(/[/\\]+/g, '_').slice(0, 512);
+    if (!cleaned || cleaned === '.' || cleaned === '..' || /^__.*__$/.test(cleaned)) {
+        return `evt_${crypto.createHash('sha256').update(String(eventId || ''), 'utf8').digest('hex')}`;
+    }
+    return cleaned;
+}
+
+/**
  * Extracts normalized event metadata from a Buy Me a Coffee webhook payload.
  *
  * @param {Record<string, any> | null} payload
@@ -48,7 +63,8 @@ function verifyBmcSignature(rawBody, signatureHeader, secret) {
  *     eventId: string,
  *     supporterEmail: string,
  *     supporterName: string,
- *     isGrantEvent: boolean
+ *     isGrantEvent: boolean,
+ *     liveMode: boolean
  * }}
  */
 function extractBmcEventMetadata(payload) {
@@ -65,7 +81,8 @@ function extractBmcEventMetadata(payload) {
         eventId,
         supporterEmail,
         supporterName,
-        isGrantEvent: SUPPORTED_BMC_GRANT_EVENTS.has(eventType)
+        isGrantEvent: SUPPORTED_BMC_GRANT_EVENTS.has(eventType),
+        liveMode: payload?.live_mode !== false
     };
 }
 
@@ -181,7 +198,8 @@ async function mintSupporterCode({
     };
 
     if (cleanEventId) {
-        const eventRef = db.collection('bmcWebhookEvents').doc(cleanEventId);
+        const safeEventDocId = toSafeFirestoreDocId(cleanEventId);
+        const eventRef = db.collection('bmcWebhookEvents').doc(safeEventDocId);
         const result = await db.runTransaction(async (tx) => {
             const existingEvent = await tx.get(eventRef);
             if (existingEvent.exists) {
@@ -322,6 +340,7 @@ async function redeemSupporterCodeAtomic({ db, account, rawCode, env = process.e
 
 module.exports = {
     verifyBmcSignature,
+    toSafeFirestoreDocId,
     extractBmcEventMetadata,
     normalizeSupporterCode,
     hashSupporterCode,

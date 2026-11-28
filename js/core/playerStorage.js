@@ -113,6 +113,7 @@ export function removePlayerTag(playerTagToDelete) {
                 state.planner = defaultGuestState.planner;
                 state.playerProfile = null;
                 state.heroJourney = defaultGuestState.heroJourney || { acceleratedRewards: false };
+                state.sliceTimestamps = defaultGuestState.sliceTimestamps ? { ...defaultGuestState.sliceTimestamps } : {};
                 if (state.uiSettings && defaultGuestState.currency?.code) {
                     state.uiSettings.currency = { code: defaultGuestState.currency.code };
                 }
@@ -129,6 +130,7 @@ export function removePlayerTag(playerTagToDelete) {
                 state.heroJourney = fallback.heroJourney || { acceleratedRewards: false };
                 state.playerProfile = fallback.playerProfile || null;
                 state.onboardingTimestamp = fallback.onboardingTimestamp ?? null;
+                state.sliceTimestamps = fallback.sliceTimestamps ? { ...fallback.sliceTimestamps } : {};
                 if (state.uiSettings && fallback.currency?.code) {
                     state.uiSettings.currency = { code: fallback.currency.code };
                 }
@@ -251,8 +253,9 @@ export function loadPlayerData(playerTag) {
 /**
  * Updates player tag ordering in memory and localStorage.
  * @param {string} playerTag - Normalized player tag to prioritize.
+ * @param {{ skipSave?: boolean }} [options={}]
  */
-export function updateSavedPlayerTags(playerTag) {
+export function updateSavedPlayerTags(playerTag, { skipSave = false } = {}) {
     const cleanTag = normalizePlayerTag(playerTag);
     if (!cleanTag) return;
     if (!state.allPlayersData || typeof state.allPlayersData !== 'object') {
@@ -294,7 +297,9 @@ export function updateSavedPlayerTags(playerTag) {
                 localStorage.removeItem(`${PLAYER_PREFIX}#${cleanPopped}`);
             }
         }
-        saveState(state, true);
+        if (!skipSave) {
+            saveState(state, true);
+        }
     } catch (error) {
         console.error(`Could not update saved player tags for ${playerTag} in localStorage`, error);
     }
@@ -315,13 +320,22 @@ export function updateAllPlayersData(playerTag, playerState) {
     }
     try {
         state.allPlayersData[cleanTag] = playerState;
+        let storagePayload = playerState;
         if (playerState?.planner?.calendar) {
-            delete playerState.planner.calendar.isHydrated;
-            delete playerState.planner.calendar.isDirty;
+            const cleanCalendar = { ...playerState.planner.calendar };
+            delete cleanCalendar.isHydrated;
+            delete cleanCalendar.isDirty;
+            storagePayload = {
+                ...playerState,
+                planner: {
+                    ...playerState.planner,
+                    calendar: cleanCalendar
+                }
+            };
         }
         const targetPrefix = getActivePlayerPrefix();
         const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-        localStorage.setItem(getPlayerStorageKey(cleanTag, targetPrefix), JSON.stringify(playerState));
+        localStorage.setItem(getPlayerStorageKey(cleanTag, targetPrefix), JSON.stringify(storagePayload));
         localStorage.removeItem(getPlayerStorageKey(cleanTag, inactivePrefix));
         localStorage.removeItem(`${PLAYER_PREFIX}#${cleanTag}`);
         localStorage.removeItem(`${CANONICAL_PLAYER_PREFIX}#${cleanTag}`);
@@ -565,6 +579,12 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
             }
         }
         migrateHeroesToKeys(partition.heroes);
+        if (homeHeroes.length > 0) {
+            partition.sliceTimestamps = {
+                ...(partition.sliceTimestamps && typeof partition.sliceTimestamps === 'object' ? partition.sliceTimestamps : {}),
+                heroes: Date.now()
+            };
+        }
     }
 
     localStorage.setItem(canonicalKey, JSON.stringify(partition));

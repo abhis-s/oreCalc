@@ -333,24 +333,40 @@
                     }
                 }
 
+                var cleanupTasks = [];
+
                 // Purge CacheStorage caches
                 if ('caches' in window) {
-                    caches.keys().then(function (names) {
-                        names.forEach(function (name) { caches.delete(name); });
-                    });
+                    cleanupTasks.push(
+                        caches.keys().then(function (names) {
+                            return Promise.all(names.map(function (name) { return caches.delete(name); }));
+                        }).catch(function () {})
+                    );
                 }
 
                 // Unregister all Service Workers
                 if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.getRegistrations().then(function (registrations) {
-                        registrations.forEach(function (reg) { reg.unregister(); });
-                    });
+                    cleanupTasks.push(
+                        navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                            return Promise.all(registrations.map(function (reg) { return reg.unregister(); }));
+                        }).catch(function () {})
+                    );
                 }
+
+                var reloadOnce = false;
+                var doReload = function () {
+                    if (reloadOnce) return;
+                    reloadOnce = true;
+                    window.location.reload();
+                };
+                setTimeout(doReload, 1500);
+                Promise.all(cleanupTasks).then(doReload, doReload);
+                return;
             } catch (e) {
                 console.error('Reset failed:', e);
             }
             setTimeout(function () {
-                window.location.reload(true);
+                window.location.reload();
             }, 500);
         };
 
@@ -501,12 +517,5 @@
                 handleCatastrophicError(errorMsg || 'Unhandled promise rejection', errorStack);
             }
         });
-
-        // Watchdog: If app is not loaded in 8 seconds, show load failure page
-        setTimeout(function () {
-            if (!appLoaded && !initializationError) {
-                handleCatastrophicError('Timeout: Application initialization took too long.', 'Watchdog triggered after 8000ms.');
-            }
-        }, 8000);
     })();
 </script>

@@ -18,7 +18,9 @@ export function getHeroMaxLevelForTH(heroKeyOrName, thLevel = MAX_TOWN_HALL) {
     const thObj = heroMaxLevelsPerTH[canonicalKey];
     if (!thObj) return 0;
 
-    const targetTH = Math.floor(Number(thLevel) || MAX_TOWN_HALL);
+    const rawNum = Number(thLevel);
+    const targetTH = Number.isFinite(rawNum) ? Math.floor(rawNum) : MAX_TOWN_HALL;
+    if (targetTH < 1) return 0;
     for (let currentTH = targetTH; currentTH >= 1; currentTH--) {
         if (thObj[currentTH] !== undefined && thObj[currentTH] !== null) {
             return Number(thObj[currentTH]) || 0;
@@ -119,7 +121,7 @@ export function getTownHallLevel(state) {
         return Number(state.playerProfile.townHallLevel || state.playerProfile.townHall) || maxTH;
     }
     if (state?.income?.starBonus?.thUpgrades) {
-        const ths = Object.keys(state.income.starBonus.thUpgrades).map(Number);
+        const ths = Object.keys(state.income.starBonus.thUpgrades).map(Number).filter(n => Number.isFinite(n) && n > 0);
         if (ths.length > 0) return Math.max(...ths);
     }
     return maxTH;

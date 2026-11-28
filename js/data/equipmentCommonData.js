@@ -1,64 +1,66 @@
+import { MAX_TOWN_HALL } from '../core/constants.js';
+
 export const EQUIPMENT_STATS_LAST_UPDATED = "2026-11-17";
 export const EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED = "2026-10-31";
 
-const CLASSIC_UPGRADE_COSTS = {
-    2: { shiny: 120, glowy: 0, starry: 0 }, 3: { shiny: 240, glowy: 20, starry: 0 },
-    4: { shiny: 400, glowy: 0, starry: 0 }, 5: { shiny: 600, glowy: 0, starry: 0 },
-    6: { shiny: 840, glowy: 100, starry: 0 }, 7: { shiny: 1120, glowy: 0, starry: 0 },
-    8: { shiny: 1440, glowy: 0, starry: 0 }, 9: { shiny: 1800, glowy: 200, starry: 10 },
-    10: { shiny: 1900, glowy: 0, starry: 0 }, 11: { shiny: 2000, glowy: 0, starry: 0 },
-    12: { shiny: 2100, glowy: 400, starry: 20 }, 13: { shiny: 2200, glowy: 0, starry: 0 },
-    14: { shiny: 2300, glowy: 0, starry: 0 }, 15: { shiny: 2400, glowy: 600, starry: 30 },
-    16: { shiny: 2500, glowy: 0, starry: 0 }, 17: { shiny: 2600, glowy: 0, starry: 0 },
-    18: { shiny: 2700, glowy: 600, starry: 50 }, 19: { shiny: 2800, glowy: 0, starry: 0 },
-    20: { shiny: 2900, glowy: 0, starry: 0 }, 21: { shiny: 3000, glowy: 600, starry: 100 },
-    22: { shiny: 3100, glowy: 0, starry: 0 }, 23: { shiny: 3200, glowy: 0, starry: 0 },
-    24: { shiny: 3300, glowy: 600, starry: 120 }, 25: { shiny: 3400, glowy: 0, starry: 0 },
-    26: { shiny: 3500, glowy: 0, starry: 0 }, 27: { shiny: 3600, glowy: 600, starry: 150 },
-};
+const CLASSIC_UPGRADE_COSTS = Object.freeze({
+    2: Object.freeze({ shiny: 120, glowy: 0, starry: 0 }), 3: Object.freeze({ shiny: 240, glowy: 20, starry: 0 }),
+    4: Object.freeze({ shiny: 400, glowy: 0, starry: 0 }), 5: Object.freeze({ shiny: 600, glowy: 0, starry: 0 }),
+    6: Object.freeze({ shiny: 840, glowy: 100, starry: 0 }), 7: Object.freeze({ shiny: 1120, glowy: 0, starry: 0 }),
+    8: Object.freeze({ shiny: 1440, glowy: 0, starry: 0 }), 9: Object.freeze({ shiny: 1800, glowy: 200, starry: 10 }),
+    10: Object.freeze({ shiny: 1900, glowy: 0, starry: 0 }), 11: Object.freeze({ shiny: 2000, glowy: 0, starry: 0 }),
+    12: Object.freeze({ shiny: 2100, glowy: 400, starry: 20 }), 13: Object.freeze({ shiny: 2200, glowy: 0, starry: 0 }),
+    14: Object.freeze({ shiny: 2300, glowy: 0, starry: 0 }), 15: Object.freeze({ shiny: 2400, glowy: 600, starry: 30 }),
+    16: Object.freeze({ shiny: 2500, glowy: 0, starry: 0 }), 17: Object.freeze({ shiny: 2600, glowy: 0, starry: 0 }),
+    18: Object.freeze({ shiny: 2700, glowy: 600, starry: 50 }), 19: Object.freeze({ shiny: 2800, glowy: 0, starry: 0 }),
+    20: Object.freeze({ shiny: 2900, glowy: 0, starry: 0 }), 21: Object.freeze({ shiny: 3000, glowy: 600, starry: 100 }),
+    22: Object.freeze({ shiny: 3100, glowy: 0, starry: 0 }), 23: Object.freeze({ shiny: 3200, glowy: 0, starry: 0 }),
+    24: Object.freeze({ shiny: 3300, glowy: 600, starry: 120 }), 25: Object.freeze({ shiny: 3400, glowy: 0, starry: 0 }),
+    26: Object.freeze({ shiny: 3500, glowy: 0, starry: 0 }), 27: Object.freeze({ shiny: 3600, glowy: 600, starry: 150 }),
+});
 
-const MODERN_UPGRADE_COSTS = {
-    2: { shiny: 120, glowy: 0, starry: 0 }, 3: { shiny: 240, glowy: 20, starry: 0 },
-    4: { shiny: 400, glowy: 0, starry: 0 }, 5: { shiny: 600, glowy: 0, starry: 0 },
-    6: { shiny: 840, glowy: 50, starry: 0 }, 7: { shiny: 1120, glowy: 0, starry: 0 },
-    8: { shiny: 1440, glowy: 0, starry: 0 }, 9: { shiny: 1800, glowy: 100, starry: 10 },
-    10: { shiny: 1900, glowy: 0, starry: 0 }, 11: { shiny: 2000, glowy: 0, starry: 0 },
-    12: { shiny: 2100, glowy: 250, starry: 15 }, 13: { shiny: 2200, glowy: 0, starry: 0 },
-    14: { shiny: 2300, glowy: 0, starry: 0 }, 15: { shiny: 2400, glowy: 450, starry: 30 },
-    16: { shiny: 2500, glowy: 0, starry: 0 }, 17: { shiny: 2600, glowy: 0, starry: 0 },
-    18: { shiny: 2700, glowy: 600, starry: 50 }, 19: { shiny: 2800, glowy: 0, starry: 0 },
-    20: { shiny: 2900, glowy: 0, starry: 0 }, 21: { shiny: 3000, glowy: 650, starry: 90 },
-    22: { shiny: 3100, glowy: 0, starry: 0 }, 23: { shiny: 3200, glowy: 0, starry: 0 },
-    24: { shiny: 3300, glowy: 700, starry: 110 }, 25: { shiny: 3400, glowy: 0, starry: 0 },
-    26: { shiny: 3500, glowy: 0, starry: 0 }, 27: { shiny: 3600, glowy: 730, starry: 125 },
-    28: { shiny: 3700, glowy: 0, starry: 0 }, 29: { shiny: 3800, glowy: 0, starry: 0 },
-    30: { shiny: 3900, glowy: 760, starry: 135 }, 31: { shiny: 4000, glowy: 0, starry: 0 },
-    32: { shiny: 4100, glowy: 0, starry: 0 }, 33: { shiny: 4200, glowy: 790, starry: 140 },
-};
+const MODERN_UPGRADE_COSTS = Object.freeze({
+    2: Object.freeze({ shiny: 120, glowy: 0, starry: 0 }), 3: Object.freeze({ shiny: 240, glowy: 20, starry: 0 }),
+    4: Object.freeze({ shiny: 400, glowy: 0, starry: 0 }), 5: Object.freeze({ shiny: 600, glowy: 0, starry: 0 }),
+    6: Object.freeze({ shiny: 840, glowy: 50, starry: 0 }), 7: Object.freeze({ shiny: 1120, glowy: 0, starry: 0 }),
+    8: Object.freeze({ shiny: 1440, glowy: 0, starry: 0 }), 9: Object.freeze({ shiny: 1800, glowy: 100, starry: 10 }),
+    10: Object.freeze({ shiny: 1900, glowy: 0, starry: 0 }), 11: Object.freeze({ shiny: 2000, glowy: 0, starry: 0 }),
+    12: Object.freeze({ shiny: 2100, glowy: 250, starry: 15 }), 13: Object.freeze({ shiny: 2200, glowy: 0, starry: 0 }),
+    14: Object.freeze({ shiny: 2300, glowy: 0, starry: 0 }), 15: Object.freeze({ shiny: 2400, glowy: 450, starry: 30 }),
+    16: Object.freeze({ shiny: 2500, glowy: 0, starry: 0 }), 17: Object.freeze({ shiny: 2600, glowy: 0, starry: 0 }),
+    18: Object.freeze({ shiny: 2700, glowy: 600, starry: 50 }), 19: Object.freeze({ shiny: 2800, glowy: 0, starry: 0 }),
+    20: Object.freeze({ shiny: 2900, glowy: 0, starry: 0 }), 21: Object.freeze({ shiny: 3000, glowy: 650, starry: 90 }),
+    22: Object.freeze({ shiny: 3100, glowy: 0, starry: 0 }), 23: Object.freeze({ shiny: 3200, glowy: 0, starry: 0 }),
+    24: Object.freeze({ shiny: 3300, glowy: 700, starry: 110 }), 25: Object.freeze({ shiny: 3400, glowy: 0, starry: 0 }),
+    26: Object.freeze({ shiny: 3500, glowy: 0, starry: 0 }), 27: Object.freeze({ shiny: 3600, glowy: 730, starry: 125 }),
+    28: Object.freeze({ shiny: 3700, glowy: 0, starry: 0 }), 29: Object.freeze({ shiny: 3800, glowy: 0, starry: 0 }),
+    30: Object.freeze({ shiny: 3900, glowy: 760, starry: 135 }), 31: Object.freeze({ shiny: 4000, glowy: 0, starry: 0 }),
+    32: Object.freeze({ shiny: 4100, glowy: 0, starry: 0 }), 33: Object.freeze({ shiny: 4200, glowy: 790, starry: 140 }),
+});
 
-export const heroUnlockTownHallMap = {
+export const heroUnlockTownHallMap = Object.freeze({
     barbarianKing: 4,
     archerQueen: 8,
     minionPrince: 9,
     grandWarden: 11,
     royalChampion: 13,
     dragonDuke: 15
-};
+});
 
-const townHallCapsMap = {
-    8: { commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: ['Earthquake Boots', 'Blizzard Axe'] },
-    9: { commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: ['Giant Arrow'] },
-    10: { commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: ['Vampstache', 'Metal Pants'] },
-    11: { commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: ['Rage Gem'] },
-    12: { commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: ['Healer Puppet', 'Noble Iron'] },
-    13: { commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: ['Healing Tome'] },
-    14: { commonMax: 18, epicMax: 21, legendaryMax: 21, unlocks: ['Hog Rider Puppet'] },
-    15: { commonMax: 18, epicMax: 24, legendaryMax: 24, unlocks: ['Haste Vial'] },
-    16: { commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: ['Stun Blaster'] },
-    17: { commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: ['Electro Fangs'] },
-    18: { commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: [] },
-    19: { commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: [] },
-};
+const townHallCapsMap = Object.freeze({
+    8: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: Object.freeze(['Earthquake Boots', 'Blizzard Axe']) }),
+    9: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: Object.freeze(['Giant Arrow']) }),
+    10: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: Object.freeze(['Vampstache', 'Metal Pants']) }),
+    11: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: Object.freeze(['Rage Gem']) }),
+    12: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: Object.freeze(['Healer Puppet', 'Noble Iron']) }),
+    13: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: Object.freeze(['Healing Tome']) }),
+    14: Object.freeze({ commonMax: 18, epicMax: 21, legendaryMax: 21, unlocks: Object.freeze(['Hog Rider Puppet']) }),
+    15: Object.freeze({ commonMax: 18, epicMax: 24, legendaryMax: 24, unlocks: Object.freeze(['Haste Vial']) }),
+    16: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: Object.freeze(['Stun Blaster']) }),
+    17: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: Object.freeze(['Electro Fangs']) }),
+    18: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: Object.freeze([]) }),
+    19: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: Object.freeze([]) }),
+});
 
 export const EQUIPMENT_MAX_LEVELS = Object.freeze({
     common: 18,
@@ -148,12 +150,12 @@ export function getRequiredTownHall(level, rarity = 'Common', heroKey = null) {
  * Falls back to TH 8 caps for TH < 8, and the highest available TH caps for TH > 19.
  *
  * @param {number} [townHallLevel=8] - Target Town Hall level.
- * @returns {{ commonMax: number, epicMax: number, legendaryMax?: number, unlocks: string[] }} Town Hall equipment caps.
+ * @returns {{ commonMax: number, epicMax: number, legendaryMax?: number, unlocks: readonly string[] }} Town Hall equipment caps.
  */
 export function getTownHallCaps(townHallLevel = 8) {
     const th = Math.floor(Number(townHallLevel)) || 8;
     if (th < 8) {
         return townHallCapsMap[8];
     }
-    return townHallCapsMap[th] || townHallCapsMap[19] || townHallCapsMap[18] || townHallCapsMap[8];
+    return townHallCapsMap[th] || townHallCapsMap[MAX_TOWN_HALL] || townHallCapsMap[8];
 }

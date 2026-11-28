@@ -44,6 +44,12 @@ const projectRoot = path.resolve(__dirname, '../..');
 const enJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/en.json'), 'utf8'));
 const deJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/de.json'), 'utf8'));
 
+globalThis.fetch = async (url) => {
+    if (String(url).includes('/en.json')) return { ok: true, json: async () => enJson };
+    if (String(url).includes('/de.json')) return { ok: true, json: async () => deJson };
+    return { ok: false, status: 404 };
+};
+
 test('loadTranslations recovers from transient TypeError network failures', async () => {
     state.uiSettings = { language: 'en' };
     const origFetch = globalThis.fetch;
@@ -98,17 +104,22 @@ test('loadTranslations falls back to CacheStorage when network fetches fail', as
 
 test('loadTranslations loads english and german dictionaries into translator', async () => {
     state.uiSettings = { language: 'en' };
+    const origFetch = globalThis.fetch;
     globalThis.fetch = async (url) => {
         if (url.includes('/en.json')) return { ok: true, json: async () => enJson };
         if (url.includes('/de.json')) return { ok: true, json: async () => deJson };
         return { ok: false, status: 404 };
     };
 
-    await loadTranslations('en');
-    await loadTranslations('de');
+    try {
+        await loadTranslations('en');
+        await loadTranslations('de');
 
-    const enDict = getTranslations();
-    assert.ok(enDict.entities);
+        const enDict = getTranslations();
+        assert.ok(enDict.entities);
+    } finally {
+        globalThis.fetch = origFetch;
+    }
 });
 
 test('translate returns exact canonical translation in active language', async () => {
@@ -132,6 +143,7 @@ test('translate switches translation based on selected language', async () => {
 
 test('translate falls back to English with [EN] prefix when missing in non-English language', async () => {
     state.uiSettings = { language: 'de' };
+    const origFetch = globalThis.fetch;
     const tempDe = JSON.parse(JSON.stringify(deJson));
     delete tempDe.views.settings.about.github; // remove a key from German to simulate missing translation
 
@@ -141,11 +153,15 @@ test('translate falls back to English with [EN] prefix when missing in non-Engli
         return { ok: false, status: 404 };
     };
 
-    await loadTranslations('en');
-    await loadTranslations('de');
+    try {
+        await loadTranslations('en');
+        await loadTranslations('de');
 
-    const result = translate('views.settings.about.github');
-    assert.equal(result, `[EN] ${enJson.views.settings.about.github}`);
+        const result = translate('views.settings.about.github');
+        assert.equal(result, `[EN] ${enJson.views.settings.about.github}`);
+    } finally {
+        globalThis.fetch = origFetch;
+    }
 });
 
 test('translate formats placeholders correctly', async () => {
@@ -192,6 +208,7 @@ test('updateUIWithTranslations updates DOM elements with data-i18n and data-i18n
         setAttribute(k, v) { this.attributes[k] = v; }
     };
 
+    const origDocument = globalThis.document;
     globalThis.document = {
         querySelectorAll(sel) {
             if (sel === '[data-i18n]') return [el];
@@ -216,17 +233,21 @@ test('updateUIWithTranslations updates DOM elements with data-i18n and data-i18n
         dispatchEvent() {}
     };
 
-    state.uiSettings = { language: 'en' };
-    await loadTranslations('en');
-    updateUIWithTranslations();
+    try {
+        state.uiSettings = { language: 'en' };
+        await loadTranslations('en');
+        updateUIWithTranslations();
 
-    assert.equal(el.textContent, 'Lvl 480');
-    assert.equal(altEl.attributes['alt'], 'Shiny Ore');
+        assert.equal(el.textContent, 'Lvl 480');
+        assert.equal(altEl.attributes['alt'], 'Shiny Ore');
 
-    state.uiSettings = { language: 'de' };
-    await loadTranslations('de');
-    updateUIWithTranslations();
+        state.uiSettings = { language: 'de' };
+        await loadTranslations('de');
+        updateUIWithTranslations();
 
-    assert.equal(el.textContent, 'Lvl 480');
-    assert.equal(altEl.attributes['alt'], 'Glanzerz');
+        assert.equal(el.textContent, 'Lvl 480');
+        assert.equal(altEl.attributes['alt'], 'Glanzerz');
+    } finally {
+        globalThis.document = origDocument;
+    }
 });

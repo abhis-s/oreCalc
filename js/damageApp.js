@@ -364,6 +364,7 @@ async function initDamageApp(scope) {
     await bootstrapShellLanguageAndStorage({
         preloadPromise: preloadDefensesData()
     });
+    if (!isMounted) return;
 
     loadPersistedState();
     initializePlayerProfile();
@@ -468,6 +469,7 @@ export async function mount(options = {}) {
         const scope = new RouteLifecycleScope();
         damageLifecycleScope = scope;
         await initDamageApp(scope);
+        if (!isMounted) return;
         finalizeRouteMount('damage-calculator', { mount, destroy });
     })();
 

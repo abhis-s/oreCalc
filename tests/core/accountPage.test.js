@@ -264,7 +264,6 @@ describe('Account Page Presenter & Interaction Suite', () => {
         const opened = toggleAvatarTray(true);
         assert.strictEqual(opened, true);
         assert.strictEqual(tray.hasAttribute('hidden'), false);
-        assert.strictEqual(tray.getAttribute('aria-expanded'), 'true');
         assert.strictEqual(avatarBtn.getAttribute('aria-expanded'), 'true');
         assert.strictEqual(overlayIconMock.getAttribute('name'), 'check');
         assert.strictEqual(badgeIconMock.getAttribute('name'), 'check-simple');
@@ -272,7 +271,6 @@ describe('Account Page Presenter & Interaction Suite', () => {
         const closed = toggleAvatarTray(false);
         assert.strictEqual(closed, false);
         assert.strictEqual(tray.hasAttribute('hidden'), true);
-        assert.strictEqual(tray.getAttribute('aria-expanded'), 'false');
         assert.strictEqual(avatarBtn.getAttribute('aria-expanded'), 'false');
         assert.strictEqual(overlayIconMock.getAttribute('name'), 'edit');
         assert.strictEqual(badgeIconMock.getAttribute('name'), 'edit');
@@ -450,7 +448,7 @@ describe('Account Page Presenter & Interaction Suite', () => {
         // Toggle open (drawer opens, button reacts to Dismiss)
         togglePasswordDrawer(true, true);
         assert.strictEqual(drawer.hasAttribute('hidden'), false);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'true');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'true');
         assert.strictEqual(toggleBtn.textContent, 'Dismiss');
 
         // Rule checklist indicators
@@ -480,7 +478,7 @@ describe('Account Page Presenter & Interaction Suite', () => {
         // Toggle close
         togglePasswordDrawer(false);
         assert.strictEqual(drawer.hasAttribute('hidden'), true);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'false');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'false');
     });
 
     test('togglePairingDrawer toggles open/closed state and updates toggle button between Link and Dismiss', async () => {
@@ -494,7 +492,7 @@ describe('Account Page Presenter & Interaction Suite', () => {
         const opened = togglePairingDrawer(true);
         assert.strictEqual(opened, true);
         assert.strictEqual(drawer.hasAttribute('hidden'), false);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'true');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'true');
         assert.strictEqual(toggleBtn.textContent, 'Dismiss');
         assert.strictEqual(toggleBtn.getAttribute('data-i18n'), 'actions.dismiss');
 
@@ -502,7 +500,7 @@ describe('Account Page Presenter & Interaction Suite', () => {
         const closed = togglePairingDrawer(false);
         assert.strictEqual(closed, false);
         assert.strictEqual(drawer.hasAttribute('hidden'), true);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'false');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'false');
         assert.strictEqual(toggleBtn.textContent, 'Link');
         assert.strictEqual(toggleBtn.getAttribute('data-i18n'), 'actions.link');
     });
@@ -769,14 +767,14 @@ describe('Account Page Presenter & Interaction Suite', () => {
         const opened = toggleGuestPairingDrawer(true);
         assert.strictEqual(opened, true);
         assert.strictEqual(drawer.hasAttribute('hidden'), false);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'true');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'true');
         assert.strictEqual(toggleBtn.textContent, 'Dismiss');
         assert.strictEqual(toggleBtn.getAttribute('data-i18n'), 'actions.dismiss');
 
         const closed = toggleGuestPairingDrawer(false);
         assert.strictEqual(closed, false);
         assert.strictEqual(drawer.hasAttribute('hidden'), true);
-        assert.strictEqual(drawer.getAttribute('aria-expanded'), 'false');
+        assert.strictEqual(toggleBtn.getAttribute('aria-expanded'), 'false');
         assert.strictEqual(toggleBtn.textContent, 'Link');
         assert.strictEqual(toggleBtn.getAttribute('data-i18n'), 'actions.link');
     });

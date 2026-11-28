@@ -127,6 +127,13 @@ function triggerDeleteComingSoon(heroLookup, heroName) {
 export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, scope = null) {
     initializeEquipmentDetailsModal(scope);
     initializeEquipmentEconomyNotice();
+    scope?.track?.(() => {
+        for (const timeoutId of activeTimeouts.values()) {
+            clearTimeout(timeoutId);
+        }
+        activeTimeouts.clear();
+        temporarilyVisibleMaxed.clear();
+    });
 
     const container = dom.equipment.heroesContainer;
     if (!container) return;
@@ -329,7 +336,8 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
             const heroName = heroCard ? heroCard.dataset.heroName : null;
 
             if (equipKey) {
-                const currentLevel = (heroName && (state.heroes[heroName]?.equipment?.[equipName]?.level || state.heroes[heroName]?.equipment?.[equipKey]?.level)) || getEquipLevel(equipKey, heroName, heroKey);
+                const heroStateObj = (heroKey && state.heroes[heroKey]) || (heroName && state.heroes[heroName]);
+                const currentLevel = heroStateObj?.equipment?.[equipName]?.level || heroStateObj?.equipment?.[equipKey]?.level || getEquipLevel(equipKey, heroName, heroKey);
                 openEquipmentDetailsModal(equipKey, currentLevel);
             }
             return;
@@ -368,10 +376,6 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
                         markEquipmentManuallyMaxed(heroName, equipName);
                     }
                 }
-                break;
-            }
-            case 'delete-coming-soon': {
-                triggerDeleteComingSoon(heroLookup, heroName);
                 break;
             }
         }
@@ -429,7 +433,8 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
         const equipName = equipItem ? equipItem.dataset.equipName : null;
         if (!heroLookup || !equipLookup) return;
 
-        const maxLevel = parseInt(input.max, 10);
+        const parsedMax = parseInt(input.max, 10);
+        const maxLevel = Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 18;
         let value = parseInt(input.value, 10);
         if (isNaN(value)) value = 1;
         value = Math.max(1, Math.min(value, maxLevel));

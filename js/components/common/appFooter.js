@@ -8,6 +8,7 @@ import { openLicensesModal, openPrivacyModal, openTermsOfUseModal } from '../app
 import { openRunningCostsModal } from '../appSettings/settingsRunningCostsModal.js';
 import { openBugReportModal, openContactModal } from '../appSettings/settingsSupportModals.js';
 import { translate } from '../../i18n/translator.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 import {
     getLanguageFromPath,
     normalizeRoutePath,
@@ -264,7 +265,7 @@ class AppFooterController {
         const yearRange = currentYear > 2025 ? `2025-${currentYear}` : '2025';
         const rightsText = translate('app.allRightsReserved');
         const rightsDisplay = rightsText === 'app.allRightsReserved' ? 'All rights reserved.' : rightsText;
-        const rightsHtml = `<span data-i18n="app.allRightsReserved">${rightsDisplay}</span>`;
+        const rightsHtml = `<span data-i18n="app.allRightsReserved">${escapeHTML(rightsDisplay)}</span>`;
         const copyrightElements = document.querySelectorAll('.app-copyright p, .navigation-drawer__copyright, .footer__copyright');
         copyrightElements.forEach(el => {
             if (el.closest?.('.app-footer__copyright')) {

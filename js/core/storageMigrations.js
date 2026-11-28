@@ -368,25 +368,33 @@ export function consolidateLocalStorageKeys() {
                 }
                 if (dmgParsed.zapQuake && typeof dmgParsed.zapQuake === 'object') {
                     const zq = dmgParsed.zapQuake;
-                    delete zq.searchQuery;
-                    delete zq.buildingFilter;
-                    delete zq.combosExpanded;
-                    delete zq.isRemainingExpanded;
-                    delete zq.selectedComboIndex;
-                    delete zq.selectedClusterComboIndex;
-                    delete zq.lightningLevel;
-                    delete zq.earthquakeLevel;
-                    delete zq.mobileDockExpanded;
-                    if (Array.isArray(zq.selectedCluster) && zq.selectedCluster.length === 0) delete zq.selectedCluster;
-                    if (Array.isArray(zq.adjacentPairs) && zq.adjacentPairs.length === 0) delete zq.adjacentPairs;
-                    if (Array.isArray(zq.clusterEquipment) && zq.clusterEquipment.length === 0) delete zq.clusterEquipment;
-                    if (zq.clusterEquipmentSharing && Object.keys(zq.clusterEquipmentSharing).length === 0) delete zq.clusterEquipmentSharing;
-                    if (zq.selectedCombos && Object.keys(zq.selectedCombos).length === 0) delete zq.selectedCombos;
-                    if (zq.viewMode === 'compact') delete zq.viewMode;
+                    const legacyZqKeys = [
+                        'searchQuery',
+                        'buildingFilter',
+                        'combosExpanded',
+                        'isRemainingExpanded',
+                        'selectedComboIndex',
+                        'selectedClusterComboIndex',
+                        'lightningLevel',
+                        'earthquakeLevel',
+                        'mobileDockExpanded'
+                    ];
+                    for (const legacyKey of legacyZqKeys) {
+                        if (legacyKey in zq) {
+                            delete zq[legacyKey];
+                            dmgModified = true;
+                        }
+                    }
+                    if (Array.isArray(zq.selectedCluster) && zq.selectedCluster.length === 0) { delete zq.selectedCluster; dmgModified = true; }
+                    if (Array.isArray(zq.adjacentPairs) && zq.adjacentPairs.length === 0) { delete zq.adjacentPairs; dmgModified = true; }
+                    if (Array.isArray(zq.clusterEquipment) && zq.clusterEquipment.length === 0) { delete zq.clusterEquipment; dmgModified = true; }
+                    if (zq.clusterEquipmentSharing && Object.keys(zq.clusterEquipmentSharing).length === 0) { delete zq.clusterEquipmentSharing; dmgModified = true; }
+                    if (zq.selectedCombos && Object.keys(zq.selectedCombos).length === 0) { delete zq.selectedCombos; dmgModified = true; }
+                    if (zq.viewMode === 'compact') { delete zq.viewMode; dmgModified = true; }
                     if (Object.keys(zq).length === 0) {
                         delete dmgParsed.zapQuake;
+                        dmgModified = true;
                     }
-                    dmgModified = true;
                 }
                 if (dmgModified) {
                     localStorage.setItem('clashCalc_damageCalcState', JSON.stringify(dmgParsed));

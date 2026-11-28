@@ -64,10 +64,12 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
     img.dataset.i18nAlt = 'entities.equipment.' + equipKey;
     img.setAttribute('class', `equipment-image ${goldGlowClass} ${overLeveledGlowClass} ${grayscaleClass}`);
     img.setAttribute('size', 'standard');
-    img.setAttribute('role', 'button');
-    img.setAttribute('tabindex', '0');
-    img.setAttribute('aria-label', translate('entities.equipment.' + equipKey));
-    if (mode === 'interactive') img.dataset.action = 'toggle-equip';
+    if (mode === 'interactive' && !equip.isCustom) {
+        img.setAttribute('role', 'button');
+        img.setAttribute('tabindex', '0');
+        img.setAttribute('aria-label', translate('entities.equipment.' + equipKey));
+        img.dataset.action = 'toggle-equip';
+    }
 
     const nameLabel = mode === 'planner' ? document.createElement('span') : document.createElement('label');
     nameLabel.className = `${overLeveledGlowClass} ${equipTypeClass}`.trim();

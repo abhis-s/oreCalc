@@ -18,11 +18,24 @@ const PLAYER_TAGS_LEGACY = STORAGE_KEY_MAP.playerTags.legacy;
 
 let isCrossTabSyncInitialized = false;
 let hasPendingActivePlayerSync = false;
+/** @type {(() => void) | null} */
+let visibilityHandler = null;
+/** @type {((event: StorageEvent) => void) | null} */
+let storageHandler = null;
 
 /**
- * Resets initialization lock for testing.
+ * Resets initialization lock and detaches cross-tab listeners for testing.
  */
 export function resetCrossTabSyncForTesting() {
+    if (visibilityHandler && typeof document?.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        visibilityHandler = null;
+    }
+    if (storageHandler && typeof window?.removeEventListener === 'function') {
+        window.removeEventListener('storage', storageHandler);
+        storageHandler = null;
+    }
+    hasPendingActivePlayerSync = false;
     isCrossTabSyncInitialized = false;
 }
 
@@ -35,7 +48,7 @@ export function initMainAppCrossTabSync() {
 
     // Deferred sync on visibility restoration
     if (typeof document?.addEventListener === 'function') {
-        document.addEventListener('visibilitychange', () => {
+        visibilityHandler = () => {
             if (!document.hidden) {
                 const storedTagsStr = getStorageItem(PLAYER_TAGS_CANONICAL, PLAYER_TAGS_LEGACY);
                 const storedTags = safeJsonParse(storedTagsStr, null);
@@ -88,16 +101,18 @@ export function initMainAppCrossTabSync() {
                             if (playerData.playerProfile) state.playerProfile = playerData.playerProfile;
                             if (playerData.heroJourney) state.heroJourney = playerData.heroJourney;
                             if (playerData.onboardingTimestamp !== undefined) state.onboardingTimestamp = playerData.onboardingTimestamp;
+                            if (playerData.sliceTimestamps) state.sliceTimestamps = playerData.sliceTimestamps;
                         }, false, { skipSave: true });
                     }
                 }
 
                 document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
             }
-        });
+        };
+        document.addEventListener('visibilitychange', visibilityHandler);
     }
 
-    window.addEventListener('storage', async (event) => {
+    storageHandler = async (event) => {
         if (event.key === null) {
             // Storage was cleared across tabs (e.g. localStorage.clear())
             state.allPlayersData = {};
@@ -203,6 +218,7 @@ export function initMainAppCrossTabSync() {
                         if (playerData.playerProfile) state.playerProfile = playerData.playerProfile;
                         if (playerData.heroJourney) state.heroJourney = playerData.heroJourney;
                         if (playerData.onboardingTimestamp !== undefined) state.onboardingTimestamp = playerData.onboardingTimestamp;
+                        if (playerData.sliceTimestamps) state.sliceTimestamps = playerData.sliceTimestamps;
                     }, false, { skipSave: true });
 
                     if (typeof document?.dispatchEvent === 'function') {
@@ -344,5 +360,6 @@ export function initMainAppCrossTabSync() {
             }
             return;
         }
-    });
+    };
+    window.addEventListener('storage', storageHandler);
 }

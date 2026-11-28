@@ -258,6 +258,16 @@ router.post('/pairing/token', requireAuth, async (req, res) => {
     }
 });
 
+router.post('/pairing/status', requireAuth, async (req, res) => {
+    const authUser = /** @type {any} */ (req).authUser;
+    const token = req.body?.pairingToken;
+    if (!token || typeof token !== 'string') {
+        return res.status(400).json({ status: 'invalid' });
+    }
+    const result = getPairingTokenStatus(token, authUser.username);
+    res.status(200).json(result);
+});
+
 router.get('/pairing/status', requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const token = req.query.token;

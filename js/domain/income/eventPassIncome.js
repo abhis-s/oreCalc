@@ -1,7 +1,7 @@
 import { calculateBimonthlyIncome, getPriceForTier } from '../../utils/incomeUtils.js';
 import { eventPassData } from '../../data/incomeSources/eventPass.js';
 import { currencyData } from '../../data/pricingData.js';
-import { DAYS_IN_MONTH, DAYS_IN_WEEK } from '../../data/timeConstants.js';
+import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
 /**
  * Calculates ore and event medal income from free and paid Supercell Event Passes.
@@ -23,8 +23,8 @@ export function calculateEventPassIncome(eventPassState = {}) {
     for (const currencyCode in currencyData) {
         const fullCost = passData.priceTier ? getPriceForTier(passData.priceTier, currencyCode) : 0;
         bimonthlyCosts[currencyCode] = fullCost;
-        monthlyCosts[currencyCode] = Math.round(fullCost / 2);
-        dailyCosts[currencyCode] = (fullCost / 2) / DAYS_IN_MONTH;
+        monthlyCosts[currencyCode] = Math.round(fullCost / MONTHS_IN_BIMONTH);
+        dailyCosts[currencyCode] = (fullCost / MONTHS_IN_BIMONTH) / DAYS_IN_MONTH;
         weeklyCosts[currencyCode] = dailyCosts[currencyCode] * DAYS_IN_WEEK;
     }
 

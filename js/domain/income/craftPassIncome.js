@@ -2,7 +2,7 @@ import { calculateBimonthlyIncome, calculateBimonthlyTraderOfferIncome, getPrice
 import { craftPassData } from '../../data/incomeSources/craftPass.js';
 import { craftPassTraderData } from '../../data/incomeSources/traders.js';
 import { currencyData } from '../../data/pricingData.js';
-import { DAYS_IN_MONTH, DAYS_IN_WEEK } from '../../data/timeConstants.js';
+import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
 /**
  * Calculates ore income and costs for seasonal Craft Pass.
@@ -23,8 +23,8 @@ export function calculateCraftPassIncome(craftPassState = {}) {
     for (const currencyCode in currencyData) {
         const fullCost = passConfig.priceTier ? getPriceForTier(passConfig.priceTier, currencyCode) : 0;
         bimonthlyCosts[currencyCode] = fullCost;
-        monthlyCosts[currencyCode] = Math.round(fullCost / 2);
-        dailyCosts[currencyCode] = (fullCost / 2) / DAYS_IN_MONTH;
+        monthlyCosts[currencyCode] = Math.round(fullCost / MONTHS_IN_BIMONTH);
+        dailyCosts[currencyCode] = (fullCost / MONTHS_IN_BIMONTH) / DAYS_IN_MONTH;
         weeklyCosts[currencyCode] = dailyCosts[currencyCode] * DAYS_IN_WEEK;
     }
 

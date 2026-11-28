@@ -46,6 +46,7 @@ export function renderPasswordSection(hasPassword = true, passkeysCount = curren
             labelKey = 'auth.changePassword';
             icon = 'password';
         }
+        toggleBtn.setAttribute('aria-expanded', isDrawerOpen ? 'true' : 'false');
         toggleBtn.setAttribute('data-i18n', labelKey);
         setAnimatedButtonContent(toggleBtn, translate(labelKey), icon);
     }
@@ -82,7 +83,6 @@ export function togglePasswordDrawer(forceState, hasPassword = true) {
 
     if (isOpen) {
         drawer.removeAttribute('hidden');
-        drawer.setAttribute('aria-expanded', 'true');
         const focusTargetId = hasPassword ? 'account-input-current-password' : 'account-input-new-password';
         const focusInput = /** @type {HTMLInputElement | null} */ (document.getElementById(focusTargetId));
         if (focusInput) {
@@ -94,7 +94,6 @@ export function togglePasswordDrawer(forceState, hasPassword = true) {
         }
     } else {
         drawer.setAttribute('hidden', '');
-        drawer.setAttribute('aria-expanded', 'false');
     }
 
     renderPasswordSection(hasPassword, currentPasskeysCount);

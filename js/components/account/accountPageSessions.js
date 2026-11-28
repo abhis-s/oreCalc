@@ -43,6 +43,7 @@ let pairingFlowGeneration = 0;
 let cachedSessions = [];
 let isSessionsListExpanded = false;
 let isSessionsModuleInitialized = false;
+let isSessionRevoking = false;
 
 /**
  * Loads the user's active sessions from the server and renders them.
@@ -51,6 +52,7 @@ export async function loadAndRenderSessions() {
     if (!isAuthenticated()) return;
     try {
         const sessions = await fetchSessions();
+        if (!isAuthenticated()) return;
         cachedSessions = sessions;
         if (sessions.length <= DEFAULT_VISIBLE_SESSIONS) {
             isSessionsListExpanded = false;
@@ -70,10 +72,11 @@ export async function loadAndRenderSessions() {
  * @param {string} sessionId - ID of target session to revoke.
  */
 async function handleRevokeSession(sessionId) {
-    if (!sessionId) return;
+    if (!sessionId || isSessionRevoking) return;
     const confirmed = await showConfirm(translate('auth.confirmRevokeSession') || 'Are you sure you want to sign out this session?');
-    if (!confirmed) return;
+    if (!confirmed || isSessionRevoking) return;
 
+    isSessionRevoking = true;
     try {
         const res = await revokeSession(sessionId);
         if (res.isCurrent) {
@@ -85,6 +88,8 @@ async function handleRevokeSession(sessionId) {
     } catch (err) {
         logger.error('[Sessions] Revoke session failed:', err);
         showToast(translate('apiErrors.default'), 'error');
+    } finally {
+        isSessionRevoking = false;
     }
 }
 
@@ -92,9 +97,11 @@ async function handleRevokeSession(sessionId) {
  * Handles bulk revocation of all sessions except the current one.
  */
 async function handleRevokeOtherSessions() {
+    if (isSessionRevoking) return;
     const confirmed = await showConfirm(translate('auth.confirmSignOutOthers'));
-    if (!confirmed) return;
+    if (!confirmed || isSessionRevoking) return;
 
+    isSessionRevoking = true;
     try {
         await revokeOtherSessions();
         showToast(translate('auth.allOtherSessionsRevoked'), 'success');
@@ -102,6 +109,8 @@ async function handleRevokeOtherSessions() {
     } catch (err) {
         logger.error('[Sessions] Revoke other sessions failed:', err);
         showToast(translate('apiErrors.default'), 'error');
+    } finally {
+        isSessionRevoking = false;
     }
 }
 
@@ -152,6 +161,7 @@ function stopAndCancelPairing() {
  * @param {{ deviceName?: string, sessionId?: string, alreadyLinked?: boolean }} claimData
  */
 async function handlePairingClaimed(claimData) {
+    pairingFlowGeneration += 1;
     stopPairingTimers();
     setPairingQRLoading(false);
     currentActivePairingToken = null;

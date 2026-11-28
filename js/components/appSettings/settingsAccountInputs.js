@@ -19,6 +19,7 @@ import { isEmoteAvatar, playAvatarAnimationOnce } from '../../utils/avatarUtils.
 let activeAccountDismissListener = null;
 let activeAccountEscapeListener = null;
 let hasAttachedSessionVisibilityListener = false;
+let hasAttachedAccountGlobalListeners = false;
 
 /**
  * Validates the active authenticated session and surfaces an expiry toast if invalidated.
@@ -123,21 +124,24 @@ export function initializeSettingsAccount(options = {}) {
         headerBtn.dataset.accountInitialized = 'true';
     }
 
-    document.addEventListener('auth:state-change', () => {
-        updateAccountUI(getAuthenticatedUser());
-    });
+    if (!hasAttachedAccountGlobalListeners && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        hasAttachedAccountGlobalListeners = true;
+        document.addEventListener('auth:state-change', () => {
+            updateAccountUI(getAuthenticatedUser());
+        });
 
-    document.addEventListener('languageChanged', () => {
-        updateAccountUI(getAuthenticatedUser());
-    });
+        document.addEventListener('languageChanged', () => {
+            updateAccountUI(getAuthenticatedUser());
+        });
 
-    document.addEventListener('pwa:installable', () => {
-        updateAccountUI(getAuthenticatedUser());
-    });
+        document.addEventListener('pwa:installable', () => {
+            updateAccountUI(getAuthenticatedUser());
+        });
 
-    document.addEventListener('pwa:installed', () => {
-        updateAccountUI(getAuthenticatedUser());
-    });
+        document.addEventListener('pwa:installed', () => {
+            updateAccountUI(getAuthenticatedUser());
+        });
+    }
 
     const handleLogout = async () => {
         toggleAccountPopover(false);

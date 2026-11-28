@@ -389,6 +389,10 @@ export function playAvatarAnimationOnce(targetEl, avatar, size = '100') {
         imgEl._avatarAnimPending = false;
         setAnimationClasses(true);
         scheduleRestore();
+    }).catch(() => {
+        hostEl._avatarAnimPending = false;
+        imgEl._avatarAnimPending = false;
+        revokeTrackedBlobUrl(hostEl, imgEl);
     });
 
     return true;

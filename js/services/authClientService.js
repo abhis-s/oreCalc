@@ -305,12 +305,16 @@ export async function loginWithPassword(username, password, turnstileToken = '')
 export function purgeLocalDataOnLogin(incomingUserId) {
     if (state) {
         state.savedPlayerTags = ['DEFAULT0'];
+        state.savedPlayerTagsUpdatedAt = 0;
         state.allPlayersData = {};
         state.playerProfile = null;
         state.heroes = null;
         state.storedOres = null;
         state.income = null;
         state.planner = null;
+        state.heroJourney = { acceleratedRewards: false, revealBeyondTH: false, hidden: false };
+        state.onboardingTimestamp = null;
+        state.sliceTimestamps = {};
     }
 
     if (typeof localStorage === 'undefined') return;
@@ -341,11 +345,15 @@ export function purgeLocalDataOnLogin(incomingUserId) {
     // Wipe transient sync artifacts and tool states
     const transientKeys = [
         'clashCalc_stateResetEpoch',
+        'oreCalc_stateResetEpoch',
         'clashCalc_activePasskeyId',
+        'oreCalc_activePasskeyId',
         'clashCalc_damageCalcState',
         'oreCalc_damageCalcState',
         'clashCalc_custom_chip_draft',
-        'oreCalc_custom_chip_draft'
+        'oreCalc_custom_chip_draft',
+        'oreCalculatorState',
+        'OreCalculatorState'
     ];
     transientKeys.forEach(k => localStorage.removeItem(k));
 
@@ -383,19 +391,24 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
     try {
         if (state) {
             state.savedPlayerTags = ['DEFAULT0'];
+            state.savedPlayerTagsUpdatedAt = 0;
             state.allPlayersData = {};
             state.playerProfile = null;
+            state.onboardingTimestamp = null;
+            state.sliceTimestamps = {};
             if (keepResetLock) {
                 state.heroes = null;
                 state.storedOres = null;
                 state.income = null;
                 state.planner = null;
+                state.heroJourney = { acceleratedRewards: false, revealBeyondTH: false, hidden: false };
             } else {
                 const defaults = getDefaultPlayerState();
                 state.heroes = defaults.heroes;
                 state.storedOres = defaults.storedOres;
                 state.income = defaults.income;
                 state.planner = defaults.planner;
+                state.heroJourney = defaults.heroJourney || { acceleratedRewards: false, revealBeyondTH: false, hidden: false };
             }
         }
 
@@ -437,8 +450,13 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
 
         const syncKeys = [
             'clashCalc_stateResetEpoch',
+            'oreCalc_stateResetEpoch',
             'clashCalc_activePasskeyId',
+            'oreCalc_activePasskeyId',
             'clashCalc_damageCalcState',
+            'oreCalc_damageCalcState',
+            'clashCalc_custom_chip_draft',
+            'oreCalc_custom_chip_draft',
             'oreCalculatorState',
             'OreCalculatorState'
         ];
@@ -740,12 +758,16 @@ export function initCrossTabAuthSync() {
                     // Another tab logged out
                     if (state) {
                         state.savedPlayerTags = ['DEFAULT0'];
+                        state.savedPlayerTagsUpdatedAt = 0;
                         state.allPlayersData = {};
                         state.playerProfile = null;
                         state.heroes = null;
                         state.storedOres = null;
                         state.income = null;
                         state.planner = null;
+                        state.heroJourney = { acceleratedRewards: false, revealBeyondTH: false, hidden: false };
+                        state.onboardingTimestamp = null;
+                        state.sliceTimestamps = {};
                     }
                     if (typeof document?.dispatchEvent === 'function') {
                         document.dispatchEvent(new CustomEvent('auth:state-change', { detail: { action: 'logout' } }));

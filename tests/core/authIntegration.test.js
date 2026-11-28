@@ -254,41 +254,46 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         ];
         ids.forEach(createEl);
 
+        const origGetElementById = globalThis.document.getElementById;
         globalThis.document.getElementById = (id) => elements.get(id) || null;
 
-        // Authenticated non-supporter user still shows badge in muted state (without .is-supporter)
-        updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: false });
-        assert.equal(elements.get('account-popover-username').textContent, 'layout_user_1');
-        assert.equal(elements.get('account-popover-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
-        assert.equal(elements.get('header-account-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
-        assert.ok(elements.get('header-account-btn').classList.contains('is-authenticated'));
-        assert.ok(elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
-        assert.ok(!elements.get('header-account-avatar-img').classList.contains('is-hidden'));
-        assert.ok(elements.get('account-popover-guest-section').classList.contains('is-hidden'));
-        assert.ok(!elements.get('account-popover-auth-section').classList.contains('is-hidden'));
-        assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-        assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
-        assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-        assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusInactive');
+        try {
+            // Authenticated non-supporter user still shows badge in muted state (without .is-supporter)
+            updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: false });
+            assert.equal(elements.get('account-popover-username').textContent, 'layout_user_1');
+            assert.equal(elements.get('account-popover-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
+            assert.equal(elements.get('header-account-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
+            assert.ok(elements.get('header-account-btn').classList.contains('is-authenticated'));
+            assert.ok(elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
+            assert.ok(!elements.get('header-account-avatar-img').classList.contains('is-hidden'));
+            assert.ok(elements.get('account-popover-guest-section').classList.contains('is-hidden'));
+            assert.ok(!elements.get('account-popover-auth-section').classList.contains('is-hidden'));
+            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
+            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
+            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
+            assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusInactive');
 
-        // Authenticated supporter shows active gold premium icon next to username
-        updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: true });
-        assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-        assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
-        assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-        assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusActive');
+            // Authenticated supporter shows active gold premium icon next to username
+            updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: true });
+            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
+            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
+            assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
+            assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusActive');
 
-        // Guest user (null)
-        updateAccountUI(null);
-        assert.equal(elements.get('account-popover-username').textContent, '');
-        assert.ok(!elements.get('header-account-btn').classList.contains('is-authenticated'));
-        assert.ok(!elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
-        assert.ok(elements.get('header-account-avatar-img').classList.contains('is-hidden'));
-        assert.ok(!elements.get('account-popover-guest-section').classList.contains('is-hidden'));
-        assert.ok(elements.get('account-popover-auth-section').classList.contains('is-hidden'));
-        assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-        assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-        assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), true);
+            // Guest user (null)
+            updateAccountUI(null);
+            assert.equal(elements.get('account-popover-username').textContent, '');
+            assert.ok(!elements.get('header-account-btn').classList.contains('is-authenticated'));
+            assert.ok(!elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
+            assert.ok(elements.get('header-account-avatar-img').classList.contains('is-hidden'));
+            assert.ok(!elements.get('account-popover-guest-section').classList.contains('is-hidden'));
+            assert.ok(elements.get('account-popover-auth-section').classList.contains('is-hidden'));
+            assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
+            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
+            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), true);
+        } finally {
+            globalThis.document.getElementById = origGetElementById;
+        }
     });
 
     test('normalizeWebAuthnError normalizes WebAuthn errors and DOMExceptions accurately', () => {

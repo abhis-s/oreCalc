@@ -58,7 +58,17 @@ export function solveZapQuakeCombinations(
 ) {
     const def = getDefensesData()[defenseKey];
     if (!def) {
-        return { optimalCombination: null, candidates: [], totalCombinationsTested: 0, reason: 'invalid_defense' };
+        return {
+            defenseKey,
+            defenseLevel,
+            targetHp: 0,
+            isImmuneToLightning: false,
+            isImmuneToEarthquake: false,
+            optimalCombination: null,
+            combinations: [],
+            bestAttempt: null,
+            reason: 'invalid_defense'
+        };
     }
 
     const modifier = resolveBattleModifier(options);
@@ -172,10 +182,35 @@ export function solveZapQuakeCombinations(
         }
     }
 
+    /** @type {Map<string, number>} */
+    const equipDamageCache = new Map();
+    for (const eqItem of enabledEquipment) {
+        const key = `${eqItem.id}_${eqItem.level}`;
+        if (!equipDamageCache.has(key)) {
+            equipDamageCache.set(
+                key,
+                calculateEquipmentTargetDamage(eqItem.id, eqItem.level, defenseKey, targetHp, { level: defenseLevel })
+            );
+        }
+    }
+
+    /** @type {Map<string, number>} */
+    const eqPoolDamageCache = new Map();
+    const getMemoizedEqDamage = (eqReg, eqCc) => {
+        if (eqReg === 0 && eqCc === 0) return 0;
+        const key = `${eqReg}_${eqCc}`;
+        let cached = eqPoolDamageCache.get(key);
+        if (cached === undefined) {
+            cached = calculateEarthquakeDamageWithPools(targetHp, eqReg, eqLevel, eqCc, ccEqLevel, defenseKey);
+            eqPoolDamageCache.set(key, cached);
+        }
+        return cached;
+    };
+
     for (const equipList of equipCombos) {
         let equipDamage = 0;
         for (const item of equipList) {
-            equipDamage += calculateEquipmentTargetDamage(item.id, item.level, defenseKey, targetHp, { level: defenseLevel });
+            equipDamage += equipDamageCache.get(`${item.id}_${item.level}`) ?? 0;
         }
 
         const remainingAfterEquip = Math.max(0, targetHp - equipDamage);
@@ -218,9 +253,7 @@ export function solveZapQuakeCombinations(
                 if (totalEq > maxEqLimit) continue;
                 if (!isRegZapAllowed && !isCcZapAllowed && totalEq === 0) continue;
 
-                const eqDamage = totalEq > 0
-                    ? calculateEarthquakeDamageWithPools(targetHp, eqReg, eqLevel, eqCc, ccEqLevel, defenseKey)
-                    : 0;
+                const eqDamage = getMemoizedEqDamage(eqReg, eqCc);
                 const remainingHp = Math.max(0, remainingAfterEquip - eqDamage);
 
                 /** @type {Array<{ regZaps: number, ccZaps: number, totalZapDamage: number }>} */
@@ -377,7 +410,7 @@ export function solveZapQuakeCombinations(
             let equipDmg = 0;
             const equipDetails = [];
             for (const item of equipList) {
-                const dmg = calculateEquipmentTargetDamage(item.id, item.level, defenseKey, targetHp, { level: defenseLevel });
+                const dmg = equipDamageCache.get(`${item.id}_${item.level}`) ?? 0;
                 equipDmg += dmg;
                 equipDetails.push({ id: item.id, level: item.level, rawLevel: item.rawLevel, damage: dmg });
             }
@@ -395,9 +428,7 @@ export function solveZapQuakeCombinations(
                     const totalEq = eqReg + eqCc;
                     if (totalEq > maxTotalHousing) continue;
                     if (totalEq > maxEqLimit) continue;
-                    const eqDmg = totalEq > 0
-                        ? calculateEarthquakeDamageWithPools(targetHp, eqReg, eqLevel, eqCc, ccEqLevel, defenseKey)
-                        : 0;
+                    const eqDmg = getMemoizedEqDamage(eqReg, eqCc);
 
                     const remainingHousing = Math.max(0, maxTotalHousing - totalEq);
                     const maxRegZapPool = isRegZapAllowed ? Math.max(0, regCap - eqReg) : 0;
@@ -684,7 +715,7 @@ function buildStepDetails(
             rawLevel: item.rawLevel || item.level,
             damageDealt: actualDmg,
             remainingHp: currentHp,
-            percentRemaining: Math.round((currentHp / targetHp) * 1000) / 10
+            percentRemaining: targetHp > 0 ? Math.round((currentHp / targetHp) * 1000) / 10 : 0
         });
         if (currentHp <= 0) break;
     }
@@ -714,7 +745,7 @@ function buildStepDetails(
                 isDonated: strike.isDonated,
                 damageDealt: actualDmg,
                 remainingHp: currentHp,
-                percentRemaining: Math.round((currentHp / targetHp) * 1000) / 10
+                percentRemaining: targetHp > 0 ? Math.round((currentHp / targetHp) * 1000) / 10 : 0
             });
             if (currentHp <= 0) break;
         }
@@ -742,7 +773,7 @@ function buildStepDetails(
                 isDonated: strike.isDonated,
                 damageDealt: actualDmg,
                 remainingHp: currentHp,
-                percentRemaining: Math.round((currentHp / targetHp) * 1000) / 10
+                percentRemaining: targetHp > 0 ? Math.round((currentHp / targetHp) * 1000) / 10 : 0
             });
             if (currentHp <= 0) break;
         }

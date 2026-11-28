@@ -130,9 +130,29 @@ export async function promptPwaInstall() {
     }
 
     if (typeof document !== 'undefined') {
-        document.dispatchEvent(new CustomEvent('app:pwa-install-guide', { detail: { platform: 'ios' } }));
+        document.dispatchEvent(new CustomEvent('app:pwa-install-guide', { detail: { platform: 'unsupported' } }));
     }
     return 'unsupported';
+}
+
+function safeSessionGet(key) {
+    try {
+        return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function safeSessionSet(key, value) {
+    try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, value);
+    } catch (_) {}
+}
+
+function safeSessionRemove(key) {
+    try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key);
+    } catch (_) {}
 }
 
 /**
@@ -170,8 +190,8 @@ export function initializePwaService() {
 
     const handleSWWaiting = (reg) => {
         logger.log('A new version of OreCalc is available and waiting.');
-        if (!sessionStorage.getItem('oreCalcUpdateDetectedAt')) {
-            sessionStorage.setItem('oreCalcUpdateDetectedAt', Date.now().toString());
+        if (!safeSessionGet('oreCalcUpdateDetectedAt')) {
+            safeSessionSet('oreCalcUpdateDetectedAt', Date.now().toString());
         }
         if (typeof document !== 'undefined') {
             document.dispatchEvent(new CustomEvent('app:pwa-update-waiting', { detail: { wb, registration: reg } }));
@@ -201,13 +221,13 @@ export function initializePwaService() {
             return;
         }
         if (refreshing) return;
-        const lastSwReload = Number(sessionStorage.getItem('clashCalc_lastSwReload') || 0);
+        const lastSwReload = Number(safeSessionGet('clashCalc_lastSwReload') || 0);
         const now = Date.now();
         if (lastSwReload && (now - lastSwReload < 10000)) {
             logger.warn('Service worker controlling reload loop detected. Aborting reload.');
             return;
         }
-        sessionStorage.setItem('clashCalc_lastSwReload', String(now));
+        safeSessionSet('clashCalc_lastSwReload', String(now));
         refreshing = true;
         markSWUpdated();
         window.location.reload();
@@ -221,23 +241,23 @@ export function initializePwaService() {
     // Listen for server-forced update events (e.g., on 426 responses)
     if (typeof document !== 'undefined') {
         document.addEventListener('app:api-version-force-update', () => {
-            const lastReload = sessionStorage.getItem('clashCalc_lastSwReload');
+            const lastReload = safeSessionGet('clashCalc_lastSwReload');
             const now = Date.now();
             if (lastReload && (now - Number(lastReload) < 15000)) {
                 logger.warn('Forced update reload loop detected. Aborting automatic reload.');
                 return;
             }
-            sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+            safeSessionRemove('oreCalcUpdateDetectedAt');
 
             wb.register().then(reg => {
                 if (reg && reg.waiting) {
                     wb.messageSkipWaiting();
                 } else {
-                    sessionStorage.setItem('clashCalc_lastSwReload', now.toString());
+                    safeSessionSet('clashCalc_lastSwReload', now.toString());
                     markSWUpdated();
                     window.location.reload();
                 }
-            });
+            }).catch(() => {});
         });
     }
 
@@ -250,7 +270,7 @@ export function initializePwaService() {
             if (reg.waiting) {
                 handleSWWaiting(reg.waiting);
             } else {
-                sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+                safeSessionRemove('oreCalcUpdateDetectedAt');
                 if (typeof document !== 'undefined') {
                     document.dispatchEvent(new CustomEvent('app:pwa-update-cleared'));
                 }

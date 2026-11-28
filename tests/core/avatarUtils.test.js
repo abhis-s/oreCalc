@@ -128,7 +128,11 @@ test('avatarUtils - playAvatarAnimationOnce lifecycle and non-cancellation contr
         const fired1 = playAvatarAnimationOnce(fakeImg, 'barbarian_laugh', '100');
         assert.equal(fired1, true);
         await new Promise((r) => setTimeout(r, 10));
-        assert.ok(currentSrc.startsWith('blob:') || currentSrc === '/assets/avatars/emotes/barbarian_laugh-100.webp');
+        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            assert.ok(currentSrc.startsWith('blob:'));
+        } else {
+            assert.equal(currentSrc, '/assets/avatars/emotes/barbarian_laugh-100.webp');
+        }
         assert.equal(currentSrc.includes('?play='), false);
         assert.ok(fakeImg._avatarAnimTimer);
         assert.ok(fakeImg.classList.contains('is-animating'));

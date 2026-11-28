@@ -323,3 +323,111 @@ test('supporterMailService - sends admin notification on new supporter redemptio
     assert.equal(capturedAdminMail.to, 'alerts@clashcalc.com');
     assert.ok(capturedAdminMail.text.includes('RedFex'));
 });
+
+test('supporterCodeService - already-supporter account does not consume a fresh active code', async () => {
+    const db = createInMemoryFirestore({
+        accounts: {
+            vipuser: { username: 'VipUser', isSupporter: true }
+        }
+    });
+
+    const minted = await mintSupporterCode({
+        db,
+        source: 'bmc',
+        bmcEventId: 'donation.created:9991',
+        supporterEmail: 'vip@example.com',
+        supporterName: 'VipUser'
+    });
+    assert.ok(minted.code);
+
+    const res = await redeemSupporterCodeAtomic({
+        db,
+        account: { username: 'VipUser', isSupporter: true },
+        rawCode: minted.code,
+        env: { NODE_ENV: 'production' }
+    });
+    assert.equal(res.success, true);
+    assert.equal(res.newlyActivated, false);
+    assert.equal(db.collections.get('supporterCodes').get(minted.codeHash).status, 'active');
+});
+
+test('webhookRoutes - POST /bmc enforces secret, HMAC signature, JSON validity, and production test-mode skip', async () => {
+    const webhookRouter = require('../routes/webhookRoutes.js');
+    const bmcLayer = webhookRouter.stack.find((layer) => layer.route?.path === '/bmc' && /** @type {any} */ (layer.route).methods?.post);
+    assert.ok(bmcLayer, 'POST /bmc route must be registered');
+    const handler = bmcLayer.route.stack.at(-1).handle;
+
+    const invoke = async ({ body, headers = {} }) => {
+        let statusCode = 200;
+        let jsonBody = null;
+        const res = {
+            status(code) {
+                statusCode = code;
+                return res;
+            },
+            json(payload) {
+                jsonBody = payload;
+                return res;
+            }
+        };
+        await handler(/** @type {any} */ ({ body, headers }), /** @type {any} */ (res), () => {});
+        return { statusCode, jsonBody };
+    };
+
+    const origSecret = process.env.BMC_WEBHOOK_SECRET;
+    const origNodeEnv = process.env.NODE_ENV;
+    const origConsoleError = console.error;
+    console.error = () => {};
+
+    try {
+        delete process.env.BMC_WEBHOOK_SECRET;
+        const missingSecret = await invoke({ body: Buffer.from('{}') });
+        assert.equal(missingSecret.statusCode, 503);
+        assert.equal(missingSecret.jsonBody.reason, 'webhookNotConfigured');
+
+        const secret = 'route_test_secret_abc123';
+        process.env.BMC_WEBHOOK_SECRET = secret;
+
+        const invalidSig = await invoke({
+            body: Buffer.from(JSON.stringify({ type: 'donation.created', data: { id: 1 } })),
+            headers: { 'x-signature-sha256': '0000' }
+        });
+        assert.equal(invalidSig.statusCode, 401);
+        assert.equal(invalidSig.jsonBody.reason, 'invalidSignature');
+
+        const badJsonBuf = Buffer.from('{not valid json', 'utf8');
+        const badJsonSig = crypto.createHmac('sha256', secret).update(badJsonBuf).digest('hex');
+        const badJsonRes = await invoke({
+            body: badJsonBuf,
+            headers: { 'x-signature-sha256': badJsonSig }
+        });
+        assert.equal(badJsonRes.statusCode, 400);
+        assert.equal(badJsonRes.jsonBody.reason, 'invalidPayload');
+
+        const nonGrantBuf = Buffer.from(JSON.stringify({ type: 'membership.cancelled', data: { id: 7 } }), 'utf8');
+        const nonGrantSig = crypto.createHmac('sha256', secret).update(nonGrantBuf).digest('hex');
+        const nonGrantRes = await invoke({
+            body: nonGrantBuf,
+            headers: { 'x-signature-sha256': nonGrantSig }
+        });
+        assert.equal(nonGrantRes.statusCode, 200);
+        assert.equal(nonGrantRes.jsonBody.ignored, true);
+
+        process.env.NODE_ENV = 'production';
+        const testModeBuf = Buffer.from(JSON.stringify({ type: 'donation.created', live_mode: false, data: { id: 8 } }), 'utf8');
+        const testModeSig = crypto.createHmac('sha256', secret).update(testModeBuf).digest('hex');
+        const testModeRes = await invoke({
+            body: testModeBuf,
+            headers: { 'x-signature-sha256': testModeSig }
+        });
+        assert.equal(testModeRes.statusCode, 200);
+        assert.equal(testModeRes.jsonBody.ignored, true);
+        assert.equal(testModeRes.jsonBody.reason, 'testMode');
+    } finally {
+        console.error = origConsoleError;
+        if (origSecret === undefined) delete process.env.BMC_WEBHOOK_SECRET;
+        else process.env.BMC_WEBHOOK_SECRET = origSecret;
+        if (origNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = origNodeEnv;
+    }
+});

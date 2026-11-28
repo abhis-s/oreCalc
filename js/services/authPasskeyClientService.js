@@ -369,7 +369,13 @@ export async function authenticateWithPasskeyAutofill() {
     }
 
     if (!optionsRes?.ok) return null;
-    const { options, challengeId } = await optionsRes.json();
+    let options;
+    let challengeId;
+    try {
+        ({ options, challengeId } = await optionsRes.json());
+    } catch {
+        return null;
+    }
 
     let assertionResponse;
     try {
@@ -401,7 +407,12 @@ export async function authenticateWithPasskeyAutofill() {
 
     if (!verifyRes?.ok) return null;
 
-    const data = await verifyRes.json();
+    let data;
+    try {
+        data = await verifyRes.json();
+    } catch {
+        return null;
+    }
     applyAuthSession(data, 'login');
     return data;
 }

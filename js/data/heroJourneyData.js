@@ -1,13 +1,13 @@
-export const heroMaxLevelsPerTH = {
-    barbarianKing:  { 7: 10, 8: 20, 9: 30, 10: 40, 11: 50, 12: 65, 13: 75, 14: 85, 15: 90, 16: 95, 17: 100, 18: 110, 19: 115 },
-    archerQueen:    { 8: 10, 9: 30, 10: 40, 11: 50, 12: 65, 13: 75, 14: 85, 15: 90, 16: 95, 17: 100, 18: 110, 19: 115 },
-    minionPrince:   { 9: 10, 10: 20, 11: 30, 12: 40, 13: 50, 14: 60, 15: 70, 16: 80, 17: 90, 18: 95, 19: 100 },
-    grandWarden:    { 11: 20, 12: 40, 13: 50, 14: 60, 15: 65, 16: 70, 17: 75, 18: 85, 19: 90 },
-    royalChampion:  { 13: 25, 14: 30, 15: 40, 16: 45, 17: 50, 18: 55, 19: 60 },
-    dragonDuke:     { 15: 10, 16: 15, 17: 20, 18: 25, 19: 30 }
-};
+export const heroMaxLevelsPerTH = Object.freeze({
+    barbarianKing:  Object.freeze({ 7: 10, 8: 20, 9: 30, 10: 40, 11: 50, 12: 65, 13: 75, 14: 85, 15: 90, 16: 95, 17: 100, 18: 110, 19: 115 }),
+    archerQueen:    Object.freeze({ 8: 10, 9: 30, 10: 40, 11: 50, 12: 65, 13: 75, 14: 85, 15: 90, 16: 95, 17: 100, 18: 110, 19: 115 }),
+    minionPrince:   Object.freeze({ 9: 10, 10: 20, 11: 30, 12: 40, 13: 50, 14: 60, 15: 70, 16: 80, 17: 90, 18: 95, 19: 100 }),
+    grandWarden:    Object.freeze({ 11: 20, 12: 40, 13: 50, 14: 60, 15: 65, 16: 70, 17: 75, 18: 85, 19: 90 }),
+    royalChampion:  Object.freeze({ 13: 25, 14: 30, 15: 40, 16: 45, 17: 50, 18: 55, 19: 60 }),
+    dragonDuke:     Object.freeze({ 15: 10, 16: 15, 17: 20, 18: 25, 19: 30 })
+});
 
-export const oreChestRewardsNormal = {
+export const oreChestRewardsNormal = Object.freeze({
     8:  { shiny: { min: 250, max: 350, avg: 300 }, glowy: { min: 9, max: 19, avg: 14 }, starry: { min: 1, max: 3, avg: 2 } },
     9:  { shiny: { min: 300, max: 400, avg: 350 }, glowy: { min: 12, max: 22, avg: 17 }, starry: { min: 1, max: 3, avg: 2 } },
     10: { shiny: { min: 350, max: 450, avg: 400 }, glowy: { min: 15, max: 25, avg: 20 }, starry: { min: 2, max: 4, avg: 3 } },
@@ -20,9 +20,9 @@ export const oreChestRewardsNormal = {
     17: { shiny: { min: 1750, max: 1950, avg: 1850 }, glowy: { min: 80, max: 100, avg: 90 }, starry: { min: 40, max: 50, avg: 45 } },
     18: { shiny: { min: 1950, max: 2150, avg: 2050 }, glowy: { min: 90, max: 110, avg: 100 }, starry: { min: 50, max: 60, avg: 55 } },
     19: { shiny: { min: 2150, max: 2350, avg: 2250 }, glowy: { min: 100, max: 120, avg: 110 }, starry: { min: 60, max: 70, avg: 65 } }
-};
+});
 
-export const oreChestRewardsAccelerated = {
+export const oreChestRewardsAccelerated = Object.freeze({
     8:  { shiny: { min: 250, max: 350, avg: 300 }, glowy: { min: 9, max: 19, avg: 14 }, starry: { min: 1, max: 3, avg: 2 } },
     9:  { shiny: { min: 650, max: 750, avg: 700 }, glowy: { min: 29, max: 39, avg: 34 }, starry: { min: 1, max: 3, avg: 2 } },
     10: { shiny: { min: 750, max: 850, avg: 800 }, glowy: { min: 35, max: 45, avg: 40 }, starry: { min: 4, max: 8, avg: 6 } },
@@ -35,9 +35,9 @@ export const oreChestRewardsAccelerated = {
     17: { shiny: { min: 3600, max: 3800, avg: 3700 }, glowy: { min: 170, max: 190, avg: 180 }, starry: { min: 95, max: 105, avg: 100 } },
     18: { shiny: { min: 4000, max: 4200, avg: 4100 }, glowy: { min: 190, max: 210, avg: 200 }, starry: { min: 110, max: 120, avg: 115 } },
     19: { shiny: { min: 4400, max: 4600, avg: 4500 }, glowy: { min: 210, max: 230, avg: 220 }, starry: { min: 125, max: 135, avg: 130 } }
-};
+});
 
-export const heroJourneyNodes = [
+export const heroJourneyNodes = Object.freeze([
     {
         "level": 2,
         "type": "resource",
@@ -884,4 +884,4 @@ export const heroJourneyNodes = [
         "amount": 1,
         "icon": "assets/magicItems/bookOfHeroes.png"
     }
-];
+]);

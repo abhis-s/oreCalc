@@ -2,6 +2,7 @@
   "id": "blizzard_axe",
   "type": "active",
   "rarity": "legendary",
+  "costSchedule": "modern",
   "staticStats": [
     {
       "key": "cooldownTime",
