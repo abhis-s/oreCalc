@@ -1,5 +1,15 @@
 export const changelogData = [
     {
+        version: "v3.2.0",
+        date: "2026-11-28",
+        changes: [
+            { type: "feature", text: "<strong>Town Hall 19, Craft Pass &amp; Legendary Equipment</strong>: Added full Town Hall 19 Hero's Journey milestones, TH-scaled Star Bonus rewards breakdown, Craft Pass income modeling, custom equipment support, post-max storage goals, and updated Frost Flake statistics." },
+            { type: "feature", text: "<strong>Animated Emotes, Prestige Milestones &amp; Slice-Level Cloud Sync</strong>: Added animated emote avatars, prestige account badges, supporter code redemption, refined QR pairing, 90-day sliding sessions, and per-slice Last-Write-Wins cloud conflict merging." },
+            { type: "fix", text: "<strong>Mobile Touch, WebKit &amp; Offline PWA Reliability</strong>: Hardened offline pre-hydration and locale recovery, resolved iOS keyboard popover offsets and touch ghost-clicks, and stabilized SPA route navigation." },
+            { type: "chore", text: "<strong>Security Hardening &amp; Pipeline Acceleration</strong>: Hardened session, webhook, DOM sanitization, and edge IP verification, universalized frozen test suites, and upgraded frontend build compute and multi-core asset optimization." }
+        ]
+    },
+    {
         version: "v3.1.0",
         date: "2026-11-05",
         changes: [

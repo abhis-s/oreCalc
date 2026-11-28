@@ -43,7 +43,7 @@ export const DEFAULT_CUSTOM_CHIP_SETTINGS = Object.freeze({
  */
 export function getDefaultState() {
     return {
-        appVersion: (typeof window !== 'undefined' ? window.__ENV__?.APP_VERSION : null) || '3.1.0',
+        appVersion: (typeof window !== 'undefined' ? window.__ENV__?.APP_VERSION : null) || '3.2.0',
         timestamp: new Date(0).toISOString(),
         activeTab: 'home-tab',
         savedPlayerTags: [],

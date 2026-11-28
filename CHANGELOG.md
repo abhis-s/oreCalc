@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [3.2.0] - 2026-11-28
+
+### Added
+
+- **Town Hall 19 & Hero's Journey Expansion**: Added Town Hall 19 support across equipment caps, Hero's Journey milestone tracks, hero level caps, and town-hall-scaled Star Bonus ore rewards with an interactive breakdown popover.
+- **Legendary Rarity, Craft Pass & Custom Equipment**: Added Legendary rarity support, Craft Pass and Craft Pass Trader income modeling, custom equipment items, post-max ore storage goals, and confirmed Frost Flake equipment statistics.
+- **Animated Emote Avatars, Prestige & Supporter Fulfillment**: Added animated WebP emote avatars, prestige progression milestones, and automated Buy Me a Coffee supporter code redemption in Account Center.
+- **Hybrid Offline Pre-Hydration & Localized Formatting**: Implemented static structural skeletons, hybrid PWA offline asset caching, locale-aware decimal and thousands delimiters, and modularized header partials across all portals.
+
+### Changed
+
+- **Slice-Level Last-Write-Wins Cloud Sync**: Upgraded cloud synchronization with deterministic per-slice LWW merge conflict resolution, focus sync lifecycle management, QR device pairing improvements, and 90-day sliding session lifetimes.
+- **Frontend Cloud Build & Pipeline Acceleration**: Upgraded frontend Cloud Build compute (`E2_HIGHCPU_8`), scaled `UV_THREADPOOL_SIZE` and image optimizer concurrency to host CPUs, added a local SHA-256 image cache (`--no-cache` / `build:no-cache` opt-out, disabled in container builds), eliminated redundant screenshot/OG/APNG transcoding while keeping AVIF `effort: 6`, consolidated Dart Sass into a single multi-entry invocation, and updated `.dockerignore`.
+- **Test Universalization & Freeze Gate**: Replaced synthetic DOM mock engines with universal domain and contract tests (`1,145` tests across `181` suites) backed by a mechanical freeze manifest.
+
+### Fixed
+
+- **Mobile, Touch & Navigation Stability**: Resolved iOS virtual keyboard popover displacement, touch ghost-click triggers, WebKit transition flicker, SPA route mount listener lifecycles, and offline locale recovery.
+- **State Persistence & Sync Integrity**: Hardened transactional `handleStateUpdate()` mutations, prevented optimistic avatar swaps on failure, and fixed startup timestamp corruption across devices.
+
+### Security
+
+- **Authentication, Webhook & Edge Hardening**: Enforced strict JWT secrets and algorithm pinning, fail-closed Turnstile verification, Buy Me a Coffee webhook validation, revoked-session checks on cloud sync routes, DOM XSS escaping, and shared Cloudflare origin secret (`x-origin-secret`) proxy IP verification.
+
+---
+
 ## [3.1.0] - 2026-11-05
 
 ### Added

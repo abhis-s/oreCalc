@@ -439,7 +439,7 @@ export function mergeAppStatesLWW(localData, cloudData, nowMs = Date.now()) {
     const mergedState = {
         ...(cloudIsNewerRoot ? localData : cloudData),
         ...(cloudIsNewerRoot ? cloudData : localData),
-        appVersion: cloudData?.appVersion || localData?.appVersion || '3.1.0',
+        appVersion: cloudData?.appVersion || localData?.appVersion || '3.2.0',
         timestamp: resolvedTimestamp,
         savedPlayerTags,
         ...(resolvedTagsUpdatedAt > 0 ? { savedPlayerTagsUpdatedAt: resolvedTagsUpdatedAt } : {}),

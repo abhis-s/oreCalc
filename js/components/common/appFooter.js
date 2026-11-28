@@ -242,7 +242,7 @@ class AppFooterController {
      * @param {{ version?: string }} [options={}]
      */
     init(options = {}) {
-        const rawVersion = (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || options.version || '3.1.0';
+        const rawVersion = (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || options.version || '3.2.0';
         const formattedVersion = 'v' + String(rawVersion).replace(/^v/, '');
 
         const versionDisplays = document.querySelectorAll('#app-version-display, .navigation-drawer__app-version, #support-sw-version-text');
