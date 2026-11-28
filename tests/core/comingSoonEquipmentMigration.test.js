@@ -316,7 +316,7 @@ describe('Coming Soon Equipment Planning Migration & State Purging', () => {
 
         // Zero items must have missing or undefined images
         for (const item of globalPriorityList) {
-            assert.ok(item.image, `Priority list item ${item.name} must have a defined image`);
+            assert.ok(item.image, item.name);
             assert.notEqual(item.name, 'Coming Soon');
         }
     });

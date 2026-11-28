@@ -72,7 +72,7 @@ describe('Language Router Domain Suite', () => {
 
             for (const { path, expected } of paths) {
                 const cleanup = mockGlobal('window', { location: { pathname: path } });
-                assert.equal(getLanguageFromPath(), expected, `Failed for path: ${path}`);
+                assert.equal(getLanguageFromPath(), expected, path);
                 cleanup();
             }
         });
@@ -81,7 +81,7 @@ describe('Language Router Domain Suite', () => {
             const paths = ['/fr', '/es', '/privacy', '/terms', '/licenses', '/some/nested/route'];
             for (const path of paths) {
                 const cleanup = mockGlobal('window', { location: { pathname: path } });
-                assert.equal(getLanguageFromPath(), null, `Should return null for: ${path}`);
+                assert.equal(getLanguageFromPath(), null, path);
                 cleanup();
             }
         });
@@ -270,8 +270,8 @@ describe('Language Router Domain Suite', () => {
 
             syncLanguageUrl('de', false);
 
-            assert.equal(pushedUrl, null, 'Must NOT pushState without user activation');
-            assert.equal(replacedUrl, '/de/#planner', 'Must replaceState when user activation is absent');
+            assert.equal(pushedUrl, null);
+            assert.equal(replacedUrl, '/de/#planner');
         });
 
         test('strips trailing index.html from localized URLs and canonicals', () => {
@@ -503,16 +503,16 @@ describe('Language Router Domain Suite', () => {
             ].join('\n');
 
             const deHtml = generateLocalizedHtml(rawHeaderHtml, 'de', ['en', 'de', 'tr', 'zh'], false);
-            assert.ok(deHtml.includes('href="/de/" class="brand-title-link"'), 'Must rewrite brand-title-link to /de/');
-            assert.ok(deHtml.includes('href="/de/" class="landing-brand"'), 'Must rewrite landing-brand to /de/');
+            assert.ok(deHtml.includes('href="/de/" class="brand-title-link"'));
+            assert.ok(deHtml.includes('href="/de/" class="landing-brand"'));
 
             const trHtml = generateLocalizedHtml(rawHeaderHtml, 'tr', ['en', 'de', 'tr', 'zh'], false);
-            assert.ok(trHtml.includes('href="/tr/" class="brand-title-link"'), 'Must rewrite brand-title-link to /tr/');
-            assert.ok(trHtml.includes('href="/tr/" class="landing-brand"'), 'Must rewrite landing-brand to /tr/');
+            assert.ok(trHtml.includes('href="/tr/" class="brand-title-link"'));
+            assert.ok(trHtml.includes('href="/tr/" class="landing-brand"'));
 
             const enHtml = generateLocalizedHtml(rawHeaderHtml, 'en', ['en', 'de', 'tr', 'zh'], true);
-            assert.ok(enHtml.includes('href="/" class="brand-title-link"'), 'English must preserve root / for brand-title-link');
-            assert.ok(enHtml.includes('href="/" class="landing-brand"'), 'English must preserve root / for landing-brand');
+            assert.ok(enHtml.includes('href="/" class="brand-title-link"'));
+            assert.ok(enHtml.includes('href="/" class="landing-brand"'));
         });
     });
 

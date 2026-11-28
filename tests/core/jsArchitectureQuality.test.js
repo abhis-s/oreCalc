@@ -35,9 +35,9 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
             const uuidA = generateUUID();
             const uuidB = generateUUID();
             assert.equal(typeof uuidA, 'string');
-            assert.notEqual(uuidA, uuidB, 'Sequential UUIDs must be unique');
-            assert.equal(isValidUUID(uuidA), true, `Generated UUID '${uuidA}' must be valid RFC4122 v4`);
-            assert.equal(isValidUUID(uuidB), true, `Generated UUID '${uuidB}' must be valid RFC4122 v4`);
+            assert.notEqual(uuidA, uuidB);
+            assert.equal(isValidUUID(uuidA), true, uuidA);
+            assert.equal(isValidUUID(uuidB), true, uuidB);
             assert.equal(isValidUUID('invalid-uuid-format'), false);
         });
 
@@ -108,15 +108,8 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
             ];
 
             for (const key of expectedKeys) {
-                assert.ok(
-                    DEFAULT_CUSTOM_CHIP_SETTINGS[key] !== undefined,
-                    `DEFAULT_CUSTOM_CHIP_SETTINGS must contain property '${key}'`
-                );
-                assert.equal(
-                    Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]),
-                    true,
-                    `DEFAULT_CUSTOM_CHIP_SETTINGS.${key} must be frozen`
-                );
+                assert.ok(DEFAULT_CUSTOM_CHIP_SETTINGS[key] !== undefined, key);
+                assert.equal(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]), true, key);
             }
         });
 
@@ -138,11 +131,7 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
             ];
 
             for (const name of expectedSelectors) {
-                assert.equal(
-                    typeof selectors[name],
-                    'function',
-                    `selectors.js must export function '${name}'`
-                );
+                assert.equal(typeof selectors[name], 'function', name);
             }
 
             assert.deepEqual(selectors.ZERO_ORES, { shiny: 0, glowy: 0, starry: 0 });
@@ -173,7 +162,7 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
                 }
             }
 
-            assert.ok(hiddenElementIds.length > 0, 'Expected HTML templates to declare hidden elements');
+            assert.ok(hiddenElementIds.length > 0);
 
             const violations = [];
             for (const file of jsFiles) {

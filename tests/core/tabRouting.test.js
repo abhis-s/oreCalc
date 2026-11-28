@@ -330,8 +330,8 @@ describe("Damage Calculator Tab Routing & Canonical URL Construction", () => {
                 state.activeTab = 'home-tab';
                 initializeTabs();
 
-                assert.ok(typeof clickHandler === 'function', 'click handler should be registered');
-                assert.ok(typeof popstateHandler === 'function', 'popstate handler should be registered');
+                assert.ok(typeof clickHandler === 'function');
+                assert.ok(typeof popstateHandler === 'function');
 
                 // Simulate clicking the equipment tab button
                 const mockEquipmentBtn = {
@@ -343,16 +343,16 @@ describe("Damage Calculator Tab Routing & Canonical URL Construction", () => {
                 clickHandler({ target: mockEquipmentBtn });
 
                 assert.strictEqual(state.activeTab, 'equipment-tab');
-                assert.strictEqual(docElement.dataset.transitionType, undefined, 'Must not set transitionType');
-                assert.strictEqual(docElement.dataset.transitionDirection, undefined, 'Must not set transitionDirection');
+                assert.strictEqual(docElement.dataset.transitionType, undefined);
+                assert.strictEqual(docElement.dataset.transitionDirection, undefined);
 
                 // Simulate popstate back to home
                 globalThis.window.location.search = '';
                 popstateHandler();
 
                 assert.strictEqual(state.activeTab, 'home-tab');
-                assert.strictEqual(docElement.dataset.transitionType, undefined, 'Must not set transitionType on popstate');
-                assert.strictEqual(docElement.dataset.transitionDirection, undefined, 'Must not set transitionDirection on popstate');
+                assert.strictEqual(docElement.dataset.transitionType, undefined);
+                assert.strictEqual(docElement.dataset.transitionDirection, undefined);
             } finally {
                 globalThis.document = previousDoc;
                 globalThis.window = previousWin;

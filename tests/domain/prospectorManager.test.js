@@ -180,7 +180,7 @@ describe('Prospector Manager Domain Suite', () => {
 
         const schedule = findOptimalConversionSchedule(req, stored, baseIncome);
         const totalDays = schedule.conversions.reduce((sum, c) => sum + c.days, 0);
-        assert.ok(totalDays > 0 && totalDays <= 30, `Total conversion days (${totalDays}) must stay within 1..30`);
+        assert.ok(totalDays > 0 && totalDays <= 30, `totalDays=${totalDays}`);
 
         const spentByOre = { shiny: 0, glowy: 0, starry: 0 };
         for (const conv of schedule.conversions) {
@@ -191,7 +191,7 @@ describe('Prospector Manager Domain Suite', () => {
         assert.ok(spentByOre.starry <= 30 * baseIncome.starry + 1e-3);
 
         const maxNatural = Math.max(schedule.naturalDays.shiny, schedule.naturalDays.glowy, schedule.naturalDays.starry);
-        assert.ok(schedule.completionDays < maxNatural, 'Optimal schedule must beat natural completion time');
+        assert.ok(schedule.completionDays < maxNatural);
     });
 
     test('calculateProspectorIncome supports assistedConversion mode with assistedContext', () => {

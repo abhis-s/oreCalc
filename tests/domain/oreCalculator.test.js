@@ -53,10 +53,10 @@ test('calculateRequiredOres accurately calculates starry ore for epic equipment 
     const plannerMaxLevels = { customMaxLevel: { epic: 27 } };
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
-    assert.ok(result.shiny > 0, 'Epic upgrade must require shiny ore');
-    assert.ok(result.glowy > 0, 'Epic upgrade must require glowy ore');
-    assert.ok(result.starry > 0, 'Epic upgrade must require starry ore');
-    assert.equal(result.starry, 480, 'Full level 1 to 27 Epic upgrade requires 480 starry ore');
+    assert.ok(result.shiny > 0);
+    assert.ok(result.glowy > 0);
+    assert.ok(result.starry > 0);
+    assert.equal(result.starry, 480);
 });
 
 test('calculateRequiredOres clamps required ores to zero when stored ores exceed requirements', () => {
@@ -73,9 +73,9 @@ test('calculateRequiredOres clamps required ores to zero when stored ores exceed
     const plannerMaxLevels = { customMaxLevel: { common: 5 } };
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
-    assert.equal(result.shiny, 0, 'Shiny ore must clamp to 0');
-    assert.equal(result.glowy, 0, 'Glowy ore must clamp to 0');
-    assert.equal(result.starry, 0, 'Starry ore must clamp to 0');
+    assert.equal(result.shiny, 0);
+    assert.equal(result.glowy, 0);
+    assert.equal(result.starry, 0);
 });
 
 test('calculateRequiredOres properly deducts upcoming Hero Journey rewards', () => {

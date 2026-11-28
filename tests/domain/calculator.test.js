@@ -153,10 +153,7 @@ describe('Master Calculator Domain Suite', () => {
         };
         recalculateAll(assistedState);
         const assistedProspector = assistedState.derived.incomeSources.prospector.monthly;
-        assert.ok(
-            assistedProspector.shiny !== 0 || assistedProspector.glowy !== 0 || assistedProspector.starry !== 0,
-            'Assisted prospector must schedule non-zero ore conversions when ore bottlenecks exist'
-        );
+        assert.ok(assistedProspector.shiny !== 0 || assistedProspector.glowy !== 0 || assistedProspector.starry !== 0);
     });
 
     test('recalculateAll computes remaining time ETAs for positive income and requirements', () => {

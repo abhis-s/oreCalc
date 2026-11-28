@@ -125,13 +125,13 @@ describe('Equipment Metadata & Entity Display Names Suite', () => {
         const deUrl = 'https://supercell.com/en/games/clashofclans/de/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans/';
         const zhUrl = 'https://supercell.com/en/games/clashofclans/zh-hans/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans/';
 
-        assert.equal(getSupercellEquipmentBlogUrl('en'), enUrl, 'English must resolve canonical -2 article URL');
-        assert.equal(getSupercellEquipmentBlogUrl('de'), deUrl, 'German must resolve /de/ subpath URL');
-        assert.equal(getSupercellEquipmentBlogUrl('zh'), zhUrl, 'zh must resolve /zh-hans/ subpath URL');
-        assert.equal(getSupercellEquipmentBlogUrl('zh-CN'), zhUrl, 'zh-CN must resolve /zh-hans/ subpath URL');
-        assert.equal(getSupercellEquipmentBlogUrl('tr'), enUrl, 'Turkish without native article must fall back to English URL');
-        assert.equal(getSupercellEquipmentBlogUrl(''), enUrl, 'Empty language must fall back to English URL');
-        assert.equal(getSupercellEquipmentBlogUrl(null), enUrl, 'Null language must fall back to English URL');
-        assert.equal(getSupercellEquipmentBlogUrl(undefined), enUrl, 'Undefined language must fall back to English URL');
+        assert.equal(getSupercellEquipmentBlogUrl('en'), enUrl);
+        assert.equal(getSupercellEquipmentBlogUrl('de'), deUrl);
+        assert.equal(getSupercellEquipmentBlogUrl('zh'), zhUrl);
+        assert.equal(getSupercellEquipmentBlogUrl('zh-CN'), zhUrl);
+        assert.equal(getSupercellEquipmentBlogUrl('tr'), enUrl);
+        assert.equal(getSupercellEquipmentBlogUrl(''), enUrl);
+        assert.equal(getSupercellEquipmentBlogUrl(null), enUrl);
+        assert.equal(getSupercellEquipmentBlogUrl(undefined), enUrl);
     });
 });

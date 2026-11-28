@@ -223,10 +223,10 @@ describe('CSS Architecture Quality & Style Invariants', () => {
             const varPath = path.join(projectRoot, 'css/abstracts/_variables.scss');
             const varContent = fs.readFileSync(varPath, 'utf8');
 
-            assert.match(varContent, /\$breakpoint-compact:\s*425px;/, '_variables.scss must define $breakpoint-compact: 425px');
-            assert.match(varContent, /\$breakpoint-phone:\s*480px;/, '_variables.scss must define $breakpoint-phone: 480px');
-            assert.match(varContent, /\$breakpoint-modal:\s*625px;/, '_variables.scss must define $breakpoint-modal: 625px');
-            assert.match(varContent, /\$breakpoint-desktop:\s*780px;/, '_variables.scss must define $breakpoint-desktop: 780px');
+            assert.match(varContent, /\$breakpoint-compact:\s*425px;/);
+            assert.match(varContent, /\$breakpoint-phone:\s*480px;/);
+            assert.match(varContent, /\$breakpoint-modal:\s*625px;/);
+            assert.match(varContent, /\$breakpoint-desktop:\s*780px;/);
         });
 
         test('ensures no ad-hoc raw pixel media queries remain in component and layout stylesheets', () => {

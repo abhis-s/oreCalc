@@ -32,21 +32,18 @@ const REPO_ROOT = path.resolve(__dirname, '../..');
 const BUILDINGS_ASSETS_DIR = path.join(REPO_ROOT, 'assets/buildings');
 
 test('Building Assets - Directory exists for all 31 canonical defenses and structures', () => {
-    assert.ok(fs.existsSync(BUILDINGS_ASSETS_DIR), 'assets/buildings directory must exist');
+    assert.ok(fs.existsSync(BUILDINGS_ASSETS_DIR));
 
     const buildingEntries = Object.entries(getDefensesData()).filter(([_, d]) => d.category !== 'hero' && d.category !== 'guardian');
-    assert.strictEqual(buildingEntries.length, 31, 'getDefensesData() must contain exactly 31 building structures');
-    assert.strictEqual(Object.hasOwn(getDefensesData(), 'blacksmith'), false, 'getDefensesData() must not contain blacksmith');
-    assert.strictEqual(Object.hasOwn(getDefensesData(), 'walls'), false, 'getDefensesData() must not contain walls');
+    assert.strictEqual(buildingEntries.length, 31);
+    assert.strictEqual(Object.hasOwn(getDefensesData(), 'blacksmith'), false);
+    assert.strictEqual(Object.hasOwn(getDefensesData(), 'walls'), false);
 
     for (const [key] of buildingEntries) {
         const dirPath = path.join(BUILDINGS_ASSETS_DIR, key);
-        assert.ok(
-            fs.existsSync(dirPath),
-            `Asset directory for building "${key}" must exist at ${dirPath}`
-        );
+        assert.ok(fs.existsSync(dirPath), dirPath);
         const stat = fs.statSync(dirPath);
-        assert.ok(stat.isDirectory(), `Path for "${key}" must be a directory`);
+        assert.ok(stat.isDirectory(), key);
     }
 });
 
@@ -57,18 +54,12 @@ test('Building Assets - Every level from 1 to maxLevel resolves to a non-zero si
 
         for (let lvl = 1; lvl <= maxLvl; lvl++) {
             const assetUrl = getBuildingAssetUrl(key, lvl);
-            assert.ok(assetUrl, `Asset URL for "${key}" level ${lvl} must not be empty`);
+            assert.ok(assetUrl, `${key} L${lvl}`);
             const filePath = path.join(REPO_ROOT, assetUrl.replace(/^\//, ''));
-            assert.ok(
-                fs.existsSync(filePath),
-                `Building "${key}" level ${lvl} resolved asset must exist at ${filePath}`
-            );
+            assert.ok(fs.existsSync(filePath), `${key} L${lvl}: ${filePath}`);
 
             const stat = fs.statSync(filePath);
-            assert.ok(
-                stat.size > 0,
-                `Building "${key}" level ${lvl} asset must have non-zero file size (found ${stat.size} bytes)`
-            );
+            assert.ok(stat.size > 0, `${key} L${lvl}: size=${stat.size}`);
         }
     }
 });
@@ -92,21 +83,21 @@ test('Crafted Building Assets - Tier fallback resolves intermediate levels to an
 test('Hero & Guardian Assets - All hero and guardian assets exist with non-zero size', () => {
     const heroKeys = ['barbarian_king', 'archer_queen', 'grand_warden', 'royal_champion', 'minion_prince', 'dragon_duke'];
     for (const key of heroKeys) {
-        assert.ok(getDefensesData()[key], `Hero "${key}" must exist in getDefensesData()`);
+        assert.ok(getDefensesData()[key], key);
         const url = getBuildingAssetUrl(key, 1);
-        assert.ok(url.startsWith('/assets/heroes/'), `Hero url must point to /assets/heroes/`);
+        assert.ok(url.startsWith('/assets/heroes/'), `${key}: ${url}`);
         const fullPath = path.join(REPO_ROOT, url.replace(/^\//, ''));
-        assert.ok(fs.existsSync(fullPath), `Hero asset must exist at ${fullPath}`);
-        assert.ok(fs.statSync(fullPath).size > 0, `Hero asset must be non-zero size`);
+        assert.ok(fs.existsSync(fullPath), fullPath);
+        assert.ok(fs.statSync(fullPath).size > 0, fullPath);
     }
 
     const guardianKeys = ['smasher', 'logger', 'longshot'];
     for (const key of guardianKeys) {
-        assert.ok(getDefensesData()[key], `Guardian "${key}" must exist in getDefensesData()`);
+        assert.ok(getDefensesData()[key], key);
         const url = getBuildingAssetUrl(key, 1);
-        assert.ok(url.startsWith('/assets/guardians/'), `Guardian url must point to /assets/guardians/`);
+        assert.ok(url.startsWith('/assets/guardians/'), `${key}: ${url}`);
         const fullPath = path.join(REPO_ROOT, url.replace(/^\//, ''));
-        assert.ok(fs.existsSync(fullPath), `Guardian asset must exist at ${fullPath}`);
-        assert.ok(fs.statSync(fullPath).size > 0, `Guardian asset must be non-zero size`);
+        assert.ok(fs.existsSync(fullPath), fullPath);
+        assert.ok(fs.statSync(fullPath).size > 0, fullPath);
     }
 });

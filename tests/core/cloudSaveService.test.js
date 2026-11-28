@@ -189,14 +189,14 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             const result = await triggerCloudSave({ silent: true });
             assert.equal(result, true);
             assert.ok(sentPayload);
-            assert.equal(sentPayload.data.uiSettings.saveError, undefined, 'saveError must be stripped from cloud upload');
+            assert.equal(sentPayload.data.uiSettings.saveError, undefined);
             const p = sentPayload.data.allPlayersData.REAL1;
-            assert.equal(p.playerProfile.achievements, undefined, 'achievements must be stripped before cloud upload');
-            assert.equal(p.playerProfile.troops, undefined, 'troops must be stripped before cloud upload');
-            assert.deepEqual(p.playerProfile.spells, { lightning: 11, earthquake: 6 }, 'spells must be normalized before cloud upload');
+            assert.equal(p.playerProfile.achievements, undefined);
+            assert.equal(p.playerProfile.troops, undefined);
+            assert.deepEqual(p.playerProfile.spells, { lightning: 11, earthquake: 6 });
             assert.deepEqual(p.planner.calendar.dates, {
                 '2026-03': { '2026-03-20': ['manual-event'] }
-            }, '-cal-auto chips must be stripped before cloud upload');
+            });
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -241,7 +241,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
 
         try {
             const adoptedState = await initializeAppData();
-            assert.ok(adoptedState, 'Must return cloudData when server state was reset');
+            assert.ok(adoptedState);
             assert.equal(adoptedState.uiSettings.stateResetEpoch, cloudEpoch);
             assert.equal(adoptedState.allPlayersData.TAG_LOCAL.playerProfile.name, 'Cloud Chief');
         } finally {
@@ -269,7 +269,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
 
         try {
             const result = await initializeAppData();
-            assert.equal(result, null, 'Should return null without error modal');
+            assert.equal(result, null);
 
             const newUid = globalThis.localStorage.getItem('clashCalc_userId');
             assert.ok(newUid);
@@ -301,7 +301,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             globalThis.localStorage.setItem('clashCalc_playerTags', JSON.stringify(['DEFAULT0']));
             const result = await initializeAppData();
             assert.equal(result, null);
-            assert.equal(migrationPings, 0, 'Must not send mark-migrated ping for guest profile without real tags');
+            assert.equal(migrationPings, 0);
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -353,7 +353,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             globalThis.localStorage.setItem('clashCalc_userId', 'stale-deleted-user-1234');
             globalThis.localStorage.setItem('clashCalc_playerTags', JSON.stringify(['8PJYGUJC']));
             const result = await initializeAppData();
-            assert.equal(result, null, 'Stale 410 load must return null gracefully');
+            assert.equal(result, null);
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -381,7 +381,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             state.uiSettings = { cloudSync: true };
 
             const result = await triggerCloudSave({ silent: true });
-            assert.equal(result, false, 'Stale 410 save must return false gracefully without throwing');
+            assert.equal(result, false);
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -396,7 +396,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         cancelPreferencesSaveTimer();
 
         const result = await savePromise;
-        assert.equal(result, false, 'Cancelled preferences save must resolve with false');
+        assert.equal(result, false);
     });
 
     test('initializeAppData automatically adopts newer cloud state for authenticated users even within 5-second window and hydrates existing partitions', async () => {
@@ -447,7 +447,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
 
         try {
             const synced = await initializeAppData();
-            assert.ok(synced, 'Authenticated user must adopt newer cloud state automatically');
+            assert.ok(synced);
             assert.deepEqual(synced.allPlayersData['8PJYGUJC'].income.raidMedals.packs, {
                 shiny: 0,
                 glowy: 2,
@@ -466,7 +466,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
 
             initializeState(synced);
             Object.assign(state, stateModule.state);
-            assert.equal(stateModule.state.allPlayersData['8PJYGUJC'].lastRefreshedAt, 1700000050000, 'initializeState must preserve lastRefreshedAt');
+            assert.equal(stateModule.state.allPlayersData['8PJYGUJC'].lastRefreshedAt, 1700000050000);
             assert.deepEqual(stateModule.state.income.raidMedals.packs, {
                 shiny: 0,
                 glowy: 2,
@@ -488,8 +488,8 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             state.activeTab = 'income-tab';
         }, true, { skipSave: true });
 
-        assert.equal(state.timestamp, initialTimestamp, 'skipSave must not mutate state.timestamp');
-        assert.equal(hasPendingCloudSave(), false, 'skipSave must not schedule a cloud save timer');
+        assert.equal(state.timestamp, initialTimestamp);
+        assert.equal(hasPendingCloudSave(), false);
     });
 
     test('handleStateUpdate advances only the modified slice timestamp in sliceTimestamps', () => {
@@ -524,12 +524,12 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         cancelCloudSaveTimer();
 
         const ts = state.allPlayersData['8PJYGUJC'].sliceTimestamps;
-        assert.ok(ts.income > 1700000000000, 'Modified income slice timestamp must advance');
-        assert.equal(ts.heroes, 1700000000000, 'Unmodified heroes slice timestamp must remain unchanged');
-        assert.equal(ts.storedOres, 1700000000000, 'Unmodified storedOres slice timestamp must remain unchanged');
-        assert.equal(ts.planner, 1700000000000, 'Unmodified planner slice timestamp must remain unchanged');
-        assert.equal(ts.heroJourney, 1700000000000, 'Unmodified heroJourney slice timestamp must remain unchanged');
-        assert.equal(ts.currency, 1700000000000, 'Unmodified currency slice timestamp must remain unchanged');
+        assert.ok(ts.income > 1700000000000);
+        assert.equal(ts.heroes, 1700000000000);
+        assert.equal(ts.storedOres, 1700000000000);
+        assert.equal(ts.planner, 1700000000000);
+        assert.equal(ts.heroJourney, 1700000000000);
+        assert.equal(ts.currency, 1700000000000);
     });
 
     test('mergePlayerPartitionsLWW and initializeAppData converge concurrent slice edits across devices without clobbering', async () => {
@@ -616,19 +616,19 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             assert.equal(DirectMergeCheck.hasCloudNewer, true);
 
             const synced = await initializeAppData();
-            assert.ok(synced, 'Must return converged state when cloud has newer heroes and local has newer income');
+            assert.ok(synced);
 
             const player = synced.allPlayersData['8PJYGUJC'];
-            assert.equal(player.heroes.barbarianKing.equipment.giantGauntlet.level, 27, 'Cloud heroes edit must win for heroes slice');
+            assert.equal(player.heroes.barbarianKing.equipment.giantGauntlet.level, 27);
             assert.deepEqual(player.income.raidMedals, {
                 enabled: true,
                 earned: 1300,
                 packs: { shiny: 0, glowy: 2, starry: 2 }
-            }, 'Local income edit must win over untouched cloud income slice');
+            });
             assert.equal(player.sliceTimestamps.heroes, 1760000000000);
             assert.equal(player.sliceTimestamps.income, 1750000000000);
 
-            assert.ok(pushedConvergedPayload, 'Converged state must be pushed back to cloud so all devices converge');
+            assert.ok(pushedConvergedPayload);
             assert.deepEqual(pushedConvergedPayload.data.allPlayersData['8PJYGUJC'].income.raidMedals, {
                 enabled: true,
                 earned: 1300,
@@ -739,8 +739,8 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         try {
             const adopted = await initializeAppData();
             assert.ok(adopted);
-            assert.equal(adopted.allPlayersData['8PJYGUJC'].staleField, undefined, 'Reset overwrite must not resurrect stale local fields');
-            assert.equal(localStorage.getItem('clashCalc_player_STALE99'), null, 'Reset overwrite must purge removed local player partitions');
+            assert.equal(adopted.allPlayersData['8PJYGUJC'].staleField, undefined);
+            assert.equal(localStorage.getItem('clashCalc_player_STALE99'), null);
         } finally {
             globalThis.fetch = originalFetch;
         }

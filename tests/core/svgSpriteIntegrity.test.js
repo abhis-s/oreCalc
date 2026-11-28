@@ -8,13 +8,13 @@ describe('SVG Sprite Sheet Integrity & Symbol Completeness Suite', () => {
     const spritePath = path.join(projectRoot, 'partials/svg-sprites.html');
 
     test('statically asserts every SVG icon name referenced across codebase is defined in sprite sheet', () => {
-        assert.ok(fs.existsSync(spritePath), 'partials/svg-sprites.html must exist');
+        assert.ok(fs.existsSync(spritePath));
         const spriteContent = fs.readFileSync(spritePath, 'utf8');
         const definedSymbols = new Set(
             [...spriteContent.matchAll(/id="icon-([a-zA-Z0-9_-]+)"/g)].map(m => m[1])
         );
 
-        assert.ok(definedSymbols.size > 50, 'Sprite sheet should contain at least 50 registered symbols');
+        assert.ok(definedSymbols.size > 50);
 
         const scanDirs = ['js', 'partials', 'legal', 'ore-calculator', 'hero-journey', 'damage-calculator', 'account', 'app-management'];
         const rootFiles = ['index.html', '404.html'];

@@ -61,7 +61,7 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
 
             initMainAppCrossTabSync();
 
-            assert.ok(typeof listeners['storage'] === 'function', 'storage listener must be registered');
+            assert.ok(typeof listeners['storage'] === 'function');
 
             const handler = listeners['storage'];
             await handler({
@@ -73,15 +73,15 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
                 })
             });
 
-            assert.equal(state.uiSettings.theme, 'light', 'state.uiSettings.theme must be updated to light');
-            assert.equal(state.uiSettings.accentColor, 'gold', 'state.uiSettings.accentColor must be updated to gold');
-            assert.equal(state.heroJourney.revealBeyondTH, true, 'state.heroJourney.revealBeyondTH must sync');
+            assert.equal(state.uiSettings.theme, 'light');
+            assert.equal(state.uiSettings.accentColor, 'gold');
+            assert.equal(state.heroJourney.revealBeyondTH, true);
 
             await handler({
                 key: 'oreCalc_appSettings',
                 newValue: 'invalid_json_payload'
             });
-            assert.equal(state.uiSettings.theme, 'light', 'state should remain unchanged on malformed payload');
+            assert.equal(state.uiSettings.theme, 'light');
         } finally {
             globalThis.window = originalWindow;
             globalThis.document = originalDocument;
@@ -106,9 +106,9 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
             state.heroJourney.isAccelerated = true;
         }, false, { skipSave: true });
 
-        assert.equal(state.heroJourney.isAccelerated, true, 'State in-memory should be updated');
-        assert.equal(callbackFired, true, 'State callback should be invoked');
-        assert.equal(localStorage.getItem(testKey), prevStorageValue, 'localStorage must not be written when skipSave is true');
+        assert.equal(state.heroJourney.isAccelerated, true);
+        assert.equal(callbackFired, true);
+        assert.equal(localStorage.getItem(testKey), prevStorageValue);
     });
 
     test('verifies active player switches reactively when playerTags storage key changes across tabs', async () => {
@@ -168,7 +168,7 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
             initMainAppCrossTabSync();
 
             const storageHandler = windowListeners['storage'];
-            assert.ok(typeof storageHandler === 'function', 'storage listener must be active');
+            assert.ok(typeof storageHandler === 'function');
 
             // Another tab moved TESTTAG2 to index 0 (active player)
             await storageHandler({
@@ -176,10 +176,10 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
                 newValue: JSON.stringify(['#TESTTAG2', '#TESTTAG1'])
             });
 
-            assert.equal(state.savedPlayerTags[0], 'TESTTAG2', 'Active tag in state must switch to TESTTAG2');
-            assert.equal(state.heroes?.barbarianKing?.level, 90, 'Active heroes state must be switched to TESTTAG2 data');
-            assert.equal(state.storedOres?.shiny, 9999, 'Active stored ores must be switched to TESTTAG2 data');
-            assert.ok(dispatchedEvents.includes('app:playerDropdownSync'), 'app:playerDropdownSync event must be dispatched');
+            assert.equal(state.savedPlayerTags[0], 'TESTTAG2');
+            assert.equal(state.heroes?.barbarianKing?.level, 90);
+            assert.equal(state.storedOres?.shiny, 9999);
+            assert.ok(dispatchedEvents.includes('app:playerDropdownSync'));
         } finally {
             globalThis.window = originalWindow;
             globalThis.document = originalDocument;
@@ -237,9 +237,9 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
                 newValue: JSON.stringify(updatedPayload)
             });
 
-            assert.equal(state.heroes?.barbarianKing?.level, 95, 'Hero level must be reactively updated in state');
-            assert.equal(state.storedOres?.shiny, 50000, 'Stored ores must be reactively updated in state');
-            assert.ok(dispatchedEvents.includes('app:playerDropdownSync'), 'app:playerDropdownSync event must be dispatched on partition update');
+            assert.equal(state.heroes?.barbarianKing?.level, 95);
+            assert.equal(state.storedOres?.shiny, 50000);
+            assert.ok(dispatchedEvents.includes('app:playerDropdownSync'));
         } finally {
             globalThis.window = originalWindow;
             globalThis.document = originalDocument;
@@ -300,11 +300,11 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
             // Tab becomes visible
             isDocHidden = false;
             const visibilityHandler = docListeners['visibilitychange'];
-            assert.ok(typeof visibilityHandler === 'function', 'visibilitychange listener must be active');
+            assert.ok(typeof visibilityHandler === 'function');
             visibilityHandler();
 
-            assert.equal(state.savedPlayerTags[0], 'TESTTAG3', 'Active tag in state must switch to TESTTAG3 upon visibilitychange');
-            assert.equal(state.heroes?.barbarianKing?.level, 80, 'Hero level must sync to TESTTAG3 data upon visibilitychange');
+            assert.equal(state.savedPlayerTags[0], 'TESTTAG3');
+            assert.equal(state.heroes?.barbarianKing?.level, 80);
         } finally {
             globalThis.window = originalWindow;
             globalThis.document = originalDocument;

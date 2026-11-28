@@ -58,16 +58,16 @@ describe('Event Pass & Craft Pass Schedule Architecture', () => {
         const eventMonths = incomeData.eventPass.schedule.availableMonths;
 
         // Month 11 is 0-indexed December
-        assert.equal(getBimonthlyOccurrences(2026, 11, craftMonths), 1, 'Craft Pass active in Dec 2026');
-        assert.equal(getBimonthlyOccurrences(2026, 11, eventMonths), 0, 'Event Pass skipped in Dec 2026');
+        assert.equal(getBimonthlyOccurrences(2026, 11, craftMonths), 1);
+        assert.equal(getBimonthlyOccurrences(2026, 11, eventMonths), 0);
 
         // Month 9 is 0-indexed October
-        assert.equal(getBimonthlyOccurrences(2026, 9, craftMonths), 0, 'Craft Pass inactive in Oct 2026');
-        assert.equal(getBimonthlyOccurrences(2026, 9, eventMonths), 1, 'Event Pass active in Oct 2026');
+        assert.equal(getBimonthlyOccurrences(2026, 9, craftMonths), 0);
+        assert.equal(getBimonthlyOccurrences(2026, 9, eventMonths), 1);
 
         // Month 1 is 0-indexed February 2027
-        assert.equal(getBimonthlyOccurrences(2027, 1, craftMonths), 0, 'Craft Pass inactive in Feb 2027');
-        assert.equal(getBimonthlyOccurrences(2027, 1, eventMonths), 1, 'Event Pass active in Feb 2027');
+        assert.equal(getBimonthlyOccurrences(2027, 1, craftMonths), 0);
+        assert.equal(getBimonthlyOccurrences(2027, 1, eventMonths), 1);
     });
 
     test('getScheduleDates returns valid date range for Craft Pass in December 2026', () => {

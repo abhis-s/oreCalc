@@ -157,13 +157,13 @@ test('preserveExistingPlayerSlices enforces slice-level Last-Write-Wins so stale
     });
 
     const merged = preserveExistingPlayerSlices(incomingPayload, existingDocData);
-    assert.equal(merged.heroes.barbarianKing.level, 95, 'Newer incoming heroes slice must be accepted');
+    assert.equal(merged.heroes.barbarianKing.level, 95);
     assert.equal(merged.sliceTimestamps.heroes, 1760000000000);
     assert.deepEqual(merged.income.raidMedals, {
         enabled: true,
         earned: 1300,
         packs: { shiny: 0, glowy: 2, starry: 2 }
-    }, 'Newer existing income slice must not be clobbered by untouched incoming income slice');
+    });
     assert.equal(merged.sliceTimestamps.income, 1750000000000);
     assert.deepEqual(merged.storedOres, { shiny: 5000, glowy: 400, starry: 50 });
     assert.equal(merged.sliceTimestamps.storedOres, 1700000000000);

@@ -294,23 +294,23 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         test('All 45 equipment JSON definition files match rarity level caps', () => {
             const equipmentDir = path.join(projectRoot, 'js', 'data', 'equipment');
             const files = fs.readdirSync(equipmentDir).filter(f => f.endsWith('.json'));
-            assert.equal(files.length, 45, 'Expected 45 equipment definition files');
+            assert.equal(files.length, 45);
 
             for (const file of files) {
                 const filePath = path.join(equipmentDir, file);
                 const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
-                assert.ok(data.id, `Equipment ${file} must have an id`);
-                assert.ok(['common', 'epic', 'legendary'].includes(data.rarity), `Equipment ${file} has invalid rarity: ${data.rarity}`);
+                assert.ok(data.id, file);
+                assert.ok(['common', 'epic', 'legendary'].includes(data.rarity), `${file}: ${data.rarity}`);
 
                 const expectedMaxLevel = getEquipmentMaxLevel(data.rarity);
                 const levelKeys = Object.keys(data.levels || {}).map(Number);
                 const maxDefinedLevel = Math.max(...levelKeys);
 
-                assert.equal(maxDefinedLevel, expectedMaxLevel, `Equipment ${file} max level (${maxDefinedLevel}) does not match rarity cap (${expectedMaxLevel})`);
+                assert.equal(maxDefinedLevel, expectedMaxLevel, file);
 
                 if (data.costSchedule !== undefined) {
-                    assert.ok(['classic', 'modern'].includes(data.costSchedule), `Equipment ${file} has invalid costSchedule: ${data.costSchedule}`);
+                    assert.ok(['classic', 'modern'].includes(data.costSchedule), `${file}: ${data.costSchedule}`);
                 }
             }
         });
@@ -325,11 +325,11 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             }
 
             for (const [heroKey, hero] of Object.entries(heroData)) {
-                assert.ok(Array.isArray(hero.equipment), `Hero ${heroKey} must have an equipment array`);
+                assert.ok(Array.isArray(hero.equipment), heroKey);
                 for (const eq of hero.equipment) {
-                    assert.ok(['common', 'epic', 'legendary'].includes(eq.type), `Equipment ${eq.key} in hero ${heroKey} has invalid type: ${eq.type}`);
+                    assert.ok(['common', 'epic', 'legendary'].includes(eq.type), `${heroKey}.${eq.key}: ${eq.type}`);
                     const snakeCaseId = eq.key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
-                    assert.ok(jsonIds.has(snakeCaseId), `Equipment ${eq.key} (${snakeCaseId}) missing JSON definition`);
+                    assert.ok(jsonIds.has(snakeCaseId), `${heroKey}.${eq.key} (${snakeCaseId})`);
                 }
             }
         });
@@ -346,21 +346,21 @@ describe('Single Source of Truth Integrity Test Suite', () => {
                 const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
                 const seenKeysByCategory = { ability: new Set(), heroBoost: new Set() };
 
-                assert.ok(Array.isArray(data.statsMeta), `${file} must define statsMeta array`);
-                assert.ok(data.levels && typeof data.levels === 'object', `${file} must define levels object`);
+                assert.ok(Array.isArray(data.statsMeta), file);
+                assert.ok(data.levels && typeof data.levels === 'object', file);
 
                 for (const meta of data.statsMeta) {
                     const cat = meta.category || 'ability';
                     if (!seenKeysByCategory[cat]) seenKeysByCategory[cat] = new Set();
                     assert.ok(
                         !seenKeysByCategory[cat].has(meta.key),
-                        `Duplicate stat key '${meta.key}' detected in ${file} under '${cat}'`
+                        `${file} (${cat}): duplicate ${meta.key}`
                     );
                     seenKeysByCategory[cat].add(meta.key);
 
                     assert.ok(
                         validStatKeys.has(meta.key),
-                        `Stat key '${meta.key}' from ${file} is missing from en.json entities.stats`
+                        `${file}: missing en.json entities.stats.${meta.key}`
                     );
                 }
             }
@@ -399,27 +399,19 @@ describe('Single Source of Truth Integrity Test Suite', () => {
 
                 for (const meta of data.statsMeta) {
                     if (meta.key === 'healthRecovery') {
-                        assert.equal(
-                            meta.category,
-                            'ability',
-                            `healthRecovery in ${file} must be categorized as 'ability' (active trigger), not heroBoost`
-                        );
+                        assert.equal(meta.category, 'ability', `${file}: healthRecovery`);
                     }
                     if (meta.category === 'heroBoost') {
                         if (nonModifiableKeys.has(meta.key)) {
-                            assert.equal(meta.isModifiable, false, `${meta.key} in ${file} must declare isModifiable: false`);
+                            assert.equal(meta.isModifiable, false, `${file}: ${meta.key}`);
                         } else if (modifiableKeys.has(meta.key)) {
-                            assert.equal(meta.isModifiable, true, `${meta.key} in ${file} must declare isModifiable: true`);
+                            assert.equal(meta.isModifiable, true, `${file}: ${meta.key}`);
                         }
                     }
                 }
 
                 for (const [level, values] of Object.entries(data.levels)) {
-                    assert.equal(
-                        values.length,
-                        expectedCount,
-                        `${file} level ${level} has ${values.length} values, expected ${expectedCount} matching statsMeta`
-                    );
+                    assert.equal(values.length, expectedCount, `${file} L${level}`);
                 }
             }
         });
@@ -450,10 +442,10 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             const supportedCurrencies = ['EUR', 'USD', 'GBP', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'JPY', 'NZD', 'TRY'];
             assert.equal(Object.keys(currencyData).length, 11);
             for (const code of supportedCurrencies) {
-                assert.ok(currencyData[code], `Currency ${code} must exist in currencyData`);
-                assert.equal(currencyData[code].enabled, true);
-                assert.ok(currencyData[code].symbol && currencyData[code].symbol.length > 0);
-                assert.equal(typeof currencyData[code].decimals, 'number');
+                assert.ok(currencyData[code], code);
+                assert.equal(currencyData[code].enabled, true, code);
+                assert.ok(currencyData[code].symbol && currencyData[code].symbol.length > 0, code);
+                assert.equal(typeof currencyData[code].decimals, 'number', code);
             }
             assert.equal(currencyData.JPY.decimals, 0);
             assert.equal(currencyData.USD.decimals, 2);
@@ -464,15 +456,15 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             const tiers = ['tier1', 'tier3', 'tier4', 'tier5', 'tier6', 'tier7', 'tier10', 'tier15', 'tier20', 'tier50', 'tier100', 'tier200'];
             const supportedCurrencies = ['EUR', 'USD', 'GBP', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'JPY', 'NZD', 'TRY'];
             for (const tier of tiers) {
-                assert.ok(priceTierRegistry[tier], `Tier ${tier} must exist in priceTierRegistry`);
+                assert.ok(priceTierRegistry[tier], tier);
                 for (const code of supportedCurrencies) {
                     const price = priceTierRegistry[tier][code];
-                    assert.ok(typeof price === 'number' && price > 0, `Tier ${tier} must have positive ${code} cost`);
-                    assert.ok(Number.isInteger(price), `Tier ${tier} ${code} cost must be an integer minor unit (received ${price})`);
+                    assert.ok(typeof price === 'number' && price > 0, `${tier}.${code}`);
+                    assert.ok(Number.isInteger(price), `${tier}.${code}=${price}`);
                 }
-                assert.ok(priceTierRegistry[tier].USD >= 99, `Tier ${tier} USD must be >= 99 cents`);
-                assert.ok(priceTierRegistry[tier].INR >= 8900, `Tier ${tier} INR must be >= 8900 paise`);
-                assert.ok(priceTierRegistry[tier].JPY >= 160, `Tier ${tier} JPY must be >= 160 yen`);
+                assert.ok(priceTierRegistry[tier].USD >= 99, `${tier}.USD`);
+                assert.ok(priceTierRegistry[tier].INR >= 8900, `${tier}.INR`);
+                assert.ok(priceTierRegistry[tier].JPY >= 160, `${tier}.JPY`);
             }
         });
     });
@@ -495,8 +487,8 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             ];
 
             for (const sourceId of expectedSources) {
-                assert.ok(incomeData[sourceId], `Income source ${sourceId} must be registered in incomeData`);
-                assert.equal(incomeData[sourceId].id, sourceId);
+                assert.ok(incomeData[sourceId], sourceId);
+                assert.equal(incomeData[sourceId].id, sourceId, sourceId);
             }
         });
 
@@ -518,34 +510,35 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             ];
 
             for (const filePath of files) {
+                const fileName = path.basename(filePath);
                 const content = fs.readFileSync(filePath, 'utf8');
                 const inputs = extractInputAttributes(content);
 
                 const shinyInputs = inputs.filter(i => String(i.id).includes('shiny') && (String(i.id).includes('storage') || String(i.id).includes('stored')));
-                assert.ok(shinyInputs.length > 0, `File ${path.basename(filePath)} should contain stored shiny ore input`);
+                assert.ok(shinyInputs.length > 0, `${fileName} shiny`);
                 for (const input of shinyInputs) {
-                    assert.equal(input.min, '0', `${input.id} in ${path.basename(filePath)} must have min="0"`);
-                    assert.equal(input.max, String(STORAGE_LIMITS.shiny), `${input.id} in ${path.basename(filePath)} max must match STORAGE_LIMITS.shiny (${STORAGE_LIMITS.shiny})`);
-                    assert.equal(input.step, String(STORAGE_STEPS.shiny), `${input.id} in ${path.basename(filePath)} step must match STORAGE_STEPS.shiny (${STORAGE_STEPS.shiny})`);
-                    assert.equal(input.maxlength, '5', `${input.id} in ${path.basename(filePath)} must have maxlength="5"`);
+                    assert.equal(input.min, '0', `${fileName}#${input.id}`);
+                    assert.equal(input.max, String(STORAGE_LIMITS.shiny), `${fileName}#${input.id}`);
+                    assert.equal(input.step, String(STORAGE_STEPS.shiny), `${fileName}#${input.id}`);
+                    assert.equal(input.maxlength, '5', `${fileName}#${input.id}`);
                 }
 
                 const glowyInputs = inputs.filter(i => String(i.id).includes('glowy') && (String(i.id).includes('storage') || String(i.id).includes('stored')));
-                assert.ok(glowyInputs.length > 0, `File ${path.basename(filePath)} should contain stored glowy ore input`);
+                assert.ok(glowyInputs.length > 0, `${fileName} glowy`);
                 for (const input of glowyInputs) {
-                    assert.equal(input.min, '0', `${input.id} in ${path.basename(filePath)} must have min="0"`);
-                    assert.equal(input.max, String(STORAGE_LIMITS.glowy), `${input.id} in ${path.basename(filePath)} max must match STORAGE_LIMITS.glowy (${STORAGE_LIMITS.glowy})`);
-                    assert.equal(input.step, String(STORAGE_STEPS.glowy), `${input.id} in ${path.basename(filePath)} step must match STORAGE_STEPS.glowy (${STORAGE_STEPS.glowy})`);
-                    assert.equal(input.maxlength, '4', `${input.id} in ${path.basename(filePath)} must have maxlength="4"`);
+                    assert.equal(input.min, '0', `${fileName}#${input.id}`);
+                    assert.equal(input.max, String(STORAGE_LIMITS.glowy), `${fileName}#${input.id}`);
+                    assert.equal(input.step, String(STORAGE_STEPS.glowy), `${fileName}#${input.id}`);
+                    assert.equal(input.maxlength, '4', `${fileName}#${input.id}`);
                 }
 
                 const starryInputs = inputs.filter(i => String(i.id).includes('starry') && (String(i.id).includes('storage') || String(i.id).includes('stored')));
-                assert.ok(starryInputs.length > 0, `File ${path.basename(filePath)} should contain stored starry ore input`);
+                assert.ok(starryInputs.length > 0, `${fileName} starry`);
                 for (const input of starryInputs) {
-                    assert.equal(input.min, '0', `${input.id} in ${path.basename(filePath)} must have min="0"`);
-                    assert.equal(input.max, String(STORAGE_LIMITS.starry), `${input.id} in ${path.basename(filePath)} max must match STORAGE_LIMITS.starry (${STORAGE_LIMITS.starry})`);
-                    assert.equal(input.step, String(STORAGE_STEPS.starry), `${input.id} in ${path.basename(filePath)} step must match STORAGE_STEPS.starry (${STORAGE_STEPS.starry})`);
-                    assert.equal(input.maxlength, '4', `${input.id} in ${path.basename(filePath)} must have maxlength="4"`);
+                    assert.equal(input.min, '0', `${fileName}#${input.id}`);
+                    assert.equal(input.max, String(STORAGE_LIMITS.starry), `${fileName}#${input.id}`);
+                    assert.equal(input.step, String(STORAGE_STEPS.starry), `${fileName}#${input.id}`);
+                    assert.equal(input.maxlength, '4', `${fileName}#${input.id}`);
                 }
             }
         });
@@ -559,21 +552,21 @@ describe('Single Source of Truth Integrity Test Suite', () => {
 
             for (const source of chipSources) {
                 const shinyInput = inputs.find(i => i.id === `custom-chip-${source}-shiny`);
-                assert.ok(shinyInput, `Missing custom-chip-${source}-shiny input`);
+                assert.ok(shinyInput, `custom-chip-${source}-shiny`);
                 assert.equal(shinyInput.min, '0');
                 assert.equal(shinyInput.max, String(CUSTOM_CHIP_LIMITS.shiny.max));
                 assert.equal(shinyInput.step, String(STORAGE_STEPS.shiny));
                 assert.equal(shinyInput.maxlength, String(CUSTOM_CHIP_LIMITS.shiny.maxlength));
 
                 const glowyInput = inputs.find(i => i.id === `custom-chip-${source}-glowy`);
-                assert.ok(glowyInput, `Missing custom-chip-${source}-glowy input`);
+                assert.ok(glowyInput, `custom-chip-${source}-glowy`);
                 assert.equal(glowyInput.min, '0');
                 assert.equal(glowyInput.max, String(CUSTOM_CHIP_LIMITS.glowy.max));
                 assert.equal(glowyInput.step, String(STORAGE_STEPS.glowy));
                 assert.equal(glowyInput.maxlength, String(CUSTOM_CHIP_LIMITS.glowy.maxlength));
 
                 const starryInput = inputs.find(i => i.id === `custom-chip-${source}-starry`);
-                assert.ok(starryInput, `Missing custom-chip-${source}-starry input`);
+                assert.ok(starryInput, `custom-chip-${source}-starry`);
                 assert.equal(starryInput.min, '0');
                 assert.equal(starryInput.max, String(CUSTOM_CHIP_LIMITS.starry.max));
                 assert.equal(starryInput.step, String(STORAGE_STEPS.starry));
@@ -586,16 +579,16 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             const incomeInputs = extractInputAttributes(fs.readFileSync(incomePath, 'utf8'));
 
             const raidMedals = incomeInputs.find(i => i.id === 'inc-raid-medals-total-input');
-            assert.ok(raidMedals, 'Missing inc-raid-medals-total-input');
-            assert.equal(raidMedals.step, String(MEDAL_STEPS.raidMedals), `inc-raid-medals-total-input step must match MEDAL_STEPS.raidMedals (${MEDAL_STEPS.raidMedals})`);
+            assert.ok(raidMedals);
+            assert.equal(raidMedals.step, String(MEDAL_STEPS.raidMedals));
 
             const bonusTrackMedals = incomeInputs.find(i => i.id === 'inc-bonus-track-medals-input');
-            assert.ok(bonusTrackMedals, 'Missing inc-bonus-track-medals-input');
-            assert.equal(bonusTrackMedals.step, String(MEDAL_STEPS.bonusTrackMedals), `inc-bonus-track-medals-input step must match MEDAL_STEPS.bonusTrackMedals (${MEDAL_STEPS.bonusTrackMedals})`);
+            assert.ok(bonusTrackMedals);
+            assert.equal(bonusTrackMedals.step, String(MEDAL_STEPS.bonusTrackMedals));
 
             const purchasedMedals = incomeInputs.find(i => i.id === 'inc-event-purchased-medals-input');
-            assert.ok(purchasedMedals, 'Missing inc-event-purchased-medals-input');
-            assert.equal(purchasedMedals.step, String(MEDAL_STEPS.purchasedMedals), `inc-event-purchased-medals-input step must match MEDAL_STEPS.purchasedMedals (${MEDAL_STEPS.purchasedMedals})`);
+            assert.ok(purchasedMedals);
+            assert.equal(purchasedMedals.step, String(MEDAL_STEPS.purchasedMedals));
         });
 
         test('Clan War and CWL inputs in income.html and create-custom-chips.html match domain constants', () => {
@@ -668,22 +661,22 @@ describe('Single Source of Truth Integrity Test Suite', () => {
 
     describe('10. Deep Dataset Freezing & Runtime Immutability Hardening', () => {
         test('Trader datasets (traders.js) are deeply frozen across arrays and offer objects', () => {
-            assert.ok(Object.isFrozen(raidMedalTraderData), 'raidMedalTraderData array must be frozen');
+            assert.ok(Object.isFrozen(raidMedalTraderData));
             for (const offer of raidMedalTraderData) {
-                assert.ok(Object.isFrozen(offer), 'raidMedalTraderData offer must be frozen');
+                assert.ok(Object.isFrozen(offer), offer.id);
             }
 
-            assert.ok(Object.isFrozen(gemTraderData), 'gemTraderData array must be frozen');
+            assert.ok(Object.isFrozen(gemTraderData));
             for (const offer of gemTraderData) {
-                assert.ok(Object.isFrozen(offer), 'gemTraderData offer must be frozen');
+                assert.ok(Object.isFrozen(offer), offer.id);
             }
 
-            assert.ok(Object.isFrozen(eventTraderData), 'eventTraderData array must be frozen');
+            assert.ok(Object.isFrozen(eventTraderData));
             for (const offer of eventTraderData) {
-                assert.ok(Object.isFrozen(offer), 'eventTraderData offer must be frozen');
+                assert.ok(Object.isFrozen(offer), offer.id);
             }
 
-            assert.ok(Object.isFrozen(craftPassTraderData), 'craftPassTraderData array must be frozen');
+            assert.ok(Object.isFrozen(craftPassTraderData));
 
             assert.throws(() => {
                 raidMedalTraderData[0].cost = 0;
@@ -691,13 +684,13 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Shop offer dataset (shopOffers.js) is deeply frozen across all Town Hall tiers', () => {
-            assert.ok(Object.isFrozen(shopOfferData), 'shopOfferData root must be frozen');
+            assert.ok(Object.isFrozen(shopOfferData));
             for (const thKey of Object.keys(shopOfferData)) {
                 const thRecord = shopOfferData[thKey];
-                assert.ok(Object.isFrozen(thRecord), `shopOfferData[${thKey}] must be frozen`);
+                assert.ok(Object.isFrozen(thRecord), thKey);
                 for (const prop of Object.keys(thRecord)) {
                     if (typeof thRecord[prop] === 'object' && thRecord[prop] !== null) {
-                        assert.ok(Object.isFrozen(thRecord[prop]), `shopOfferData[${thKey}].${prop} must be frozen`);
+                        assert.ok(Object.isFrozen(thRecord[prop]), `${thKey}.${prop}`);
                     }
                 }
             }
@@ -709,9 +702,9 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Event pass dataset (eventPass.js) is deeply frozen across tiers', () => {
-            assert.ok(Object.isFrozen(eventPassData), 'eventPassData root must be frozen');
-            assert.ok(Object.isFrozen(eventPassData.free), 'eventPassData.free must be frozen');
-            assert.ok(Object.isFrozen(eventPassData.event), 'eventPassData.event must be frozen');
+            assert.ok(Object.isFrozen(eventPassData));
+            assert.ok(Object.isFrozen(eventPassData.free));
+            assert.ok(Object.isFrozen(eventPassData.event));
 
             assert.throws(() => {
                 eventPassData.event.starry = 999;
@@ -719,9 +712,9 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Star bonus dataset (starBonus.js) is deeply frozen across Town Hall tiers', () => {
-            assert.ok(Object.isFrozen(townHallStarBonusData), 'townHallStarBonusData object must be frozen');
+            assert.ok(Object.isFrozen(townHallStarBonusData));
             for (const th of Object.keys(townHallStarBonusData)) {
-                assert.ok(Object.isFrozen(townHallStarBonusData[th]), `TH${th} entry must be frozen`);
+                assert.ok(Object.isFrozen(townHallStarBonusData[th]), `TH${th}`);
             }
 
             assert.throws(() => {
@@ -736,20 +729,20 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Supercell events dataset (supercellEvents.js) is deeply frozen across rewards and event schedules', () => {
-            assert.ok(Object.isFrozen(supercellEventsData), 'supercellEventsData root must be frozen');
-            assert.ok(Object.isFrozen(supercellEventsData.rewards), 'supercellEventsData.rewards must be frozen');
+            assert.ok(Object.isFrozen(supercellEventsData));
+            assert.ok(Object.isFrozen(supercellEventsData.rewards));
             for (const year of Object.keys(supercellEventsData.rewards)) {
-                assert.ok(Object.isFrozen(supercellEventsData.rewards[year]), `supercellEventsData.rewards[${year}] must be frozen`);
+                assert.ok(Object.isFrozen(supercellEventsData.rewards[year]), year);
                 for (const eventKey of Object.keys(supercellEventsData.rewards[year])) {
-                    assert.ok(Object.isFrozen(supercellEventsData.rewards[year][eventKey]), `supercellEventsData.rewards[${year}][${eventKey}] must be frozen`);
+                    assert.ok(Object.isFrozen(supercellEventsData.rewards[year][eventKey]), `${year}.${eventKey}`);
                 }
             }
 
-            assert.ok(Object.isFrozen(supercellEventsData.events), 'supercellEventsData.events must be frozen');
+            assert.ok(Object.isFrozen(supercellEventsData.events));
             for (const year of Object.keys(supercellEventsData.events)) {
-                assert.ok(Object.isFrozen(supercellEventsData.events[year]), `supercellEventsData.events[${year}] array must be frozen`);
+                assert.ok(Object.isFrozen(supercellEventsData.events[year]), year);
                 for (const ev of supercellEventsData.events[year]) {
-                    assert.ok(Object.isFrozen(ev), 'event schedule item must be frozen');
+                    assert.ok(Object.isFrozen(ev), `${year}.${ev.name}`);
                 }
             }
 
@@ -759,17 +752,17 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Pricing datasets (pricingData.js) are deeply frozen across currency and tier registries', () => {
-            assert.ok(Object.isFrozen(currencyData), 'currencyData root must be frozen');
+            assert.ok(Object.isFrozen(currencyData));
             for (const code of Object.keys(currencyData)) {
-                assert.ok(Object.isFrozen(currencyData[code]), `currencyData[${code}] must be frozen`);
+                assert.ok(Object.isFrozen(currencyData[code]), code);
             }
 
-            assert.ok(Object.isFrozen(priceTierRegistry), 'priceTierRegistry root must be frozen');
+            assert.ok(Object.isFrozen(priceTierRegistry));
             for (const tier of Object.keys(priceTierRegistry)) {
                 const record = priceTierRegistry[tier];
-                assert.ok(Object.isFrozen(record), `priceTierRegistry[${tier}] must be frozen`);
+                assert.ok(Object.isFrozen(record), tier);
                 if (record.i18nArgs) {
-                    assert.ok(Object.isFrozen(record.i18nArgs), `priceTierRegistry[${tier}].i18nArgs must be frozen`);
+                    assert.ok(Object.isFrozen(record.i18nArgs), `${tier}.i18nArgs`);
                 }
             }
 
@@ -780,14 +773,14 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('League tiers dataset (leagueTiers.js) is deeply frozen across items, icons, and pagination', () => {
-            assert.ok(Object.isFrozen(leagueTiers), 'leagueTiers root must be frozen');
-            assert.ok(Object.isFrozen(leagueTiers.items), 'leagueTiers.items array must be frozen');
+            assert.ok(Object.isFrozen(leagueTiers));
+            assert.ok(Object.isFrozen(leagueTiers.items));
             for (const tier of leagueTiers.items) {
-                assert.ok(Object.isFrozen(tier), `leagueTiers item ${tier.name} must be frozen`);
-                assert.ok(Object.isFrozen(tier.iconUrls), `leagueTiers item ${tier.name} iconUrls must be frozen`);
+                assert.ok(Object.isFrozen(tier), tier.name);
+                assert.ok(Object.isFrozen(tier.iconUrls), tier.name);
             }
-            assert.ok(Object.isFrozen(leagueTiers.paging), 'leagueTiers.paging must be frozen');
-            assert.ok(Object.isFrozen(leagueTiers.paging.cursors), 'leagueTiers.paging.cursors must be frozen');
+            assert.ok(Object.isFrozen(leagueTiers.paging));
+            assert.ok(Object.isFrozen(leagueTiers.paging.cursors));
 
             assert.throws(() => {
                 leagueTiers.items[0].name = 'Hacked';
@@ -795,13 +788,13 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('Hero dataset (heroData.js) is deeply frozen across hero records, equipment arrays, and equipment items', () => {
-            assert.ok(Object.isFrozen(heroData), 'heroData root must be frozen');
+            assert.ok(Object.isFrozen(heroData));
             for (const heroKey of Object.keys(heroData)) {
                 const hero = heroData[heroKey];
-                assert.ok(Object.isFrozen(hero), `heroData[${heroKey}] must be frozen`);
-                assert.ok(Object.isFrozen(hero.equipment), `heroData[${heroKey}].equipment array must be frozen`);
+                assert.ok(Object.isFrozen(hero), heroKey);
+                assert.ok(Object.isFrozen(hero.equipment), heroKey);
                 for (const eq of hero.equipment) {
-                    assert.ok(Object.isFrozen(eq), `equipment ${eq.key} on ${heroKey} must be frozen`);
+                    assert.ok(Object.isFrozen(eq), `${heroKey}.${eq.key}`);
                 }
             }
 
@@ -811,14 +804,14 @@ describe('Single Source of Truth Integrity Test Suite', () => {
         });
 
         test('War ores and domain constants are deeply frozen', () => {
-            assert.ok(Object.isFrozen(warOreTownHallValues), 'warOreTownHallValues root must be frozen');
-            assert.ok(Object.isFrozen(warOreTownHallValues.shiny), 'warOreTownHallValues.shiny must be frozen');
-            assert.ok(Object.isFrozen(warOreTownHallValues.glowy), 'warOreTownHallValues.glowy must be frozen');
-            assert.ok(Object.isFrozen(warOreTownHallValues.starry), 'warOreTownHallValues.starry must be frozen');
+            assert.ok(Object.isFrozen(warOreTownHallValues));
+            assert.ok(Object.isFrozen(warOreTownHallValues.shiny));
+            assert.ok(Object.isFrozen(warOreTownHallValues.glowy));
+            assert.ok(Object.isFrozen(warOreTownHallValues.starry));
 
-            assert.ok(Object.isFrozen(WAR_ORE_MAX_LIMITS), 'WAR_ORE_MAX_LIMITS must be frozen');
-            assert.ok(Object.isFrozen(CLAN_WAR_DEFAULTS), 'CLAN_WAR_DEFAULTS must be frozen');
-            assert.ok(Object.isFrozen(CWL_DEFAULTS), 'CWL_DEFAULTS must be frozen');
+            assert.ok(Object.isFrozen(WAR_ORE_MAX_LIMITS));
+            assert.ok(Object.isFrozen(CLAN_WAR_DEFAULTS));
+            assert.ok(Object.isFrozen(CWL_DEFAULTS));
 
             assert.throws(() => {
                 warOreTownHallValues.shiny[16] = 9999;

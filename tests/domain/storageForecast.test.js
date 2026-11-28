@@ -78,7 +78,7 @@ describe('Storage Forecast Domain Engine (storageForecastDomain.js)', () => {
         const forecast = calculateStorageForecast(appState, today, end, equipmentSchedule);
         const day2Bal = forecast.dailyBalancesByDate['2026-06-02'];
         assert.ok(day2Bal);
-        assert.ok(day2Bal.shiny < 35000, 'Shiny balance on day 2 must reflect deduction of 20,000 shiny');
+        assert.ok(day2Bal.shiny < 35000);
     });
 
     test('calculateStorageForecast records overflow on the exact day storage crosses cap with excess', () => {
@@ -94,7 +94,7 @@ describe('Storage Forecast Domain Engine (storageForecastDomain.js)', () => {
 
         assert.ok(forecast.firstFullDates.shiny);
         const crossingDate = forecast.firstFullDates.shiny.dateStr;
-        assert.ok(forecast.overflowByDate[crossingDate]?.shiny, 'Crossing day with excess must record overflow');
+        assert.ok(forecast.overflowByDate[crossingDate]?.shiny);
         assert.ok(forecast.overflowByDate[crossingDate].shiny.dailyExcess > 0);
     });
 

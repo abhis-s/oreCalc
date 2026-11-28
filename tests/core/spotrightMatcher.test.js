@@ -38,16 +38,16 @@ describe('Spotright Search Engine & Matcher (Pure Registry Contracts)', () => {
         const tools = registry.filter(i => i.scopes?.includes('tools'));
         const settingsAndModals = registry.filter(i => i.scopes?.includes('settings'));
 
-        assert.equal(heroes.length, expectedHeroCount, 'Registry hero count must match heroData');
-        assert.equal(equipment.length, expectedEquipCount, 'Registry equipment count must match heroData');
-        assert.ok(tools.length >= 5, 'Must contain core tools and navigation views');
-        assert.ok(settingsAndModals.length >= 5, 'Must contain primary settings actions and modals');
-        assert.ok(Object.keys(DAMAGE_EQUIPMENT_MAP).length > 0, 'Must map damaging equipment pieces');
+        assert.equal(heroes.length, expectedHeroCount);
+        assert.equal(equipment.length, expectedEquipCount);
+        assert.ok(tools.length >= 5);
+        assert.ok(settingsAndModals.length >= 5);
+        assert.ok(Object.keys(DAMAGE_EQUIPMENT_MAP).length > 0);
     });
 
     test('acronym registry maps every hero in heroData to a valid lowercase acronym', () => {
         for (const heroKey of Object.keys(heroData)) {
-            assert.match(HERO_ACRONYMS[heroKey] || '', /^[a-z]{2,3}$/, `Hero ${heroKey} must have an acronym`);
+            assert.match(HERO_ACRONYMS[heroKey] || '', /^[a-z]{2,3}$/, heroKey);
         }
         assert.ok(Object.keys(EQUIPMENT_ACRONYMS).length > 0);
     });
@@ -121,17 +121,17 @@ describe('Spotright Search Engine & Matcher (Pure Registry Contracts)', () => {
 
     test('all registry items define valid metadata and executable actions', () => {
         for (const item of registry) {
-            assert.ok(item.id, 'Item must have an id');
-            assert.ok(item.type, 'Item must have a type');
-            assert.ok(Array.isArray(item.scopes), 'Item must have a scopes array');
-            assert.ok(item.parent, 'Item must have a parent');
-            assert.ok(item.title, 'Item must have a title');
-            assert.ok(item.normalizedTitle, 'Item must have a normalizedTitle');
-            assert.ok(item.category, 'Item must have a category');
-            assert.ok(item.icon, 'Item must have an icon');
-            assert.ok(item.iconType, 'Item must have an iconType');
-            assert.equal(typeof item.priorityTier, 'number');
-            assert.equal(typeof item.execute, 'function', `Item ${item.id} must define execute()`);
+            assert.ok(item.id, item.title);
+            assert.ok(item.type, item.id);
+            assert.ok(Array.isArray(item.scopes), item.id);
+            assert.ok(item.parent, item.id);
+            assert.ok(item.title, item.id);
+            assert.ok(item.normalizedTitle, item.id);
+            assert.ok(item.category, item.id);
+            assert.ok(item.icon, item.id);
+            assert.ok(item.iconType, item.id);
+            assert.equal(typeof item.priorityTier, 'number', item.id);
+            assert.equal(typeof item.execute, 'function', item.id);
         }
     });
 });

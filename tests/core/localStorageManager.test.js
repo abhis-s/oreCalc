@@ -146,10 +146,10 @@ test('loadState preserves storedOres and other slices on partial partitions lack
 
     const loaded = loadState();
 
-    assert.ok(loaded, 'loadState must return a reconstructed state object');
+    assert.ok(loaded);
     const partition = loaded.allPlayersData[testTag];
-    assert.ok(partition, 'Player partition must be loaded in allPlayersData');
-    assert.equal(partition.storedOres?.shiny, 8888, 'storedOres must not be wiped');
-    assert.equal(partition.heroJourney?.acceleratedRewards, true, 'heroJourney must not be wiped');
-    assert.ok(partition.heroes, 'Default heroes must be populated additively');
+    assert.ok(partition);
+    assert.equal(partition.storedOres?.shiny, 8888);
+    assert.equal(partition.heroJourney?.acceleratedRewards, true);
+    assert.ok(partition.heroes);
 });

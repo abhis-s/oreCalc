@@ -47,11 +47,11 @@ describe("Player Tag Error Boundary & URL Param Toast Contract Suite", () => {
 
         const result = validatePlayerTagInput(inputElement, errorElement);
 
-        assert.strictEqual(result.isValid, false, "Tag with character H must be invalid");
-        assert.ok(errorElement.textContent.includes("H"), "Error message must specify the invalid character H");
-        assert.strictEqual(errorClassSet.has("show"), true, "Error element must receive show class");
-        assert.strictEqual(classSet.has("input-error"), true, "Input element must receive input-error class");
-        assert.strictEqual(classSet.has("shake"), true, "Input element must receive shake class on error");
+        assert.strictEqual(result.isValid, false);
+        assert.ok(errorElement.textContent.includes("H"));
+        assert.strictEqual(errorClassSet.has("show"), true);
+        assert.strictEqual(classSet.has("input-error"), true);
+        assert.strictEqual(classSet.has("shake"), true);
     });
 
     test("validatePlayerTagInput clears error and removes show and shake classes when given valid character input", async () => {
@@ -79,12 +79,12 @@ describe("Player Tag Error Boundary & URL Param Toast Contract Suite", () => {
 
         const result = validatePlayerTagInput(inputElement, errorElement);
 
-        assert.strictEqual(result.isValid, true, "Valid tag must return isValid: true");
+        assert.strictEqual(result.isValid, true);
         assert.strictEqual(result.cleanedTag, "8PJYGUJC");
-        assert.strictEqual(errorElement.textContent, "", "Error element text must be cleared on valid input");
-        assert.strictEqual(errorClassSet.has("show"), false, "Error element must remove show class");
-        assert.strictEqual(classSet.has("input-error"), false, "Input element must remove input-error class");
-        assert.strictEqual(classSet.has("shake"), false, "Input element must remove shake class on valid input");
+        assert.strictEqual(errorElement.textContent, "");
+        assert.strictEqual(errorClassSet.has("show"), false);
+        assert.strictEqual(classSet.has("input-error"), false);
+        assert.strictEqual(classSet.has("shake"), false);
     });
 
     test("validatePlayerTagInput registers animationend listener and cleans up shake class", async () => {
@@ -117,10 +117,10 @@ describe("Player Tag Error Boundary & URL Param Toast Contract Suite", () => {
 
         const result = validatePlayerTagInput(inputElement, errorElement);
         assert.strictEqual(result.isValid, false);
-        assert.strictEqual(classSet.has("shake"), true, "Must have shake class on error");
-        assert.strictEqual(typeof animationEndHandler, "function", "Must attach animationend handler");
+        assert.strictEqual(classSet.has("shake"), true);
+        assert.strictEqual(typeof animationEndHandler, "function");
 
         animationEndHandler();
-        assert.strictEqual(classSet.has("shake"), false, "Must remove shake class on animationend");
+        assert.strictEqual(classSet.has("shake"), false);
     });
 });

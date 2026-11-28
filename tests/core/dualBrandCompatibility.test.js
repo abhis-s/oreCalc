@@ -454,8 +454,8 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
 
         persistDamageSettings({ theme: 'light', accentColor: 'gold' });
 
-        assert.equal(localStorage.getItem(APP_SETTINGS_KEY), null, 'Legacy settings key must be removed on ClashCalc host');
-        assert.ok(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY) !== null, 'Canonical settings key must exist');
+        assert.equal(localStorage.getItem(APP_SETTINGS_KEY), null);
+        assert.ok(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY) !== null);
 
         const canonical = JSON.parse(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY));
         assert.equal(canonical.theme, 'light');
@@ -487,11 +487,7 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
         assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('welcomeModalDismissed'), false);
 
         for (const key of ALLOWED_STATIC_STORAGE_KEYS) {
-            assert.equal(
-                key.startsWith('clashcalc_'),
-                false,
-                `Static storage key "${key}" violates casing convention: must not start with lowercase "clashcalc_"`
-            );
+            assert.equal(key.startsWith('clashcalc_'), false, key);
         }
     });
 

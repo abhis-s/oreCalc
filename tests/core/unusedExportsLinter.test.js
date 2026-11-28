@@ -146,8 +146,8 @@ describe('Dead & Unused Export Linter Suite', () => {
         test('validates that the repository passes with zero dead or unconsumed exports', () => {
             const result = findUnusedExports({ projectRoot });
 
-            assert.ok(result.scannedModules >= 170, `Expected at least 170 scanned modules, got ${result.scannedModules}`);
-            assert.ok(result.totalExports >= 650, `Expected at least 650 total exports, got ${result.totalExports}`);
+            assert.ok(result.scannedModules >= 170, `scanned=${result.scannedModules}`);
+            assert.ok(result.totalExports >= 650, `exports=${result.totalExports}`);
 
             if (result.unusedExports.length > 0) {
                 const details = result.unusedExports.map(u => `  - ${u.name} (${u.type}) in ${u.file}:${u.line}`).join('\n');

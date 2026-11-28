@@ -71,8 +71,8 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
                     }
                 }
             });
-            assert.equal(goal.isGoalActive, true, `Coming Soon (${type}) must activate goal`);
-            assert.deepEqual(goal.targetOres, expected, `Coming Soon (${type}) targetOres must match registry cost`);
+            assert.equal(goal.isGoalActive, true, type);
+            assert.deepEqual(goal.targetOres, expected, type);
         }
 
         const none = resolveActiveStorageGoal({

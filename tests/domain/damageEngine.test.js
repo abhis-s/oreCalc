@@ -175,12 +175,12 @@ test('ZapQuake Solver - Walls Exclusion & Spell Immunities', async (t) => {
         for (const key of ['town_hall', 'clan_castle']) {
             const lvl = defs[key].maxLevel;
             const res = solveZapQuakeCombinations(key, lvl, maxZap, maxEq);
-            assert.equal(res.isImmuneToLightning, true, `${key} must be Lightning-immune`);
-            assert.equal(res.isImmuneToEarthquake, false, `${key} must take Earthquake damage`);
-            assert.equal(res.optimalCombination, null, `${key} cannot be destroyed by spells alone`);
+            assert.equal(res.isImmuneToLightning, true, key);
+            assert.equal(res.isImmuneToEarthquake, false, key);
+            assert.equal(res.optimalCombination, null, key);
             assert.ok(res.bestAttempt);
             assert.equal(res.bestAttempt.zapCount, 0);
-            assert.equal(res.bestAttempt.eqCount, 4, `${key} caps bestAttempt EQ strikes at 4`);
+            assert.equal(res.bestAttempt.eqCount, 4, key);
             assert.equal(res.bestAttempt.totalDamage + res.bestAttempt.remainingHp, getDefenseMaxHp(key, lvl));
         }
     });
@@ -203,7 +203,7 @@ test('ZapQuake Solver - Walls Exclusion & Spell Immunities', async (t) => {
             const withEquip = solveZapQuakeCombinations(storageKey, 1, maxZap, maxEq, {
                 enabledEquipment: [{ id: 'fireball', level: epicMax }]
             });
-            assert.ok(withEquip.optimalCombination, `${storageKey} L1 must be destroyed by max Fireball`);
+            assert.ok(withEquip.optimalCombination, `${storageKey} L1`);
             assert.equal(withEquip.optimalCombination.totalHousingSpace, 0);
             assert.equal(withEquip.optimalCombination.equipment[0].id, 'fireball');
         }
@@ -215,7 +215,7 @@ test('ZapQuake Solver - Walls Exclusion & Spell Immunities', async (t) => {
         const ccRes = solveZapQuakeCombinations('clan_castle', ccLvl, maxZap, maxEq, {
             enabledEquipment: [{ id: 'fireball', level: getEquipmentMaxLevel('epic') }]
         });
-        assert.ok(ccRes.optimalCombination, 'Clan Castle must be destroyed by Fireball + Earthquakes');
+        assert.ok(ccRes.optimalCombination);
         assert.equal(ccRes.optimalCombination.equipment[0].id, 'fireball');
         assert.ok(ccRes.optimalCombination.eqCount > 0);
         assert.equal(ccRes.optimalCombination.zapCount, 0);
@@ -231,7 +231,7 @@ test('ZapQuake Solver - Capacities, Ceilings, Pools & Priority Hierarchy', async
         for (let th = 1; th <= MAX_TOWN_HALL; th++) {
             const cap = getSpellCapacities(th);
             assert.equal(cap.totalCapacity, cap.regularCapacity + cap.ccCapacity);
-            assert.ok(cap.totalCapacity >= prevTotal, `TH${th} spell capacity must be non-decreasing`);
+            assert.ok(cap.totalCapacity >= prevTotal, `TH${th}`);
             prevTotal = cap.totalCapacity;
         }
         assert.deepEqual(getSpellCapacities(), getSpellCapacities(MAX_TOWN_HALL));
@@ -247,7 +247,7 @@ test('ZapQuake Solver - Capacities, Ceilings, Pools & Priority Hierarchy', async
         let prevDmg = 0;
         for (let lvl = 1; lvl <= maxZap; lvl++) {
             const dmg = getLightningDamage(lvl);
-            assert.ok(dmg > prevDmg, `Lightning L${lvl} damage must increase strictly`);
+            assert.ok(dmg > prevDmg, `L${lvl}`);
             prevDmg = dmg;
         }
 
@@ -360,7 +360,7 @@ test('ZapQuake Solver - Capacities, Ceilings, Pools & Priority Hierarchy', async
                 assert.equal(isValidHeroEquipmentCombo(combo.equipment), true);
                 seenOverTwo = true;
             } else {
-                assert.equal(seenOverTwo, false, '<= 2 equipment combos must appear before 3-equipment combos');
+                assert.equal(seenOverTwo, false);
             }
         }
     });
@@ -594,7 +594,7 @@ test('Hero Stepping, Universal Equipment Targeting, TH Defense Levels & Default 
             assert.equal(canEquipmentTarget('seeking_shield', key), isDefBuilding, `seeking_shield vs ${key}`);
             assert.equal(canEquipmentTarget('spiky_ball', key), !isUnit, `spiky_ball vs ${key}`);
             for (const eqId of universalEquip) {
-                assert.equal(canEquipmentTarget(eqId, key), true, `${eqId} must target ${key}`);
+                assert.equal(canEquipmentTarget(eqId, key), true, `${eqId} vs ${key}`);
             }
         }
 

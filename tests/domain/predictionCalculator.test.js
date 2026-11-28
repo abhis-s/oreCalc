@@ -161,7 +161,7 @@ describe('Prediction Calculator Domain Suite', () => {
 
         const result = calculateCompletionDates(priorityList);
         const starrySuggestion = result.suggestions.find(s => s.type === 'move_starry_up');
-        assert.ok(starrySuggestion, 'Expected canonical move_starry_up suggestion');
+        assert.ok(starrySuggestion);
         assert.equal(starrySuggestion.itemToMove.name, 'blizzardAxe');
         assert.equal(starrySuggestion.moveBefore.name, 'barbarianPuppet');
         assert.ok(starrySuggestion.message && starrySuggestion.message.length > 0);
@@ -196,7 +196,7 @@ describe('Prediction Calculator Domain Suite', () => {
 
         const result = calculateCompletionDates(priorityList);
         const interleave = result.suggestions.find(s => s.type === 'efficiency_interleave');
-        assert.ok(interleave, 'Expected efficiency_interleave suggestion');
+        assert.ok(interleave);
         assert.equal(interleave.moveBefore.name, 'giantGauntlet');
         assert.ok(interleave.itemsToMove.some(i => i.name === 'rageVial'));
     });

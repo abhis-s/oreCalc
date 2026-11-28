@@ -291,7 +291,7 @@ describe('Module Dependency Graph & Invariant Re-Export Guardrail Suite', () => 
 
     test('pure domain calculation modules in js/domain/ have zero DOM or Tier 3/4 imports', () => {
         const domainFiles = scanJsFiles('js/domain');
-        assert.ok(domainFiles.length > 0, 'Must find domain modules to test');
+        assert.ok(domainFiles.length > 0);
         const violations = [];
 
         const forbiddenGlobalsRegex = /\b(document|window|HTMLElement|localStorage|sessionStorage|CustomEvent)\b/;
@@ -341,7 +341,7 @@ describe('Module Dependency Graph & Invariant Re-Export Guardrail Suite', () => 
             ...scanJsFiles('js/data'),
             ...scanJsFiles('js/utils')
         ];
-        assert.ok(lowerTierFiles.length > 0, 'Must find lower tier files');
+        assert.ok(lowerTierFiles.length > 0);
         const violations = [];
 
         function isTier4Path(rel) {
@@ -388,7 +388,7 @@ describe('Module Dependency Graph & Invariant Re-Export Guardrail Suite', () => 
 
     test('Tier 3 Services (js/services/) never import Tier 4 (components/ui/layout/apps)', () => {
         const serviceFiles = scanJsFiles('js/services');
-        assert.ok(serviceFiles.length > 0, 'Must find service files');
+        assert.ok(serviceFiles.length > 0);
         const violations = [];
 
         function isTier4Path(rel) {
@@ -435,7 +435,7 @@ describe('Module Dependency Graph & Invariant Re-Export Guardrail Suite', () => 
 
     test('Tier 1 Data (js/data/) never imports Tier 3 (state/selectors/services) or Tier 4', () => {
         const dataFiles = scanJsFiles('js/data');
-        assert.ok(dataFiles.length > 0, 'Must find data files');
+        assert.ok(dataFiles.length > 0);
         const violations = [];
 
         for (const file of dataFiles) {
@@ -482,7 +482,7 @@ describe('Module Dependency Graph & Invariant Re-Export Guardrail Suite', () => 
             const name = path.basename(file);
             return name.endsWith('Display.js');
         });
-        assert.ok(displayFiles.length > 50, 'Must find display files');
+        assert.ok(displayFiles.length > 50);
 
         // Allowlisted composite controllers with presentation-only event triggers:
         // - navigationDrawerDisplay: manages cross-app navigation links and drawer toggling

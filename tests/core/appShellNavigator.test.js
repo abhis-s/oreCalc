@@ -649,7 +649,7 @@ describe('Persistent App Shell Navigator Suite', () => {
                 });
 
                 const activeBtn = dockChildren.find(btn => btn.className.includes('is-active'));
-                assert.ok(activeBtn, 'Expected one dock button to be marked active');
+                assert.ok(activeBtn);
                 assert.equal(activeBtn.dataset.tool, 'damage-calculator');
                 assert.equal(activeBtn.getAttribute('aria-current'), 'page');
 
@@ -745,7 +745,7 @@ describe('Persistent App Shell Navigator Suite', () => {
                     }
                 });
 
-                assert.equal(typeof activeDom.btnListeners.click, 'function', 'Must bind click listener to newly replaced modal button');
+                assert.equal(typeof activeDom.btnListeners.click, 'function');
                 await activeDom.btnListeners.click();
                 assert.deepEqual(calls, ['first:8PJYGUJC', 'second:8PJYGUJC']);
             } finally {
@@ -795,7 +795,7 @@ describe('Persistent App Shell Navigator Suite', () => {
 
             try {
                 initAppShellNavigator();
-                assert.equal(typeof popstateHandler, 'function', 'initAppShellNavigator must register popstate listener');
+                assert.equal(typeof popstateHandler, 'function');
 
                 // Simulate popstate on same tool route popping back to home tab query (?tab=home&tag=8PJYGUJC)
                 mockWindow.location.search = '?tab=home&tag=8PJYGUJC';
@@ -804,11 +804,11 @@ describe('Persistent App Shell Navigator Suite', () => {
                 popstateHandler({ state: null });
 
                 // Zero fetches must be made for intra-route query changes
-                assert.equal(fetchCount, 0, 'Intra-route query popstate must not invoke fetchRouteHtml or route transition');
+                assert.equal(fetchCount, 0);
 
                 // Simulate modal pop event with modalStateId in event.state
                 popstateHandler({ state: { modalStateId: 'modal_test_123' } });
-                assert.equal(fetchCount, 0, 'Modal popstate event must be ignored without fetching route');
+                assert.equal(fetchCount, 0);
             } finally {
                 globalThis.window = prevWin;
                 globalThis.document = prevDoc;
@@ -875,7 +875,7 @@ describe('Persistent App Shell Navigator Suite', () => {
                 });
                 await new Promise(resolve => setTimeout(resolve, 20));
 
-                assert.equal(destroyCount, 0, 'Active route must not be destroyed when route fetch fails');
+                assert.equal(destroyCount, 0);
                 assert.deepEqual(hardNavigations, ['http://localhost/hero-journey/']);
             } finally {
                 registerAppRoute('ore-calculator', { mount: () => {}, destroy: () => {} });

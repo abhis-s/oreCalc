@@ -243,7 +243,7 @@ describe('Hero Journey Equipment Resolution Engine', () => {
         const upcoming = calculateHeroJourneyUpcomingOres(stateAllOwned);
         // At level 20, 12 equipment nodes exist across the track. With all owned, each awards 50 Starry Ore.
         // Node 20 is reached (cumulativeLevel = 20), remaining 11 equipment nodes award 11 * 50 = 550 Starry Ore.
-        assert.ok(upcoming.starry >= 550, `Upcoming starry (${upcoming.starry}) should include equipment fallback ores`);
+        assert.ok(upcoming.starry >= 550);
     });
 
     test('future milestone nodes mark earlier slotted items as awardedEarlier with specific awardedAtLevel', () => {
@@ -362,13 +362,13 @@ describe('Hero Journey Equipment Resolution Engine', () => {
         // Node 50 is claimed (level 55 >= 50): predetermined is Frozen Arrow
         const res50 = trackResolution[50];
         assert.equal(res50.resolvedKey, 'frozenArrow');
-        assert.equal(res50.isOwned, false, 'Claimed node with missing equipment must have isOwned: false');
+        assert.equal(res50.isOwned, false);
         assert.equal(res50.isFallbackStarry, false);
-        assert.equal(res50.equipmentLevel, 6, 'Equipment level must be bound to Node 50 (TH9 range)');
+        assert.equal(res50.equipmentLevel, 6);
 
         // Node 203 is future: predetermined is Magic Mirror, which is unowned
         const res203 = trackResolution[203];
-        assert.equal(res203.resolvedKey, 'magicMirror', 'Node 203 must retain its predetermined Magic Mirror');
+        assert.equal(res203.resolvedKey, 'magicMirror');
         assert.equal(res203.isOwned, false);
     });
 
@@ -393,13 +393,13 @@ describe('Hero Journey Equipment Resolution Engine', () => {
         assert.equal(res20.resolvedKey, 'giantGauntlet');
         assert.equal(res20.isOwned, false);
         const gauntletOpt20 = res20.poolOptions.find(opt => opt.key === 'giantGauntlet');
-        assert.equal(gauntletOpt20?.status, 'nowAwardedAt', 'Node 20 must mark Giant Gauntlet as nowAwardedAt');
-        assert.equal(gauntletOpt20?.awardedAtLevel, 180, 'Node 20 must link Giant Gauntlet to awarded level 180');
+        assert.equal(gauntletOpt20?.status, 'nowAwardedAt');
+        assert.equal(gauntletOpt20?.awardedAtLevel, 180);
 
         // Node 180 is future (level 25 < 180): predetermined is Spiky Ball, which is already owned!
         // Fallback searches pool: Giant Gauntlet is unowned -> Node 180 resolves to Giant Gauntlet!
         const res180 = trackResolution[180];
-        assert.equal(res180.resolvedKey, 'giantGauntlet', 'Node 180 must fall back to unowned Giant Gauntlet');
+        assert.equal(res180.resolvedKey, 'giantGauntlet');
         assert.equal(res180.isOwned, false);
 
         // Giant Gauntlet was missed at Node 20 (level 1) and rescheduled to Node 180 (level 12)
@@ -464,15 +464,15 @@ describe('Hero Journey Equipment Resolution Engine', () => {
         assert.equal(res452.isOwned, false);
 
         const snakeOpt = res452.poolOptions.find(opt => opt.key === 'snakeBracelet');
-        assert.equal(snakeOpt?.status, 'missed', 'Snake bracelet must be marked as missed when no future nodes exist');
+        assert.equal(snakeOpt?.status, 'missed');
 
         // Verify that earlier nodes (e.g. Node 20, Node 180) also list Snake Bracelet as 'missed'
         const res20 = trackResMax[20];
         const snakeOptAt20 = res20.poolOptions.find(opt => opt.key === 'snakeBracelet');
-        assert.equal(snakeOptAt20?.status, 'missed', 'Truly missed equipment must be marked as missed on earlier nodes as well');
+        assert.equal(snakeOptAt20?.status, 'missed');
 
         // Stick Horse was never on any node, so it must stay 'queued'
         const stickHorseOptAt20 = res20.poolOptions.find(opt => opt.key === 'stickHorse');
-        assert.equal(stickHorseOptAt20?.status, 'queued', 'Equipment not appearing on any node must stay queued');
+        assert.equal(stickHorseOptAt20?.status, 'queued');
     });
 });

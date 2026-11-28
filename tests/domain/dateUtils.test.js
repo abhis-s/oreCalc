@@ -52,10 +52,10 @@ test('getISOWeekNumber and getDateOfWeek calculate ISO 8601 weeks correctly acro
     for (const year of [2024, 2025, 2026, 2027, 2028]) {
         for (let week = 1; week <= 52; week++) {
             const monday = getDateOfWeek(week, year);
-            assert.equal(monday.getUTCDay(), 1, `Week ${week} of ${year} must start on Monday`);
+            assert.equal(monday.getUTCDay(), 1, `${year}-W${week}`);
             const [resYear, resWeek] = getISOWeekNumber(monday);
-            assert.equal(resWeek, week, `Week number must invert correctly for week ${week} in ${year}`);
-            assert.equal(resYear, year, `ISO year must invert correctly for week ${week} in ${year}`);
+            assert.equal(resWeek, week, `${year}-W${week}`);
+            assert.equal(resYear, year, `${year}-W${week}`);
         }
     }
 });
@@ -157,25 +157,25 @@ test('formatDate enforces textual month format and prevents ambiguous numeric MM
     const trDefault = formatDate(testDate, undefined, 'tr');
     const zhDefault = formatDate(testDate, undefined, 'zh');
 
-    assert.ok(enDefault.includes('Sep'), 'English default must include Sep');
-    assert.ok(deDefault.includes('Sept.'), 'German default must include Sept.');
-    assert.ok(trDefault.includes('Eyl'), 'Turkish default must include Eyl');
-    assert.ok(zhDefault.includes('9月'), 'Chinese default must include 9月');
+    assert.ok(enDefault.includes('Sep'));
+    assert.ok(deDefault.includes('Sept.'));
+    assert.ok(trDefault.includes('Eyl'));
+    assert.ok(zhDefault.includes('9月'));
 
-    assert.ok(!ambiguousNumericPattern.test(enDefault.trim()), 'English default must not be numeric MM-DD / DD-MM');
-    assert.ok(!ambiguousNumericPattern.test(deDefault.trim()), 'German default must not be numeric MM-DD / DD-MM');
-    assert.ok(!ambiguousNumericPattern.test(trDefault.trim()), 'Turkish default must not be numeric MM-DD / DD-MM');
-    assert.ok(!ambiguousNumericPattern.test(zhDefault.trim()), 'Chinese default must not be numeric MM-DD / DD-MM');
+    assert.ok(!ambiguousNumericPattern.test(enDefault.trim()));
+    assert.ok(!ambiguousNumericPattern.test(deDefault.trim()));
+    assert.ok(!ambiguousNumericPattern.test(trDefault.trim()));
+    assert.ok(!ambiguousNumericPattern.test(zhDefault.trim()));
 
     // 2. dateStyle: 'medium' normalization (prevents German de-DE 25.09.2026)
     const deMedium = formatDate(testDate, { dateStyle: 'medium' }, 'de');
-    assert.ok(deMedium.includes('Sept.'), 'German dateStyle medium must be normalized to Sept.');
-    assert.ok(!deMedium.includes('25.09.2026'), 'German dateStyle medium must never produce 25.09.2026');
+    assert.ok(deMedium.includes('Sept.'));
+    assert.ok(!deMedium.includes('25.09.2026'));
 
     // 3. month: 'numeric' / '2-digit' normalization when day is present
     const enNumericMonth = formatDate(testDate, { day: 'numeric', month: 'numeric' }, 'en');
-    assert.ok(enNumericMonth.includes('Sep'), 'Numeric month with day must be upgraded to short text month');
-    assert.ok(!enNumericMonth.includes('9/25') && !enNumericMonth.includes('09/25'), 'Must never emit 9/25 or 09/25');
+    assert.ok(enNumericMonth.includes('Sep'));
+    assert.ok(!enNumericMonth.includes('9/25') && !enNumericMonth.includes('09/25'));
 });
 
 test('formatRegionalDate formats ISO dates with regional locale, auto fallback, or invalid passthrough', () => {

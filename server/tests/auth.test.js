@@ -572,7 +572,7 @@ test('AUTH_CONSTANTS and sessionService enforce 90-day retention, 15-device LRU 
     assert.equal(appended.length, MAX_SESSIONS);
     assert.equal(appended[0].sessionId, 'sess_new');
     assert.equal(appended.some(s => s.sessionId === 'sess_stale'), false);
-    assert.equal(appended.some(s => s.sessionId === 'sess_0'), false, 'Earliest-seen session must be evicted');
+    assert.equal(appended.some(s => s.sessionId === 'sess_0'), false);
     assert.equal(appended.some(s => s.sessionId === 'sess_1'), true);
 
     // removeSession deletes matching sid and prunes expired
@@ -703,7 +703,7 @@ test('two-phase pairing reservation blocks concurrent double-claim and propagate
     const { pairingToken } = createPairingToken('two_phase_user', 'uid_tp_1');
     const reserved = reservePairingToken(pairingToken);
     assert.ok(reserved);
-    assert.equal(reservePairingToken(pairingToken), null, 'Concurrent second reservation must be rejected');
+    assert.equal(reservePairingToken(pairingToken), null);
     assert.equal(getPairingTokenStatus(pairingToken).status, 'pending');
 
     // Release on simulated failure restores availability

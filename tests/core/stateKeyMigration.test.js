@@ -33,13 +33,13 @@ describe('State Key Migration & Transparent Backward Compatibility Suite', () =>
         migrateHeroesToKeys(legacyHeroes);
 
         // Canonical keys must exist as own properties
-        assert.ok(legacyHeroes.barbarianKing, 'Canonical barbarianKing must exist');
+        assert.ok(legacyHeroes.barbarianKing);
         assert.equal(legacyHeroes.barbarianKing.level, 95);
         assert.equal(legacyHeroes.barbarianKing.equipment.giantGauntlet.level, 27);
         assert.equal(legacyHeroes.barbarianKing.equipment.giantGauntlet.checked, true);
         assert.equal(legacyHeroes.barbarianKing.equipment.spikyBall.checked, false);
 
-        assert.ok(legacyHeroes.archerQueen, 'Canonical archerQueen must exist');
+        assert.ok(legacyHeroes.archerQueen);
         assert.equal(legacyHeroes.archerQueen.equipment.frozenArrow.level, 27);
 
         // Own legacy properties must be removed
@@ -171,8 +171,8 @@ describe('State Key Migration & Transparent Backward Compatibility Suite', () =>
         const defaultState = getDefaultState();
         const heroes = defaultState.heroes;
 
-        assert.ok(heroes.barbarianKing, 'defaultState.heroes must have canonical barbarianKing');
-        assert.ok(heroes.barbarianKing.equipment.giantGauntlet, 'defaultState.heroes must have canonical giantGauntlet');
+        assert.ok(heroes.barbarianKing);
+        assert.ok(heroes.barbarianKing.equipment.giantGauntlet);
 
         // Verify fallback alias access
         assert.strictEqual(heroes['Barbarian King'], heroes.barbarianKing);

@@ -10,9 +10,9 @@ const { createDevServerParams, watchCallback } = require('../../scripts/dev/star
 describe('Dev Server Watcher & Dist Immunity Suite', () => {
     test('createDevServerParams defines ignore rules and ignorePattern', () => {
         const params = createDevServerParams();
-        assert.ok(Array.isArray(params.ignore), 'params.ignore must be an array');
-        assert.ok(params.ignore.includes('dist'), 'params.ignore must contain "dist"');
-        assert.ok(params.ignorePattern instanceof RegExp, 'params.ignorePattern must be a RegExp');
+        assert.ok(Array.isArray(params.ignore));
+        assert.ok(params.ignore.includes('dist'));
+        assert.ok(params.ignorePattern instanceof RegExp);
     });
 
     test('params.ignorePattern correctly identifies ignored vs watched paths', () => {
@@ -30,7 +30,7 @@ describe('Dev Server Watcher & Dist Immunity Suite', () => {
         ];
 
         for (const p of ignoredPaths) {
-            assert.equal(pattern.test(p), true, `Expected ${p} to match ignorePattern`);
+            assert.equal(pattern.test(p), true, p);
         }
 
         const watchedPaths = [
@@ -45,7 +45,7 @@ describe('Dev Server Watcher & Dist Immunity Suite', () => {
         ];
 
         for (const p of watchedPaths) {
-            assert.equal(pattern.test(p), false, `Expected ${p} NOT to match ignorePattern`);
+            assert.equal(pattern.test(p), false, p);
         }
     });
 
@@ -103,6 +103,6 @@ describe('Dev Server Watcher & Dist Immunity Suite', () => {
         }
 
         const distDetected = detectedEvents.some((e) => e.filePath.includes('dist'));
-        assert.equal(distDetected, false, 'Watcher must not emit any events for files inside dist/');
+        assert.equal(distDetected, false);
     });
 });

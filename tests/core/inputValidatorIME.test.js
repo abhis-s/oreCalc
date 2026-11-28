@@ -54,7 +54,7 @@ describe('Input Validator IME & Mobile Keyboard Suite', () => {
         assert.ok(keydownHandlers && keydownHandlers.length > 0);
         keydownHandlers[0](event);
 
-        assert.equal(defaultPrevented, false, 'Unidentified key from Android virtual keyboard should not be prevented');
+        assert.equal(defaultPrevented, false);
     });
 
     test('permits IME composing keydown events without preventDefault', () => {
@@ -77,7 +77,7 @@ describe('Input Validator IME & Mobile Keyboard Suite', () => {
         const keydownHandlers = input._listeners['keydown'];
         keydownHandlers[0](event);
 
-        assert.equal(defaultPrevented, false, 'Composing key should not be prevented');
+        assert.equal(defaultPrevented, false);
     });
 
     test('permits numeric and navigation keys while blocking alphabetic keys', () => {
@@ -98,7 +98,7 @@ describe('Input Validator IME & Mobile Keyboard Suite', () => {
                     prevented = true;
                 }
             });
-            assert.equal(prevented, expectedPrevented, `Key "${key}" prevented status should be ${expectedPrevented}`);
+            assert.equal(prevented, expectedPrevented, key);
         };
 
         testKey('1', false);

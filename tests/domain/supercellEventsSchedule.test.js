@@ -25,15 +25,15 @@ describe('Supercell Events Schedule Domain Suite', () => {
             const startDate = new Date(evt.start);
             const endDate = new Date(evt.end);
 
-            assert.ok(!isNaN(startDate.getTime()), `Invalid start date for event ${evt.name}: ${evt.start}`);
-            assert.ok(!isNaN(endDate.getTime()), `Invalid end date for event ${evt.name}: ${evt.end}`);
-            assert.ok(endDate >= startDate, `End date must be on or after start date for ${evt.name}`);
+            assert.ok(!isNaN(startDate.getTime()), `${evt.name} start=${evt.start}`);
+            assert.ok(!isNaN(endDate.getTime()), `${evt.name} end=${evt.end}`);
+            assert.ok(endDate >= startDate, evt.name);
 
             const endDay = parseInt(evt.end.split('T')[0].split('-')[2], 10);
             const endMonth = parseInt(evt.end.split('T')[0].split('-')[1], 10);
             const endYear = parseInt(evt.end.split('T')[0].split('-')[0], 10);
             const maxDaysInEndMonth = getDaysInMonth(endYear, endMonth - 1);
-            assert.ok(endDay <= maxDaysInEndMonth, `Day ${endDay} exceeds month ${endMonth} maximum ${maxDaysInEndMonth}`);
+            assert.ok(endDay <= maxDaysInEndMonth, `${evt.name}: day ${endDay} > ${maxDaysInEndMonth}`);
         }
     });
 
@@ -145,6 +145,6 @@ describe('Supercell Events Schedule Domain Suite', () => {
 
         const worldFinals = events2027.find(e => e.name === 'World Finals');
         assert.ok(worldFinals);
-        assert.ok(worldFinals.start.startsWith('2027-11-'), `World Finals must remain in 2027, got ${worldFinals.start}`);
+        assert.ok(worldFinals.start.startsWith('2027-11-'), worldFinals.start);
     });
 });

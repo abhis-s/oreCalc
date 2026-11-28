@@ -57,7 +57,7 @@ await preloadDefensesData();
 test('Defense Hitpoints Resolution (getDefenseMaxHp) matches registry and is monotonic across all defenses', () => {
     const defs = getDefensesData();
     const entries = Object.entries(defs);
-    assert.ok(entries.length > 0, 'Defense registry must be populated');
+    assert.ok(entries.length > 0);
 
     for (const [key, def] of entries) {
         if (!def?.levels || typeof def.levels !== 'object') continue;
@@ -65,29 +65,29 @@ test('Defense Hitpoints Resolution (getDefenseMaxHp) matches registry and is mon
         let prevHp = 0;
         for (const lvl of levels) {
             const hp = getDefenseMaxHp(key, lvl);
-            assert.ok(Number.isFinite(hp) && hp > 0, `${key} L${lvl} HP must be positive`);
-            assert.ok(hp >= prevHp, `${key} L${lvl} HP (${hp}) must be >= L_prev (${prevHp})`);
+            assert.ok(Number.isFinite(hp) && hp > 0, `${key} L${lvl}`);
+            assert.ok(hp >= prevHp, `${key} L${lvl}: ${hp} < ${prevHp}`);
             prevHp = hp;
         }
     }
 
-    assert.equal(getDefenseMaxHp('nonexistent_defense', 1), 0, 'Unknown defense returns 0 HP');
-    assert.equal(getDefenseMaxHp('air_defense', 999), 0, 'Out-of-range level returns 0 HP');
+    assert.equal(getDefenseMaxHp('nonexistent_defense', 1), 0);
+    assert.equal(getDefenseMaxHp('air_defense', 999), 0);
 });
 
 test('Supercharge Tier Calculations (getMaxSuperchargeTier & getDefaultSuperchargeTier)', () => {
     const maxTier = getMaxSuperchargeTierForTownHall(MAX_TOWN_HALL);
-    assert.ok(maxTier >= 1, `TH${MAX_TOWN_HALL} supports supercharges`);
-    assert.equal(getMaxSuperchargeTierForTownHall(MAX_TOWN_HALL - 1), 0, `TH${MAX_TOWN_HALL - 1} does not support supercharges`);
-    assert.equal(getMaxSuperchargeTierForTownHall(16), 0, 'TH16 does not support supercharges');
+    assert.ok(maxTier >= 1);
+    assert.equal(getMaxSuperchargeTierForTownHall(MAX_TOWN_HALL - 1), 0);
+    assert.equal(getMaxSuperchargeTierForTownHall(16), 0);
 
     const defs = getDefensesData();
     const infMaxLvl = defs.inferno_tower.maxLevel;
-    assert.equal(getMaxSuperchargeTier('inferno_tower', infMaxLvl - 1), 0, 'Non-max level defense has 0 supercharge tiers');
+    assert.equal(getMaxSuperchargeTier('inferno_tower', infMaxLvl - 1), 0);
 
     const defaultTier = getDefaultSuperchargeTier('inferno_tower', infMaxLvl, MAX_TOWN_HALL);
-    assert.ok(defaultTier >= 0 && defaultTier <= 3, 'Default supercharge tier is bounded between 0 and 3');
-    assert.equal(getDefaultSuperchargeTier('inferno_tower', infMaxLvl, MAX_TOWN_HALL - 1), 0, 'Below max TH default supercharge tier is 0');
+    assert.ok(defaultTier >= 0 && defaultTier <= 3);
+    assert.equal(getDefaultSuperchargeTier('inferno_tower', infMaxLvl, MAX_TOWN_HALL - 1), 0);
 });
 
 test('Town Hall Level Progression Caps (getMaxDefenseLevelForTownHall)', () => {
@@ -96,18 +96,18 @@ test('Town Hall Level Progression Caps (getMaxDefenseLevelForTownHall)', () => {
     assert.equal(infoMax.level, getDefensesData().air_defense.maxLevel);
 
     const infoTH9 = getMaxDefenseLevelForTownHall('eagle_artillery', 9);
-    assert.equal(infoTH9.status, 'locked', 'Eagle Artillery is locked at TH9');
+    assert.equal(infoTH9.status, 'locked');
 });
 
 test('Seasonal Defense In-Season Filtering (isDefenseInSeason)', () => {
-    assert.equal(isDefenseInSeason('air_defense'), true, 'Air defense is always in season');
-    assert.equal(isDefenseInSeason('eagle_artillery'), true, 'Eagle artillery is always in season');
-    assert.equal(isDefenseInSeason('unknown_building_xyz'), false, 'Unknown building is not in season');
+    assert.equal(isDefenseInSeason('air_defense'), true);
+    assert.equal(isDefenseInSeason('eagle_artillery'), true);
+    assert.equal(isDefenseInSeason('unknown_building_xyz'), false);
 });
 
 test('Discrete Level Stepping & Snapping', () => {
     const validLevels = getValidDefenseLevels('air_defense', 5);
-    assert.deepEqual(validLevels, [1, 2, 3, 4, 5], 'Valid levels should step sequentially');
+    assert.deepEqual(validLevels, [1, 2, 3, 4, 5]);
 
     assert.equal(snapDefenseLevel('air_defense', 3.4, 5), 3);
     assert.equal(getPrevDefenseLevel('air_defense', 4), 3);
@@ -121,16 +121,16 @@ test('Building Group ID and Category Tiers', () => {
     assert.equal(getBuildingGroupId('town_hall', MAX_TOWN_HALL), 'defenses');
 
     const tierAD = getDefenseCategoryTier('air_defense', getDefensesData().air_defense);
-    assert.ok(tierAD >= 0, 'Air defense has valid category tier');
+    assert.ok(tierAD >= 0);
 });
 
 test('Modal Defense Partitioning and Sorting', () => {
     const { defenses, unavailable } = partitionDefensesForModal(MAX_TOWN_HALL);
-    assert.ok(defenses.length > 0, 'Defenses partition is populated');
-    assert.ok(Array.isArray(unavailable), 'Unavailable defenses partition is an array');
+    assert.ok(defenses.length > 0);
+    assert.ok(Array.isArray(unavailable));
 
     const cmp = compareDefensesForDisplay('air_defense', getDefensesData().air_defense, 'cannon', getDefensesData().cannon, MAX_TOWN_HALL);
-    assert.equal(typeof cmp, 'number', 'compareDefensesForDisplay returns number');
+    assert.equal(typeof cmp, 'number');
 });
 
 test('Target Capability & Structure Predicates', () => {
@@ -160,13 +160,13 @@ test('Cluster Planner Sunset Lifecycle (isClusterDefenseSunsetForTownHall) holds
         if (typeof def?.maxTH === 'number') {
             checkedSunsetCount++;
             const sunsetAt = key === 'eagle_artillery' ? def.maxTH + 1 : def.maxTH;
-            assert.equal(isClusterDefenseSunsetForTownHall(key, sunsetAt - 1), false, `${key} active at TH${sunsetAt - 1}`);
-            assert.equal(isClusterDefenseSunsetForTownHall(key, sunsetAt), true, `${key} sunset at TH${sunsetAt}`);
-            assert.equal(isClusterDefenseSunsetForTownHall(def, sunsetAt), true, `${key} object sunset at TH${sunsetAt}`);
+            assert.equal(isClusterDefenseSunsetForTownHall(key, sunsetAt - 1), false, `${key} TH${sunsetAt - 1}`);
+            assert.equal(isClusterDefenseSunsetForTownHall(key, sunsetAt), true, `${key} TH${sunsetAt}`);
+            assert.equal(isClusterDefenseSunsetForTownHall(def, sunsetAt), true, `${key} TH${sunsetAt}`);
         } else if (def?.subCategory === 'defense') {
-            assert.equal(isClusterDefenseSunsetForTownHall(key, MAX_TOWN_HALL), false, `Permanent ${key} is not sunset at TH${MAX_TOWN_HALL}`);
+            assert.equal(isClusterDefenseSunsetForTownHall(key, MAX_TOWN_HALL), false, `${key} TH${MAX_TOWN_HALL}`);
         }
     }
 
-    assert.ok(checkedSunsetCount > 0, 'At least one merged/sunset defense must be verified');
+    assert.ok(checkedSunsetCount > 0);
 });

@@ -56,12 +56,8 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
             for (const { token, expected } of expectedEasings) {
                 const regex = new RegExp(`\\${token}:\\s*([^;]+);`);
                 const match = content.match(regex);
-                assert.ok(match, `Expected ${token} to be defined in _variables.scss`);
-                assert.equal(
-                    match[1].replace(/\s+/g, ' ').trim(),
-                    expected,
-                    `Token ${token} value mismatch`
-                );
+                assert.ok(match, token);
+                assert.equal(match[1].replace(/\s+/g, ' ').trim(), expected, token);
             }
         });
 
@@ -78,12 +74,8 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
             for (const { token, expected } of expectedDurations) {
                 const regex = new RegExp(`\\${token}:\\s*([^;]+);`);
                 const match = content.match(regex);
-                assert.ok(match, `Expected ${token} to be defined in _variables.scss`);
-                assert.equal(
-                    match[1].trim(),
-                    expected,
-                    `Token ${token} value mismatch`
-                );
+                assert.ok(match, token);
+                assert.equal(match[1].trim(), expected, token);
             }
         });
 
@@ -101,10 +93,7 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
             ];
 
             for (const mixin of expectedMixins) {
-                assert.ok(
-                    combinedContent.includes(mixin),
-                    `Expected mixin ${mixin} to be declared in abstracts`
-                );
+                assert.ok(combinedContent.includes(mixin), mixin);
             }
         });
     });
@@ -126,10 +115,7 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
 
             for (const prop of expectedProperties) {
                 const regex = new RegExp(`${prop}:\\s*cubic-bezier\\([^)]+\\);`);
-                assert.ok(
-                    regex.test(content),
-                    `Expected ${prop} custom property defined on :root in _base.scss`
-                );
+                assert.ok(regex.test(content), prop);
             }
         });
 
@@ -145,23 +131,16 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
 
             for (const { prop, value } of expectedDurations) {
                 const regex = new RegExp(`${prop}:\\s*${value};`);
-                assert.ok(
-                    regex.test(content),
-                    `Expected ${prop}: ${value} defined on :root in _base.scss`
-                );
+                assert.ok(regex.test(content), prop);
             }
         });
 
         test('implements universal prefers-reduced-motion media query', () => {
-            assert.ok(
-                content.includes('@media (prefers-reduced-motion: reduce)'),
-                'Expected universal prefers-reduced-motion media query in _base.scss'
-            );
+            assert.ok(content.includes('@media (prefers-reduced-motion: reduce)'));
             assert.ok(
                 content.includes('--duration-instant: 0.01ms') ||
                 content.includes('animation-duration: 0.01ms') ||
-                content.includes('transition-duration: 0.01ms'),
-                'Expected reduced motion duration override rules in _base.scss'
+                content.includes('transition-duration: 0.01ms')
             );
         });
     });
@@ -227,13 +206,9 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
             for (const { jsVal, scssToken } of mapping) {
                 const regex = new RegExp(`\\${scssToken}:\\s*(\\d+)ms;`);
                 const match = scssVariablesContent.match(regex);
-                assert.ok(match, `Could not find numeric ms value for ${scssToken}`);
+                assert.ok(match, scssToken);
                 const scssVal = parseInt(match[1], 10);
-                assert.equal(
-                    jsVal,
-                    scssVal,
-                    `JS constant value (${jsVal}ms) does not match SCSS token ${scssToken} (${scssVal}ms)`
-                );
+                assert.equal(jsVal, scssVal, scssToken);
             }
         });
     });

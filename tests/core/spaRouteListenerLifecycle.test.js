@@ -84,7 +84,7 @@ describe('SPA Route Listener Lifecycle & DOM Re-Binding Suite', () => {
         try {
             const { initHeroJourneyResizeListener } = await import('../../js/components/home/heroJourneyScrollManager.js');
             globalThis.window.dispatchEvent(new Event('resize'));
-            assert.equal(rafCount, 0, 'Module import must not schedule resize work before init');
+            assert.equal(rafCount, 0);
 
             const { RouteLifecycleScope } = await import('../../js/core/routeLifecycleScope.js');
             const scope = new RouteLifecycleScope();
@@ -92,13 +92,13 @@ describe('SPA Route Listener Lifecycle & DOM Re-Binding Suite', () => {
             initHeroJourneyResizeListener(scope);
             initHeroJourneyResizeListener(scope);
             globalThis.window.dispatchEvent(new Event('resize'));
-            assert.equal(rafCount, 1, 'Repeated init on same window must not stack resize listeners');
+            assert.equal(rafCount, 1);
 
             scope.dispose();
             assert.deepEqual(cancelledFrames, [11]);
 
             globalThis.window.dispatchEvent(new Event('resize'));
-            assert.equal(rafCount, 1, 'Disposing scope must detach window resize listener');
+            assert.equal(rafCount, 1);
         } finally {
             globalThis.window = origWindow;
             globalThis.requestAnimationFrame = origRaf;
@@ -164,7 +164,7 @@ describe('SPA Route Listener Lifecycle & DOM Re-Binding Suite', () => {
             initializeHeroCards(state.heroes, state.uiSettings, state.planner, scope1);
 
             first.emptyAddComingSoonBtn.dispatchEvent(new Event('click'));
-            assert.equal(csShowCalls, 1, 'Repeated init on same DOM must not stack button listeners');
+            assert.equal(csShowCalls, 1);
 
             csModal.open = false;
             scope1.dispose();
@@ -180,8 +180,8 @@ describe('SPA Route Listener Lifecycle & DOM Re-Binding Suite', () => {
             initializeHeroCards(state.heroes, state.uiSettings, state.planner, scope2);
 
             second.emptyAddComingSoonBtn.dispatchEvent(new Event('click'));
-            assert.equal(csModal.open, true, 'Replaced DOM button must bind cleanly in new scope');
-            assert.equal(csShowCalls, 2, 'Repeated init on replaced DOM must not stack button listeners');
+            assert.equal(csModal.open, true);
+            assert.equal(csShowCalls, 2);
             scope2.dispose();
         } finally {
             state.heroes = origHeroes;
@@ -458,12 +458,12 @@ describe('SPA Route Listener Lifecycle & DOM Re-Binding Suite', () => {
             initializeShopOffers(scope1);
             optionCreates = 0;
             doc.dispatchEvent(new Event('languageChanged'));
-            assert.equal(optionCreates, singleRenderOptionCount, 'Double init must not stack languageChanged listeners');
+            assert.equal(optionCreates, singleRenderOptionCount);
 
             scope1.dispose();
             optionCreates = 0;
             doc.dispatchEvent(new Event('languageChanged'));
-            assert.equal(optionCreates, 0, 'Disposing scope must detach languageChanged listener');
+            assert.equal(optionCreates, 0);
 
             const scope2 = new RouteLifecycleScope();
             initializeShopOffers(scope2);

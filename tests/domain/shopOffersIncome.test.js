@@ -62,7 +62,7 @@ test('calculateShopOfferIncome computes exact ore totals, timeframe scaling, and
 
 test('calculateShopOfferIncome infers first numeric key when selectedSet is omitted', () => {
     const numericSetKey = Object.keys(shopOfferData).find((k) => /^\d+$/.test(k) && Number(k) > 0 && shopOfferData[k].shiny_large);
-    assert.ok(numericSetKey, 'At least one numeric TH shop offer set with shiny_large must exist');
+    assert.ok(numericSetKey);
 
     const result = calculateShopOfferIncome({
         [numericSetKey]: {

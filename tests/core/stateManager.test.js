@@ -143,9 +143,9 @@ test('switchActivePlayer provides defensive defaults when player partition is pa
 
     switchActivePlayer('PARTIAL_PLAYER');
 
-    assert.ok(state.income, 'income slice should fall back to default');
-    assert.ok(state.planner, 'planner slice should fall back to default');
-    assert.ok(state.storedOres, 'storedOres slice should fall back to default');
+    assert.ok(state.income);
+    assert.ok(state.planner);
+    assert.ok(state.storedOres);
 
     // recalculateAll must execute cleanly without throwing TypeErrors
     assert.doesNotThrow(() => {

@@ -35,10 +35,7 @@ test('dateFormatInvariants - Textual Month & Numeric Ambiguity Prevention Suite'
         locales.forEach(loc => {
             testDates.forEach(date => {
                 const formatted = formatDate(date, undefined, loc);
-                assert.ok(
-                    !ambiguousNumericPattern.test(formatted.trim()),
-                    `formatDate(${loc}) produced ambiguous numeric date: "${formatted}"`
-                );
+                assert.ok(!ambiguousNumericPattern.test(formatted.trim()), `${loc}: ${formatted}`);
             });
         });
     });
@@ -47,10 +44,7 @@ test('dateFormatInvariants - Textual Month & Numeric Ambiguity Prevention Suite'
         const testDate = new Date(Date.UTC(2026, 8, 25));
         locales.forEach(loc => {
             const formatted = formatDate(testDate, { dateStyle: 'medium' }, loc);
-            assert.ok(
-                !ambiguousNumericPattern.test(formatted.trim()),
-                `dateStyle: medium in ${loc} produced numeric date: "${formatted}"`
-            );
+            assert.ok(!ambiguousNumericPattern.test(formatted.trim()), `${loc}: ${formatted}`);
         });
     });
 
@@ -58,11 +52,8 @@ test('dateFormatInvariants - Textual Month & Numeric Ambiguity Prevention Suite'
         const testIso = '2026-08-01';
         locales.forEach(loc => {
             const formatted = formatRegionalDate(testIso, loc);
-            assert.ok(
-                !ambiguousNumericPattern.test(formatted.trim()),
-                `formatRegionalDate in ${loc} produced numeric date: "${formatted}"`
-            );
-            assert.ok(formatted.includes('2026'), `formatRegionalDate in ${loc} missing year 2026`);
+            assert.ok(!ambiguousNumericPattern.test(formatted.trim()), `${loc}: ${formatted}`);
+            assert.ok(formatted.includes('2026'), `${loc}: ${formatted}`);
         });
     });
 
@@ -91,7 +82,7 @@ test('dateFormatInvariants - Textual Month & Numeric Ambiguity Prevention Suite'
         for (const file of files) {
             const content = fs.readFileSync(file, 'utf8');
             const match = content.match(numericDateInSpanRegex);
-            assert.ok(!match, `Found hardcoded raw numeric date in template ${file}: ${match ? match[0] : ''}`);
+            assert.ok(!match, `${file}: ${match?.[0] ?? ''}`);
         }
     });
 

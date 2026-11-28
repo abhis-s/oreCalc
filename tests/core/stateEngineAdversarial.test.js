@@ -218,10 +218,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
             ];
 
             for (const key of chipKeys) {
-                assert.ok(
-                    Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]),
-                    `DEFAULT_CUSTOM_CHIP_SETTINGS.${key} must be frozen`
-                );
+                assert.ok(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]), key);
             }
         });
 

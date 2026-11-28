@@ -31,7 +31,7 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         assert.equal(homeTableSources.length, 12);
 
         for (const src of homeTableSources) {
-            assert.equal(isHomeTableRowVisible(src, state), true, `Source ${src} must be visible for guest users`);
+            assert.equal(isHomeTableRowVisible(src, state), true, src);
         }
     });
 

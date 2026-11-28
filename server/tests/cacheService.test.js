@@ -85,7 +85,7 @@ describe('Cache Service Suite', () => {
 
         setCachedData('active-ttl', { a: 1 }, 120);
         const remaining = getRemainingTTL('active-ttl');
-        assert.ok(remaining >= 118 && remaining <= 120, `Expected remaining TTL near 120s, got ${remaining}`);
+        assert.ok(remaining >= 118 && remaining <= 120, `remaining=${remaining}`);
     });
 
     test('getCachedData promotes accessed keys for LRU ordering and evicts oldest entries past 1000', () => {

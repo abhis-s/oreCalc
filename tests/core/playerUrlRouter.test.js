@@ -95,7 +95,7 @@ describe('Player URL Router Suite', () => {
 
             syncPlayerTagToUrl('#8PJYGUJC');
             assert.equal(replacedUrl, '/de/?foo=bar&tag=8PJYGUJC#planner');
-            assert.deepEqual(replacedState, { modalStateId: 'modal_test_123', customFlag: true }, 'Must preserve modal history state on URL sync');
+            assert.deepEqual(replacedState, { modalStateId: 'modal_test_123', customFlag: true });
 
             // Remove tag when passing null or DEFAULT0
             globalThis.window.location.href = 'https://clashcalc.com/de/?tag=8PJYGUJC#planner';
@@ -103,7 +103,7 @@ describe('Player URL Router Suite', () => {
 
             syncPlayerTagToUrl(null);
             assert.equal(replacedUrl, '/de/#planner');
-            assert.deepEqual(replacedState, { modalStateId: 'modal_test_123', customFlag: true }, 'Must preserve history state when removing tag');
+            assert.deepEqual(replacedState, { modalStateId: 'modal_test_123', customFlag: true });
         } finally {
             globalThis.window = originalWindow;
         }
@@ -161,15 +161,15 @@ describe('Player URL Router Suite', () => {
         try {
             localStorage.setItem(getPlayerStorageKey(testTag), JSON.stringify(samplePlayer));
             const cached = loadPlayerData(testTag);
-            assert.ok(cached, 'Cached player partition must be retrievable via loadPlayerData');
+            assert.ok(cached);
             assert.equal(cached.playerProfile.name, 'Chief');
 
             state.allPlayersData[testTag] = cached;
             updateSavedPlayerTags(testTag);
             switchActivePlayer(testTag);
 
-            assert.equal(state.savedPlayerTags[0], testTag, 'Active tag must be shifted to index 0');
-            assert.equal(state.playerProfile?.name, 'Chief', 'Active state.playerProfile must point to new player');
+            assert.equal(state.savedPlayerTags[0], testTag);
+            assert.equal(state.playerProfile?.name, 'Chief');
         } finally {
             localStorage.removeItem(getPlayerStorageKey(testTag));
         }

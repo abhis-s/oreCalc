@@ -52,15 +52,12 @@ describe('en.json Canonical Duplicate String Value Prevention', () => {
         }
 
         for (const [key, rationale] of Object.entries(ALLOWED_DUPLICATE_KEYS)) {
-            assert.ok(key in enKeysMap, `Allowlist entry "${key}" does not exist in en.json.`);
-            assert.ok(rationale && rationale.length > 5, `Allowlist entry "${key}" must provide a descriptive justification.`);
+            assert.ok(key in enKeysMap, key);
+            assert.ok(rationale && rationale.length > 5, key);
 
             const val = enKeysMap[key];
             const sharingKeys = valueToKeys[val] || [];
-            assert.ok(
-                sharingKeys.length > 1,
-                `Allowlist entry "${key}" with value "${val}" is not actually a duplicate in en.json. Remove stale allowlist entry.`
-            );
+            assert.ok(sharingKeys.length > 1, `${key} ("${val}") stale allowlist entry`);
         }
     });
 

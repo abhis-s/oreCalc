@@ -14,22 +14,14 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             const modalsDir = path.join(projectRoot, 'partials/modals');
             const modalFiles = fs.readdirSync(modalsDir).filter(file => file.endsWith('.html'));
 
-            assert.ok(modalFiles.length >= 20, `Must find at least 20 modal template files in ${modalsDir}`);
+            assert.ok(modalFiles.length >= 20, `modalFiles=${modalFiles.length}`);
 
             for (const file of modalFiles) {
                 const filePath = path.join(modalsDir, file);
                 const content = fs.readFileSync(filePath, 'utf8').trim();
 
-                assert.match(
-                    content,
-                    /^<dialog\s+id="[^"]+"\s+class="modal/m,
-                    `Modal file partials/modals/${file} must declare <dialog id="..." class="modal"> as root tag`
-                );
-                assert.match(
-                    content,
-                    /<\/dialog>\s*$/,
-                    `Modal file partials/modals/${file} must close with </dialog>`
-                );
+                assert.match(content, /^<dialog\s+id="[^"]+"\s+class="modal/m, file);
+                assert.match(content, /<\/dialog>\s*$/, file);
             }
         });
 
@@ -37,16 +29,8 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             const drawerPath = path.join(projectRoot, 'partials/navigation-drawer.html');
             const content = fs.readFileSync(drawerPath, 'utf8').trim();
 
-            assert.match(
-                content,
-                /<dialog\s+id="navigation-drawer"\s+class="navigation-drawer"/m,
-                'Navigation drawer partial must use <dialog id="navigation-drawer" class="navigation-drawer">'
-            );
-            assert.match(
-                content,
-                /<\/dialog>\s*$/,
-                'Navigation drawer partial must close with </dialog>'
-            );
+            assert.match(content, /<dialog\s+id="navigation-drawer"\s+class="navigation-drawer"/m);
+            assert.match(content, /<\/dialog>\s*$/);
         });
 
         test('Zero orphaned .modal-backdrop tags exist in partials', () => {
@@ -68,7 +52,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
                 assert.doesNotMatch(
                     content,
                     /<div\s+class="[^"]*modal-backdrop[^"]*"/,
-                    `Orphaned modal-backdrop found in ${path.relative(projectRoot, file)}`
+                    path.relative(projectRoot, file)
                 );
             }
         });
@@ -157,12 +141,9 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
 
             for (const relPath of toolTemplates) {
                 const fullPath = path.join(projectRoot, relPath);
-                assert.equal(fs.existsSync(fullPath), true, `${relPath} must exist in source tree`);
+                assert.equal(fs.existsSync(fullPath), true, relPath);
                 const html = fs.readFileSync(fullPath, 'utf8');
-                assert.ok(
-                    html.includes('id="main-content"'),
-                    `${relPath} must define id="main-content" on its <main> element`
-                );
+                assert.ok(html.includes('id="main-content"'), relPath);
             }
         });
     });
@@ -186,35 +167,26 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
 
             for (const relPath of htmlFiles) {
                 const fullPath = path.join(projectRoot, relPath);
-                assert.ok(fs.existsSync(fullPath), `${relPath} must exist in source tree`);
+                assert.ok(fs.existsSync(fullPath), relPath);
                 const html = fs.readFileSync(fullPath, 'utf8');
 
                 const iconLinks = html.match(/<link\s+[^>]*rel=["'](?:icon|apple-touch-icon|shortcut icon)["'][^>]*>/gi) ||
                     html.match(/<link\s+[^>]*type=["']image\/(?:x-icon|png)["'][^>]*>/gi) || [];
-                assert.ok(iconLinks.length > 0, `${relPath} must define at least one favicon or touch icon link`);
+                assert.ok(iconLinks.length > 0, relPath);
 
                 for (const linkTag of iconLinks) {
                     const hrefMatch = linkTag.match(/href=["']([^"']+)["']/i);
-                    assert.ok(hrefMatch, `Icon link tag in ${relPath} must have an href: ${linkTag}`);
+                    assert.ok(hrefMatch, `${relPath}: ${linkTag}`);
                     const hrefVal = hrefMatch[1];
-                    assert.ok(
-                        hrefVal.startsWith('/assets/'),
-                        `${relPath} icon link href "${hrefVal}" must start with root-absolute "/assets/" to prevent 404s on sub-routes`
-                    );
-                    assert.ok(
-                        fs.existsSync(path.join(projectRoot, hrefVal)),
-                        `${relPath} referenced icon "${hrefVal}" must physically exist on disk in assets/`
-                    );
+                    assert.ok(hrefVal.startsWith('/assets/'), `${relPath}: ${hrefVal}`);
+                    assert.ok(fs.existsSync(path.join(projectRoot, hrefVal)), `${relPath}: ${hrefVal}`);
                 }
 
                 const ogImageMatch = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i);
                 if (ogImageMatch) {
                     const ogUrl = ogImageMatch[1];
                     const assetRel = ogUrl.replace(/^https:\/\/clashcalc\.com/, '');
-                    assert.ok(
-                        fs.existsSync(path.join(projectRoot, assetRel)),
-                        `${relPath} referenced og:image "${ogUrl}" must physically exist on disk in assets/`
-                    );
+                    assert.ok(fs.existsSync(path.join(projectRoot, assetRel)), `${relPath}: ${ogUrl}`);
                 }
             }
         });
@@ -231,7 +203,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             for (const relPath of entryPoints) {
                 const fullPath = path.join(projectRoot, relPath);
                 const html = fs.readFileSync(fullPath, 'utf8');
-                assert.doesNotMatch(html, /<link\s+rel=["']modulepreload["']/i, `${relPath} must not contain manual modulepreload tags`);
+                assert.doesNotMatch(html, /<link\s+rel=["']modulepreload["']/i, relPath);
             }
         });
 
@@ -247,7 +219,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             for (const relPath of entryPoints) {
                 const fullPath = path.join(projectRoot, relPath);
                 const html = fs.readFileSync(fullPath, 'utf8');
-                assert.doesNotMatch(html, /<base\s+href=/i, `${relPath} must not contain <base href> tags`);
+                assert.doesNotMatch(html, /<base\s+href=/i, relPath);
             }
         });
 
@@ -263,20 +235,11 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
 
             for (const [entryRel, headerRel] of Object.entries(expectedHeaders)) {
                 const entryHtml = fs.readFileSync(path.join(projectRoot, entryRel), 'utf8');
-                assert.ok(
-                    entryHtml.includes(`<!-- include: ${headerRel} -->`),
-                    `${entryRel} must include dedicated header partial: <!-- include: ${headerRel} -->`
-                );
-                assert.ok(
-                    entryHtml.includes('class="app-header-placeholder"'),
-                    `${entryRel} must define .app-header-placeholder directly after header`
-                );
+                assert.ok(entryHtml.includes(`<!-- include: ${headerRel} -->`), entryRel);
+                assert.ok(entryHtml.includes('class="app-header-placeholder"'), entryRel);
 
                 const headerHtml = fs.readFileSync(path.join(projectRoot, headerRel), 'utf8');
-                assert.ok(
-                    headerHtml.includes('<!-- include: partials/header-actions.html -->'),
-                    `${headerRel} must include canonical actions partial: <!-- include: partials/header-actions.html -->`
-                );
+                assert.ok(headerHtml.includes('<!-- include: partials/header-actions.html -->'), headerRel);
             }
         });
 
@@ -295,7 +258,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             };
 
             const allHtmlFiles = scanHtmlFiles(projectRoot);
-            assert.ok(allHtmlFiles.length >= 35, `Expected at least 35 HTML files in project, found ${allHtmlFiles.length}`);
+            assert.ok(allHtmlFiles.length >= 35, `htmlFiles=${allHtmlFiles.length}`);
 
             const violations = [];
             for (const file of allHtmlFiles) {
@@ -365,21 +328,11 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
 
             for (const rel of legalPages) {
                 const html = fs.readFileSync(path.join(projectRoot, rel), 'utf8');
-                assert.ok(
-                    html.includes('<link rel="apple-touch-icon" href="/assets/app_icon_large.png">'),
-                    `${rel} must declare canonical apple-touch-icon`
-                );
+                assert.ok(html.includes('<link rel="apple-touch-icon" href="/assets/app_icon_large.png">'), rel);
 
                 if (rel.startsWith('legal/')) {
-                    assert.ok(
-                        html.includes('<meta name="twitter:card" content="summary">'),
-                        `${rel} must declare standard name="twitter:card"`
-                    );
-                    assert.doesNotMatch(
-                        html,
-                        /<meta\s+property=["']twitter:/i,
-                        `${rel} must not declare non-standard property="twitter:*"`
-                    );
+                    assert.ok(html.includes('<meta name="twitter:card" content="summary">'), rel);
+                    assert.doesNotMatch(html, /<meta\s+property=["']twitter:/i, rel);
                 }
             }
         });
@@ -388,25 +341,25 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             const manifestPath = path.join(projectRoot, 'manifest.json');
             const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
-            assert.ok(Array.isArray(manifest.shortcuts), 'manifest.json must declare shortcuts array');
-            assert.equal(manifest.shortcuts.length, 4, 'Expected exactly 4 primary tool shortcuts');
+            assert.ok(Array.isArray(manifest.shortcuts));
+            assert.equal(manifest.shortcuts.length, 4);
 
             const damageCalcShortcut = manifest.shortcuts.find(s => s.url === '/damage-calculator/');
-            assert.ok(damageCalcShortcut, 'DamageCalc shortcut must exist');
+            assert.ok(damageCalcShortcut);
             assert.equal(damageCalcShortcut.short_name, 'DamageCalc');
             assert.equal(damageCalcShortcut.name, 'DamageCalc');
 
             const heroJourneyShortcut = manifest.shortcuts.find(s => s.url === '/hero-journey/');
-            assert.ok(heroJourneyShortcut, 'Hero\'s Journey shortcut must exist');
+            assert.ok(heroJourneyShortcut);
             assert.equal(heroJourneyShortcut.short_name, 'Journey');
 
             for (const shortcut of manifest.shortcuts) {
-                assert.ok(Array.isArray(shortcut.icons) && shortcut.icons.length > 0, `${shortcut.name} must declare icons`);
+                assert.ok(Array.isArray(shortcut.icons) && shortcut.icons.length > 0, shortcut.name);
                 const icon512 = shortcut.icons.find(i => i.sizes === '512x512');
-                assert.ok(icon512, `${shortcut.name} shortcut must provide a 512x512 icon for Android WebAPK compatibility`);
+                assert.ok(icon512, `${shortcut.name} 512x512`);
 
                 const fullPath = path.join(projectRoot, icon512.src);
-                assert.ok(fs.existsSync(fullPath), `Shortcut icon ${icon512.src} must physically exist on disk`);
+                assert.ok(fs.existsSync(fullPath), `${shortcut.name}: ${icon512.src}`);
             }
         });
     });

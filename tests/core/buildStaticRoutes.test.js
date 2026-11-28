@@ -37,11 +37,11 @@ describe('Static Build Routes Verification Suite', () => {
 
         for (const { code, canonical } of languages) {
             const indexPath = path.join(distDir, code, 'index.html');
-            assert.equal(fs.existsSync(indexPath), true, `dist/${code}/index.html must exist`);
+            assert.equal(fs.existsSync(indexPath), true, indexPath);
 
             const content = fs.readFileSync(indexPath, 'utf8');
-            assert.ok(content.includes(`<html lang="${code}">`), `dist/${code}/index.html should have lang="${code}"`);
-            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), `Canonical URL must match ${canonical}`);
+            assert.ok(content.includes(`<html lang="${code}">`), indexPath);
+            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), indexPath);
         }
     });
 
@@ -70,10 +70,10 @@ describe('Static Build Routes Verification Suite', () => {
         ];
 
         for (const { path: routePath, lang, canonical } of hjRoutes) {
-            assert.equal(fs.existsSync(routePath), true, `${routePath} must exist in dist`);
+            assert.equal(fs.existsSync(routePath), true, routePath);
             const content = fs.readFileSync(routePath, 'utf8');
-            assert.ok(content.includes(`<html lang="${lang}">`), `Should declare lang="${lang}"`);
-            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), `Canonical must be ${canonical}`);
+            assert.ok(content.includes(`<html lang="${lang}">`), routePath);
+            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), routePath);
         }
     });
 
@@ -96,10 +96,10 @@ describe('Static Build Routes Verification Suite', () => {
         ];
 
         for (const { path: routePath, lang, canonical } of oreRoutes) {
-            assert.equal(fs.existsSync(routePath), true, `${routePath} must exist in dist`);
+            assert.equal(fs.existsSync(routePath), true, routePath);
             const content = fs.readFileSync(routePath, 'utf8');
-            assert.ok(content.includes(`<html lang="${lang}">`), `Should declare lang="${lang}"`);
-            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), `Canonical must be ${canonical}`);
+            assert.ok(content.includes(`<html lang="${lang}">`), routePath);
+            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), routePath);
         }
     });
 
@@ -122,10 +122,10 @@ describe('Static Build Routes Verification Suite', () => {
         ];
 
         for (const { lang, path: routePath, canonical } of routes) {
-            assert.equal(fs.existsSync(routePath), true, `Route must exist: ${routePath}`);
+            assert.equal(fs.existsSync(routePath), true, routePath);
             const content = fs.readFileSync(routePath, 'utf8');
-            assert.ok(content.includes(`<html lang="${lang}">`), `Should declare lang="${lang}"`);
-            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), `Canonical must be ${canonical}`);
+            assert.ok(content.includes(`<html lang="${lang}">`), routePath);
+            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), routePath);
         }
     });
 
@@ -148,10 +148,10 @@ describe('Static Build Routes Verification Suite', () => {
         ];
 
         for (const { lang, path: routePath, canonical } of routes) {
-            assert.equal(fs.existsSync(routePath), true, `Route must exist: ${routePath}`);
+            assert.equal(fs.existsSync(routePath), true, routePath);
             const content = fs.readFileSync(routePath, 'utf8');
-            assert.ok(content.includes(`<html lang="${lang}">`), `Should declare lang="${lang}"`);
-            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), `Canonical must be ${canonical}`);
+            assert.ok(content.includes(`<html lang="${lang}">`), routePath);
+            assert.ok(content.includes(`<link rel="canonical" href="${canonical}">`), routePath);
         }
     });
 

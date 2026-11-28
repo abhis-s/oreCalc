@@ -169,7 +169,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         const result = await responsePromise;
         assert.equal(result.status, 200);
         assert.equal(result.body.migrated, false);
-        assert.equal(mockUserStore.has(testUserId), false, 'Must not create phantom document in database');
+        assert.equal(mockUserStore.has(testUserId), false);
     });
 
     test('POST /api/user-data/mark-migrated rejects invalid user IDs with HTTP 400', async () => {
@@ -477,7 +477,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         const result = await responsePromise;
         assert.equal(result.status, 400);
         assert.equal(result.body.reason, 'noPlayerTags');
-        assert.equal(mockUserStore.has(testUserId), false, 'Must not create document in database');
+        assert.equal(mockUserStore.has(testUserId), false);
     });
 
     test('POST /api/user-data/save rejects unauthenticated requests with only DEFAULT0 on new doc with HTTP 400', async () => {
@@ -516,7 +516,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         const result = await responsePromise;
         assert.equal(result.status, 400);
         assert.equal(result.body.reason, 'noPlayerTags');
-        assert.equal(mockUserStore.has(testUserId), false, 'Must not create document in database');
+        assert.equal(mockUserStore.has(testUserId), false);
     });
 
     test('POST /api/user-data/save allows unauthenticated requests with valid player tags', async () => {

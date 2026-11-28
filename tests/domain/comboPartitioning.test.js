@@ -82,32 +82,32 @@ describe('ZapQuake Combination Partitioning (6+ Spell Collapsing)', () => {
         const solution = solveZapQuakeCombinations('scattershot', 7, 13, 8, solverOpts);
         const nonDominated = filterDominatedCombos(solution.combinations || []);
 
-        assert.equal(nonDominated.length, 61, 'Total Pareto frontier combinations for Scattershot L7 SC2 must be 61');
+        assert.equal(nonDominated.length, 61);
 
         const { optimal, nonOptimal } = partitionOptimalCombos(nonDominated, 6);
 
-        assert.equal(optimal.length, 52, 'Exactly 52 combinations use < 6 spells and qualify as optimal');
-        assert.equal(nonOptimal.length, 9, 'Exactly 9 combinations take >= 6 spells and qualify as non-optimal');
+        assert.equal(optimal.length, 52);
+        assert.equal(nonOptimal.length, 9);
 
         // Verify that every single optimal combo requires strictly fewer than 6 spells
         for (const combo of optimal) {
             const space = combo.totalHousingSpace ?? (combo.eqCount + combo.zapCount);
-            assert.ok(space < 6, `Optimal combo must have space < 6, received ${space}`);
+            assert.ok(space < 6, `space=${space}`);
         }
 
         // Verify that every single non-optimal combo requires 6 or more spells
         for (const combo of nonOptimal) {
             const space = combo.totalHousingSpace ?? (combo.eqCount + combo.zapCount);
-            assert.ok(space >= 6, `Non-optimal combo must have space >= 6, received ${space}`);
+            assert.ok(space >= 6, `space=${space}`);
         }
 
         // Verify pure equipment combos are classified as optimal (0 spells used)
         const pureEquip = optimal.filter(c => c.totalHousingSpace === 0);
-        assert.equal(pureEquip.length, 8, 'All 8 pure equipment combinations (4 pairs + 4 triplets from up to 2 heroes) must be in optimal');
+        assert.equal(pureEquip.length, 8);
 
         // Verify heavy 8-EQ and 12-EQ non-optimal combinations are in non-optimal
         const heavyEq = nonOptimal.filter(c => c.eqCount >= 8);
-        assert.ok(heavyEq.length >= 2, 'Extreme Earthquake combos (8+ EQ) must reside in non-optimal group');
+        assert.ok(heavyEq.length >= 2);
     });
 
     test('Zero optimal combinations edge case (pure spells on Scattershot without equipment)', () => {
@@ -130,12 +130,12 @@ describe('ZapQuake Combination Partitioning (6+ Spell Collapsing)', () => {
         const solution = solveZapQuakeCombinations('scattershot', 7, 13, 8, solverOpts);
         const nonDominated = filterDominatedCombos(solution.combinations || []);
 
-        assert.equal(nonDominated.length, 3, 'Pure ZapQuake on Scattershot produces 3 Pareto combos: 6Z+1E, 5Z+3E, 9Z');
+        assert.equal(nonDominated.length, 3);
 
         const { optimal, nonOptimal } = partitionOptimalCombos(nonDominated, 6);
 
-        assert.equal(optimal.length, 0, 'Zero pure spell combinations use < 6 spells for 5,950 HP Scattershot');
-        assert.equal(nonOptimal.length, 3, 'All 3 pure spell combinations take >= 6 spells (7, 8, and 9 spells)');
+        assert.equal(optimal.length, 0);
+        assert.equal(nonOptimal.length, 3);
     });
 
     test('Low-HP defense where all combinations qualify as optimal (Air Defense)', () => {
@@ -159,7 +159,7 @@ describe('ZapQuake Combination Partitioning (6+ Spell Collapsing)', () => {
 
         const { optimal, nonOptimal } = partitionOptimalCombos(nonDominated, 6);
 
-        assert.ok(optimal.length > 0, 'Air Defense must have optimal combinations');
-        assert.equal(nonOptimal.length, 0, 'Air Defense must have 0 non-optimal combos taking >= 6 spells');
+        assert.ok(optimal.length > 0);
+        assert.equal(nonOptimal.length, 0);
     });
 });

@@ -51,7 +51,7 @@ test('getMaxCumulativeLevelsByTH returns memoized monotonically increasing caps 
     const maxTH = getMaxTownHallLevel();
     let prev = 0;
     for (let th = 7; th <= maxTH; th++) {
-        assert.ok(caps[th] >= prev && caps[th] > 0, `TH${th} cumulative cap must be positive and non-decreasing`);
+        assert.ok(caps[th] >= prev && caps[th] > 0, `TH${th}`);
         prev = caps[th];
     }
 
@@ -89,7 +89,7 @@ test('getQuestChestReward matches registry and is monotonic across all Town Hall
         assert.equal(normal.starry, expectedNormal.starry.avg);
         assert.equal(normal.minShiny, expectedNormal.shiny.min);
         assert.equal(normal.maxShiny, expectedNormal.shiny.max);
-        assert.ok(normal.shiny >= prevNormalShiny, `TH${th} normal shiny must be non-decreasing`);
+        assert.ok(normal.shiny >= prevNormalShiny, `TH${th}`);
         prevNormalShiny = normal.shiny;
 
         const accel = getQuestChestReward(th, 'accelerated');
@@ -97,8 +97,8 @@ test('getQuestChestReward matches registry and is monotonic across all Town Hall
         assert.equal(accel.shiny, expectedAccel.shiny.avg);
         assert.equal(accel.glowy, expectedAccel.glowy.avg);
         assert.equal(accel.starry, expectedAccel.starry.avg);
-        assert.ok(accel.shiny >= normal.shiny, `TH${th} accelerated shiny must be >= normal`);
-        assert.ok(accel.shiny >= prevAccelShiny, `TH${th} accelerated shiny must be non-decreasing`);
+        assert.ok(accel.shiny >= normal.shiny, `TH${th}`);
+        assert.ok(accel.shiny >= prevAccelShiny, `TH${th}`);
         prevAccelShiny = accel.shiny;
     }
 });
@@ -172,7 +172,7 @@ test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH,
     let prevUnlock = 0;
     for (let th = 8; th <= maxTH; th++) {
         const unlockLvl = getEquipmentUnlockLevelForTH(th);
-        assert.ok(unlockLvl >= prevUnlock && unlockLvl >= 1, `TH${th} unlock level must be >= previous`);
+        assert.ok(unlockLvl >= prevUnlock && unlockLvl >= 1, `TH${th}`);
         prevUnlock = unlockLvl;
     }
 
@@ -191,13 +191,13 @@ test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH,
 
 test('getResolvedEquipmentReward resolves all equipment nodes cleanly and triggers Starry Ore fallback when pool is fully owned', () => {
     const equipNodes = heroJourneyNodes.filter(n => n.type === 'equipment');
-    assert.ok(equipNodes.length > 0, 'Hero Journey must define equipment nodes');
+    assert.ok(equipNodes.length > 0);
 
     for (const node of equipNodes) {
         const resolved = getResolvedEquipmentReward(node, {});
-        assert.ok(resolved.resolvedKey, `Node L${node.level} must resolve an equipment key`);
-        assert.ok(resolved.equipmentLevel >= 1, `Node L${node.level} unlock level must be >= 1`);
-        assert.equal(resolved.isFallbackStarry, false, `Guest state must not trigger Starry fallback at L${node.level}`);
+        assert.ok(resolved.resolvedKey, `L${node.level}`);
+        assert.ok(resolved.equipmentLevel >= 1, `L${node.level}`);
+        assert.equal(resolved.isFallbackStarry, false, `L${node.level}`);
     }
 
     // Verify synced player owning every equipment item triggers Starry fallback on an equipment node

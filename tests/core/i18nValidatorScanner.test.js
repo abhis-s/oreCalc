@@ -194,7 +194,7 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
         test('verifies all domain enumerations in canonical en.json with zero errors', () => {
             const { errors, count } = validateDomainEnumerations(enKeysMap, projectRoot);
             assert.deepEqual(errors, []);
-            assert.ok(count >= 290, `Expected at least 290 domain entities/enumerations verified, got ${count}`);
+            assert.ok(count >= 290, `count=${count}`);
         });
 
         test('flags missing domain enumeration when key is omitted from map', () => {
@@ -256,7 +256,7 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
                 const mockEnMap = { a: 'Alpha', b: 'Beta' };
                 const { hasErrors, report } = validateDictionaries(tmpDir, mockEnMap, 2, ['en', 'de']);
 
-                assert.equal(hasErrors, true, 'Missing keys in German must trigger hasErrors: true');
+                assert.equal(hasErrors, true);
                 const deReport = report.find(r => r.lang === 'de');
                 assert.ok(deReport.status.includes('MISSING KEYS'));
                 assert.equal(deReport.missing, 1);
@@ -275,7 +275,7 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
                 const mockEnMap = { a: 'Alpha', b: 'Beta' };
                 const { hasErrors, report } = validateDictionaries(tmpDir, mockEnMap, 2, ['en', 'de', 'tr']);
 
-                assert.equal(hasErrors, false, 'Missing keys in Turkish must NOT trigger fatal error (soft warning)');
+                assert.equal(hasErrors, false);
                 const trReport = report.find(r => r.lang === 'tr');
                 assert.ok(trReport.status.includes('INCOMPLETE'));
                 assert.equal(trReport.missing, 1);
@@ -295,7 +295,7 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
                 const mockEnMap = { msg: 'Level {level}' };
                 const { hasErrors, report, errors } = validateDictionaries(tmpDir, mockEnMap, 1, ['en', 'de', 'zh']);
 
-                assert.equal(hasErrors, true, 'Placeholder mismatch must trigger fatal error');
+                assert.equal(hasErrors, true);
                 const zhReport = report.find(r => r.lang === 'zh');
                 assert.ok(zhReport.status.includes('PLACEHOLDER ERROR'));
                 assert.ok(errors.some(e => e.includes('Missing required placeholder {level}') || e.includes('Unexpected placeholder {wrong_param}')));

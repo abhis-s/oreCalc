@@ -80,7 +80,7 @@ test('getClientIp fails closed on CF-Connecting-IP unless explicitly trusted and
         assert.equal(
             getClientIp({ headers: { 'cf-connecting-ip': privateIp }, ip: '198.51.100.42' }, { TRUST_CF_CONNECTING_IP: 'true' }),
             '198.51.100.42',
-            `Private/loopback CF-Connecting-IP ${privateIp} must be ignored`
+            privateIp
         );
     }
 

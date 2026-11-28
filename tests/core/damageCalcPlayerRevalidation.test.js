@@ -83,7 +83,7 @@ test('Damage Calculator Player Storage Persistence & Background Revalidation', a
 
         const canonicalKey = getPlayerStorageKey('8PJYGUJC');
         const storedStr = localStorage.getItem(canonicalKey);
-        assert.ok(storedStr, 'Profile must be written to player storage partition');
+        assert.ok(storedStr);
 
         const stored = safeJsonParse(storedStr, null);
         assert.equal(stored.playerProfile.name, 'Chief');
@@ -117,7 +117,7 @@ test('Damage Calculator Player Storage Persistence & Background Revalidation', a
         assert.equal(cleanTag, '8PJYGUJC');
 
         const tags = safeJsonParse(localStorage.getItem(tagsKey), []);
-        assert.deepEqual(tags, ['8PJYGUJC', 'TESTTAG1'], 'Tag must be prepended with duplicates removed');
+        assert.deepEqual(tags, ['8PJYGUJC', 'TESTTAG1']);
     });
 
     await t.test('savePlayerProfileToStorage handles null or empty tag safely', () => {

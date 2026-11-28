@@ -7,7 +7,7 @@ import { getStarBonusForTownHall, townHallStarBonusData } from '../../js/data/in
 test('getStarBonusForTownHall returns zero ores for TH1 through TH7', () => {
     for (let th = 1; th <= 7; th++) {
         const ores = getStarBonusForTownHall(th);
-        assert.deepEqual(ores, { shiny: 0, glowy: 0, starry: 0 }, `TH${th} must provide zero ores`);
+        assert.deepEqual(ores, { shiny: 0, glowy: 0, starry: 0 }, `TH${th}`);
     }
 });
 
@@ -15,10 +15,10 @@ test('getStarBonusForTownHall is monotonic and matches registry for all TH8..MAX
     let prev = { shiny: 0, glowy: 0, starry: 0 };
     for (let th = 8; th <= MAX_TOWN_HALL; th++) {
         const ores = getStarBonusForTownHall(th);
-        assert.deepEqual(ores, townHallStarBonusData[th], `TH${th} must match registry`);
-        assert.ok(ores.shiny >= prev.shiny && ores.shiny > 0, `TH${th} shiny must be positive and non-decreasing`);
-        assert.ok(ores.glowy >= prev.glowy && ores.glowy > 0, `TH${th} glowy must be positive and non-decreasing`);
-        assert.ok(ores.starry >= prev.starry && ores.starry > 0, `TH${th} starry must be positive and non-decreasing`);
+        assert.deepEqual(ores, townHallStarBonusData[th], `TH${th}`);
+        assert.ok(ores.shiny >= prev.shiny && ores.shiny > 0, `TH${th} shiny`);
+        assert.ok(ores.glowy >= prev.glowy && ores.glowy > 0, `TH${th} glowy`);
+        assert.ok(ores.starry >= prev.starry && ores.starry > 0, `TH${th} starry`);
         prev = ores;
     }
 });

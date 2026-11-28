@@ -75,43 +75,43 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         const enIncome = enItems.find((item) => item.id === 'tab-income');
         const enPriorityList = enItems.find((item) => item.id === 'modal-priority-list');
 
-        assert.ok(enAddPlayer, 'action-add-player item must exist');
+        assert.ok(enAddPlayer);
         assert.equal(enAddPlayer.title, 'Add a player');
         assert.equal(enAddPlayer.category, 'Settings');
 
-        assert.ok(enRefresh, 'action-refresh-village item must exist');
+        assert.ok(enRefresh);
         assert.equal(enRefresh.title, 'Refresh');
         assert.equal(enRefresh.category, 'Settings');
 
-        assert.ok(enHub, 'page-hub item must exist');
-        assert.equal(enHub.title, 'Progression & Tactical Tools', 'page-hub title in English must resolve nav.views.hub.tools');
+        assert.ok(enHub);
+        assert.equal(enHub.title, 'Progression & Tactical Tools');
         assert.equal(enHub.category, 'Tabs & Tools');
 
-        assert.ok(enDamageCalc, 'page-damagecalc item must exist');
-        assert.equal(enDamageCalc.title, 'Equipment Damage & ZapQuake', 'page-damagecalc title in English must resolve views.damageCalc.title');
-        assert.equal(enDamageCalc.parentContext, 'DamageCalc', 'DamageCalc breadcrumb must be set on page-damagecalc');
+        assert.ok(enDamageCalc);
+        assert.equal(enDamageCalc.title, 'Equipment Damage & ZapQuake');
+        assert.equal(enDamageCalc.parentContext, 'DamageCalc');
 
-        assert.ok(enClusterPlanner, 'tab-cluster-planner item must exist');
-        assert.equal(enClusterPlanner.parentContext, 'DamageCalc', 'DamageCalc breadcrumb must be set on tab-cluster-planner');
+        assert.ok(enClusterPlanner);
+        assert.equal(enClusterPlanner.parentContext, 'DamageCalc');
 
         assert.ok(enPlanner);
-        assert.equal(enPlanner.parentContext, 'OreCalc', 'tab-planner must retain untranslated OreCalc branding');
+        assert.equal(enPlanner.parentContext, 'OreCalc');
         assert.ok(enIncome);
-        assert.equal(enIncome.parentContext, 'OreCalc', 'tab-income must retain untranslated OreCalc branding');
+        assert.equal(enIncome.parentContext, 'OreCalc');
         assert.ok(enPriorityList);
-        assert.equal(enPriorityList.category, 'Tabs & Tools', 'modal-priority-list category in English must resolve to Tabs & Tools');
-        assert.equal(enPriorityList.parentContext, 'OreCalc', 'modal-priority-list must retain untranslated OreCalc branding');
-        assert.equal(enPriorityList.type, 'modal', 'modal-priority-list must have type modal');
-        assert.deepEqual(enPriorityList.scopes, ['tools'], 'modal-priority-list must belong to tools scope');
+        assert.equal(enPriorityList.category, 'Tabs & Tools');
+        assert.equal(enPriorityList.parentContext, 'OreCalc');
+        assert.equal(enPriorityList.type, 'modal');
+        assert.deepEqual(enPriorityList.scopes, ['tools']);
 
-        assert.ok(enHjTable, 'section-hero-journey-table item must exist');
-        assert.equal(enHjTable.parentContext, 'Hero Journey', 'parentContext in English must resolve to Hero Journey');
+        assert.ok(enHjTable);
+        assert.equal(enHjTable.parentContext, 'Hero Journey');
 
-        assert.ok(enHero, 'hero item must exist');
+        assert.ok(enHero);
         assert.equal(enHero.title, 'Barbarian King');
         assert.equal(enHero.category, 'Heroes');
 
-        assert.ok(enEquip, 'equipment item must exist');
+        assert.ok(enEquip);
         assert.equal(enEquip.title, 'Giant Gauntlet');
         assert.equal(enEquip.category, 'Equipment');
 
@@ -141,28 +141,28 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         assert.equal(deRefresh.category, 'Einstellungen');
 
         assert.ok(deHub);
-        assert.equal(deHub.title, 'Fortschritts- & Taktik-Tools', 'page-hub title in German must resolve nav.views.hub.tools');
+        assert.equal(deHub.title, 'Fortschritts- & Taktik-Tools');
         assert.equal(deHub.category, 'Tabs & Tools');
 
         assert.ok(deDamageCalc);
-        assert.equal(deDamageCalc.title, 'Ausrüstungsschaden & ZapQuake', 'page-damagecalc title in German must resolve views.damageCalc.title');
-        assert.equal(deDamageCalc.parentContext, 'DamageCalc', 'DamageCalc breadcrumb must be set on page-damagecalc in German');
+        assert.equal(deDamageCalc.title, 'Ausrüstungsschaden & ZapQuake');
+        assert.equal(deDamageCalc.parentContext, 'DamageCalc');
 
         assert.ok(deClusterPlanner);
-        assert.equal(deClusterPlanner.parentContext, 'DamageCalc', 'DamageCalc breadcrumb must be set on tab-cluster-planner in German');
+        assert.equal(deClusterPlanner.parentContext, 'DamageCalc');
 
         assert.ok(dePlanner);
-        assert.equal(dePlanner.parentContext, 'OreCalc', 'tab-planner must retain untranslated OreCalc branding in German');
+        assert.equal(dePlanner.parentContext, 'OreCalc');
         assert.ok(deIncome);
-        assert.equal(deIncome.parentContext, 'OreCalc', 'tab-income must retain untranslated OreCalc branding in German');
+        assert.equal(deIncome.parentContext, 'OreCalc');
         assert.ok(dePriorityList);
-        assert.equal(dePriorityList.category, 'Tabs & Tools', 'modal-priority-list category in German must resolve to Tabs & Tools');
-        assert.equal(dePriorityList.parentContext, 'OreCalc', 'modal-priority-list must retain untranslated OreCalc branding in German');
-        assert.equal(dePriorityList.type, 'modal', 'modal-priority-list must have type modal in German');
-        assert.deepEqual(dePriorityList.scopes, ['tools'], 'modal-priority-list must belong to tools scope in German');
+        assert.equal(dePriorityList.category, 'Tabs & Tools');
+        assert.equal(dePriorityList.parentContext, 'OreCalc');
+        assert.equal(dePriorityList.type, 'modal');
+        assert.deepEqual(dePriorityList.scopes, ['tools']);
 
         assert.ok(deHjTable);
-        assert.equal(deHjTable.parentContext, 'Heldenreise', 'parentContext in German must resolve to Heldenreise');
+        assert.equal(deHjTable.parentContext, 'Heldenreise');
 
         assert.ok(deHero);
         assert.equal(deHero.title, 'Barbarenkönig');
@@ -230,18 +230,18 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         const dialog = createSpotrightDialog();
         const html = dialog.innerHTML;
 
-        assert.match(html, /data-i18n="nav\.views\.hub\.villages"/, 'Villages chip must bind to nav.views.hub.villages');
-        assert.match(html, /data-i18n="nav\.drawerTitle"/, 'Tools chip must bind to nav.drawerTitle');
-        assert.match(html, /data-i18n="views\.shortcuts\.keys\.keyboardEsc"/, 'Search bar ESC keycap must bind to views.shortcuts.keys.keyboardEsc');
-        assert.match(html, /id="spotright-clear-btn"/, 'Must contain spotright-clear-btn');
-        assert.match(html, /data-i18n-aria-label="views\.heroJourney\.page\.clearSearch"/, 'Clear button must bind to views.heroJourney.page.clearSearch');
-        assert.match(html, /aria-label="Filter by type"/, 'Filter track must have accessible label');
-        assert.match(html, /class="spotright-footer-brand"/, 'Must contain spotright-footer-brand container');
-        assert.match(html, /class="spotright-footer-brand-name">Spotright<\/span>/, 'Must render Spotright brand label');
-        assert.match(html, /class="spotright-footer-beta-chip"[^>]*data-i18n="views\.spotright\.beta"/, 'Beta chip must bind to views.spotright.beta');
-        assert.match(html, /data-i18n-title="views\.spotright\.betaTooltip"/, 'Brand lockup must bind to views.spotright.betaTooltip');
-        assert.match(html, /class="spotright-footer-shortcuts-label"/, 'Footer must provide shortcuts label for responsive collapse');
-        assert.match(html, /<kbd class="spotright-footer-kbd">\?<\/kbd>/, 'Footer must provide ? keycap');
+        assert.match(html, /data-i18n="nav\.views\.hub\.villages"/);
+        assert.match(html, /data-i18n="nav\.drawerTitle"/);
+        assert.match(html, /data-i18n="views\.shortcuts\.keys\.keyboardEsc"/);
+        assert.match(html, /id="spotright-clear-btn"/);
+        assert.match(html, /data-i18n-aria-label="views\.heroJourney\.page\.clearSearch"/);
+        assert.match(html, /aria-label="Filter by type"/);
+        assert.match(html, /class="spotright-footer-brand"/);
+        assert.match(html, /class="spotright-footer-brand-name">Spotright<\/span>/);
+        assert.match(html, /class="spotright-footer-beta-chip"[^>]*data-i18n="views\.spotright\.beta"/);
+        assert.match(html, /data-i18n-title="views\.spotright\.betaTooltip"/);
+        assert.match(html, /class="spotright-footer-shortcuts-label"/);
+        assert.match(html, /<kbd class="spotright-footer-kbd">\?<\/kbd>/);
     });
 
     test('multilingual hero and equipment search operates across both English and German locales', async () => {
@@ -252,19 +252,19 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
 
         // Search by German localized name
         const matchGermanEquip = searchSpotright('Riesenhandschuh', deRegistry);
-        assert.ok(matchGermanEquip.matches.some(item => item.id === 'equip-barbarianKing-giantGauntlet'), 'German query must match Giant Gauntlet');
+        assert.ok(matchGermanEquip.matches.some(item => item.id === 'equip-barbarianKing-giantGauntlet'));
 
         // Search by English canonical name while in German locale
         const matchEnglishEquip = searchSpotright('Giant Gauntlet', deRegistry);
-        assert.ok(matchEnglishEquip.matches.some(item => item.id === 'equip-barbarianKing-giantGauntlet'), 'English query in German locale must match Giant Gauntlet');
+        assert.ok(matchEnglishEquip.matches.some(item => item.id === 'equip-barbarianKing-giantGauntlet'));
 
         // Search by German localized hero name
         const matchGermanHero = searchSpotright('Barbarenkönig', deRegistry);
-        assert.ok(matchGermanHero.matches.some(item => item.id === 'hero-barbarianKing'), 'German query must match Barbarian King');
+        assert.ok(matchGermanHero.matches.some(item => item.id === 'hero-barbarianKing'));
 
         // Search by English canonical hero name while in German locale
         const matchEnglishHero = searchSpotright('Barbarian King', deRegistry);
-        assert.ok(matchEnglishHero.matches.some(item => item.id === 'hero-barbarianKing'), 'English query in German locale must match Barbarian King');
+        assert.ok(matchEnglishHero.matches.some(item => item.id === 'hero-barbarianKing'));
     });
 
     test('renderSpotrightResults localizes Town Hall alt text and enter keycap aria-label', async () => {
@@ -310,15 +310,15 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
 
         const containerEn = { innerHTML: '' };
         renderSpotrightResults(containerEn, [mockVillageItem, mockActiveVillageItem, mockActionItem], 0);
-        assert.match(containerEn.innerHTML, /alt="Town Hall 17"/, 'Town Hall image must have English alt text');
-        assert.match(containerEn.innerHTML, /<kbd class="spotright-action-enter"/, 'Standard item must render keyboard return keycap');
-        assert.match(containerEn.innerHTML, /aria-label="Enter"/, 'Enter keycap must have English aria-label');
-        assert.match(containerEn.innerHTML, /<span class="spotright-action-active-icon">/, 'Active village must render checkmark container');
+        assert.match(containerEn.innerHTML, /alt="Town Hall 17"/);
+        assert.match(containerEn.innerHTML, /<kbd class="spotright-action-enter"/);
+        assert.match(containerEn.innerHTML, /aria-label="Enter"/);
+        assert.match(containerEn.innerHTML, /<span class="spotright-action-active-icon">/);
 
         const emptyEn = { innerHTML: '' };
         renderSpotrightResults(emptyEn, [], 0, 'xyz');
-        assert.match(emptyEn.innerHTML, /id="spotright-empty-reset-btn"/, 'Empty state must contain spotright-empty-reset-btn');
-        assert.match(emptyEn.innerHTML, />Reset Filters</, 'Empty state reset button must display English text');
+        assert.match(emptyEn.innerHTML, /id="spotright-empty-reset-btn"/);
+        assert.match(emptyEn.innerHTML, />Reset Filters</);
 
         // 2. German verification
         state.uiSettings.language = 'de';
@@ -326,13 +326,13 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
 
         const containerDe = { innerHTML: '' };
         renderSpotrightResults(containerDe, [mockVillageItem, mockActionItem], 0);
-        assert.match(containerDe.innerHTML, /alt="Rathaus 17"/, 'Town Hall image must have German alt text');
-        assert.match(containerDe.innerHTML, /aria-label="Eingabe"/, 'Enter keycap must have German aria-label');
+        assert.match(containerDe.innerHTML, /alt="Rathaus 17"/);
+        assert.match(containerDe.innerHTML, /aria-label="Eingabe"/);
 
         const emptyDe = { innerHTML: '' };
         renderSpotrightResults(emptyDe, [], 0, 'xyz');
-        assert.match(emptyDe.innerHTML, /id="spotright-empty-reset-btn"/, 'Empty state must contain spotright-empty-reset-btn');
-        assert.match(emptyDe.innerHTML, />Filter zurücksetzen</, 'Empty state reset button must display German text');
+        assert.match(emptyDe.innerHTML, /id="spotright-empty-reset-btn"/);
+        assert.match(emptyDe.innerHTML, />Filter zurücksetzen</);
     });
 
     test('initSpotrightHeaderTrigger dynamically localizes trigger button title', async () => {
@@ -354,13 +354,13 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         await loadTranslations('en');
 
         initSpotrightHeaderTrigger(true);
-        assert.match(elements['header-spotright-mod-key'].innerHTML, /name="keyboard-command"/, 'Mac must render keyboard-command SVG');
-        assert.equal(elements['header-spotright-mod-key'].className, 'header-spotright-key', 'Mac must use standard key class');
+        assert.match(elements['header-spotright-mod-key'].innerHTML, /name="keyboard-command"/);
+        assert.equal(elements['header-spotright-mod-key'].className, 'header-spotright-key');
         assert.equal(elements['header-spotright-btn'].title, 'Search & Command Palette (⌘K)');
 
         initSpotrightHeaderTrigger(false);
-        assert.equal(elements['header-spotright-mod-key'].textContent, 'Ctrl', 'English non-Mac must render Ctrl');
-        assert.match(elements['header-spotright-mod-key'].className, /header-spotright-key--ctrl/, 'Non-Mac must apply --ctrl sizing modifier');
+        assert.equal(elements['header-spotright-mod-key'].textContent, 'Ctrl');
+        assert.match(elements['header-spotright-mod-key'].className, /header-spotright-key--ctrl/);
         assert.equal(elements['header-spotright-btn'].title, 'Search & Command Palette (Ctrl+K)');
 
         // 2. German verification
@@ -371,7 +371,7 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         assert.equal(elements['header-spotright-btn'].title, 'Suchen & Befehlspalette (⌘K)');
 
         initSpotrightHeaderTrigger(false);
-        assert.equal(elements['header-spotright-mod-key'].textContent, 'Strg', 'German non-Mac must render Strg');
+        assert.equal(elements['header-spotright-mod-key'].textContent, 'Strg');
         assert.equal(elements['header-spotright-btn'].title, 'Suchen & Befehlspalette (Strg+K)');
 
         // 3. Safe degradation when DOM elements are absent
@@ -453,19 +453,19 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         };
 
         openSpotright();
-        assert.equal(classList.has('has-physical-keyboard'), false, 'Should not have has-physical-keyboard initially');
+        assert.equal(classList.has('has-physical-keyboard'), false);
 
         listeners['input-keydown']({ key: 'ArrowDown', preventDefault() {} });
-        assert.equal(classList.has('has-physical-keyboard'), true, 'ArrowDown must add has-physical-keyboard class');
+        assert.equal(classList.has('has-physical-keyboard'), true);
 
         listeners['touchstart']();
-        assert.equal(classList.has('has-physical-keyboard'), false, 'Touch interaction must remove has-physical-keyboard class');
+        assert.equal(classList.has('has-physical-keyboard'), false);
 
         listeners['input-keydown']({ key: 'Tab', preventDefault() {} });
-        assert.equal(classList.has('has-physical-keyboard'), true, 'Tab key must re-add has-physical-keyboard class');
+        assert.equal(classList.has('has-physical-keyboard'), true);
 
         closeSpotright();
-        assert.equal(classList.has('has-physical-keyboard'), false, 'closeSpotright must clean up has-physical-keyboard class');
+        assert.equal(classList.has('has-physical-keyboard'), false);
     });
 
     test('localizes primary modal titles and applies 15-point discount penalty for English fallback matches in German', async () => {
@@ -491,7 +491,7 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
 
         // Zero penalty in English locale
         const enSettingsScore = scoreSpotrightItem('settings', enSettings);
-        assert.equal(enSettingsScore, 165, 'Exact title match in English receives full score (150 + 15)');
+        assert.equal(enSettingsScore, 165);
 
         // 2. German verification of modal titles
         state.uiSettings.language = 'de';
@@ -516,9 +516,9 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         // Modal scoring in German: native 'Einstellungen' vs English fallback 'settings'
         const deNativeScore = scoreSpotrightItem('einstellungen', deSettings);
         const deEnglishFallbackScore = scoreSpotrightItem('settings', deSettings);
-        assert.equal(deNativeScore, 165, 'Native German exact match receives full score (150 + 15)');
-        assert.equal(deEnglishFallbackScore, 150, 'English fallback exact match in German receives 15-point discount (135 + 15)');
-        assert.ok(deNativeScore > deEnglishFallbackScore, 'Native German query must score higher than English query in German locale');
+        assert.equal(deNativeScore, 165);
+        assert.equal(deEnglishFallbackScore, 150);
+        assert.ok(deNativeScore > deEnglishFallbackScore);
 
         // Saved Village scoring in German: native 'dorf' vs English fallback 'village'
         const mockVillage = {
@@ -532,17 +532,17 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         };
         const dorfScore = scoreSpotrightItem('dorf', mockVillage);
         const villageScore = scoreSpotrightItem('village', mockVillage);
-        assert.ok(dorfScore > 0, 'Dorf query must match');
-        assert.ok(villageScore > 0, 'Village query must match');
-        assert.ok(dorfScore > villageScore, 'German dorf query (77) must score higher than English village fallback (62) in German locale');
-        assert.equal(dorfScore - villageScore, 15, 'Discount difference must be exactly 15 points');
+        assert.ok(dorfScore > 0);
+        assert.ok(villageScore > 0);
+        assert.ok(dorfScore > villageScore);
+        assert.equal(dorfScore - villageScore, 15);
 
         // Hero and equipment bilingual search in German
         const deGauntlet = deItems.find(i => i.id === 'equip-barbarianKing-giantGauntlet');
         assert.ok(deGauntlet);
         const riesenScore = scoreSpotrightItem('riesen', deGauntlet);
         const giantScore = scoreSpotrightItem('giant', deGauntlet);
-        assert.ok(riesenScore > giantScore, 'Native German prefix (Riesen) must score higher than English prefix (Giant) in German');
+        assert.ok(riesenScore > giantScore);
 
         // Universal canonical prefix commands operate universally across all locales
         assert.deepEqual(extractScopePrefix('/v '), { scope: 'villages', remainingQuery: '' });
@@ -566,22 +566,21 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
         assert.equal(deSuggestions.matches.length, 5);
         assert.deepEqual(
             deSuggestions.matches.map(m => m.targetScope),
-            ['villages', 'equipment', 'hero', 'tools', 'settings'],
-            'German scope suggestions must match filter chip track order exactly'
+            ['villages', 'equipment', 'hero', 'tools', 'settings']
         );
         assert.equal(deSuggestions.matches[0].category, 'Suchbereiche');
 
         const deEquip = deSuggestions.matches.find(m => m.targetScope === 'equipment');
         assert.ok(deEquip);
         assert.equal(deEquip.title, 'Ausrüstung');
-        assert.equal(deEquip.subtitle, undefined, 'Scope suggestions must have zero subtitle');
+        assert.equal(deEquip.subtitle, undefined);
         assert.equal(deEquip.command, '/equipment');
 
         const deHero = deSuggestions.matches.find(m => m.targetScope === 'hero');
         assert.ok(deHero);
         assert.equal(deHero.title, 'Helden');
         assert.equal(deHero.subtitle, undefined);
-        assert.equal(deHero.command, '/heroes', 'Hero command must be /heroes');
+        assert.equal(deHero.command, '/heroes');
 
         // Dynamic localized prefix narrowing in German ranks best match at index 0
         const deAusResult = searchSpotright('/aus', deItems);

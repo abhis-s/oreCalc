@@ -388,9 +388,9 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             saveState(state, true);
 
             const savedRaw = localStorage.getItem('oreCalc_player_TARGET99');
-            assert.ok(savedRaw, 'Partition for TARGET99 must be saved');
+            assert.ok(savedRaw);
             const savedData = JSON.parse(savedRaw);
-            assert.equal(savedData.playerProfile, null, 'Source profile must NOT bleed into TARGET99 partition');
+            assert.equal(savedData.playerProfile, null);
         });
 
         it('saveState does not write state.playerProfile into DEFAULT0 guest partition', () => {
@@ -412,7 +412,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             const savedRaw = localStorage.getItem('oreCalc_player_DEFAULT0');
             if (savedRaw) {
                 const savedData = JSON.parse(savedRaw);
-                assert.equal(savedData.playerProfile, null, 'Real player profile must NOT bleed into DEFAULT0');
+                assert.equal(savedData.playerProfile, null);
             }
         });
 
@@ -429,11 +429,11 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             const loaded = loadState();
             assert.ok(loaded);
-            assert.equal(loaded.allPlayersData.CORRUPT1.playerProfile, null, 'loadState must purge cross-contaminated profile in memory');
+            assert.equal(loaded.allPlayersData.CORRUPT1.playerProfile, null);
 
             const diskRaw = localStorage.getItem('oreCalc_player_CORRUPT1');
             const diskData = JSON.parse(diskRaw);
-            assert.equal(diskData.playerProfile, null, 'loadState must self-heal corrupted partition on disk');
+            assert.equal(diskData.playerProfile, null);
         });
 
         it('loadPlayerData ignores cross-contaminated profile when tag mismatches partition key', () => {
@@ -448,7 +448,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             const data = loadPlayerData('MISMATCH1');
             assert.ok(data);
-            assert.equal(data.playerProfile, null, 'loadPlayerData must return null playerProfile on tag mismatch');
+            assert.equal(data.playerProfile, null);
         });
 
         it('getSavedProfiles falls back to tag display when partition has cross-contaminated profile', () => {
@@ -463,7 +463,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             const profiles = getSavedProfiles();
             assert.equal(profiles.length, 2);
             assert.equal(profiles[0].name, 'Valid Chief');
-            assert.equal(profiles[1].name, '#DIRTY02', 'Mismatched profile must fall back to formatted tag name');
+            assert.equal(profiles[1].name, '#DIRTY02');
             assert.equal(profiles[1].cachedData, null);
         });
     });
@@ -573,7 +573,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
                     '2026-03-15': ['custom-chip-1']
                 }
             });
-            assert.equal(cleanDates['2026-04'], undefined, 'Months with only auto chips must be pruned');
+            assert.equal(cleanDates['2026-04'], undefined);
         });
 
         it('saveState and loadState never persist or restore saveError flag', () => {
@@ -599,7 +599,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             const savedSettingsRaw = localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings');
             assert.ok(savedSettingsRaw);
             const savedSettings = JSON.parse(savedSettingsRaw);
-            assert.equal(savedSettings.saveError, undefined, 'saveError must be stripped before persisting appSettings');
+            assert.equal(savedSettings.saveError, undefined);
 
             // Simulate loading settings that previously contained saveError (e.g. from prod Firestore)
             localStorage.setItem('oreCalc_appSettings', JSON.stringify({
@@ -609,7 +609,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             const loaded = loadState();
             assert.ok(loaded);
-            assert.equal(loaded.uiSettings.saveError, undefined, 'loadState must strip saveError from loaded uiSettings');
+            assert.equal(loaded.uiSettings.saveError, undefined);
 
             delete state.uiSettings.saveError;
         });

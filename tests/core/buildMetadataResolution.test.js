@@ -15,10 +15,10 @@ describe('Build Metadata Resolution Feature Suite', () => {
         const pkg = { version: '3.0.0' };
         const result = await resolveBuildMetadata(pkg);
 
-        assert.ok(result, 'result should be defined');
-        assert.ok(typeof result.appVersion === 'string', 'appVersion should be a string');
-        assert.ok(result.appVersion.startsWith('3.0.0'), 'appVersion should start with package version');
-        assert.ok(Array.isArray(result.commitsSinceTag), 'commitsSinceTag should be an array');
+        assert.ok(result);
+        assert.ok(typeof result.appVersion === 'string');
+        assert.ok(result.appVersion.startsWith('3.0.0'));
+        assert.ok(Array.isArray(result.commitsSinceTag));
     });
 
     test('resolveBuildMetadata queries main branch when local git is unavailable', async () => {

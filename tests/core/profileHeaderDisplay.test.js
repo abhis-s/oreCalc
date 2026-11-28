@@ -322,8 +322,8 @@ describe('Profile Header Display Suite', () => {
 
                 renderHomeProfile(/** @type {any} */ (mockAppState));
 
-                assert.ok(innerHtmlAssigned.length > 0, 'Card container innerHTML should be populated');
-                assert.ok(innerHtmlAssigned.includes('home-profile-header'), 'Card innerHTML must contain home-profile-header');
+                assert.ok(innerHtmlAssigned.length > 0);
+                assert.ok(innerHtmlAssigned.includes('home-profile-header'));
             } finally {
                 global.document = originalDocument;
                 global.requestAnimationFrame = originalRaf;

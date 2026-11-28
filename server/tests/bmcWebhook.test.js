@@ -354,7 +354,7 @@ test('supporterCodeService - already-supporter account does not consume a fresh 
 test('webhookRoutes - POST /bmc enforces secret, HMAC signature, JSON validity, and production test-mode skip', async () => {
     const webhookRouter = require('../routes/webhookRoutes.js');
     const bmcLayer = webhookRouter.stack.find((layer) => layer.route?.path === '/bmc' && /** @type {any} */ (layer.route).methods?.post);
-    assert.ok(bmcLayer, 'POST /bmc route must be registered');
+    assert.ok(bmcLayer);
     const handler = bmcLayer.route.stack.at(-1).handle;
 
     const invoke = async ({ body, headers = {} }) => {

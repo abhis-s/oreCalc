@@ -281,12 +281,12 @@ describe('CSS Selector Reachability & Dead Class Audit Suite', () => {
 
     test('compiles stylesheets and parses class selectors across all entry points', () => {
         auditResult = scanCssReachability();
-        assert.ok(auditResult.totalSelectors > 1500, `Expected > 1500 class selectors, found ${auditResult.totalSelectors}`);
-        assert.ok(auditResult.referencedCount > 1000, `Expected > 1000 referenced classes, found ${auditResult.referencedCount}`);
+        assert.ok(auditResult.totalSelectors > 1500, `totalSelectors=${auditResult.totalSelectors}`);
+        assert.ok(auditResult.referencedCount > 1000, `referencedCount=${auditResult.referencedCount}`);
     });
 
     test('evaluates dynamic template allowlist and logs skipped wildcard patterns', () => {
-        assert.ok(auditResult.allowedCount > 0, 'Expected dynamic allowlist to match dynamic runtime classes');
+        assert.ok(auditResult.allowedCount > 0);
 
         console.log('\n--- Dynamic Template Interpolation Allowlist Evaluation ---');
         for (const item of auditResult.allowedBreakdown) {
@@ -298,7 +298,7 @@ describe('CSS Selector Reachability & Dead Class Audit Suite', () => {
         console.log(`[SUMMARY] Remaining dead CSS candidates: ${auditResult.unreferenced.length}\n`);
 
         const starBonusRule = auditResult.allowedBreakdown.find(r => r.name === 'star-bonus-${n}x');
-        assert.ok(starBonusRule && starBonusRule.count >= 4, 'star-bonus-${n}x pattern must match all dynamic multipliers');
+        assert.ok(starBonusRule && starBonusRule.count >= 4);
     });
 
     test('verifies zero false positives on known active header and navigation components', () => {
@@ -314,16 +314,12 @@ describe('CSS Selector Reachability & Dead Class Audit Suite', () => {
         ];
 
         for (const cls of activeKnownClasses) {
-            assert.equal(
-                auditResult.unreferenced.includes(cls),
-                false,
-                `Active class '${cls}' must not be marked as unreferenced`
-            );
+            assert.equal(auditResult.unreferenced.includes(cls), false, cls);
         }
     });
 
     test('verifies zero unreferenced dead CSS classes across compiled stylesheets', () => {
         assert.ok(Array.isArray(auditResult.unreferenced));
-        assert.strictEqual(auditResult.unreferenced.length, 0, 'Must have zero unreferenced dead CSS classes across compiled stylesheets');
+        assert.strictEqual(auditResult.unreferenced.length, 0);
     });
 });

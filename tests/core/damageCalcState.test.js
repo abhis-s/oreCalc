@@ -77,21 +77,21 @@ test('Damage Calculator State Management', async (t) => {
             persistState();
 
             const persistedJson = JSON.parse(mockStorage.get('clashCalc_damageCalcState'));
-            assert.equal(persistedJson.leagueId, undefined, 'leagueId duplicate must NOT be persisted in localStorage');
-            assert.equal(persistedJson.activeTab, undefined, 'activeTab must NOT be persisted in localStorage');
-            assert.equal(persistedJson.simulator, undefined, 'simulator must NOT be persisted in localStorage');
-            assert.equal(persistedJson.modalActiveTab, undefined, 'modalActiveTab must NOT be persisted in localStorage');
-            assert.equal(persistedJson.defenseLevelOverrides, undefined, 'empty defenseLevelOverrides must NOT be persisted');
-            assert.equal(persistedJson.defenseSuperchargeOverrides, undefined, 'empty defenseSuperchargeOverrides must NOT be persisted');
-            assert.equal(persistedJson.zapQuake.combosExpanded, undefined, 'combosExpanded must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.isRemainingExpanded, undefined, 'isRemainingExpanded must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.selectedComboIndex, undefined, 'selectedComboIndex must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.selectedClusterComboIndex, undefined, 'selectedClusterComboIndex must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.mobileDockExpanded, undefined, 'mobileDockExpanded does not exist on persisted state');
-            assert.equal(persistedJson.zapQuake.searchQuery, undefined, 'searchQuery must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.buildingFilter, undefined, 'buildingFilter must NOT be persisted in localStorage');
-            assert.equal(persistedJson.zapQuake.viewMode, 'detailed', 'viewMode must be persisted');
-            assert.equal(persistedJson.zapQuake.selectedCluster.length, 1, 'selectedCluster must be persisted');
+            assert.equal(persistedJson.leagueId, undefined);
+            assert.equal(persistedJson.activeTab, undefined);
+            assert.equal(persistedJson.simulator, undefined);
+            assert.equal(persistedJson.modalActiveTab, undefined);
+            assert.equal(persistedJson.defenseLevelOverrides, undefined);
+            assert.equal(persistedJson.defenseSuperchargeOverrides, undefined);
+            assert.equal(persistedJson.zapQuake.combosExpanded, undefined);
+            assert.equal(persistedJson.zapQuake.isRemainingExpanded, undefined);
+            assert.equal(persistedJson.zapQuake.selectedComboIndex, undefined);
+            assert.equal(persistedJson.zapQuake.selectedClusterComboIndex, undefined);
+            assert.equal(persistedJson.zapQuake.mobileDockExpanded, undefined);
+            assert.equal(persistedJson.zapQuake.searchQuery, undefined);
+            assert.equal(persistedJson.zapQuake.buildingFilter, undefined);
+            assert.equal(persistedJson.zapQuake.viewMode, 'detailed');
+            assert.equal(persistedJson.zapQuake.selectedCluster.length, 1);
 
             // Mutate in-memory
             damageCalcState.leagueId = 'legend1';
@@ -114,7 +114,7 @@ test('Damage Calculator State Management', async (t) => {
             assert.equal(damageCalcState.zapQuake.selectedClusterComboIndex, 0);
             assert.equal(damageCalcState.zapQuake.searchQuery, '');
             assert.equal(damageCalcState.zapQuake.buildingFilter, 'all');
-            assert.equal(damageCalcState.zapQuake.mobileDockExpanded, false, 'mobileDockExpanded defaults to false in-memory');
+            assert.equal(damageCalcState.zapQuake.mobileDockExpanded, false);
         } finally {
             st.mock.timers.reset();
         }
@@ -164,15 +164,15 @@ test('Damage Calculator State Management', async (t) => {
 
         syncPlayerVillageData(lowThData);
         assert.equal(damageCalcState.activeTag, 'LOWTH7');
-        assert.equal(damageCalcState.playerTownHall, 7, 'True playerTownHall must remain 7 without clamping to 9');
-        assert.equal(getShownTownHall(damageCalcState), 9, 'Shown Town Hall for damage calculator must clamp to 9');
+        assert.equal(damageCalcState.playerTownHall, 7);
+        assert.equal(getShownTownHall(damageCalcState), 9);
 
         // Test persistence round-trip for low TH
         persistState();
         damageCalcState.playerTownHall = 18;
         loadPersistedState();
-        assert.equal(damageCalcState.playerTownHall, 7, 'Persisted state must preserve playerTownHall: 7');
-        assert.equal(getShownTownHall(damageCalcState), 9, 'Shown Town Hall must remain 9 after reloading');
+        assert.equal(damageCalcState.playerTownHall, 7);
+        assert.equal(getShownTownHall(damageCalcState), 9);
     });
 
     await t.test('Automatically selects battle modifier based on player leagueTier or league', () => {
@@ -287,9 +287,9 @@ test('Damage Calculator State Management', async (t) => {
 
         assert.equal(damageCalcState.activeTag, 'PLAYER_B');
         assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
-        assert.equal(damageCalcState.defenseLevelOverrides.air_defense, 15, 'Defense level override must be preserved');
-        assert.equal(damageCalcState.defenseSuperchargeOverrides.inferno_tower, 1, 'Supercharge override must be preserved');
-        assert.equal(damageCalcState.zapQuake.selectedCluster.length, 1, 'Cluster selection must be preserved');
+        assert.equal(damageCalcState.defenseLevelOverrides.air_defense, 15);
+        assert.equal(damageCalcState.defenseSuperchargeOverrides.inferno_tower, 1);
+        assert.equal(damageCalcState.zapQuake.selectedCluster.length, 1);
     });
 
     await t.test('Profile switching with different Town Hall resets defense overrides, clusters, and global supercharge', () => {
@@ -309,10 +309,10 @@ test('Damage Calculator State Management', async (t) => {
 
         assert.equal(damageCalcState.activeTag, 'PLAYER_C');
         assert.equal(damageCalcState.playerTownHall, 17);
-        assert.deepEqual(damageCalcState.defenseLevelOverrides, {}, 'Defense level overrides must be wiped on TH change');
-        assert.deepEqual(damageCalcState.defenseSuperchargeOverrides, {}, 'Supercharge overrides must be wiped on TH change');
-        assert.deepEqual(damageCalcState.zapQuake.selectedCluster, [], 'Cluster must be cleared on TH change');
-        assert.equal(damageCalcState.globalSuperchargeTier, 0, 'Global supercharge must reset to 0 for TH17');
+        assert.deepEqual(damageCalcState.defenseLevelOverrides, {});
+        assert.deepEqual(damageCalcState.defenseSuperchargeOverrides, {});
+        assert.deepEqual(damageCalcState.zapQuake.selectedCluster, []);
+        assert.equal(damageCalcState.globalSuperchargeTier, 0);
     });
 
     await t.test('Disables unowned equipment by default on synced player profiles', () => {
@@ -411,16 +411,16 @@ test('Damage Calculator State Management', async (t) => {
         // Switch to TH16
         setPlayerTownHall(16);
         assert.equal(damageCalcState.zapQuake.selectedCluster.length, 3);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 16, 'Town Hall level clamped to 16');
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].superchargeTier, 0, 'Supercharge reset to 0 below TH18');
-        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 12, 'Clan Castle level clamped to 12');
-        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 3, 'Monolith level clamped to 3 at TH16');
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 16);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].superchargeTier, 0);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 12);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 3);
 
         // Apply Town Hall 15 preset
         applyTownHallPreset(15);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 15, 'Town Hall level set to 15 max');
-        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11, 'Clan Castle level set to 15 max (11)');
-        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2, 'Monolith level set to 15 max (2)');
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 15);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2);
 
         // Reset overrides resets back to active Town Hall max and leaves override maps empty
         resetDefenseOverrides();
@@ -501,8 +501,8 @@ test('Damage Calculator State Management', async (t) => {
             damageCalcState.zapQuake.selectedCluster.map(t => t.defenseKey),
             ['inferno_tower', 'monolith']
         );
-        assert.deepEqual(damageCalcState.zapQuake.adjacentPairs, ['0-1'], 'Remaining adjacent pair remapped to [0, 1]');
-        assert.deepEqual(damageCalcState.zapQuake.clusterEquipmentSharing, {}, 'Removed sharing removed and full-cluster entry collapsed');
+        assert.deepEqual(damageCalcState.zapQuake.adjacentPairs, ['0-1']);
+        assert.deepEqual(damageCalcState.zapQuake.clusterEquipmentSharing, {});
 
         // At TH18 Scattershot and Archer Tower remain; applyTownHallPreset(19) prunes both
         setPlayerTownHall(18);
@@ -515,8 +515,7 @@ test('Damage Calculator State Management', async (t) => {
         applyTownHallPreset(19);
         assert.deepEqual(
             damageCalcState.zapQuake.selectedCluster.map(t => t.defenseKey),
-            ['inferno_tower', 'monolith'],
-            'TH19 preset must prune Scattershot and Archer Tower immediately'
+            ['inferno_tower', 'monolith']
         );
 
         // Persisted cluster retains Eagle Artillery at TH16, prunes Scattershot at TH19
@@ -555,11 +554,11 @@ test('Damage Calculator State Management', async (t) => {
         resetDamageCalcState();
         setPlayerTownHall(17);
         setGlobalSuperchargeTier(2);
-        assert.equal(damageCalcState.globalSuperchargeTier, 0, 'TH17 must clamp globalSuperchargeTier to 0');
+        assert.equal(damageCalcState.globalSuperchargeTier, 0);
 
         setPlayerTownHall(MAX_TOWN_HALL);
         const maxTier = getMaxSuperchargeTierForTownHall(MAX_TOWN_HALL);
         setGlobalSuperchargeTier(maxTier + 5);
-        assert.equal(damageCalcState.globalSuperchargeTier, maxTier, 'Global supercharge tier must clamp to active TH maximum');
+        assert.equal(damageCalcState.globalSuperchargeTier, maxTier);
     });
 });

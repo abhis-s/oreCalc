@@ -60,12 +60,12 @@ describe('ZapQuake Dashboard Domain Suite', () => {
         };
 
         const buckets = getDashboardComboBuckets(mockState);
-        assert.ok(Array.isArray(buckets), 'Buckets must be an array');
-        assert.ok(buckets.length > 0, 'Must produce at least one combo recipe bucket');
+        assert.ok(Array.isArray(buckets));
+        assert.ok(buckets.length > 0);
 
         const firstBucket = buckets[0];
-        assert.ok(firstBucket.key, 'Each bucket must contain a key');
-        assert.ok(Array.isArray(firstBucket.defenses), 'Each bucket must contain defenses array');
+        assert.ok(firstBucket.key);
+        assert.ok(Array.isArray(firstBucket.defenses));
     });
 
     it('getDashboardAssignedDefensesMap groups defenses and respects building filters', () => {
@@ -81,8 +81,8 @@ describe('ZapQuake Dashboard Domain Suite', () => {
         };
 
         const assignedMap = getDashboardAssignedDefensesMap(mockState);
-        assert.ok(assignedMap instanceof Map, 'Result must be a Map instance');
-        assert.ok(assignedMap.size > 0, 'Map must contain assigned entries');
+        assert.ok(assignedMap instanceof Map);
+        assert.ok(assignedMap.size > 0);
 
         // Check that targetDefenseKey overrides effective filter
         const heroMap = getDashboardAssignedDefensesMap(mockState, 'barbarian_king');
@@ -147,7 +147,7 @@ describe('ZapQuake Dashboard Domain Suite', () => {
         );
 
         assert.equal(result.combinations.length, 0);
-        assert.ok(result.bestAttempt, 'bestAttempt must be populated for indestructible target');
+        assert.ok(result.bestAttempt);
         assert.equal(result.bestAttempt.ccZapCount, 2);
         assert.equal(result.bestAttempt.regZapCount, 1);
     });

@@ -157,7 +157,7 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
 
         // Case 1A: Never refreshed (lastRefreshedAt = 0) -> Stale -> Refresh triggered
         setPlayerLastRefreshed(activeTag, 0);
-        assert.equal(isPlayerRefreshStale(activeTag), true, 'Uninitialized player must be stale');
+        assert.equal(isPlayerRefreshStale(activeTag), true);
 
         const result1 = await refreshActivePlayerData({ background: true });
         assert.equal(result1.success, true);
@@ -168,16 +168,16 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         // Case 1B: Within 10-minute cooldown window (4 minutes elapsed) -> Fresh -> Skipped
         fetchCalls = [];
         mockCurrentTime += 4 * 60 * 1000; // +4 mins
-        assert.equal(isPlayerRefreshStale(activeTag), false, '4 minutes elapsed must be fresh');
+        assert.equal(isPlayerRefreshStale(activeTag), false);
 
         const result2 = await refreshActivePlayerData({ background: true });
         assert.equal(result2.skipped, true);
-        assert.equal(fetchCalls.length, 0, 'No API call made when fresh');
+        assert.equal(fetchCalls.length, 0);
 
         // Case 1C: Past 10-minute cooldown window (11 minutes elapsed) -> Stale -> Refreshed
         fetchCalls = [];
         mockCurrentTime += 7 * 60 * 1000; // now +11 mins from initial refresh
-        assert.equal(isPlayerRefreshStale(activeTag), true, '11 minutes elapsed must be stale');
+        assert.equal(isPlayerRefreshStale(activeTag), true);
 
         const result3 = await refreshActivePlayerData({ background: true });
         assert.equal(result3.success, true);
@@ -189,7 +189,7 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         state.savedPlayerTags = ['DEFAULT0'];
         const guestResult = await refreshActivePlayerData({ background: true });
         assert.equal(guestResult.success, false);
-        assert.equal(fetchCalls.length, 0, 'Guest account must never trigger API fetch');
+        assert.equal(fetchCalls.length, 0);
     });
 
     test('Scenario 2: Window / Tab Visibility Change Hydration', async () => {
@@ -205,13 +205,13 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         mockDoc.visibilityState = 'hidden';
         mockDoc.dispatchEvent('visibilitychange');
         await new Promise(r => setTimeout(r, 15));
-        assert.equal(fetchCalls.length, 0, 'Hidden tab must not trigger refresh');
+        assert.equal(fetchCalls.length, 0);
 
         // Tab visible -> Should trigger background refresh
         mockDoc.visibilityState = 'visible';
         mockDoc.dispatchEvent('visibilitychange');
         await new Promise(r => setTimeout(r, 15));
-        assert.equal(fetchCalls.length, 1, 'Visible tab with stale data must trigger refresh');
+        assert.equal(fetchCalls.length, 1);
         assert.equal(fetchCalls[0], activeTag);
 
         // Tab visible again 2 minutes later -> Fresh -> Should NOT trigger
@@ -219,14 +219,14 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         mockCurrentTime += 2 * 60 * 1000;
         mockDoc.dispatchEvent('visibilitychange');
         await new Promise(r => setTimeout(r, 15));
-        assert.equal(fetchCalls.length, 0, 'Visible tab within cooldown must not trigger refresh');
+        assert.equal(fetchCalls.length, 0);
 
         // Rapid visibility toggling (5 times in 5 seconds)
         for (let i = 0; i < 5; i++) {
             mockDoc.dispatchEvent('visibilitychange');
         }
         await new Promise(r => setTimeout(r, 15));
-        assert.equal(fetchCalls.length, 0, 'Rapid visibility events must be throttled');
+        assert.equal(fetchCalls.length, 0);
     });
 
     test('Scenario 3: Multi-Village Switching Stale Evaluation', async () => {
@@ -245,8 +245,8 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         await handlePlayerSelection(villageB);
         await new Promise(r => setTimeout(r, 20));
 
-        assert.equal(state.savedPlayerTags[0], villageB, 'Active village must switch to Village B');
-        assert.equal(fetchCalls.length, 1, 'Stale target village must trigger background refresh');
+        assert.equal(state.savedPlayerTags[0], villageB);
+        assert.equal(fetchCalls.length, 1);
         assert.equal(fetchCalls[0], villageB);
 
         // Switch to Village C (fresh, 3m ago)
@@ -254,8 +254,8 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         await handlePlayerSelection(villageC);
         await new Promise(r => setTimeout(r, 20));
 
-        assert.equal(state.savedPlayerTags[0], villageC, 'Active village must switch to Village C');
-        assert.equal(fetchCalls.length, 0, 'Fresh target village (< 10m) must NOT trigger background refresh');
+        assert.equal(state.savedPlayerTags[0], villageC);
+        assert.equal(fetchCalls.length, 0);
     });
 
     test('Scenario 4: Explicit Manual Force Triggers Bypass Cooldown', async () => {
@@ -264,7 +264,7 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
 
         // Just refreshed 30 seconds ago
         setPlayerLastRefreshed(activeTag, mockCurrentTime - 30000);
-        assert.equal(isPlayerRefreshStale(activeTag), false, '30 seconds ago is fresh');
+        assert.equal(isPlayerRefreshStale(activeTag), false);
 
         // Standard automated refresh would skip:
         const autoResult = await refreshActivePlayerData({ background: true });
@@ -274,7 +274,7 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         // Manual user trigger (force: true from Pull-to-Refresh or Spotright or Dropdown)
         const manualResult = await refreshActivePlayerData({ force: true, background: false });
         assert.equal(manualResult.success, true);
-        assert.equal(fetchCalls.length, 1, 'Manual force trigger must bypass cooldown');
+        assert.equal(fetchCalls.length, 1);
         assert.equal(getPlayerLastRefreshed(activeTag), mockCurrentTime);
 
         // Immediately after, automatic triggers observe the new timestamp and respect cooldown:
@@ -282,7 +282,7 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         mockCurrentTime += 60000; // 1 min later
         const followUpAuto = await refreshActivePlayerData({ background: true });
         assert.equal(followUpAuto.skipped, true);
-        assert.equal(fetchCalls.length, 0, 'Subsequent checks must observe fresh 10m window');
+        assert.equal(fetchCalls.length, 0);
     });
 
     test('Scenario 5: 10-Minute Boundary Threshold & Clock Skew Guard', () => {
@@ -291,18 +291,18 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
 
         // Exactly 599,000 ms (9m 59s) -> Fresh
         setPlayerLastRefreshed(tag, mockCurrentTime - 599000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), false, '9m 59s must be fresh');
+        assert.equal(isPlayerRefreshStale(tag, cooldown), false);
 
         // Exactly 600,000 ms (10m 00s) -> Stale
         setPlayerLastRefreshed(tag, mockCurrentTime - 600000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true, '10m 00s must be stale');
+        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
 
         // Exactly 601,000 ms (10m 01s) -> Stale
         setPlayerLastRefreshed(tag, mockCurrentTime - 601000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true, '10m 01s must be stale');
+        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
 
         // Clock skew guard: Timestamp in future (> 60s ahead) -> Treated as stale
         setPlayerLastRefreshed(tag, mockCurrentTime + 120000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true, 'Future timestamp > 60s must be treated as stale');
+        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
     });
 });

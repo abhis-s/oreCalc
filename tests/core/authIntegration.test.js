@@ -470,9 +470,9 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
 
         logout();
 
-        assert.equal(getResettingState(), true, 'Resetting lock flag must be active on logout to prevent beforeunload resurrection');
-        assert.deepEqual(state.savedPlayerTags, ['DEFAULT0'], 'In-memory savedPlayerTags must be reset to DEFAULT0');
-        assert.deepEqual(state.allPlayersData, {}, 'In-memory allPlayersData must be cleared');
+        assert.equal(getResettingState(), true);
+        assert.deepEqual(state.savedPlayerTags, ['DEFAULT0']);
+        assert.deepEqual(state.allPlayersData, {});
 
         assert.equal(store.has('clashCalc_authToken'), false);
         assert.equal(store.has('clashCalc_username'), false);
@@ -575,10 +575,10 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
 
         logout({ keepResetLock: false });
 
-        assert.equal(getResettingState(), false, 'In-place session expiry must release reset lock so guest edits persist');
+        assert.equal(getResettingState(), false);
         assert.equal(store.has('clashCalc_authToken'), false);
         assert.equal(store.has('clashCalc_player_8PJYGUJC'), false);
-        assert.ok(state.heroes && state.storedOres && state.income && state.planner, 'In-place expiry must restore default guest slices');
+        assert.ok(state.heroes && state.storedOres && state.income && state.planner);
 
         state.storedOres.shiny = 777;
         saveState(state, true);
@@ -628,37 +628,37 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         globalThis.window.location.hash = '#defense';
         globalThis.window.location.href = 'http://localhost:8080/ore-calculator/?tag=8PJYGUJC#defense';
 
-        assert.equal(typeof globalThis.window.resetApplication, 'function', 'window.resetApplication must be globally bound');
+        assert.equal(typeof globalThis.window.resetApplication, 'function');
         assert.equal(globalThis.window.resetApplication, resetApplication);
         resetApplication();
 
-        assert.equal(getResettingState(), true, 'Resetting state flag must be active');
+        assert.equal(getResettingState(), true);
 
-        assert.equal(store.has('clashCalc_authToken'), false, 'clashCalc_authToken must be removed');
-        assert.equal(store.has('clashCalc_username'), false, 'clashCalc_username must be removed');
-        assert.equal(store.has('clashCalc_avatar'), false, 'clashCalc_avatar must be removed');
-        assert.equal(store.has('clashCalc_hasPassword'), false, 'clashCalc_hasPassword must be removed');
+        assert.equal(store.has('clashCalc_authToken'), false);
+        assert.equal(store.has('clashCalc_username'), false);
+        assert.equal(store.has('clashCalc_avatar'), false);
+        assert.equal(store.has('clashCalc_hasPassword'), false);
 
-        assert.equal(store.has('clashCalc_player_DEFAULT0'), false, 'DEFAULT0 player partition purged');
-        assert.equal(store.has('clashCalc_player_8PJYGUJC'), false, '8PJYGUJC player partition purged');
-        assert.equal(store.has('clashCalc_planner_DEFAULT0'), false, 'planner partition purged');
-        assert.equal(store.has('clashCalc_history_DEFAULT0'), false, 'history partition purged');
-        assert.equal(store.has('clashCalc_activePlayerTag'), false, 'active player tag removed');
-        assert.equal(store.get('clashCalc_playerTags'), JSON.stringify(['DEFAULT0']), 'Tags reset to DEFAULT0');
+        assert.equal(store.has('clashCalc_player_DEFAULT0'), false);
+        assert.equal(store.has('clashCalc_player_8PJYGUJC'), false);
+        assert.equal(store.has('clashCalc_planner_DEFAULT0'), false);
+        assert.equal(store.has('clashCalc_history_DEFAULT0'), false);
+        assert.equal(store.has('clashCalc_activePlayerTag'), false);
+        assert.equal(store.get('clashCalc_playerTags'), JSON.stringify(['DEFAULT0']));
 
         const rotatedUserId = store.get('clashCalc_userId');
-        assert.ok(rotatedUserId, 'A guest UUID must be set');
-        assert.notEqual(rotatedUserId, 'original_user_uuid_123', 'Guest UUID must be newly generated');
+        assert.ok(rotatedUserId);
+        assert.notEqual(rotatedUserId, 'original_user_uuid_123');
 
         const preservedSettings = JSON.parse(store.get('clashCalc_appSettings') || '{}');
-        assert.equal(preservedSettings.theme, 'light', 'Theme preference preserved');
-        assert.equal(preservedSettings.accentColor, 'emerald', 'Accent color preserved');
-        assert.equal(preservedSettings.language, 'de', 'Language preference preserved');
-        assert.equal(preservedSettings.uiTimestamps?.tour, 123456789, 'Tour timestamp preserved');
+        assert.equal(preservedSettings.theme, 'light');
+        assert.equal(preservedSettings.accentColor, 'emerald');
+        assert.equal(preservedSettings.language, 'de');
+        assert.equal(preservedSettings.uiTimestamps?.tour, 123456789);
 
-        assert.equal(sessionStore.size, 0, 'sessionStorage must be completely cleared');
+        assert.equal(sessionStore.size, 0);
 
-        assert.equal(globalThis.window.location.href, 'http://localhost:8080/ore-calculator/', 'Location reloads to clean pathname');
+        assert.equal(globalThis.window.location.href, 'http://localhost:8080/ore-calculator/');
     });
 
     test('initCrossTabAuthSync reacts to storage events across tabs for logout, login, and profile updates', () => {
@@ -761,7 +761,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
 
         assert.equal(store.get('clashCalc_authToken'), 'reg.jwt.token');
         assert.equal(store.get('clashCalc_username'), 'newUser');
-        assert.equal(store.get('clashCalc_player_ABC123') !== undefined, true, 'Registration preserves existing local partitions');
+        assert.equal(store.get('clashCalc_player_ABC123') !== undefined, true);
         assert.equal(events.length, 1);
         assert.equal(events[0].action, 'register');
 
@@ -776,7 +776,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
 
         assert.equal(store.get('clashCalc_authToken'), 'login.jwt.token');
         assert.equal(store.get('clashCalc_username'), 'existingUser');
-        assert.equal(store.get('clashCalc_player_ABC123'), undefined, 'Login purges prior partitions');
+        assert.equal(store.get('clashCalc_player_ABC123'), undefined);
         assert.equal(events.length, 2);
         assert.equal(events[1].action, 'login');
 
@@ -789,7 +789,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             hasPassword: false,
             avatar: 'goblin'
         }, 'pairing-already-linked');
-        assert.ok(store.get('clashCalc_player_ABC123'), 'pairing-already-linked must preserve local partitions');
+        assert.ok(store.get('clashCalc_player_ABC123'));
 
         applyAuthSession({
             token: 'renewed.jwt.token',
@@ -798,7 +798,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             hasPassword: false,
             avatar: 'goblin'
         }, 'token-refresh');
-        assert.ok(store.get('clashCalc_player_ABC123'), 'token-refresh must preserve local partitions');
+        assert.ok(store.get('clashCalc_player_ABC123'));
         assert.equal(store.get('clashCalc_authToken'), 'renewed.jwt.token');
 
         globalThis.document.removeEventListener('auth:state-change', handler);
@@ -889,7 +889,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             const renewRes = await validateAndRenewSession();
             assert.equal(renewRes.status, 'renewed');
             assert.equal(store.get('clashCalc_authToken'), freshJwt);
-            assert.ok(store.get('clashCalc_player_8PJYGUJC'), 'Silent renewal must preserve local village data');
+            assert.ok(store.get('clashCalc_player_8PJYGUJC'));
 
             // Revoked server-side response clears local auth session cleanly
             globalThis.fetch = async () => ({
@@ -967,7 +967,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             }),
             (err) => {
                 const sec = Number(String(err.message).split(':')[1]);
-                assert.ok(sec >= 170 && sec <= 190, `Expected ~180s delta from HTTP-date, got ${sec}`);
+                assert.ok(sec >= 170 && sec <= 190, `sec=${sec}`);
                 return true;
             }
         );
@@ -982,7 +982,7 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             }),
             (err) => {
                 const sec = Number(String(err.message).split(':')[1]);
-                assert.ok(sec >= 290 && sec <= 310, `Expected ~300s delta from Unix epoch, got ${sec}`);
+                assert.ok(sec >= 290 && sec <= 310, `sec=${sec}`);
                 return true;
             }
         );

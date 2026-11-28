@@ -83,19 +83,19 @@ describe('Home Profile Equipment Progress Calculations Suite', () => {
         const shinyGlowy = { overall: 33, shiny: 50, glowy: 50, starry: 0 };
         const gradSG = getOverallGradient(shinyGlowy);
         assert.ok(gradSG.includes('#00b0ff') && gradSG.includes('#aa00ff'));
-        assert.ok(!gradSG.includes('#ffd700'), 'Should omit Starry gold when Starry is 0');
+        assert.ok(!gradSG.includes('#ffd700'));
 
         // 2 ores active: Shiny + Starry (drops Glowy purple)
         const shinyStarry = { overall: 33, shiny: 50, glowy: 0, starry: 50 };
         const gradSSt = getOverallGradient(shinyStarry);
         assert.ok(gradSSt.includes('#00b0ff') && gradSSt.includes('#ffd700'));
-        assert.ok(!gradSSt.includes('#aa00ff'), 'Should omit Glowy purple when Glowy is 0');
+        assert.ok(!gradSSt.includes('#aa00ff'));
 
         // 2 ores active: Glowy + Starry (drops Shiny blue)
         const glowyStarry = { overall: 33, shiny: 0, glowy: 50, starry: 50 };
         const gradGSt = getOverallGradient(glowyStarry);
         assert.ok(gradGSt.includes('#aa00ff') && gradGSt.includes('#ffd700'));
-        assert.ok(!gradGSt.includes('#00b0ff'), 'Should omit Shiny blue when Shiny is 0');
+        assert.ok(!gradGSt.includes('#00b0ff'));
 
         // 1 ore active: Shiny only (tonal blue)
         const shinyOnly = { overall: 17, shiny: 50, glowy: 0, starry: 0 };

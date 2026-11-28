@@ -178,23 +178,23 @@ describe('App Settings Language Synchronization Suite', () => {
 
         await applyAppLanguage('de', false);
 
-        assert.equal(hrefAssigned, false, 'window.location.href must NOT be mutated');
-        assert.equal(state.uiSettings.language, 'de', 'state.uiSettings.language must be updated to de');
-        assert.equal(pushedUrls.length, 1, 'syncLanguageUrl must push localized URL');
+        assert.equal(hrefAssigned, false);
+        assert.equal(state.uiSettings.language, 'de');
+        assert.equal(pushedUrls.length, 1);
         assert.equal(pushedUrls[0], '/de/damage-calculator/');
 
         const rawSettings = storageMap.get(STORAGE_KEY_MAP.appSettings.legacy);
-        assert.ok(rawSettings, 'appSettings must be persisted to storage');
-        assert.ok(rawSettings.includes('"language":"de"'), 'Persisted language must be de');
+        assert.ok(rawSettings);
+        assert.ok(rawSettings.includes('"language":"de"'));
 
         const appSelect = globalThis.document.getElementById('app-language-select');
-        assert.equal(appSelect.value, 'de', '#app-language-select value must sync to de');
+        assert.equal(appSelect.value, 'de');
 
         const settingsSelect = globalThis.document.getElementById('settings-language-select');
-        assert.equal(settingsSelect.value, 'de', '#settings-language-select value must sync to de');
+        assert.equal(settingsSelect.value, 'de');
 
-        assert.ok(dispatchedEvents.includes('app:translate'), 'app:translate event must be dispatched');
-        assert.ok(dispatchedEvents.includes('languageChanged'), 'languageChanged event must be dispatched');
+        assert.ok(dispatchedEvents.includes('app:translate'));
+        assert.ok(dispatchedEvents.includes('languageChanged'));
     });
 
     test('applyAppLanguage supports history replacement without reload when replaceUrl is true', async () => {
@@ -202,9 +202,9 @@ describe('App Settings Language Synchronization Suite', () => {
 
         await applyAppLanguage('tr', true);
 
-        assert.equal(hrefAssigned, false, 'location.href must not be mutated');
+        assert.equal(hrefAssigned, false);
         assert.equal(state.uiSettings.language, 'tr');
-        assert.equal(replacedUrls.length, 1, 'syncLanguageUrl must replace URL when replaceUrl is true');
+        assert.equal(replacedUrls.length, 1);
         assert.equal(replacedUrls[0], '/tr/damage-calculator/');
     });
 
@@ -213,8 +213,8 @@ describe('App Settings Language Synchronization Suite', () => {
 
         await applyAppLanguage('unsupported');
 
-        assert.equal(state.uiSettings.language, 'en', 'Unsupported language code must be ignored');
-        assert.equal(pushedUrls.length, 0, 'No URL change for unsupported language');
+        assert.equal(state.uiSettings.language, 'en');
+        assert.equal(pushedUrls.length, 0);
     });
 
     test('cross-tab storage event updates language in-place without page reload', async () => {
@@ -226,15 +226,15 @@ describe('App Settings Language Synchronization Suite', () => {
         state.uiSettings = { language: 'en' };
         initAppSettings();
 
-        assert.ok(typeof windowListeners['storage'] === 'function', 'storage listener must be registered');
+        assert.ok(typeof windowListeners['storage'] === 'function');
 
         await windowListeners['storage']({
             key: STORAGE_KEY_MAP.appSettings.legacy,
             newValue: JSON.stringify({ language: 'zh', theme: 'dark', accentColor: 'blue' })
         });
 
-        assert.equal(hrefAssigned, false, 'Cross-tab language update must NOT reload via location.href');
-        assert.equal(state.uiSettings.language, 'zh', 'state.uiSettings.language must update to zh in-place');
+        assert.equal(hrefAssigned, false);
+        assert.equal(state.uiSettings.language, 'zh');
         assert.equal(pushedUrls.length, 1);
         assert.equal(pushedUrls[0], '/zh/damage-calculator/');
     });
@@ -248,17 +248,17 @@ describe('App Settings Language Synchronization Suite', () => {
         state.uiSettings = { language: 'de' };
         initAppSettings();
 
-        assert.ok(typeof windowListeners['popstate'] === 'function', 'popstate listener must be registered');
+        assert.ok(typeof windowListeners['popstate'] === 'function');
 
         // User pressed Back, browser location pathname reverted from /de/damage-calculator/ to /damage-calculator/
         globalThis.window.location.pathname = '/damage-calculator/';
 
         await windowListeners['popstate']();
 
-        assert.equal(hrefAssigned, false, 'Popstate must NOT reload via location.href');
-        assert.equal(state.uiSettings.language, 'en', 'state.uiSettings.language must transition back to en');
-        assert.equal(globalThis.document.documentElement.lang, 'en', 'document.documentElement.lang must update to en');
-        assert.ok(dispatchedEvents.includes('languageChanged'), 'languageChanged must be dispatched');
+        assert.equal(hrefAssigned, false);
+        assert.equal(state.uiSettings.language, 'en');
+        assert.equal(globalThis.document.documentElement.lang, 'en');
+        assert.ok(dispatchedEvents.includes('languageChanged'));
     });
 
     test('initAppSettings prioritizes localized route path (/de/) over stored settings and initializes #app-language-select to de', () => {
@@ -269,7 +269,7 @@ describe('App Settings Language Synchronization Suite', () => {
         initAppSettings();
 
         const appSelect = globalThis.document.getElementById('app-language-select');
-        assert.equal(appSelect.value, 'de', '#app-language-select must be initialized to de on /de/ route');
+        assert.equal(appSelect.value, 'de');
     });
 
     test('populateDropdowns preserves active language selection without reverting to en', () => {
@@ -281,7 +281,7 @@ describe('App Settings Language Synchronization Suite', () => {
 
         populateDropdowns();
 
-        assert.equal(appSelect.value, 'de', '#app-language-select value must remain de after populateDropdowns');
+        assert.equal(appSelect.value, 'de');
     });
 
     test('app:translate event synchronizes #app-language-select value with state.uiSettings.language', () => {
@@ -294,6 +294,6 @@ describe('App Settings Language Synchronization Suite', () => {
 
         globalThis.document.dispatchEvent(new CustomEvent('app:translate', { detail: { language: 'de' } }));
 
-        assert.equal(appSelect.value, 'de', '#app-language-select value must synchronize to de upon app:translate');
+        assert.equal(appSelect.value, 'de');
     });
 });
