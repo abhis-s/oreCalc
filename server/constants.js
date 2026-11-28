@@ -69,7 +69,7 @@ function isPrivateOrLoopbackIp(ip) {
 function isTrustedCloudflareRequest(req, env = process.env) {
     const secret = typeof env?.CF_ORIGIN_SECRET === 'string' ? env.CF_ORIGIN_SECRET.trim() : '';
     if (secret) {
-        const provided = req?.headers?.['x-cf-origin-secret'];
+        const provided = req?.headers?.['x-origin-secret'];
         if (typeof provided !== 'string' || !provided) return false;
         const a = Buffer.from(secret, 'utf8');
         const b = Buffer.from(provided.trim(), 'utf8');

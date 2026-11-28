@@ -64,14 +64,14 @@ test('getClientIp fails closed on CF-Connecting-IP unless explicitly trusted and
     // Explicitly trusted via TRUST_CF_CONNECTING_IP=true
     assert.equal(getClientIp(cfReq, { TRUST_CF_CONNECTING_IP: 'true' }), '203.0.113.195');
 
-    // Explicitly trusted via CF_ORIGIN_SECRET requires matching x-cf-origin-secret header
+    // Explicitly trusted via CF_ORIGIN_SECRET requires matching x-origin-secret header
     assert.equal(getClientIp(cfReq, { CF_ORIGIN_SECRET: 's3cr3t' }), '10.0.0.1');
     assert.equal(
-        getClientIp({ ...cfReq, headers: { 'cf-connecting-ip': '203.0.113.195', 'x-cf-origin-secret': 'wrong' } }, { CF_ORIGIN_SECRET: 's3cr3t' }),
+        getClientIp({ ...cfReq, headers: { 'cf-connecting-ip': '203.0.113.195', 'x-origin-secret': 'wrong' } }, { CF_ORIGIN_SECRET: 's3cr3t' }),
         '10.0.0.1'
     );
     assert.equal(
-        getClientIp({ ...cfReq, headers: { 'cf-connecting-ip': '203.0.113.195', 'x-cf-origin-secret': 's3cr3t' } }, { CF_ORIGIN_SECRET: 's3cr3t' }),
+        getClientIp({ ...cfReq, headers: { 'cf-connecting-ip': '203.0.113.195', 'x-origin-secret': 's3cr3t' } }, { CF_ORIGIN_SECRET: 's3cr3t' }),
         '203.0.113.195'
     );
 
