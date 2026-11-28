@@ -30,7 +30,7 @@ const BRAND_PILL_COOLDOWN_MS = 400;
  * Canonical registry of primary tools accessible via the brand pill dropdown.
  * @type {readonly BrandToolDescriptor[]}
  */
-export const BRAND_TOOLS_REGISTRY = Object.freeze(
+const BRAND_TOOLS_REGISTRY = Object.freeze(
     APP_ROUTES
         .filter(route => route.showInBrandMenu)
         .map(route => Object.freeze({
@@ -52,7 +52,7 @@ export const BRAND_TOOLS_REGISTRY = Object.freeze(
  * @param {string} [playerTag='']
  * @returns {string}
  */
-export function buildBrandToolHref(tool, currentLang = 'en', playerTag = '') {
+function buildBrandToolHref(tool, currentLang = 'en', playerTag = '') {
     return buildLocalizedRouteHref(tool.path, {
         lang: currentLang,
         playerTag,
@@ -68,7 +68,7 @@ export function buildBrandToolHref(tool, currentLang = 'en', playerTag = '') {
  * @param {string} [playerTag='']
  * @param {string} [lang='en']
  */
-export function renderBrandToolsDropdown(menuEl, currentRouteId = null, playerTag = '', lang = 'en') {
+function renderBrandToolsDropdown(menuEl, currentRouteId = null, playerTag = '', lang = 'en') {
     if (!menuEl) return;
 
     const isStandalone = isRunningStandalone();
@@ -98,7 +98,7 @@ export function renderBrandToolsDropdown(menuEl, currentRouteId = null, playerTa
  *
  * @param {HTMLElement} [wrapperEl]
  */
-export function closeBrandToolsDropdown(wrapperEl) {
+function closeBrandToolsDropdown(wrapperEl) {
     const wrapper = wrapperEl || (typeof document !== 'undefined' ? document.querySelector('.brand-page-pill-wrapper') : null);
     if (!wrapper) return;
 
@@ -122,7 +122,7 @@ export function closeBrandToolsDropdown(wrapperEl) {
  * @param {HTMLElement} wrapper
  * @param {boolean} [forceState]
  */
-export function toggleBrandToolsDropdown(wrapper, forceState) {
+function toggleBrandToolsDropdown(wrapper, forceState) {
     if (!wrapper) return;
 
     const menuEl = /** @type {HTMLElement | null} */ (wrapper.querySelector('#brand-tools-dropdown'));

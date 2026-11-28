@@ -23,7 +23,7 @@ function getChipTypePriority(type) {
  * @param {number} month 0-based month index
  * @returns {Record<string, Array<HTMLElement>>}
  */
-export function calculateIncomeChips(year, month) {
+function calculateIncomeChips(year, month) {
     const daysInCurrentMonth = getDaysInMonth(year, month);
     const groupedChips = {};
 

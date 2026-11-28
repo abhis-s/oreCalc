@@ -44,7 +44,7 @@ export function loadPlayerData(cleanTag) {
     }
 }
 
-export const ACCOUNT_REFRESH_DELAY_MS = 2000;
+const ACCOUNT_REFRESH_DELAY_MS = 2000;
 
 /**
  * Orders player tags for background sync, placing the active tag first.
@@ -53,7 +53,7 @@ export const ACCOUNT_REFRESH_DELAY_MS = 2000;
  * @param {string | null} [activeTag=null] - Currently active player tag.
  * @returns {string[]} Ordered list of normalized player tags.
  */
-export function orderTagsForRefresh(tags, activeTag = null) {
+function orderTagsForRefresh(tags, activeTag = null) {
     if (!Array.isArray(tags)) return [];
     const validTags = tags.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0');
     const cleanActive = normalizePlayerTag(activeTag);
@@ -70,7 +70,7 @@ export function orderTagsForRefresh(tags, activeTag = null) {
  * @param {((tag: string) => void) | { onTagStart?: (tag: string) => void, onProfileUpdated?: (tag: string) => void, throttleMs?: number, shouldContinue?: () => boolean, background?: boolean }} [onProfileUpdatedOrOptions] - Callback or options object.
  * @returns {Promise<{ total: number, successCount: number, failedCount: number }>}
  */
-export async function refreshSavedProfilesSequentially(tags, onProfileUpdatedOrOptions) {
+async function refreshSavedProfilesSequentially(tags, onProfileUpdatedOrOptions) {
     const summary = { total: 0, successCount: 0, failedCount: 0 };
     if (!Array.isArray(tags) || tags.length === 0) return summary;
 

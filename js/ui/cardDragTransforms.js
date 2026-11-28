@@ -7,7 +7,7 @@
  * @param {number} currentDropIndex - Target index where card would drop.
  * @returns {Map<number, HTMLElement>} Map from slot index to card element.
  */
-export function computeSlotToCardMapping(originalCardsList, activeDragCard, startIndex, currentDropIndex) {
+function computeSlotToCardMapping(originalCardsList, activeDragCard, startIndex, currentDropIndex) {
     const slotToCardMap = new Map();
 
     originalCardsList.forEach((c, idx) => {
@@ -37,7 +37,7 @@ export function computeSlotToCardMapping(originalCardsList, activeDragCard, star
  * @param {Map<number, HTMLElement>} slotToCardMap - Slot-to-card mapping.
  * @returns {Map<number, { left: number, top: number }>} Map from slot index to visual left/top.
  */
-export function calculateSlotVisualPositions(originalCardsList, cardRectsMap, slotToCardMap) {
+function calculateSlotVisualPositions(originalCardsList, cardRectsMap, slotToCardMap) {
     const slotVisualRects = new Map();
     const numCards = originalCardsList.length;
     if (numCards === 0) return slotVisualRects;

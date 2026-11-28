@@ -34,7 +34,7 @@ let wakeLockSentinel = null;
  * @param {number} bytes
  * @returns {string|null} Formatted size (e.g. "24.8 MB") or null if <= 0 / non-finite
  */
-export function formatStorageSize(bytes) {
+function formatStorageSize(bytes) {
     if (!Number.isFinite(bytes) || bytes <= 0) {
         return null;
     }

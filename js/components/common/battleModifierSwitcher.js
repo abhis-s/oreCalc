@@ -32,7 +32,7 @@ let fallbackResizeBound = false;
  *
  * @param {HTMLElement | null} tabsEl - Modifier tabs container element.
  */
-export function observeModifierTabsResize(tabsEl) {
+function observeModifierTabsResize(tabsEl) {
     if (!tabsEl || typeof window === 'undefined') return;
     if (observedTabs.has(tabsEl)) return;
     observedTabs.add(tabsEl);

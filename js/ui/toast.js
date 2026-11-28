@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translator.js';
 import { announce } from '../utils/a11yAnnouncer.js';
 
-export const API_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
+const API_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 let lastApiErrorTimestamp = 0;
 const activeToasts = [];
 
@@ -35,7 +35,7 @@ function updateToastPositions() {
  *
  * @returns {HTMLElement} The toast container element.
  */
-export function getOrCreateToastContainer() {
+function getOrCreateToastContainer() {
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -56,7 +56,7 @@ export function getOrCreateToastContainer() {
  *
  * @param {HTMLElement} container
  */
-export function ensureToastContainerInTopLayer(container) {
+function ensureToastContainerInTopLayer(container) {
     if (!container || typeof container.showPopover !== 'function') {
         return;
     }
@@ -196,7 +196,7 @@ export function showToast(message, type = 'info') {
  * @param {any} errorOrMessage - Error payload, i18n key, or message string.
  * @returns {string} Sanitized localized message.
  */
-export function formatApiErrorMessage(errorOrMessage) {
+function formatApiErrorMessage(errorOrMessage) {
     if (!errorOrMessage) {
         return translate('apiErrors.500');
     }
@@ -249,11 +249,4 @@ export function showApiErrorToast(errorOrMessage) {
         toast.dataset.toastCategory = 'api-error';
     }
     return toast;
-}
-
-/**
- * Resets the 2-minute API error cooldown timer in memory (primarily for testing).
- */
-export function resetApiErrorCooldown() {
-    lastApiErrorTimestamp = 0;
 }

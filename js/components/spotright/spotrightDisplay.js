@@ -106,7 +106,7 @@ export function createSpotrightDialog() {
  * @param {string} query - Raw user search query.
  * @returns {string} Sanitized HTML string with matching substrings highlighted.
  */
-export function highlightMatch(text, query) {
+function highlightMatch(text, query) {
     if (!text) return '';
     if (!query || typeof query !== 'string') return escapeHTML(text);
 

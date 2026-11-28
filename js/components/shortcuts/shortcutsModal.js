@@ -51,7 +51,7 @@ export function isInputFocused() {
  * @param {boolean} [isMacOverride] - Optional boolean override for testing OS key layouts.
  * @returns {HTMLDialogElement}
  */
-export function createShortcutsModalDialog(isMacOverride) {
+function createShortcutsModalDialog(isMacOverride) {
     const isMac = typeof isMacOverride === 'boolean' ? isMacOverride : isApplePlatform();
 
     const dialog = document.createElement('dialog');

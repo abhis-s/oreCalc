@@ -103,7 +103,7 @@ export async function loadAndSwitchPlayerTag(cleanTag) {
  *
  * @param {string} cleanTag
  */
-export function switchSavedVillage(cleanTag) {
+function switchSavedVillage(cleanTag) {
     if (typeof window === 'undefined') return;
     const normalized = normalizePlayerTag(cleanTag);
     if (!normalized) return;

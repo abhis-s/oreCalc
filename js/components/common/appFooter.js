@@ -30,17 +30,6 @@ function isExternalOrHashHref(href) {
 }
 
 /**
- * Normalizes URL path by stripping language prefixes and trailing slashes.
- * @param {string} path
- * @returns {string}
- */
-export function normalizePath(path) {
-    if (!path || typeof path !== 'string') return '/';
-    const normalized = normalizeRoutePath(path);
-    return normalized === '/' ? '/' : normalized.replace(/\/+$/, '');
-}
-
-/**
  * Resolves active player tag for link propagation across tools.
  *
  * @returns {string}

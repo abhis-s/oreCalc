@@ -22,28 +22,12 @@ const MOVE_CANCEL_THRESHOLD_PX = 8;
 const MOUSE_DRAG_THRESHOLD_PX = 4;
 
 /**
- * Returns whether a chip drag is currently in progress.
- * @returns {boolean}
- */
-export function isDraggingActive() {
-    return activeDragState !== null && activeDragState.isDragging;
-}
-
-/**
- * Returns current dragged chip metadata.
- * @returns {Object|null}
- */
-export function getDraggedChipData() {
-    return activeDragState?.chipData || null;
-}
-
-/**
 let activePreDragCleanup = null;
 
 /**
  * Cancels active drag operation if one is running.
  */
-export function cancelActiveDrag() {
+function cancelActiveDrag() {
     if (typeof activePreDragCleanup === 'function') {
         const cleanupPreDrag = activePreDragCleanup;
         activePreDragCleanup = null;

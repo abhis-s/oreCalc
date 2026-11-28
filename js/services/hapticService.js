@@ -75,15 +75,6 @@ export function setHapticsPreference(enabled) {
 }
 
 /**
- * Resets the initialization state (used exclusively for isolated test harnesses).
- */
-export function resetGlobalHapticsForTesting() {
-    isGlobalHapticsInitialized = false;
-    cachedDefaultHapticsSupport = null;
-    cachedHapticsPreference = null;
-}
-
-/**
  * Triggers an LRA micro-haptic vibration pulse tailored to interaction type.
  * @param {'click' | 'tap' | 'toggle' | 'select' | 'selection' | 'success' | 'warning' | 'error' | 'bump' | 'light' | 'medium'} [type='click'] - Haptic pattern type.
  */

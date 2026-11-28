@@ -29,7 +29,7 @@ export function invalidatePlayerDropdownCache() {
  * @param {string} [params.idPrefix=''] - Optional prefix for item id attributes.
  * @returns {string} Standardized HTML markup string.
  */
-export function renderStandaloneDropdownMarkup({
+function renderStandaloneDropdownMarkup({
     savedProfiles = [],
     activeCleanTag = '',
     isFiltering = false,

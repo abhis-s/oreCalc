@@ -601,7 +601,7 @@ export function closeSpotright() {
 /**
  * Toggles Spotright palette visibility.
  */
-export function toggleSpotright() {
+function toggleSpotright() {
     if (dialogEl?.hasAttribute('open')) {
         closeSpotright();
     } else {

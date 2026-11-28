@@ -135,7 +135,7 @@ export function syncAutoPlacedChipsForMonth(monthStr, yearStr) {
  * @param {string} currentYearStr
  * @param {Object} newCalendarDates
  */
-export function performAutoPlacementForMonth(currentMonthStr, currentYearStr, newCalendarDates) {
+function performAutoPlacementForMonth(currentMonthStr, currentYearStr, newCalendarDates) {
 
     const currentMonth = Number(currentMonthStr) - 1;
     const currentYear = Number(currentYearStr);

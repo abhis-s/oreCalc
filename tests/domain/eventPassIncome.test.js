@@ -1,22 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateEventPassIncome } from '../../js/domain/income/eventPassIncome.js';
+import { eventPassData } from '../../js/data/incomeSources/eventPass.js';
 import { currencyData } from '../../js/data/pricingData.js';
+import { getPriceForTier } from '../../js/utils/incomeUtils.js';
 
 test('calculateEventPassIncome returns free pass baseline rewards and zero costs by default', () => {
     const result = calculateEventPassIncome({});
+    const freeSpec = eventPassData.free;
 
     assert.equal(result.type, 'free');
     assert.equal(result.eventPass, false);
-    assert.equal(result.availableMedals, 3200);
+    assert.equal(result.availableMedals, freeSpec.eventMedals);
 
-    assert.equal(result.bimonthly.shiny, 5000);
-    assert.equal(result.bimonthly.glowy, 400);
-    assert.equal(result.bimonthly.starry, 0);
+    assert.equal(result.bimonthly.shiny, freeSpec.shiny);
+    assert.equal(result.bimonthly.glowy, freeSpec.glowy);
+    assert.equal(result.bimonthly.starry, freeSpec.starry);
 
-    assert.equal(result.monthly.shiny, 2500);
-    assert.equal(result.monthly.glowy, 200);
-    assert.equal(result.monthly.starry, 0);
+    assert.equal(result.monthly.shiny, freeSpec.shiny / 2);
+    assert.equal(result.monthly.glowy, freeSpec.glowy / 2);
+    assert.equal(result.monthly.starry, freeSpec.starry / 2);
 
     for (const currencyCode in currencyData) {
         assert.equal(result.monthly[currencyCode], 0);
@@ -25,38 +28,44 @@ test('calculateEventPassIncome returns free pass baseline rewards and zero costs
 
 test('calculateEventPassIncome computes paid event pass rewards and currency pricing', () => {
     const result = calculateEventPassIncome({ eventPass: true, includeEquipment: false });
+    const paidSpec = eventPassData.event;
 
     assert.equal(result.type, 'event');
     assert.equal(result.eventPass, true);
-    assert.equal(result.availableMedals, 8700);
+    assert.equal(result.availableMedals, paidSpec.eventMedals);
 
-    assert.equal(result.bimonthly.shiny, 5000);
-    assert.equal(result.bimonthly.glowy, 1280);
-    assert.equal(result.bimonthly.starry, 85);
+    assert.equal(result.bimonthly.shiny, paidSpec.shiny);
+    assert.equal(result.bimonthly.glowy, paidSpec.glowy);
+    assert.equal(result.bimonthly.starry, paidSpec.starry);
 
-    assert.equal(result.monthly.shiny, 2500);
-    assert.equal(result.monthly.glowy, 640);
-    assert.equal(result.monthly.starry, 42.5);
+    assert.equal(result.monthly.shiny, paidSpec.shiny / 2);
+    assert.equal(result.monthly.glowy, paidSpec.glowy / 2);
+    assert.equal(result.monthly.starry, paidSpec.starry / 2);
 
-    assert.ok(result.monthly.USD > 0);
-    assert.ok(result.monthly.EUR > 0);
+    for (const currencyCode in currencyData) {
+        const expectedBimonthlyCost = getPriceForTier(paidSpec.priceTier, currencyCode);
+        assert.equal(result.bimonthly[currencyCode], expectedBimonthlyCost);
+        assert.ok(result.monthly[currencyCode] > 0);
+    }
 });
 
 test('calculateEventPassIncome subtracts equipment cost when includeEquipment is true', () => {
     const freeWithEquip = calculateEventPassIncome({ eventPass: false, includeEquipment: true });
-    assert.equal(freeWithEquip.availableMedals, 100);
+    assert.equal(freeWithEquip.availableMedals, eventPassData.free.eventMedals - eventPassData.free.equipmentCost);
 
     const paidWithEquip = calculateEventPassIncome({ eventPass: true, includeEquipment: true });
-    assert.equal(paidWithEquip.availableMedals, 5600);
+    assert.equal(paidWithEquip.availableMedals, eventPassData.event.eventMedals - eventPassData.event.equipmentCost);
 });
 
 test('calculateEventPassIncome adds bonusTrackMedals and purchasedMedals', () => {
+    const bonusTrackMedals = 1560;
+    const purchasedMedals = 2000;
     const result = calculateEventPassIncome({
         eventPass: true,
-        bonusTrackMedals: 1560,
-        purchasedMedals: 2000,
+        bonusTrackMedals,
+        purchasedMedals,
         includeEquipment: false
     });
 
-    assert.equal(result.availableMedals, 12260);
+    assert.equal(result.availableMedals, eventPassData.event.eventMedals + bonusTrackMedals + purchasedMedals);
 });

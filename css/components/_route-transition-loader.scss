@@ -10,10 +10,6 @@
     pointer-events: none;
     opacity: 1;
     transition: opacity $duration-exit $ease-standard;
-
-    &.is-leaving {
-        opacity: 0;
-    }
 }
 
 .route-transition-loader__spinner {

@@ -30,7 +30,7 @@ const PARENT_ROUTE_MAP = Object.freeze({
  * Returns localized route prefix based on active URL path.
  * @returns {string}
  */
-export function getRoutePrefix() {
+function getRoutePrefix() {
     if (typeof window === 'undefined') return '';
     const lang = getLanguageFromPath() || 'en';
     return lang === 'en' ? '' : `/${lang}`;
@@ -294,7 +294,7 @@ export function navigateToTarget(target) {
  * Enables and highlights an equipment source in the Damage Calculator Offense Modal.
  * @param {string} snakeKey - Equipment snake_case key (e.g. 'fireball', 'giant_arrow').
  */
-export async function openDamageCalcEquipment(snakeKey) {
+async function openDamageCalcEquipment(snakeKey) {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
     try {
@@ -347,7 +347,7 @@ export async function openDamageCalcEquipment(snakeKey) {
  * @param {string} equipName
  * @param {string} equipKey
  */
-export function navigateToEquipment(heroName, equipName, equipKey) {
+function navigateToEquipment(heroName, equipName, equipKey) {
     if (typeof window === 'undefined') return;
     if (getCurrentRouteContext().page === 'orecalc') {
         const equipTabBtn = /** @type {HTMLElement | null} */ (document.querySelector('.app-header__tab[data-tab="equipment"], .tab-button[data-tab="equipment"], .nav-button[data-tab="equipment"]'));

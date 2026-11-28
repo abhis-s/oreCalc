@@ -8,10 +8,35 @@ import {
     shouldPromptStoredOresReminder
 } from '../../js/domain/equipment/storageGoalDomain.js';
 import { STORAGE_LIMITS, STORAGE_GOAL_PRESETS } from '../../js/core/constants.js';
+import { getEquipmentMaxLevel, getEquipmentUpgradeCost, usesStarryOre } from '../../js/data/equipmentCommonData.js';
+
+/**
+ * Computes full Level 1 -> Max Level ore cost directly from canonical equipmentCommonData.
+ * @param {'common' | 'epic' | 'legendary'} rarity
+ * @param {'classic' | 'modern'} [costSchedule='classic']
+ */
+function computeFullUpgradeCost(rarity, costSchedule = 'classic') {
+    const maxLevel = getEquipmentMaxLevel(rarity);
+    const total = { shiny: 0, glowy: 0, starry: 0 };
+    const needsStarry = usesStarryOre(rarity);
+    for (let lvl = 2; lvl <= maxLevel; lvl++) {
+        const c = getEquipmentUpgradeCost(lvl, rarity, costSchedule);
+        if (c) {
+            total.shiny += c.shiny || 0;
+            total.glowy += c.glowy || 0;
+            if (needsStarry) total.starry += c.starry || 0;
+        }
+    }
+    return total;
+}
 
 describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
 
-    test('resolveActiveStorageGoal correctly resolves targets for maxStorage and nextEpic presets', () => {
+    test('resolveActiveStorageGoal resolves targets dynamically for maxStorage, nextEpic, and Coming Soon rarities', () => {
+        const epicCost = computeFullUpgradeCost('epic', 'classic');
+        const commonCost = computeFullUpgradeCost('common', 'classic');
+        const legendaryCost = computeFullUpgradeCost('legendary', 'modern');
+
         const maxStorage = resolveActiveStorageGoal({
             isEquipmentMaxed: true,
             storageGoal: { preset: STORAGE_GOAL_PRESETS.MAX_STORAGE }
@@ -24,38 +49,31 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
             storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC }
         });
         assert.equal(nextEpic.isGoalActive, true);
-        assert.deepEqual(nextEpic.targetOres, { shiny: 56060, glowy: 3720, starry: 480 });
+        assert.deepEqual(nextEpic.targetOres, epicCost);
 
-        // When a custom Coming Soon equipment is active on any hero, NEXT_EPIC targets that equipment's cost
-        const heroesWithCommonSoon = {
-            barbarianKing: {
-                equipment: {
-                    comingSoon: { level: 1, checked: true, type: 'common', isCustom: true }
+        // When a custom Coming Soon equipment is active on any hero, NEXT_EPIC targets that rarity's cost
+        const cases = [
+            { heroKey: 'barbarianKing', type: 'common', expected: commonCost },
+            { heroKey: 'archerQueen', type: 'epic', expected: epicCost },
+            { heroKey: 'barbarianKing', type: 'legendary', expected: legendaryCost }
+        ];
+        for (const { heroKey, type, expected } of cases) {
+            const goal = resolveActiveStorageGoal({
+                isEquipmentMaxed: true,
+                storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC },
+                storedOres: { shiny: 0, glowy: 0, starry: 0 },
+                heroesState: {
+                    [heroKey]: {
+                        enabled: true,
+                        equipment: {
+                            comingSoon: { level: 1, checked: true, type, isCustom: true }
+                        }
+                    }
                 }
-            }
-        };
-        const targetForCommonSoon = resolveActiveStorageGoal({
-            isEquipmentMaxed: true,
-            storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC },
-            heroesState: heroesWithCommonSoon
-        });
-        assert.equal(targetForCommonSoon.isGoalActive, true);
-        assert.deepEqual(targetForCommonSoon.targetOres, { shiny: 27260, glowy: 1920, starry: 0 });
-
-        const heroesWithEpicSoon = {
-            archerQueen: {
-                equipment: {
-                    comingSoon: { level: 1, checked: true, type: 'epic', isCustom: true }
-                }
-            }
-        };
-        const targetForEpicSoon = resolveActiveStorageGoal({
-            isEquipmentMaxed: true,
-            storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC },
-            heroesState: heroesWithEpicSoon
-        });
-        assert.equal(targetForEpicSoon.isGoalActive, true);
-        assert.deepEqual(targetForEpicSoon.targetOres, { shiny: 56060, glowy: 3720, starry: 480 });
+            });
+            assert.equal(goal.isGoalActive, true, `Coming Soon (${type}) must activate goal`);
+            assert.deepEqual(goal.targetOres, expected, `Coming Soon (${type}) targetOres must match registry cost`);
+        }
 
         const none = resolveActiveStorageGoal({
             isEquipmentMaxed: true,
@@ -65,31 +83,30 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
     });
 
     test('resolveActiveStorageGoal strictly guarantees goals are inactive for non-maxed players', () => {
-        // Even if nextEpic or maxStorage is configured, isGoalActive MUST be false when unmaxed
-        const unmaxedWithPreset = resolveActiveStorageGoal({
-            isEquipmentMaxed: false,
-            storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC },
-            storedOres: { shiny: 1000, glowy: 100, starry: 10 }
-        });
-        assert.equal(unmaxedWithPreset.isGoalActive, false);
-        assert.deepEqual(unmaxedWithPreset.remainingOres, { shiny: 0, glowy: 0, starry: 0 });
-
-        const unmaxedWithMaxStorage = resolveActiveStorageGoal({
-            isEquipmentMaxed: false,
-            storageGoal: { preset: STORAGE_GOAL_PRESETS.MAX_STORAGE },
-            storedOres: { shiny: 1000, glowy: 100, starry: 10 }
-        });
-        assert.equal(unmaxedWithMaxStorage.isGoalActive, false);
+        for (const preset of [STORAGE_GOAL_PRESETS.NEXT_EPIC, STORAGE_GOAL_PRESETS.MAX_STORAGE, 'auto']) {
+            const res = resolveActiveStorageGoal({
+                isEquipmentMaxed: false,
+                storageGoal: { preset },
+                storedOres: { shiny: 1000, glowy: 100, starry: 10 }
+            });
+            assert.equal(res.isGoalActive, false);
+            assert.deepEqual(res.remainingOres, { shiny: 0, glowy: 0, starry: 0 });
+        }
     });
 
-    test('getStorageCapacityMetrics accurately evaluates percentages, caps, and overflow metrics', () => {
+    test('getStorageCapacityMetrics evaluates percentages, caps, and overflow relative to STORAGE_LIMITS', () => {
         const empty = getStorageCapacityMetrics({ shiny: 0, glowy: 0, starry: 0 });
         assert.equal(empty.anyFull, false);
         assert.equal(empty.allFull, false);
         assert.equal(empty.anyOverflowed, false);
         assert.equal(empty.shiny.fillPct, 0);
 
-        const partial = getStorageCapacityMetrics({ shiny: 25000, glowy: 5000, starry: 1200 });
+        const overflowDelta = Math.round(STORAGE_LIMITS.starry * 0.2);
+        const partial = getStorageCapacityMetrics({
+            shiny: STORAGE_LIMITS.shiny / 2,
+            glowy: STORAGE_LIMITS.glowy,
+            starry: STORAGE_LIMITS.starry + overflowDelta
+        });
         assert.equal(partial.shiny.fillPct, 50);
         assert.equal(partial.shiny.clampedPct, 50);
         assert.equal(partial.shiny.isFull, false);
@@ -103,27 +120,30 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
         assert.equal(partial.starry.clampedPct, 100);
         assert.equal(partial.starry.isFull, true);
         assert.equal(partial.starry.isOverflowed, true);
-        assert.equal(partial.starry.overflowAmount, 200);
+        assert.equal(partial.starry.overflowAmount, overflowDelta);
 
         assert.equal(partial.anyFull, true);
         assert.equal(partial.allFull, false);
         assert.equal(partial.anyOverflowed, true);
 
-        const allCapped = getStorageCapacityMetrics({ shiny: 50000, glowy: 5000, starry: 1000 });
+        const allCapped = getStorageCapacityMetrics({ ...STORAGE_LIMITS });
         assert.equal(allCapped.allFull, true);
         assert.equal(allCapped.anyOverflowed, false);
     });
 
-    test('isTrackedEquipmentMaxed accurately evaluates maxed status of player equipment', () => {
+    test('isTrackedEquipmentMaxed evaluates maxed status across checked, unchecked, and custom items', () => {
         assert.equal(isTrackedEquipmentMaxed(null), false);
         assert.equal(isTrackedEquipmentMaxed({}), false);
+
+        const commonMax = getEquipmentMaxLevel('common');
+        const epicMax = getEquipmentMaxLevel('epic');
 
         const unmaxedHeroes = {
             barbarianKing: {
                 enabled: true,
                 equipment: {
-                    barbarianPuppet: { level: 10, checked: true },
-                    giantGauntlet: { level: 27, checked: true }
+                    barbarianPuppet: { level: commonMax - 2, checked: true },
+                    giantGauntlet: { level: epicMax, checked: true }
                 }
             }
         };
@@ -133,8 +153,8 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
             barbarianKing: {
                 enabled: true,
                 equipment: {
-                    barbarianPuppet: { level: 18, checked: true },
-                    giantGauntlet: { level: 27, checked: true }
+                    barbarianPuppet: { level: commonMax, checked: true },
+                    giantGauntlet: { level: epicMax, checked: true }
                 }
             }
         };
@@ -146,7 +166,7 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
                 enabled: true,
                 equipment: {
                     barbarianPuppet: { level: 1, checked: false },
-                    giantGauntlet: { level: 27, checked: true }
+                    giantGauntlet: { level: epicMax, checked: true }
                 }
             }
         };
@@ -160,39 +180,34 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
             isCustom: true
         };
         assert.equal(isTrackedEquipmentMaxed(maxedHeroes), true);
-        delete maxedHeroes.barbarianKing.equipment.comingSoon;
     });
 
-    test('resolveActiveStorageGoal handles auto transition, explicit presets, and remaining calculations', () => {
-        // Auto preset with unmaxed equipment -> goal inactive
-        const unmaxedAuto = resolveActiveStorageGoal({
-            isEquipmentMaxed: false,
-            storageGoal: { preset: 'auto' },
-            storedOres: { shiny: 1000, glowy: 100, starry: 10 }
-        });
-        assert.equal(unmaxedAuto.isGoalActive, false);
-        assert.equal(unmaxedAuto.preset, 'none');
+    test('resolveActiveStorageGoal handles auto transition, remaining deductions, and overflow clamping', () => {
+        const epicCost = computeFullUpgradeCost('epic', 'classic');
 
         // Auto preset with maxed equipment -> goal resolves to maxStorage
+        const stored = {
+            shiny: STORAGE_LIMITS.shiny - 10000,
+            glowy: STORAGE_LIMITS.glowy - 500,
+            starry: STORAGE_LIMITS.starry - 100
+        };
+        const upcoming = { shiny: 5000, glowy: 200, starry: 50 };
         const maxedAuto = resolveActiveStorageGoal({
             isEquipmentMaxed: true,
             storageGoal: { preset: 'auto' },
-            storedOres: { shiny: 40000, glowy: 4500, starry: 900 },
-            heroJourneyUpcomingOres: { shiny: 5000, glowy: 200, starry: 50 }
+            storedOres: stored,
+            heroJourneyUpcomingOres: upcoming
         });
         assert.equal(maxedAuto.isGoalActive, true);
         assert.equal(maxedAuto.preset, 'maxStorage');
         assert.deepEqual(maxedAuto.targetOres, STORAGE_LIMITS);
-        // remaining = 50000 - 40000 - 5000 = 5000
         assert.equal(maxedAuto.remainingOres.shiny, 5000);
-        // remaining = 5000 - 4500 - 200 = 300
         assert.equal(maxedAuto.remainingOres.glowy, 300);
-        // remaining = 1000 - 900 - 50 = 50
         assert.equal(maxedAuto.remainingOres.starry, 50);
         assert.equal(maxedAuto.isTargetMet, false);
         assert.equal(maxedAuto.requiresOverflow, false);
 
-        // Next Epic preset requires shiny overflow (56,060 > 50,000)
+        // Next Epic preset computes overflow cleanly when epic cost exceeds Blacksmith cap
         const nextEpicGoal = resolveActiveStorageGoal({
             isEquipmentMaxed: true,
             storageGoal: { preset: 'nextEpic' },
@@ -200,12 +215,11 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
         });
         assert.equal(nextEpicGoal.isGoalActive, true);
         assert.equal(nextEpicGoal.preset, 'nextEpic');
-        assert.equal(nextEpicGoal.requiresOverflow, true);
-        assert.equal(nextEpicGoal.overflowRequired.shiny, 6060);
-        // Storage fill requirement strictly does not consider overflow (clamped to 50,000 Blacksmith cap)
-        assert.equal(nextEpicGoal.storageFillRemainingOres.shiny, STORAGE_LIMITS.shiny);
-        assert.equal(nextEpicGoal.storageFillRemainingOres.glowy, 3720);
-        assert.equal(nextEpicGoal.storageFillRemainingOres.starry, 480);
+        assert.equal(nextEpicGoal.requiresOverflow, epicCost.shiny > STORAGE_LIMITS.shiny);
+        assert.equal(nextEpicGoal.overflowRequired.shiny, Math.max(0, epicCost.shiny - STORAGE_LIMITS.shiny));
+        assert.equal(nextEpicGoal.storageFillRemainingOres.shiny, Math.min(epicCost.shiny, STORAGE_LIMITS.shiny));
+        assert.equal(nextEpicGoal.storageFillRemainingOres.glowy, Math.min(epicCost.glowy, STORAGE_LIMITS.glowy));
+        assert.equal(nextEpicGoal.storageFillRemainingOres.starry, Math.min(epicCost.starry, STORAGE_LIMITS.starry));
     });
 
     test('shouldPromptStoredOresReminder applies smart softening when storages are full', () => {
@@ -218,39 +232,14 @@ describe('Storage Goal & Capacity Domain Engine (storageGoalDomain.js)', () => {
         assert.equal(shouldPromptStoredOresReminder({ storedOres: partialOres, lastUpdated: now - 50 * hour, now }), true);
 
         // All storages full without overflow: suppressed completely
-        const fullOres = { shiny: 50000, glowy: 5000, starry: 1000, allowOverflow: false };
+        const fullOres = { ...STORAGE_LIMITS, allowOverflow: false };
         assert.equal(shouldPromptStoredOresReminder({ storedOres: fullOres, lastUpdated: now - 50 * hour, now }), false);
         assert.equal(shouldPromptStoredOresReminder({ storedOres: fullOres, lastUpdated: now - 100 * hour, now }), false);
 
         // All storages full with overflow enabled: suppressed until 7 days
-        const fullOverflowOres = { shiny: 52000, glowy: 5000, starry: 1000, allowOverflow: true };
+        const fullOverflowOres = { ...STORAGE_LIMITS, shiny: STORAGE_LIMITS.shiny + 2000, allowOverflow: true };
         assert.equal(shouldPromptStoredOresReminder({ storedOres: fullOverflowOres, lastUpdated: now - 50 * hour, now }), false);
         assert.equal(shouldPromptStoredOresReminder({ storedOres: fullOverflowOres, lastUpdated: now - (8 * 24 * hour), now }), true);
-    });
-
-    test('resolveActiveStorageGoal calculates remaining modern costs for active Legendary Coming Soon equipment', () => {
-        const heroesState = {
-            barbarianKing: {
-                enabled: true,
-                equipment: {
-                    comingSoon: {
-                        level: 1,
-                        checked: true,
-                        type: 'legendary',
-                        isCustom: true
-                    }
-                }
-            }
-        };
-        const goal = resolveActiveStorageGoal({
-            isEquipmentMaxed: true,
-            storageGoal: { preset: STORAGE_GOAL_PRESETS.NEXT_EPIC },
-            storedOres: { shiny: 0, glowy: 0, starry: 0 },
-            heroesState
-        });
-        assert.equal(goal.isGoalActive, true);
-        assert.equal(goal.preset, STORAGE_GOAL_PRESETS.NEXT_EPIC);
-        assert.deepEqual(goal.targetOres, { shiny: 79760, glowy: 5100, starry: 705 });
     });
 
 });

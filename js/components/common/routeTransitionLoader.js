@@ -10,7 +10,7 @@
  *
  * @returns {HTMLDivElement}
  */
-export function createRouteTransitionLoaderElement() {
+function createRouteTransitionLoaderElement() {
     const loader = document.createElement('div');
     loader.className = 'route-transition-loader';
     loader.setAttribute('role', 'status');
@@ -52,22 +52,4 @@ export function showRouteTransitionLoader(container = (typeof document !== 'unde
     const loader = createRouteTransitionLoaderElement();
     container.replaceChildren(loader);
     return loader;
-}
-
-/**
- * Triggers departure fade-out and removes the route transition loader from the specified container.
- *
- * @param {HTMLElement | null} [container=document.getElementById('main-content')]
- */
-export function hideRouteTransitionLoader(container = (typeof document !== 'undefined' ? document.getElementById('main-content') : null)) {
-    if (!container) return;
-
-    const loader = container.querySelector('.route-transition-loader');
-    if (!loader) return;
-
-    loader.classList.add('is-leaving');
-    // Allow CSS fade-out animation to complete before DOM unmount
-    setTimeout(() => {
-        loader.remove();
-    }, 180);
 }

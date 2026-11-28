@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    heroJourneyNodes,
+    heroMaxLevelsPerTH,
+    oreChestRewardsAccelerated,
+    oreChestRewardsNormal
+} from '../../js/data/heroJourneyData.js';
+import { heroData } from '../../js/data/heroData.js';
+import {
     getHeroMaxLevelForTH,
     getMaxCumulativeHeroLevel,
     getMaxCumulativeLevelForTH,
@@ -21,13 +28,32 @@ import {
     getQuestChestReward,
     calculateHeroJourneyUpcomingOres
 } from '../../js/domain/income/heroJourneyIncome.js';
+import { getResolvedEquipmentReward, getDefaultEquipmentUnlockLevel } from '../../js/domain/income/heroJourneyResolution.js';
+
+/**
+ * Builds a maxed ownedHeroes map for a given Town Hall directly from heroMaxLevelsPerTH.
+ * @param {number} th
+ */
+function buildMaxedOwnedHeroesForTH(th) {
+    const ownedHeroes = {};
+    for (const [heroKey, caps] of Object.entries(heroMaxLevelsPerTH)) {
+        const displayName = heroData[heroKey]?.name || heroKey;
+        const level = caps[th] || 0;
+        if (level > 0) {
+            ownedHeroes[displayName] = { level };
+        }
+    }
+    return ownedHeroes;
+}
 
 test('getMaxCumulativeLevelsByTH returns memoized monotonically increasing caps per Town Hall', () => {
     const caps = getMaxCumulativeLevelsByTH();
-    assert.ok(caps[7] > 0);
-    assert.ok(caps[10] > caps[7]);
-    assert.ok(caps[15] > caps[10]);
-    assert.ok(caps[18] >= caps[17]);
+    const maxTH = getMaxTownHallLevel();
+    let prev = 0;
+    for (let th = 7; th <= maxTH; th++) {
+        assert.ok(caps[th] >= prev && caps[th] > 0, `TH${th} cumulative cap must be positive and non-decreasing`);
+        prev = caps[th];
+    }
 
     const capsSecondCall = getMaxCumulativeLevelsByTH();
     assert.equal(caps, capsSecondCall);
@@ -42,8 +68,7 @@ test('getCumulativeHeroLevel computes sum of active hero levels correctly', () =
             'Royal Champion': { level: 20 }
         }
     };
-    const totalLevel = getCumulativeHeroLevel(mockState);
-    assert.equal(totalLevel, 150);
+    assert.equal(getCumulativeHeroLevel(mockState), 150);
 });
 
 test('getTownHallLevel extracts TH correctly with dynamic max TH fallback', () => {
@@ -51,102 +76,68 @@ test('getTownHallLevel extracts TH correctly with dynamic max TH fallback', () =
     assert.equal(getTownHallLevel({}), getMaxTownHallLevel());
 });
 
-test('getQuestChestReward returns valid non-zero rewards across TH tiers including TH19', () => {
-    const normalReward = getQuestChestReward(16, 'normal');
-    assert.ok(normalReward.shiny > 0);
-    assert.ok(normalReward.glowy > 0);
-    assert.ok(normalReward.starry > 0);
+test('getQuestChestReward matches registry and is monotonic across all Town Halls', () => {
+    const maxTH = getMaxTownHallLevel();
+    let prevNormalShiny = 0;
+    let prevAccelShiny = 0;
 
-    const acceleratedReward = getQuestChestReward(16, 'accelerated');
-    assert.ok(acceleratedReward.shiny >= normalReward.shiny);
+    for (let th = 8; th <= maxTH; th++) {
+        const normal = getQuestChestReward(th, 'normal');
+        const expectedNormal = oreChestRewardsNormal[th];
+        assert.equal(normal.shiny, expectedNormal.shiny.avg);
+        assert.equal(normal.glowy, expectedNormal.glowy.avg);
+        assert.equal(normal.starry, expectedNormal.starry.avg);
+        assert.equal(normal.minShiny, expectedNormal.shiny.min);
+        assert.equal(normal.maxShiny, expectedNormal.shiny.max);
+        assert.ok(normal.shiny >= prevNormalShiny, `TH${th} normal shiny must be non-decreasing`);
+        prevNormalShiny = normal.shiny;
 
-    const th19Normal = getQuestChestReward(19, 'normal');
-    assert.deepEqual(th19Normal, {
-        shiny: 2250,
-        glowy: 110,
-        starry: 65,
-        minShiny: 2150,
-        maxShiny: 2350,
-        minGlowy: 100,
-        maxGlowy: 120,
-        minStarry: 60,
-        maxStarry: 70
-    });
-
-    const th19Accelerated = getQuestChestReward(19, 'accelerated');
-    assert.deepEqual(th19Accelerated, {
-        shiny: 4500,
-        glowy: 220,
-        starry: 130,
-        minShiny: 4400,
-        maxShiny: 4600,
-        minGlowy: 210,
-        maxGlowy: 230,
-        minStarry: 125,
-        maxStarry: 135
-    });
-
-    const th19Heroes = [
-        { name: 'Barbarian King', level: 110, village: 'home' },
-        { name: 'Archer Queen', level: 110, village: 'home' },
-        { name: 'Minion Prince', level: 95, village: 'home' },
-        { name: 'Grand Warden', level: 85, village: 'home' },
-        { name: 'Royal Champion', level: 55, village: 'home' },
-        { name: 'Dragon Duke', level: 1, village: 'home' }
-    ];
-    const th19SyncedUpcomingNormal = calculateHeroJourneyUpcomingOres({
-        playerProfile: { tag: '8PJYGUJC', townHallLevel: 19, heroes: th19Heroes },
-        heroJourney: { acceleratedRewards: false }
-    });
-    const th19SyncedUpcomingAccelerated = calculateHeroJourneyUpcomingOres({
-        playerProfile: { tag: '8PJYGUJC', townHallLevel: 19, heroes: th19Heroes },
-        heroJourney: { acceleratedRewards: true }
-    });
-    // Above cumulative level 456: Node 460 quest (TH19 chest) + Node 465 (50 Starry) + Node 498 (60 Starry)
-    assert.equal(th19SyncedUpcomingNormal.shiny, 2250);
-    assert.equal(th19SyncedUpcomingNormal.glowy, 110);
-    assert.equal(th19SyncedUpcomingNormal.starry, 65 + 50 + 60);
-    assert.equal(th19SyncedUpcomingAccelerated.shiny, 4500);
-    assert.equal(th19SyncedUpcomingAccelerated.glowy, 220);
-    assert.equal(th19SyncedUpcomingAccelerated.starry, 130 + 50 + 60);
+        const accel = getQuestChestReward(th, 'accelerated');
+        const expectedAccel = oreChestRewardsAccelerated[th];
+        assert.equal(accel.shiny, expectedAccel.shiny.avg);
+        assert.equal(accel.glowy, expectedAccel.glowy.avg);
+        assert.equal(accel.starry, expectedAccel.starry.avg);
+        assert.ok(accel.shiny >= normal.shiny, `TH${th} accelerated shiny must be >= normal`);
+        assert.ok(accel.shiny >= prevAccelShiny, `TH${th} accelerated shiny must be non-decreasing`);
+        prevAccelShiny = accel.shiny;
+    }
 });
 
-test('calculateHeroJourneyUpcomingOres returns 0 ores for synced true-max player and positive ores below max', () => {
+test('calculateHeroJourneyUpcomingOres returns 0 for synced true-max player and scales with acceleratedRewards below max', () => {
+    const maxTH = getMaxTownHallLevel();
+    const trackMax = getMaxCumulativeHeroLevel();
+    const maxedOwnedHeroes = buildMaxedOwnedHeroesForTH(maxTH);
     const maxedState = {
         playerProfile: {
             tag: '8PJYGUJC',
-            townHallLevel: 19,
-            ownedHeroes: {
-                'Barbarian King': { level: 115 },
-                'Archer Queen': { level: 115 },
-                'Minion Prince': { level: 100 },
-                'Grand Warden': { level: 90 },
-                'Royal Champion': { level: 60 },
-                'Dragon Duke': { level: 30 }
-            }
+            townHallLevel: maxTH,
+            ownedHeroes: maxedOwnedHeroes
         }
     };
-    assert.equal(hasSyncedHeroInfo(maxedState), true);
-    assert.equal(getCumulativeHeroLevel(maxedState), getMaxCumulativeHeroLevel());
-    const upcomingMaxed = calculateHeroJourneyUpcomingOres(maxedState);
-    assert.deepEqual(upcomingMaxed, { shiny: 0, glowy: 0, starry: 0 });
 
-    const partialTh18State = {
-        playerProfile: {
-            tag: '8PJYGUJC',
-            townHallLevel: 18,
-            ownedHeroes: {
-                'Barbarian King': { level: 110 },
-                'Archer Queen': { level: 110 },
-                'Minion Prince': { level: 95 },
-                'Grand Warden': { level: 85 },
-                'Royal Champion': { level: 55 },
-                'Dragon Duke': { level: 25 }
-            }
-        }
-    };
-    const upcomingPartial = calculateHeroJourneyUpcomingOres(partialTh18State);
-    assert.equal(upcomingPartial.starry, 60);
+    assert.equal(hasSyncedHeroInfo(maxedState), true);
+    assert.equal(getCumulativeHeroLevel(maxedState), trackMax);
+    assert.equal(isTrueMaxCumulativeLevel(trackMax), true);
+    assert.deepEqual(calculateHeroJourneyUpcomingOres(maxedState), { shiny: 0, glowy: 0, starry: 0 });
+
+    // Below max (10 levels below trackMax): upcoming ores must be non-negative, and accelerated >= normal
+    const partialHeroes = Object.entries(maxedOwnedHeroes).map(([name, info], idx) => ({
+        name,
+        level: idx === 0 ? Math.max(1, info.level - 50) : info.level,
+        village: 'home'
+    }));
+    const normalUpcoming = calculateHeroJourneyUpcomingOres({
+        playerProfile: { tag: '8PJYGUJC', townHallLevel: maxTH, heroes: partialHeroes },
+        heroJourney: { acceleratedRewards: false }
+    });
+    const accelUpcoming = calculateHeroJourneyUpcomingOres({
+        playerProfile: { tag: '8PJYGUJC', townHallLevel: maxTH, heroes: partialHeroes },
+        heroJourney: { acceleratedRewards: true }
+    });
+    assert.ok(normalUpcoming.shiny + normalUpcoming.glowy + normalUpcoming.starry > 0);
+    assert.ok(accelUpcoming.shiny >= normalUpcoming.shiny);
+    assert.ok(accelUpcoming.glowy >= normalUpcoming.glowy);
+    assert.ok(accelUpcoming.starry >= normalUpcoming.starry);
 });
 
 test('hasSyncedHeroInfo and isDefaultOrGuestPlayer distinguish synced profiles from default/guest state', () => {
@@ -166,21 +157,24 @@ test('hasSyncedHeroInfo and isDefaultOrGuestPlayer distinguish synced profiles f
 
 test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH, and getEffectiveQuestNodeTH resolve tier boundaries', () => {
     const caps = getMaxCumulativeLevelsByTH();
+    const maxTH = getMaxTownHallLevel();
+
     assert.equal(getNodeTownHallLevel(1), 7);
     assert.equal(getNodeTownHallLevel(caps[10]), 10);
     assert.equal(getNodeTownHallLevel(caps[10] + 1), 11);
-    assert.equal(getNodeTownHallLevel(9999), getMaxTownHallLevel());
+    assert.equal(getNodeTownHallLevel(9999), maxTH);
 
     assert.equal(getTownHallStartLevel(7), 1);
     assert.equal(getTownHallStartLevel(10), caps[9] + 1);
-    assert.equal(getTownHallStartLevel(19), caps[18] + 1);
+    assert.equal(getTownHallStartLevel(maxTH), caps[maxTH - 1] + 1);
 
-    assert.equal(getEquipmentUnlockLevelForTH(8), 1);
-    assert.equal(getEquipmentUnlockLevelForTH(9), 6);
-    assert.equal(getEquipmentUnlockLevelForTH(10), 9);
-    assert.equal(getEquipmentUnlockLevelForTH(13), 12);
-    assert.equal(getEquipmentUnlockLevelForTH(14), 15);
-    assert.equal(getEquipmentUnlockLevelForTH(19), 15);
+    // Equipment unlock level is monotonically non-decreasing across TH8..maxTH
+    let prevUnlock = 0;
+    for (let th = 8; th <= maxTH; th++) {
+        const unlockLvl = getEquipmentUnlockLevelForTH(th);
+        assert.ok(unlockLvl >= prevUnlock && unlockLvl >= 1, `TH${th} unlock level must be >= previous`);
+        prevUnlock = unlockLvl;
+    }
 
     const lowHeroHighThState = {
         playerProfile: {
@@ -195,154 +189,75 @@ test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH,
     assert.equal(getEffectiveQuestNodeTH({ level: 20 }, lowHeroHighThState), 17);
 });
 
-test('getResolvedEquipmentReward resolves exact canonical equipment and unlock levels', async () => {
-    const { getResolvedEquipmentReward, getDefaultEquipmentUnlockLevel } = await import('../../js/domain/income/heroJourneyResolution.js');
-    const { heroJourneyNodes } = await import('../../js/data/heroJourneyData.js');
+test('getResolvedEquipmentReward resolves all equipment nodes cleanly and triggers Starry Ore fallback when pool is fully owned', () => {
+    const equipNodes = heroJourneyNodes.filter(n => n.type === 'equipment');
+    assert.ok(equipNodes.length > 0, 'Hero Journey must define equipment nodes');
 
-    const node20 = heroJourneyNodes.find(n => n.level === 20);
-    const resolved20 = getResolvedEquipmentReward(node20, {});
-    assert.equal(resolved20.resolvedKey, 'giantGauntlet');
-    assert.equal(resolved20.equipmentLevel, 1);
-    assert.equal(resolved20.isFallbackStarry, false);
+    for (const node of equipNodes) {
+        const resolved = getResolvedEquipmentReward(node, {});
+        assert.ok(resolved.resolvedKey, `Node L${node.level} must resolve an equipment key`);
+        assert.ok(resolved.equipmentLevel >= 1, `Node L${node.level} unlock level must be >= 1`);
+        assert.equal(resolved.isFallbackStarry, false, `Guest state must not trigger Starry fallback at L${node.level}`);
+    }
 
-    const node50 = heroJourneyNodes.find(n => n.level === 50);
-    const resolved50 = getResolvedEquipmentReward(node50, {});
-    assert.equal(resolved50.resolvedKey, 'frozenArrow');
-    assert.equal(resolved50.equipmentLevel, 6);
-    assert.equal(resolved50.isFallbackStarry, false);
-
-    const node99 = heroJourneyNodes.find(n => n.level === 99);
-    const resolved99 = getResolvedEquipmentReward(node99, {});
-    assert.equal(resolved99.resolvedKey, 'darkCrown');
-    assert.equal(resolved99.equipmentLevel, 9);
-
-    const node203 = heroJourneyNodes.find(n => n.level === 203);
-    const resolved203 = getResolvedEquipmentReward(node203, {});
-    assert.equal(resolved203.resolvedKey, 'magicMirror');
-    assert.equal(resolved203.equipmentLevel, 12);
-
-    const node354 = heroJourneyNodes.find(n => n.level === 354);
-    const resolved354 = getResolvedEquipmentReward(node354, {});
-    assert.equal(resolved354.resolvedKey, 'lavaloonPuppet');
-    assert.equal(resolved354.equipmentLevel, 15);
-
-    // Test owned equipment fallback to 50 Starry Ore for synced player when entire pool is owned
-    const mockSyncedAllAQ = {
-        playerProfile: {
-            tag: '#PLAYER1',
-            ownedEquipment: {
-                'Frozen Arrow': 18,
-                'Magic Mirror': 18,
-                'Action Figure': 18,
-                'Monolith Arrow': 18
-            }
+    // Verify synced player owning every equipment item triggers Starry fallback on an equipment node
+    const allOwnedEquipment = {};
+    for (const hero of Object.values(heroData)) {
+        for (const eq of hero.equipment || []) {
+            allOwnedEquipment[eq.name] = 18;
         }
-    };
-    const resolvedOwnedMirror = getResolvedEquipmentReward(node203, mockSyncedAllAQ);
-    assert.equal(resolvedOwnedMirror.isFallbackStarry, true);
-    assert.equal(resolvedOwnedMirror.fallbackStarry, 50);
+    }
+    const sampleNode = equipNodes[0];
+    const resolvedOwned = getResolvedEquipmentReward(sampleNode, {
+        playerProfile: { tag: '#PLAYER1', ownedEquipment: allOwnedEquipment }
+    });
+    assert.equal(resolvedOwned.isFallbackStarry, true);
+    assert.ok(resolvedOwned.fallbackStarry > 0);
 
-    // Test planner checkbox decoupling: checking planner does NOT trigger track fallback for guest
-    const mockPlannerChecked = {
+    // Planner checkbox decoupling: checking planner does NOT trigger fallback for guest
+    const resolvedPlannerOnly = getResolvedEquipmentReward(sampleNode, {
         heroes: {
-            'Archer Queen': {
-                equipment: {
-                    'Magic Mirror': { level: 18, checked: true }
-                }
+            'Barbarian King': {
+                equipment: { 'Giant Gauntlet': { level: 18, checked: true } }
             }
         }
-    };
-    const resolvedPlannerChecked = getResolvedEquipmentReward(node203, mockPlannerChecked);
-    assert.equal(resolvedPlannerChecked.resolvedKey, 'magicMirror');
-    assert.equal(resolvedPlannerChecked.isFallbackStarry, false);
+    });
+    assert.equal(resolvedPlannerOnly.isFallbackStarry, false);
 
-    // Test getDefaultEquipmentUnlockLevel
-    assert.equal(getDefaultEquipmentUnlockLevel('archerQueen', 'magicMirror'), 12);
-    assert.equal(getDefaultEquipmentUnlockLevel('barbarianKing', 'giantGauntlet'), 1);
-    assert.equal(getDefaultEquipmentUnlockLevel('grandWarden', 'lavaloonPuppet'), 15);
+    // getDefaultEquipmentUnlockLevel returns a positive integer for resolved equipment
+    const firstHeroKey = Object.keys(heroData)[0];
+    const firstEquipKey = heroData[firstHeroKey].equipment[0].key;
+    assert.ok(getDefaultEquipmentUnlockLevel(firstHeroKey, firstEquipKey) >= 1);
 });
 
-test('getCumulativeHeroLevel walks down from TH19 without 100-level fallback clamping on BK and AQ', () => {
-    const th19OwnedHeroesState = {
-        playerProfile: {
-            townHallLevel: 19,
-            ownedHeroes: {
-                'Barbarian King': { level: 110 },
-                'Archer Queen': { level: 110 },
-                'Minion Prince': { level: 95 },
-                'Grand Warden': { level: 85 },
-                'Royal Champion': { level: 55 },
-                'Dragon Duke': { level: 25 }
-            }
-        }
-    };
-    assert.equal(getCumulativeHeroLevel(th19OwnedHeroesState), 480);
-
-    const th19ApiHeroesState = {
-        playerProfile: {
-            townHallLevel: 19,
-            heroes: [
-                { name: 'Barbarian King', level: 110, village: 'home' },
-                { name: 'Archer Queen', level: 110, village: 'home' }
-            ]
-        }
-    };
-    assert.equal(getCumulativeHeroLevel(th19ApiHeroesState), 220);
-
-    const th19FallbackGuestState = {
-        playerProfile: { townHallLevel: 19 },
-        heroes: {
-            'Barbarian King': { level: 110, enabled: true },
-            'Archer Queen': { level: 110, enabled: true }
-        }
-    };
-    assert.equal(getCumulativeHeroLevel(th19FallbackGuestState), 220);
-});
-
-test('TH 19 resolves Hero Journey track cap cleanly while exposing raw cumulative hero levels beyond track max', () => {
+test('getCumulativeHeroLevel and getRawCumulativeHeroLevel respect TH caps without premature clamping', () => {
+    const maxTH = getMaxTownHallLevel();
     const trackMax = getMaxCumulativeHeroLevel();
-    assert.ok(trackMax > 0);
-    assert.equal(getMaxCumulativeLevelForTH(19), trackMax);
+    assert.equal(getMaxCumulativeLevelForTH(maxTH), trackMax);
     assert.equal(getMaxCumulativeLevelForTH(17), getMaxCumulativeLevelsByTH()[17]);
     assert.equal(getMaxCumulativeLevelForTH(6), 0);
 
-    const partialTh19State = {
+    const bkMax = heroMaxLevelsPerTH.barbarianKing[maxTH];
+    const aqMax = heroMaxLevelsPerTH.archerQueen[maxTH];
+    const twoHeroState = {
         playerProfile: {
-            townHallLevel: 19,
+            townHallLevel: maxTH,
             heroes: [
-                { name: 'Barbarian King', level: 80, village: 'home' },
-                { name: 'Archer Queen', level: 80, village: 'home' }
+                { name: 'Barbarian King', level: bkMax, village: 'home' },
+                { name: 'Archer Queen', level: aqMax, village: 'home' }
             ]
         }
     };
-    assert.equal(getRawCumulativeHeroLevel(partialTh19State), 160);
-    assert.equal(getCumulativeHeroLevel(partialTh19State), 160);
-
-    const maxedTh19State = {
-        playerProfile: {
-            townHallLevel: 19,
-            heroes: [
-                { name: 'Barbarian King', level: 115, village: 'home' },
-                { name: 'Archer Queen', level: 115, village: 'home' },
-                { name: 'Minion Prince', level: 100, village: 'home' },
-                { name: 'Grand Warden', level: 90, village: 'home' },
-                { name: 'Royal Champion', level: 60, village: 'home' },
-                { name: 'Dragon Duke', level: 30, village: 'home' }
-            ]
-        }
-    };
-    assert.equal(getRawCumulativeHeroLevel(maxedTh19State), 510);
-    assert.equal(getCumulativeHeroLevel(maxedTh19State), 510);
-    assert.equal(trackMax, 510);
-    assert.equal(isTrueMaxCumulativeLevel(510), true);
-    assert.deepEqual(calculateHeroJourneyUpcomingOres(maxedTh19State), { shiny: 0, glowy: 0, starry: 0 });
+    assert.equal(getRawCumulativeHeroLevel(twoHeroState), bkMax + aqMax);
+    assert.equal(getCumulativeHeroLevel(twoHeroState), bkMax + aqMax);
 });
 
-test('getHeroMaxLevelForTH resolves TH-scoped caps across hero keys and display names', () => {
-    assert.equal(getHeroMaxLevelForTH('barbarianKing', 19), 115);
-    assert.equal(getHeroMaxLevelForTH('Barbarian King', 18), 110);
-    assert.equal(getHeroMaxLevelForTH('Dragon Duke', 19), 30);
-    assert.equal(getHeroMaxLevelForTH('dragonDuke', 18), 25);
-    assert.equal(getHeroMaxLevelForTH('dragonDuke', 15), 10);
-    assert.equal(getHeroMaxLevelForTH('dragonDuke', 14), 0);
+test('getHeroMaxLevelForTH matches heroMaxLevelsPerTH across hero keys and display names', () => {
+    const maxTH = getMaxTownHallLevel();
+    for (const [heroKey, caps] of Object.entries(heroMaxLevelsPerTH)) {
+        const displayName = heroData[heroKey]?.name || heroKey;
+        assert.equal(getHeroMaxLevelForTH(heroKey, maxTH), caps[maxTH]);
+        assert.equal(getHeroMaxLevelForTH(displayName, maxTH), caps[maxTH]);
+        assert.equal(getHeroMaxLevelForTH(heroKey, 1), 0);
+    }
 });

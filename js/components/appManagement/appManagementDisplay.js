@@ -15,7 +15,7 @@ import { state } from '../../core/state.js';
  * @param {string} subViewKey
  * @returns {string}
  */
-export function formatStartupSubViewLabel(subViewKey) {
+function formatStartupSubViewLabel(subViewKey) {
     const brandName = translate('app.brandToolName');
     const subView = translate(subViewKey);
     return translate('views.appManagement.startupViews.compositeLabel', {
@@ -30,7 +30,7 @@ export function formatStartupSubViewLabel(subViewKey) {
  * @param {string} routeId
  * @returns {string}
  */
-export function getStartupOptionLabel(routeId) {
+function getStartupOptionLabel(routeId) {
     switch (routeId) {
         case 'hub':
             return translate('nav.dock.hub');

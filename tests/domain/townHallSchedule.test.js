@@ -25,7 +25,7 @@ describe('Town Hall Schedule & Icon Resolution Domain Suite', () => {
         assert.equal(getTownHallIconUrl(), maxIconUrl);
         assert.equal(getTownHallIconUrl(12), 'assets/th/th12.png');
         assert.equal(getTownHallIconUrl(0), 'assets/th/th1.png');
-        assert.equal(getTownHallIconUrl(19), 'assets/th/th19.png');
+        assert.equal(getTownHallIconUrl(MAX_TOWN_HALL), maxIconUrl);
         assert.equal(getTownHallIconUrl(99), maxIconUrl);
         assert.equal(getTownHallIconUrl(18, { rootRelative: true }), '/assets/th/th18.png');
     });

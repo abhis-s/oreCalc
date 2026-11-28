@@ -254,7 +254,7 @@ export function toggleDeleteStepUp(forceState, username = '') {
  *
  * @param {Array<{ townHallLevel?: number|string, [key: string]: any }>|null} [customProfiles=null] - Optional injected profiles for testing or manual overrides.
  */
-export function renderAccountVillagesSummary(customProfiles = null) {
+function renderAccountVillagesSummary(customProfiles = null) {
     const stackEl = document.getElementById('account-village-stack');
     const badgeEl = document.getElementById('account-village-count-badge');
     if (!badgeEl) return;

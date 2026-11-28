@@ -72,7 +72,7 @@ export function getTranslatedEquipmentName(keyOrName) {
  * @param {HTMLElement} chip - Milestone node chip element.
  * @param {import('../../core/types.js').AppState | null} [stateOverride=null] - Optional state override for standalone views.
  */
-export function showNodeTooltip(chip, stateOverride = null) {
+function showNodeTooltip(chip, stateOverride = null) {
     if (typeof document !== 'undefined' && document.querySelector('.modal.show')) return;
     const nodeLevel = parseInt(chip.dataset.nodeLevel || chip.dataset.level || '', 10);
     const node = heroJourneyNodes.find(n => n.level === nodeLevel);
@@ -308,7 +308,7 @@ export function showNodeTooltip(chip, stateOverride = null) {
 /**
  * Closes the active milestone node contextual popover.
  */
-export function hideNodeTooltip() {
+function hideNodeTooltip() {
     hideCardHelpPopover();
 }
 

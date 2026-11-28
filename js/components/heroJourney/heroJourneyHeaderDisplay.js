@@ -1,20 +1,5 @@
 import { hjState } from './heroJourneyState.js';
-import {
-    renderPlayerDropdown,
-    renderStandaloneDropdownMarkup
-} from '../player/playerDropdownDisplay.js';
-
-/**
- * Renders the HTML markup for the hero journey player dropdown list.
- * @param {{ savedProfiles?: Array<any>, activeCleanTag?: string, isFiltering?: boolean, cleanQuery?: string }} [params={}]
- * @returns {string} HTML string.
- */
-export function renderHeroJourneyDropdownMarkup(params = {}) {
-    return renderStandaloneDropdownMarkup({
-        ...params,
-        idPrefix: 'hj-dropdown-item'
-    });
-}
+import { renderPlayerDropdown } from '../player/playerDropdownDisplay.js';
 
 /**
  * Renders the player dropdown button label and list items in Hero's Journey.

@@ -16,7 +16,7 @@ import {
  *
  * @param {HTMLElement} container - Modifier bar section element.
  */
-export function updateModifierBarLayout(container) {
+function updateModifierBarLayout(container) {
     if (!container) return;
     const inner = container.querySelector('.calc-modifier-bar__inner');
     const label = container.querySelector('.calc-modifier-bar__label');

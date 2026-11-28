@@ -86,7 +86,7 @@ function getOrCreateDayPopover() {
 /**
  * Hides and closes the day overview popover.
  */
-export function hideDayOverviewPopover() {
+function hideDayOverviewPopover() {
     if (activeDayCell && typeof activeDayCell.removeAttribute === 'function') {
         activeDayCell.removeAttribute('aria-describedby');
     }

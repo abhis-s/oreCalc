@@ -65,7 +65,7 @@ export function formatInvoiceMonth(invoiceMonth) {
  * @param {HTMLElement|null} [historyContainer] - Container for monthly breakdown cards.
  * @param {HTMLElement|null} [updateDate] - Container for last updated date text.
  */
-export function renderRunningCostsData(modal, data, totalValue, historyContainer, updateDate) {
+function renderRunningCostsData(modal, data, totalValue, historyContainer, updateDate) {
     if (data.isMock) {
         modal.classList.add('is-mock');
     } else {

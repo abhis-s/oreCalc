@@ -26,7 +26,7 @@ import {
  * @param {HTMLElement} header
  * @returns {() => void} Cleanup function to disconnect the observer.
  */
-export function initAppHeaderScrollObserver(header) {
+function initAppHeaderScrollObserver(header) {
     if (!header || typeof document === 'undefined') return () => {};
 
     let sentinel = document.querySelector('.app-header-sentinel');
@@ -59,7 +59,7 @@ export function initAppHeaderScrollObserver(header) {
  * @param {HTMLElement} dropdownContainer
  * @returns {() => void} Cleanup function to remove event listeners.
  */
-export function initAppHeaderPlayerDropdownInteractions(dropdownContainer) {
+function initAppHeaderPlayerDropdownInteractions(dropdownContainer) {
     if (!dropdownContainer) return () => {};
 
     const dropdownButton = dropdownContainer.querySelector('#player-dropdown-btn, #player-dropdown-button, .player-dropdown__btn, .player-dropdown-button');

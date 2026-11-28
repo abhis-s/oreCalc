@@ -9,7 +9,7 @@ import { translate } from '../../i18n/translator.js';
 import { extractPlayerTag } from '../../utils/playerTagValidator.js';
 
 /** Global maximum clipboard ingestion length to prevent multi-megabyte payloads */
-export const GLOBAL_MAX_CLIPBOARD_LENGTH = 256;
+const GLOBAL_MAX_CLIPBOARD_LENGTH = 256;
 
 /**
  * Normalizes and extracts a raw UUID string or URL containing a userId query parameter.
@@ -17,7 +17,7 @@ export const GLOBAL_MAX_CLIPBOARD_LENGTH = 256;
  * @param {string} raw
  * @returns {string} Sanitized candidate UUID string.
  */
-export function cleanUuid(raw) {
+function cleanUuid(raw) {
     if (!raw || typeof raw !== 'string') return '';
     let val = raw.trim();
     if (val.includes('userId=')) {
@@ -41,7 +41,7 @@ export function cleanUuid(raw) {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Predefined clipboard pattern validators and sanitizers */
-export const CLIPBOARD_PATTERNS = {
+const CLIPBOARD_PATTERNS = {
     'player-tag': {
         validate: (raw) => {
             if (!raw || typeof raw !== 'string') return false;
@@ -68,7 +68,7 @@ export const CLIPBOARD_PATTERNS = {
  * @param {HTMLInputElement} input
  * @returns {{ validate: (raw: string) => boolean, clean: (raw: string) => string } | null}
  */
-export function resolveInputPattern(input) {
+function resolveInputPattern(input) {
     const patternKey = input.dataset.clipboardPaste || '';
     if (patternKey && CLIPBOARD_PATTERNS[patternKey]) {
         return CLIPBOARD_PATTERNS[patternKey];
@@ -100,7 +100,7 @@ export function resolveInputPattern(input) {
  *
  * @returns {Promise<boolean>} True if and only if permission is currently granted.
  */
-export async function isClipboardReadPreGranted() {
+async function isClipboardReadPreGranted() {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
         return false;
     }
@@ -120,7 +120,7 @@ export async function isClipboardReadPreGranted() {
  *
  * @param {HTMLButtonElement} button
  */
-export function triggerButtonErrorFeedback(button) {
+function triggerButtonErrorFeedback(button) {
     button.classList.add('is-error');
     const existingTimer = button.dataset.errorTimeout;
     if (existingTimer) {
@@ -139,7 +139,7 @@ export function triggerButtonErrorFeedback(button) {
  * @param {HTMLInputElement} input
  * @param {string} value
  */
-export function applyValueToInput(input, value) {
+function applyValueToInput(input, value) {
     const max = input.maxLength > 0 ? input.maxLength : GLOBAL_MAX_CLIPBOARD_LENGTH;
     const finalValue = value.slice(0, max);
     input.value = finalValue;
@@ -154,7 +154,7 @@ export function applyValueToInput(input, value) {
  * @param {HTMLButtonElement} button
  * @returns {Promise<boolean>}
  */
-export async function handleManualPasteClick(input, button) {
+async function handleManualPasteClick(input, button) {
     if (!input || input.disabled || input.readOnly) {
         return false;
     }

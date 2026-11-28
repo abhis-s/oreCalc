@@ -289,28 +289,6 @@ export function normalizeHeroesState(heroes) {
 }
 
 /**
- * Application Settings Migration helper.
- *
- * @param {Record<string, any>} oldUI - Legacy UI settings.
- * @returns {Record<string, any>} Migrated app settings.
- */
-export function migrateAppSettings(oldUI) {
-    if (!oldUI) return {};
-    const rawTimestamps = oldUI.timestamp || oldUI.uiTimestamps || {};
-    return {
-        currency: {
-            code: typeof oldUI.currency === 'string' ? oldUI.currency : 'USD'
-        },
-        language: oldUI.language || 'auto',
-        enableLevelInput: !!oldUI.enableLevelInput,
-        summaryTimeframe: oldUI.incomeTimeframe || 'monthly',
-        uiTimestamps: {
-            tour: rawTimestamps.tour ?? null
-        }
-    };
-}
-
-/**
  * Scans localStorage for orphaned or legacy player partition keys and deletes or migrates them.
  * Also sanitizes the heroJourney schema on valid retained partitions.
  * @param {any} [stateObj=null] - Optional application state object to prune in-memory.
