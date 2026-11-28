@@ -281,26 +281,27 @@ function downsampleFrames(frames, delays) {
 }
 
 /**
- * Encodes an array of frame PNGs into an animated WebP buffer and a static hero WebP buffer.
+ * Encodes an array of frame PNGs into an animated WebP buffer and an optional static hero WebP buffer.
  *
  * @param {Buffer[]} frames
  * @param {number[]} delays
  * @param {number} _loop
  * @param {number} targetSize
  * @param {number} [quality=80]
- * @returns {Promise<{ animBuf: Buffer, staticBuf: Buffer, heroFrameIndex: number }>}
+ * @param {boolean} [skipStaticFallback=false]
+ * @returns {Promise<{ animBuf: Buffer, staticBuf: Buffer|null, heroFrameIndex: number }>}
  */
-async function encodeAnimatedWebP(frames, delays, _loop, targetSize, quality = 80) {
+async function encodeAnimatedWebP(frames, delays, _loop, targetSize, quality = 80, skipStaticFallback = false) {
     const sampled = downsampleFrames(frames, delays);
-    const rawFrames = [];
-    for (const framePng of sampled.frames) {
-        const raw = await sharp(framePng)
-            .resize(targetSize, targetSize)
-            .ensureAlpha()
-            .raw()
-            .toBuffer();
-        rawFrames.push(raw);
-    }
+    const rawFrames = await Promise.all(
+        sampled.frames.map(framePng =>
+            sharp(framePng)
+                .resize(targetSize, targetSize)
+                .ensureAlpha()
+                .raw()
+                .toBuffer()
+        )
+    );
 
     const animBuf = await sharp(Buffer.concat(rawFrames), {
         raw: {
@@ -312,6 +313,10 @@ async function encodeAnimatedWebP(frames, delays, _loop, targetSize, quality = 8
     })
         .webp({ quality, effort: 4, loop: 1, delay: sampled.delays })
         .toBuffer();
+
+    if (skipStaticFallback) {
+        return { animBuf, staticBuf: null, heroFrameIndex: -1 };
+    }
 
     // Pick hero keyframe: energy scoring inside active 20%-85% window
     const startIdx = rawFrames.length >= 5 ? Math.floor(rawFrames.length * 0.2) : 0;
@@ -350,33 +355,39 @@ async function encodeAnimatedWebP(frames, delays, _loop, targetSize, quality = 8
  * @param {number[]} [sizes=[200, 100]] - Array of pixel dimensions to generate.
  * @param {boolean} [verbose=false] - Whether to log conversion progress.
  * @param {Buffer|null} [staticBuffer=null] - Optional official static master PNG buffer.
- * @returns {Promise<void>}
+ * @returns {Promise<string[]>} List of generated filename suffixes.
  */
 async function optimizeApng(apngBuffer, baseName, sizes = [200, 100], verbose = false, staticBuffer = null) {
     const { loop, delays, frames } = await decodeApngToFramePngs(apngBuffer);
     const dir = path.dirname(baseName);
-    if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-    }
+    await fs.promises.mkdir(dir, { recursive: true });
 
-    for (const size of sizes) {
-        const { animBuf, staticBuf: fallbackStaticBuf } = await encodeAnimatedWebP(frames, delays, loop, size, 80);
-        let staticBuf;
-        if (staticBuffer) {
-            staticBuf = await sharp(staticBuffer)
-                .resize(size, size)
-                .webp({ quality: 80 })
-                .toBuffer();
-        } else {
-            staticBuf = fallbackStaticBuf;
-        }
+    const staticSource = staticBuffer ? sharp(staticBuffer) : null;
+    const suffixesPerSize = await Promise.all(
+        sizes.map(async (size) => {
+            const [{ animBuf, staticBuf: fallbackStaticBuf }, staticBuf] = await Promise.all([
+                encodeAnimatedWebP(frames, delays, loop, size, 80, Boolean(staticSource)),
+                staticSource
+                    ? staticSource.clone().resize(size, size).webp({ quality: 80 }).toBuffer()
+                    : Promise.resolve(null)
+            ]);
+            const resolvedStaticBuf = staticBuf || fallbackStaticBuf;
+            const animSuffix = `-${size}.webp`;
+            const staticSuffix = `-${size}-static.webp`;
 
-        fs.writeFileSync(`${baseName}-${size}.webp`, animBuf);
-        fs.writeFileSync(`${baseName}-${size}-static.webp`, staticBuf);
-        if (verbose) {
-            console.log(`[APNG Optimizer] Generated ${baseName}-${size}.webp (${animBuf.length} B) and ${baseName}-${size}-static.webp (${staticBuf.length} B)`);
-        }
-    }
+            await Promise.all([
+                fs.promises.writeFile(`${baseName}${animSuffix}`, animBuf),
+                fs.promises.writeFile(`${baseName}${staticSuffix}`, resolvedStaticBuf)
+            ]);
+
+            if (verbose) {
+                console.log(`[APNG Optimizer] Generated ${baseName}${animSuffix} (${animBuf.length} B) and ${baseName}${staticSuffix} (${resolvedStaticBuf.length} B)`);
+            }
+            return [animSuffix, staticSuffix];
+        })
+    );
+
+    return suffixesPerSize.flat();
 }
 
 module.exports = {

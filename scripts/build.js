@@ -193,11 +193,13 @@ async function resolveBuildMetadata(packageJson) {
 }
 
 /**
- * Orchestrates the full production build pipeline.
+ * Orchestrates the production build pipeline.
  *
+ * @param {Object} [options={}] - Build execution options.
+ * @param {boolean} [options.noCache=false] - Skip reading/writing the local image optimizer disk cache.
  * @returns {Promise<void>}
  */
-async function build() {
+async function build(options = {}) {
     try {
         console.log('--- Cleaning dist directory ---');
         if (fs.existsSync(distDir)) {
@@ -490,7 +492,7 @@ async function build() {
         console.log('File copying complete.');
 
         console.log('\n--- Optimizing images ---');
-        await optimizeImages(distDir, verbose);
+        await optimizeImages(distDir, verbose, { noCache: Boolean(options.noCache) });
 
         console.log('\n--- Updating HTML for production ---');
         await replaceInFile({
@@ -534,8 +536,40 @@ async function build() {
     }
 }
 
+/**
+ * CLI entrypoint configuring libuv threadpool sizing, cache flags, and optional full pipeline steps.
+ *
+ * @returns {Promise<void>}
+ */
+async function runBuildCli() {
+    const os = require('os');
+    if (!process.env.UV_THREADPOOL_SIZE) {
+        const targetThreads = Math.max(4, Math.min(16, os.cpus().length || 4));
+        process.env.UV_THREADPOOL_SIZE = String(targetThreads);
+    }
+
+    const noCache = process.argv.includes('--no-cache') || process.env.IMAGE_OPTIMIZER_CACHE === 'false';
+    const runPipeline = process.argv.includes('--pipeline');
+
+    if (runPipeline) {
+        execSync('node scripts/fetch-billing-costs.js', { stdio: 'inherit' });
+        execSync('node scripts/validate-i18n.js', { stdio: 'inherit' });
+    }
+
+    await build({ noCache });
+
+    if (runPipeline) {
+        execSync('pnpm run build:css', { stdio: 'inherit' });
+        execSync('pnpm run build:sw', { stdio: 'inherit' });
+    }
+}
+
 if (require.main === module) {
-    build();
+    runBuildCli().catch(error => {
+        console.error('\n[ERROR] Build execution failed:');
+        console.error(error);
+        process.exit(1);
+    });
 }
 
 module.exports = {

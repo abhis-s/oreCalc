@@ -16,7 +16,8 @@ COPY . .
 ARG TAG_NAME
 ENV TAG_NAME=$TAG_NAME
 ENV VERBOSE=true
-RUN pnpm run build
+ENV IMAGE_OPTIMIZER_CACHE=false
+RUN pnpm run build -- --no-cache
 
 FROM nginx:alpine
 

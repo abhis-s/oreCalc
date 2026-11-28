@@ -123,6 +123,8 @@ A high-performance, privacy-first web application suite engineered for Clash of 
    pnpm run build
    ```
 
+   Pass `--no-cache` (`pnpm run build -- --no-cache`, `pnpm run build --no-cache`, or `pnpm run build:no-cache`) to bypass the local image optimizer disk cache.
+
 ---
 
 ## Deployment
@@ -131,8 +133,8 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 
 ClashCalc is deployed to Google Cloud Run using automated commit-based triggers via Google Cloud Build:
 
-- **Frontend Service (`clashcalc-webapp`)**: Triggered on commits affecting frontend code (ignoring `server/`, tests, and docs), executes `cloudbuild.frontend.yaml` on `E2_STANDARD_2` compute instances, and deploys to Cloud Run. Mapped to `clashcalc.com`.
-- **Backend Service (`clashcalc-api`)**: Triggered strictly on changes in `server/`, executes `server/cloudbuild.backend.yaml` to containerize the Express API, inject secrets from Google Cloud Secret Manager, and deploy to Cloud Run. Mapped to `api.clashcalc.com`.
+- **Frontend Service (`clashcalc-webapp`)**: Triggered on commits affecting frontend code (ignoring `server/`, tests, and docs), runs on `E2_HIGHCPU_8` compute instances (aligned with `cloudbuild.frontend.yaml`), and deploys to Cloud Run. Mapped to `clashcalc.com`.
+- **Backend Service (`clashcalc-api`)**: Triggered strictly on changes in `server/`, executes on `E2_STANDARD_2` compute instances (aligned with `server/cloudbuild.backend.yaml`) to containerize the Express API, inject secrets from Google Cloud Secret Manager, and deploy to Cloud Run. Mapped to `api.clashcalc.com`.
 - **Secret Manager Bindings**: Production deployments bind secrets dynamically (`CLASH_OF_CLANS_API_TOKEN`, `FIRESTORE_SA_KEY`, `JWT_SECRET`, `TURNSTILE_SECRET_KEY`, `SMTP_PASS`).
 
 ### Staging Deployment (Cloudflare Pages)
