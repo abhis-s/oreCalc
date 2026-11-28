@@ -23,7 +23,7 @@ import {
 } from './storageKeys.js';
 import { sanitizePlayerProfile } from './playerStorageSanitizer.js';
 import { toCamelCase } from '../utils/stringUtils.js';
-import { saveState } from './localStorageManager.js';
+import { persistStoredAppSettings, saveState } from './localStorageManager.js';
 import { cancelCloudSaveTimer } from './stateManager.js';
 import { cancelPreferencesSaveTimer, triggerCloudSave } from '../services/cloudSaveService.js';
 import { deleteUserData } from '../services/apiService.js';
@@ -100,6 +100,7 @@ export function removePlayerTag(playerTagToDelete) {
             state.savedPlayerTags = state.savedPlayerTags
                 .map(normalizePlayerTag)
                 .filter(tag => tag !== cleanTag);
+            state.savedPlayerTagsUpdatedAt = Date.now();
 
             if (state.savedPlayerTags.length === 0) {
                 // Last remaining player deleted: re-seed DEFAULT0
@@ -581,9 +582,17 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
         updatedTags = tags.includes(serverTag) ? tags : [...tags, serverTag];
     }
     localStorage.setItem(tagsKey, JSON.stringify(updatedTags));
+    const tagsChanged = JSON.stringify(tags) !== JSON.stringify(updatedTags);
+    const tagsUpdatedAt = tagsChanged ? Date.now() : 0;
 
     if (state && Array.isArray(state.savedPlayerTags)) {
         state.savedPlayerTags = updatedTags;
+        if (tagsUpdatedAt > 0) {
+            state.savedPlayerTagsUpdatedAt = tagsUpdatedAt;
+        }
+    }
+    if (tagsUpdatedAt > 0) {
+        persistStoredAppSettings({ savedPlayerTagsUpdatedAt: tagsUpdatedAt });
     }
     if (state && state.allPlayersData) {
         state.allPlayersData[serverTag] = partition;
@@ -614,9 +623,12 @@ export function setActivePlayerTag(playerTag) {
 
     const remaining = tags.filter(t => t !== cleanTag);
     const updatedTags = [cleanTag, ...remaining];
+    const tagsUpdatedAt = Date.now();
     localStorage.setItem(tagsKey, JSON.stringify(updatedTags));
+    persistStoredAppSettings({ savedPlayerTagsUpdatedAt: tagsUpdatedAt });
 
     if (state && Array.isArray(state.savedPlayerTags)) {
         state.savedPlayerTags = updatedTags;
+        state.savedPlayerTagsUpdatedAt = tagsUpdatedAt;
     }
 }

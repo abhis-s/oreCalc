@@ -158,8 +158,11 @@ export function translate(key, ...args) {
 
     if (typeof key === 'string' && key.startsWith('apiErrors.rateLimitedWithTime:')) {
         const rawSec = key.split(':')[1];
-        const seconds = Number(rawSec) || 0;
-        const minutes = Math.max(1, Math.ceil(seconds / 60));
+        const parsedSeconds = Number(rawSec);
+        const clampedSeconds = Number.isFinite(parsedSeconds) && parsedSeconds > 0
+            ? Math.min(86400, parsedSeconds)
+            : 60;
+        const minutes = Math.max(1, Math.ceil(clampedSeconds / 60));
         let translation;
         let isFallbackToEnglish = false;
 

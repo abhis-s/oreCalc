@@ -85,7 +85,11 @@ self.addEventListener('activate', event => {
             const cacheNames = await caches.keys();
             await Promise.all(
                 cacheNames.map(cacheName => {
-                    if (cacheName.includes('workbox-precache') && cacheName !== precacheController.strategy.cacheName) {
+                    const isStalePrecache =
+                        cacheName.includes('workbox-precache') ||
+                        cacheName.startsWith('orecalc-precache-') ||
+                        cacheName.startsWith('clashcalc-precache-');
+                    if (isStalePrecache && cacheName !== precacheController.strategy.cacheName) {
                         return caches.delete(cacheName);
                     }
                 })

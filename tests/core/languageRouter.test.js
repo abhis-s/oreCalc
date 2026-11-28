@@ -526,6 +526,11 @@ describe('Language Router Domain Suite', () => {
             assert.equal(findRouteByPath('/privacy/'), null);
             assert.equal(isValidRoute('/app-management/'), true);
             assert.equal(isValidRoute('/de/app-management/'), true);
+            assert.equal(isValidRoute('/de/index.html'), true);
+            assert.equal(isValidRoute('/ore-calculator/index.html'), true);
+            assert.equal(isValidRoute('/de/privacy/index.html'), true);
+            assert.equal(isValidRoute('/tr/privacy/index.html'), false);
+            assert.equal(isValidRoute('/unknown/index.html'), false);
         });
 
         test('buildLocalizedRouteHref enforces locale availability and player tag eligibility', () => {

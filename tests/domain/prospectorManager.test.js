@@ -238,4 +238,28 @@ describe('Prospector Manager Domain Suite', () => {
         assert.equal(incB.shiny, -1000);
         assert.equal(incB.glowy, incA.glowy * 2);
     });
+
+    test('getUpgradeRequirements coerces string levels and clamps targetLevel to equipment rarity maximum', () => {
+        const appState = {
+            heroes: {
+                barbarianKing: {
+                    equipment: {
+                        giantGauntlet: { level: '25', checked: true }
+                    }
+                }
+            }
+        };
+        const reqWithOvershoot = getUpgradeRequirements(
+            [{ heroName: 'Barbarian King', heroKey: 'barbarianKing', name: 'Giant Gauntlet', key: 'giantGauntlet', targetLevel: '40' }],
+            false,
+            appState
+        );
+        const reqAtMax = getUpgradeRequirements(
+            [{ heroName: 'Barbarian King', heroKey: 'barbarianKing', name: 'Giant Gauntlet', key: 'giantGauntlet', targetLevel: 27 }],
+            false,
+            appState
+        );
+        assert.deepEqual(reqWithOvershoot, reqAtMax);
+        assert.ok(reqAtMax.shiny > 0 && reqAtMax.starry > 0);
+    });
 });

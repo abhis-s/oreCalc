@@ -366,9 +366,15 @@ async function checkAndHandlePairingParam() {
 
 /**
  * Initializes interaction listeners for Active Sessions and Cross-Device Pairing.
+ *
+ * @param {import('../../core/routeLifecycleScope.js').RouteLifecycleScope | null} [scope=null]
  */
-export function initAccountSessionsModule() {
+export function initAccountSessionsModule(scope = null) {
     checkAndHandlePairingParam();
+
+    if (scope && typeof scope.track === 'function') {
+        scope.track(() => stopAndCancelPairing());
+    }
 
     const revokeOtherBtn = document.getElementById('account-btn-revoke-other-sessions');
     revokeOtherBtn?.addEventListener('click', handleRevokeOtherSessions);
@@ -417,20 +423,24 @@ export function initAccountSessionsModule() {
         loadAndRenderSessions();
     }
 
-    if (!isSessionsModuleInitialized) {
+    const handleAuthStateChange = () => {
+        if (isAuthenticated()) {
+            loadAndRenderSessions();
+        } else {
+            pairingFlowGeneration += 1;
+            currentActivePairingToken = null;
+            cachedSessions = [];
+            isSessionsListExpanded = false;
+            stopPairingTimers();
+            setPairingQRLoading(false);
+            setPairingQROverlay({ type: 'hidden' });
+        }
+    };
+
+    if (scope && typeof scope.listen === 'function') {
+        scope.listen(document, 'auth:state-change', handleAuthStateChange);
+    } else if (!isSessionsModuleInitialized) {
         isSessionsModuleInitialized = true;
-        document.addEventListener('auth:state-change', () => {
-            if (isAuthenticated()) {
-                loadAndRenderSessions();
-            } else {
-                pairingFlowGeneration += 1;
-                currentActivePairingToken = null;
-                cachedSessions = [];
-                isSessionsListExpanded = false;
-                stopPairingTimers();
-                setPairingQRLoading(false);
-                setPairingQROverlay({ type: 'hidden' });
-            }
-        });
+        document.addEventListener('auth:state-change', handleAuthStateChange);
     }
 }

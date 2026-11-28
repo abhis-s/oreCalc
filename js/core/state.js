@@ -9,7 +9,7 @@ import {
 
 import { compareVersions } from '../utils/versionUtils.js';
 
-import { syncCraftPassPreleveling } from '../domain/equipment/craftPassPrelevelDomain.js';
+import { getCraftPassPrelevelUpdates } from '../domain/equipment/craftPassPrelevelDomain.js';
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack } from '../domain/income/heroJourneyResolution.js';
 import { getISOWeekNumber } from '../utils/dateUtils.js';
 import { toMinorUnits } from '../utils/incomeUtils.js';
@@ -44,9 +44,10 @@ export const DEFAULT_CUSTOM_CHIP_SETTINGS = Object.freeze({
 export function getDefaultState() {
     return {
         appVersion: (typeof window !== 'undefined' ? window.__ENV__?.APP_VERSION : null) || '3.1.0',
-        timestamp: new Date().toISOString(),
+        timestamp: new Date(0).toISOString(),
         activeTab: 'home-tab',
         savedPlayerTags: [],
+        savedPlayerTagsUpdatedAt: 0,
         allPlayersData: {},
         playerProfile: null,
 
@@ -288,7 +289,11 @@ export function initializeState(savedState) {
     }
 
     if (savedState) {
-        state.timestamp = savedState.timestamp || defaultState.timestamp;
+        state.timestamp = savedState.timestamp || new Date(0).toISOString();
+        const parsedTagsTs = Number(savedState.savedPlayerTagsUpdatedAt);
+        state.savedPlayerTagsUpdatedAt = Number.isFinite(parsedTagsTs) && parsedTagsTs > 0
+            ? Math.trunc(parsedTagsTs)
+            : 0;
         const savedVersion = savedState.appVersion || '1.0.0';
         const currentVersion = defaultState.appVersion;
         if (compareVersions(savedVersion, currentVersion) < 0 || savedVersion !== currentVersion) {
@@ -429,7 +434,6 @@ function ensureStateDefaults(s) {
     const [year, weekNo] = getISOWeekNumber(now);
     const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const defaultWeek = `${year}-${String(weekNo).padStart(2, '0')}`;
-    let hasMigrationOccurred = false;
 
     if (s.allPlayersData) {
         for (const tag in s.allPlayersData) {
@@ -477,11 +481,14 @@ function ensureStateDefaults(s) {
                     }
                 }
                 attachHeroStateAliases(ps.heroes);
-                if (migrateComingSoonEquipment(ps.heroes)) {
-                    hasMigrationOccurred = true;
-                }
+                migrateComingSoonEquipment(ps.heroes);
                 if (Boolean(ps.income?.craftPass?.craftPass)) {
-                    syncCraftPassPreleveling(ps.heroes, true, ps);
+                    const updates = getCraftPassPrelevelUpdates(ps.heroes, true, ps);
+                    for (const { heroKey, equipKey, nextLevel } of updates) {
+                        if (ps.heroes[heroKey]?.equipment?.[equipKey]) {
+                            ps.heroes[heroKey].equipment[equipKey].level = nextLevel;
+                        }
+                    }
                 }
             }
 
@@ -714,13 +721,7 @@ function ensureStateDefaults(s) {
         }
 
         if (s.heroes && typeof s.heroes === 'object') {
-            if (migrateComingSoonEquipment(s.heroes)) {
-                hasMigrationOccurred = true;
-            }
-        }
-
-        if (hasMigrationOccurred && !s.timestamp) {
-            s.timestamp = new Date().toISOString();
+            migrateComingSoonEquipment(s.heroes);
         }
     }
 }

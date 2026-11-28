@@ -13,12 +13,16 @@ export function positionPopover(popover, inputElement, options = {}) {
     const vv = window.visualViewport;
     const viewportHeight = vv ? vv.height : (window.innerHeight || 800);
     const viewportWidth = vv ? vv.width : (window.innerWidth || 1200);
+    const visTop = vv ? (vv.offsetTop || 0) : 0;
+    const visLeft = vv ? (vv.offsetLeft || 0) : 0;
+    const visBottom = visTop + viewportHeight;
+    const visRight = visLeft + viewportWidth;
 
     const HEADER_OFFSET = 80;
-    const spaceAbove = inputRect.top - HEADER_OFFSET;
-    const spaceBelow = viewportHeight - inputRect.bottom;
-    const spaceRight = viewportWidth - inputRect.right;
-    const spaceLeft = inputRect.left;
+    const spaceAbove = inputRect.top - (visTop + HEADER_OFFSET);
+    const spaceBelow = visBottom - inputRect.bottom;
+    const spaceRight = visRight - inputRect.right;
+    const spaceLeft = inputRect.left - visLeft;
 
     const popoverHeight = popoverRect.height;
     const popoverWidth = popoverRect.width;
@@ -59,61 +63,60 @@ export function positionPopover(popover, inputElement, options = {}) {
     popover.style.bottom = 'auto';
     popover.style.right = 'auto';
 
-    const vvTop = vv ? (vv.offsetTop || 0) : 0;
-    const vvLeft = vv ? (vv.offsetLeft || 0) : 0;
-
     let top = 0;
     let left = 0;
 
     popover.classList.remove('position-below', 'position-above', 'position-right', 'position-left');
     popover.classList.add(`position-${finalPlacement}`);
 
+    // inputRect is already in layout-viewport coordinates (the containing block of position: fixed).
+    // Do not add visualViewport offsets to inputRect; use visTop/visLeft/visBottom/visRight only for clamping.
     if (finalPlacement === 'above') {
-        top = vvTop + inputRect.top - popoverHeight - 6;
+        top = inputRect.top - popoverHeight - 6;
         if (options.align === 'right') {
-            left = vvLeft + inputRect.right - popoverWidth;
+            left = inputRect.right - popoverWidth;
         } else if (options.align === 'left') {
-            left = vvLeft + inputRect.left;
+            left = inputRect.left;
         } else {
-            left = vvLeft + inputRect.left + (inputRect.width / 2) - (popoverWidth / 2);
+            left = inputRect.left + (inputRect.width / 2) - (popoverWidth / 2);
         }
     } else if (finalPlacement === 'below') {
-        top = vvTop + inputRect.bottom + 6;
+        top = inputRect.bottom + 6;
         if (options.align === 'right') {
-            left = vvLeft + inputRect.right - popoverWidth;
+            left = inputRect.right - popoverWidth;
         } else if (options.align === 'left') {
-            left = vvLeft + inputRect.left;
+            left = inputRect.left;
         } else {
-            left = vvLeft + inputRect.left + (inputRect.width / 2) - (popoverWidth / 2);
+            left = inputRect.left + (inputRect.width / 2) - (popoverWidth / 2);
         }
     } else if (finalPlacement === 'right') {
-        top = vvTop + inputRect.top + (inputRect.height / 2) - (popoverHeight / 2);
-        left = vvLeft + inputRect.right + 8;
+        top = inputRect.top + (inputRect.height / 2) - (popoverHeight / 2);
+        left = inputRect.right + 8;
     } else if (finalPlacement === 'left') {
-        top = vvTop + inputRect.top + (inputRect.height / 2) - (popoverHeight / 2);
-        left = vvLeft + inputRect.left - popoverWidth - 8;
+        top = inputRect.top + (inputRect.height / 2) - (popoverHeight / 2);
+        left = inputRect.left - popoverWidth - 8;
     }
 
-    left = Math.max(vvLeft + 8, Math.min(left, vvLeft + viewportWidth - popoverWidth - 8));
+    left = Math.max(visLeft + 8, Math.min(left, visRight - popoverWidth - 8));
 
     if (finalPlacement === 'below') {
-        const minTopBelow = vvTop + inputRect.bottom + 4;
-        top = Math.max(minTopBelow, Math.min(top, vvTop + viewportHeight - popoverHeight - 8));
+        const minTopBelow = inputRect.bottom + 4;
+        top = Math.max(minTopBelow, Math.min(top, visBottom - popoverHeight - 8));
         if (top < minTopBelow) {
             top = minTopBelow;
         }
     } else if (finalPlacement === 'above') {
-        const maxTopAbove = vvTop + inputRect.top - popoverHeight - 4;
-        top = Math.max(vvTop + 8, Math.min(top, maxTopAbove));
+        const maxTopAbove = inputRect.top - popoverHeight - 4;
+        top = Math.max(visTop + 8, Math.min(top, maxTopAbove));
         if (top > maxTopAbove) {
             top = maxTopAbove;
         }
     } else {
-        top = Math.max(vvTop + 8, Math.min(top, vvTop + viewportHeight - popoverHeight - 8));
-        if (finalPlacement === 'left' && left + popoverWidth > vvLeft + inputRect.left) {
-            left = Math.max(vvLeft + 8, vvLeft + inputRect.left - popoverWidth - 4);
-        } else if (finalPlacement === 'right' && left < vvLeft + inputRect.right) {
-            left = Math.min(vvLeft + viewportWidth - popoverWidth - 8, vvLeft + inputRect.right + 4);
+        top = Math.max(visTop + 8, Math.min(top, visBottom - popoverHeight - 8));
+        if (finalPlacement === 'left' && left + popoverWidth > inputRect.left) {
+            left = Math.max(visLeft + 8, inputRect.left - popoverWidth - 4);
+        } else if (finalPlacement === 'right' && left < inputRect.right) {
+            left = Math.min(visRight - popoverWidth - 8, inputRect.right + 4);
         }
     }
 

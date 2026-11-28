@@ -71,6 +71,7 @@ let appDataInitTimeout = null;
 let startupModalTimeout = null;
 /** @type {number | null} */
 let renderFrameId = null;
+let pendingRecalculate = false;
 
 /**
  * Mounts the Ore & Equipment Calculator application.
@@ -288,8 +289,10 @@ export async function mount(options = {}) {
         syncLanguageUrl(initialLang, true);
         try {
             await loadTranslations('en');
+            if (!isMounted || !lifecycleScope.active) return;
             if (initialLang !== 'en') {
                 await loadTranslations(initialLang);
+                if (!isMounted || !lifecycleScope.active) return;
             }
         } catch (err) {
             logger.warn('Preloading translations failed:', err);
@@ -311,6 +314,7 @@ export async function mount(options = {}) {
                 syncPlayerTagToUrl(urlTag);
             } else {
                 const result = await loadAndProcessPlayerData(urlTag);
+                if (!isMounted || !lifecycleScope.active) return;
                 if (result?.success) {
                     syncPlayerTagToUrl(result.cleanTag || urlTag);
                 } else {
@@ -338,6 +342,7 @@ export async function mount(options = {}) {
         }
 
         registerStateUpdateCallback(async (state, silent, options = {}) => {
+            if (!isMounted || !lifecycleScope.active) return;
             if (state.planner?.calendar && !state.planner.calendar.isHydrated) {
                 const { month: MIN_MONTH, year: MIN_YEAR } = getMinDate();
                 const { month: MAX_MONTH, year: MAX_YEAR } = getMaxDate();
@@ -345,7 +350,11 @@ export async function mount(options = {}) {
                 state.planner.calendar.isHydrated = true;
             }
             if (!silent) {
+                if (!options.skipRecalculate) {
+                    pendingRecalculate = true;
+                }
                 const doRender = () => {
+                    if (!isMounted || !lifecycleScope.active) return;
                     const activeEl = /** @type {HTMLInputElement|HTMLTextAreaElement|null} */ (document.activeElement);
                     const activeId = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') ? activeEl.id : null;
                     let selStart = null;
@@ -358,7 +367,9 @@ export async function mount(options = {}) {
                         } catch (_) {}
                     }
 
-                    if (!options.skipRecalculate) {
+                    const shouldRecalculate = pendingRecalculate;
+                    pendingRecalculate = false;
+                    if (shouldRecalculate) {
                         recalculateAll(state);
                     }
                     renderApp(state);
@@ -450,17 +461,19 @@ export async function mount(options = {}) {
 
         if (isPreloaderEnabled) {
             lifecycleScope.setTimeout(async () => {
+                if (!isMounted || !lifecycleScope.active) return;
                 await bootstrapUIComponents(initialLang, lifecycleScope);
             }, 1900);
         } else {
             await bootstrapUIComponents(initialLang, lifecycleScope);
+            if (!isMounted || !lifecycleScope.active) return;
         }
 
         handlePreloaderTeardown(isPreloaderEnabled ? preloader : null, lifecycleScope);
         initializePwaService();
 
         const applyCloudSyncedState = async (syncedState) => {
-            if (!syncedState || !isMounted) return;
+            if (!syncedState || !isMounted || !lifecycleScope.active) return;
             const originalVersion = syncedState.appVersion || '1.0.0';
             const activeLanguage = getLanguageFromPath() || state.uiSettings?.language || 'en';
             const currentUrlTag = getPlayerTagFromUrl();
@@ -468,6 +481,7 @@ export async function mount(options = {}) {
             state.uiSettings.language = activeLanguage;
             if (activeLanguage !== 'en') {
                 await loadTranslations(activeLanguage);
+                if (!isMounted || !lifecycleScope.active) return;
             }
             if (currentUrlTag && state.allPlayersData?.[currentUrlTag]?.heroes) {
                 switchActivePlayer(currentUrlTag, { skipSave: true, silent: true });
@@ -494,18 +508,23 @@ export async function mount(options = {}) {
         };
 
         let lastVisibilityCloudCheck = 0;
+        let isCloudSyncInFlight = false;
         const checkCloudSyncOnFocus = (delayMs = 0) => {
             const runCheck = async () => {
-                if (!isMounted || document.visibilityState === 'hidden' || hasPendingCloudSave()) return;
+                if (!isMounted || !lifecycleScope.active || isCloudSyncInFlight || document.visibilityState === 'hidden' || hasPendingCloudSave()) return;
                 const now = Date.now();
                 if (now - lastVisibilityCloudCheck < 3000) return;
                 lastVisibilityCloudCheck = now;
+                isCloudSyncInFlight = true;
                 try {
                     const syncedState = await initializeAppData();
-                    if (isMounted && syncedState && !hasPendingCloudSave()) {
+                    if (isMounted && lifecycleScope.active && syncedState && !hasPendingCloudSave()) {
                         await applyCloudSyncedState(syncedState);
                     }
-                } catch (_) {}
+                } catch (_) {
+                } finally {
+                    isCloudSyncInFlight = false;
+                }
             };
             if (delayMs > 0) {
                 lifecycleScope.setTimeout(runCheck, delayMs);
@@ -528,15 +547,19 @@ export async function mount(options = {}) {
             appDataInitTimeout = null;
         }
         appDataInitTimeout = setTimeout(async () => {
+            if (!isMounted || !lifecycleScope.active || isCloudSyncInFlight) {
+                appDataInitTimeout = null;
+                return;
+            }
+            isCloudSyncInFlight = true;
             try {
-                if (!isMounted) return;
                 if (pendingQrUserId) {
                     await importUserData(pendingQrUserId);
                     return;
                 }
 
                 const syncedState = await initializeAppData();
-                if (!isMounted) return;
+                if (!isMounted || !lifecycleScope.active) return;
                 if (syncedState) {
                     await applyCloudSyncedState(syncedState);
                 }
@@ -545,7 +568,7 @@ export async function mount(options = {}) {
                 }
 
                 const activeTag = state.savedPlayerTags?.[0];
-                if (isMounted && activeTag && activeTag !== 'DEFAULT0' && isPlayerRefreshStale(activeTag)) {
+                if (isMounted && lifecycleScope.active && activeTag && activeTag !== 'DEFAULT0' && isPlayerRefreshStale(activeTag)) {
                     void refreshActivePlayerData({ background: true });
                 }
             } catch (error) {
@@ -555,6 +578,7 @@ export async function mount(options = {}) {
                     setJustSyncedFromQr(false);
                 }
             } finally {
+                isCloudSyncInFlight = false;
                 appDataInitTimeout = null;
             }
         }, isPreloaderEnabled ? 2000 : 0);
@@ -591,6 +615,7 @@ export function destroy() {
         cancelAnimationFrame(renderFrameId);
         renderFrameId = null;
     }
+    pendingRecalculate = false;
     registerStateUpdateCallback(null);
     resetRenderState();
     resetPlayerDropdownState();

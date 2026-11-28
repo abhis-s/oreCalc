@@ -255,14 +255,17 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
 
             if ('caches' in window) {
                 try {
-                    await caches.delete('orecalc-cache-v1');
+                    const cacheNames = await caches.keys();
+                    await Promise.all(cacheNames.map(name => caches.delete(name)));
                 } catch (err) {
                     logger.error('Failed to clear caches:', err);
                 }
             }
 
-            sessionStorage.removeItem('clashCalc_lastSwReload');
-            sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+            try {
+                sessionStorage.removeItem('clashCalc_lastSwReload');
+                sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+            } catch (_) {}
             window.location.reload();
         };
     }

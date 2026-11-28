@@ -660,7 +660,10 @@ export function resetDefenseOverrides() {
     const shownTh = getShownTownHall(damageCalcState);
     if (isSuperchargeAvailableForTownHall(shownTh)) {
         setGlobalSuperchargeTier(getMaxSuperchargeTierForTownHall(shownTh));
+    } else {
+        damageCalcState.globalSuperchargeTier = 0;
     }
+    pruneDefenseOverrides(damageCalcState);
     if (Array.isArray(damageCalcState.zapQuake.selectedCluster)) {
         damageCalcState.zapQuake.selectedCluster.forEach(item => {
             if (!item) return;
@@ -679,17 +682,18 @@ export function resetDefenseOverrides() {
  * Completely overrides any per-building supercharge overrides in defenseSuperchargeOverrides,
  * clamping each defense to its maximum supported tier at its current level.
  *
- * @param {number|string} tier - Supercharge tier (0, 1, or 2).
+ * @param {number|string} tier - Supercharge tier (0 to Town Hall maximum).
  */
 export function setGlobalSuperchargeTier(tier) {
-    const validTier = Math.max(0, Math.min(2, Math.floor(Number(tier) || 0)));
+    const currentTH = getShownTownHall(damageCalcState);
+    const maxThTier = getMaxSuperchargeTierForTownHall(currentTH);
+    const validTier = Math.max(0, Math.min(maxThTier, Math.floor(Number(tier) || 0)));
     damageCalcState.globalSuperchargeTier = validTier;
 
     if (!damageCalcState.defenseSuperchargeOverrides) {
         damageCalcState.defenseSuperchargeOverrides = {};
     }
 
-    const currentTH = getShownTownHall(damageCalcState);
     for (const [key, def] of Object.entries(getDefensesData())) {
         if (!isDefenseInSeason(def)) {
             delete damageCalcState.defenseSuperchargeOverrides[key];

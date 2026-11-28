@@ -78,7 +78,7 @@ async function initAccountApp(scope) {
         includePlayerModal: true
     });
 
-    initAccountPageInputs();
+    initAccountPageInputs(scope);
     initCrossTabAuthSync();
     renderDrawer();
 

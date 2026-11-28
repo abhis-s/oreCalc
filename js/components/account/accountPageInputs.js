@@ -237,96 +237,11 @@ async function handleDeletePasskey(credentialId) {
 }
 
 /**
- * Initializes all event listeners for the Account & Security page.
- */
-export function initAccountPageInputs() {
-    const guestSignInBtn = document.getElementById('account-guest-signin-btn');
-    guestSignInBtn?.addEventListener('click', () => openAuthModal('signin'));
-
-    const guestCreateBtn = document.getElementById('account-guest-create-btn');
-    guestCreateBtn?.addEventListener('click', () => openAuthModal('register'));
-
-    const supporterBadgeBtn = document.getElementById('account-profile-supporter-btn');
-    supporterBadgeBtn?.addEventListener('click', () => {
-        const isOpen = toggleSupporterPanel();
-        if (isOpen) {
-            hideCardHelpPopover();
-            toggleAvatarTray(false);
-        }
-    });
-
-    const toggleSupporterCodeBtn = document.getElementById('account-btn-toggle-supporter-code');
-    toggleSupporterCodeBtn?.addEventListener('click', () => {
-        const isOpen = toggleSupporterCodeDrawer();
-        if (isOpen) {
-            document.getElementById('account-supporter-code-input')?.focus();
-        }
-    });
-
-    const signOutBtn = document.getElementById('account-btn-signout');
-    signOutBtn?.addEventListener('click', handleSignOut);
-
-    // In-Page Passkeys Form & List
-    const addPasskeyBtn = document.getElementById('account-btn-add-passkey');
-    addPasskeyBtn?.addEventListener('click', handleAddPasskeySubmit);
-
-    const addPasskeyInput = document.getElementById('account-add-passkey-name');
-    addPasskeyInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            handleAddPasskeySubmit();
-        }
-    });
-
-    const passkeysListEl = document.getElementById('account-passkeys-items-list');
-    passkeysListEl?.addEventListener('click', (e) => {
-        const delBtn = /** @type {HTMLElement} */ (e.target).closest('.account-passkey-item__delete-btn');
-        if (delBtn) {
-            const credentialId = delBtn.getAttribute('data-credential-id') || '';
-            handleDeletePasskey(credentialId);
-        }
-    });
-
-    const exportBackupBtn = document.getElementById('account-btn-export-backup');
-    exportBackupBtn?.addEventListener('click', handleExportBackup);
-
-    const guestExportBackupBtn = document.getElementById('account-guest-export-backup');
-    guestExportBackupBtn?.addEventListener('click', handleExportBackup);
-
-    const restoreFileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-restore-file-input'));
-    const restoreBackupBtn = document.getElementById('account-btn-restore-backup');
-    restoreBackupBtn?.addEventListener('click', () => {
-        restoreFileInput?.click();
-    });
-
-    restoreFileInput?.addEventListener('change', (e) => {
-        const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
-        if (file) {
-            handleRestoreBackupFile(file).finally(() => {
-                if (restoreFileInput) restoreFileInput.value = '';
-            });
-        }
-    });
-
-    const guestRestoreFileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-guest-restore-file-input'));
-    const guestRestoreBackupBtn = document.getElementById('account-guest-restore-backup');
-    guestRestoreBackupBtn?.addEventListener('click', () => {
-        guestRestoreFileInput?.click();
-    });
-
-    guestRestoreFileInput?.addEventListener('change', (e) => {
-        const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
-        if (file) {
-            handleRestoreBackupFile(file).finally(() => {
-                if (guestRestoreFileInput) guestRestoreFileInput.value = '';
-            });
-        }
-    });
-
-/**
  * Wires up interactive controls for the guest mobile device pairing drawer.
+ *
+ * @param {import('../../core/routeLifecycleScope.js').RouteLifecycleScope | null} [scope=null]
  */
-function initGuestDeviceSync() {
+function initGuestDeviceSync(scope = null) {
     const toggleBtn = document.getElementById('account-guest-btn-toggle-pairing');
     const tabQr = document.getElementById('account-guest-tab-qr');
     const tabInput = document.getElementById('account-guest-tab-sync-code');
@@ -458,21 +373,114 @@ function initGuestDeviceSync() {
         }
     });
 
-    if (!isAccountInputsInitialized) {
+    const handlePlayerDropdownSync = () => {
+        if (!getAuthenticatedUser()) {
+            const hasRealPlayer = hasRealPlayerProfile();
+            renderAccountGuestPairingCard(hasRealPlayer);
+        }
+    };
+
+    if (scope && typeof scope.listen === 'function') {
+        scope.listen(document, 'app:playerDropdownSync', handlePlayerDropdownSync);
+    } else if (!isAccountInputsInitialized) {
         isAccountInputsInitialized = true;
-        document.addEventListener('app:playerDropdownSync', () => {
-            if (!getAuthenticatedUser()) {
-                const hasRealPlayer = hasRealPlayerProfile();
-                renderAccountGuestPairingCard(hasRealPlayer);
-            }
-        });
+        document.addEventListener('app:playerDropdownSync', handlePlayerDropdownSync);
     }
 }
 
-    initAccountAvatarModule();
+/**
+ * Initializes all event listeners for the Account & Security page.
+ *
+ * @param {import('../../core/routeLifecycleScope.js').RouteLifecycleScope | null} [scope=null]
+ */
+export function initAccountPageInputs(scope = null) {
+    const guestSignInBtn = document.getElementById('account-guest-signin-btn');
+    guestSignInBtn?.addEventListener('click', () => openAuthModal('signin'));
+
+    const guestCreateBtn = document.getElementById('account-guest-create-btn');
+    guestCreateBtn?.addEventListener('click', () => openAuthModal('register'));
+
+    const supporterBadgeBtn = document.getElementById('account-profile-supporter-btn');
+    supporterBadgeBtn?.addEventListener('click', () => {
+        const isOpen = toggleSupporterPanel();
+        if (isOpen) {
+            hideCardHelpPopover();
+            toggleAvatarTray(false);
+        }
+    });
+
+    const toggleSupporterCodeBtn = document.getElementById('account-btn-toggle-supporter-code');
+    toggleSupporterCodeBtn?.addEventListener('click', () => {
+        const isOpen = toggleSupporterCodeDrawer();
+        if (isOpen) {
+            document.getElementById('account-supporter-code-input')?.focus();
+        }
+    });
+
+    const signOutBtn = document.getElementById('account-btn-signout');
+    signOutBtn?.addEventListener('click', handleSignOut);
+
+    // In-Page Passkeys Form & List
+    const addPasskeyBtn = document.getElementById('account-btn-add-passkey');
+    addPasskeyBtn?.addEventListener('click', handleAddPasskeySubmit);
+
+    const addPasskeyInput = document.getElementById('account-add-passkey-name');
+    addPasskeyInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddPasskeySubmit();
+        }
+    });
+
+    const passkeysListEl = document.getElementById('account-passkeys-items-list');
+    passkeysListEl?.addEventListener('click', (e) => {
+        const delBtn = /** @type {HTMLElement} */ (e.target).closest('.account-passkey-item__delete-btn');
+        if (delBtn) {
+            const credentialId = delBtn.getAttribute('data-credential-id') || '';
+            handleDeletePasskey(credentialId);
+        }
+    });
+
+    const exportBackupBtn = document.getElementById('account-btn-export-backup');
+    exportBackupBtn?.addEventListener('click', handleExportBackup);
+
+    const guestExportBackupBtn = document.getElementById('account-guest-export-backup');
+    guestExportBackupBtn?.addEventListener('click', handleExportBackup);
+
+    const restoreFileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-restore-file-input'));
+    const restoreBackupBtn = document.getElementById('account-btn-restore-backup');
+    restoreBackupBtn?.addEventListener('click', () => {
+        restoreFileInput?.click();
+    });
+
+    restoreFileInput?.addEventListener('change', (e) => {
+        const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+        if (file) {
+            handleRestoreBackupFile(file).finally(() => {
+                if (restoreFileInput) restoreFileInput.value = '';
+            });
+        }
+    });
+
+    const guestRestoreFileInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-guest-restore-file-input'));
+    const guestRestoreBackupBtn = document.getElementById('account-guest-restore-backup');
+    guestRestoreBackupBtn?.addEventListener('click', () => {
+        guestRestoreFileInput?.click();
+    });
+
+    guestRestoreFileInput?.addEventListener('change', (e) => {
+        const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+        if (file) {
+            handleRestoreBackupFile(file).finally(() => {
+                if (guestRestoreFileInput) guestRestoreFileInput.value = '';
+            });
+        }
+    });
+
+    initAccountAvatarModule(scope);
     initAccountErasure();
-    initGuestDeviceSync();
+    initGuestDeviceSync(scope);
     initAccountPasswordModule();
-    initAccountSessionsModule();
+    initAccountSessionsModule(scope);
     initAccountSupporterModule();
 }

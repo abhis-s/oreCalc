@@ -12,7 +12,7 @@ import { compareVersions } from '../utils/versionUtils.js';
 import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from '../core/playerStorageSanitizer.js';
 import { normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
 
-import { loadUserData, markUserMigrated, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
+import { getApiBaseUrl, loadUserData, markUserMigrated, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
 import { isAuthenticated, purgeAccountDataOnLogout } from './authClientService.js';
 import { validateAndRenewSession } from './authSessionClientService.js';
 
@@ -100,11 +100,77 @@ async function pushStateToCloud(targetUserId, statePayload, isAuthed) {
 }
 
 /**
+ * Builds a sanitized single-player payload for cloud persistence (normal or unload keepalive).
+ *
+ * @param {Record<string, any>} rawPlayer
+ * @returns {Record<string, any>}
+ */
+export function buildSanitizedPlayerPayload(rawPlayer) {
+    if (!rawPlayer || typeof rawPlayer !== 'object') return rawPlayer;
+    const sanitizedPlayer = { ...rawPlayer };
+    if (sanitizedPlayer.heroes) {
+        sanitizedPlayer.heroes = typeof structuredClone === 'function'
+            ? structuredClone(sanitizedPlayer.heroes)
+            : safeJsonParse(JSON.stringify(sanitizedPlayer.heroes), {});
+        migrateHeroesToKeys(sanitizedPlayer.heroes);
+    }
+    if (sanitizedPlayer.playerProfile) {
+        sanitizedPlayer.playerProfile = sanitizePlayerProfile(sanitizedPlayer.playerProfile);
+    }
+    if (sanitizedPlayer.planner?.calendar?.dates) {
+        const cleanCalendar = {
+            ...sanitizedPlayer.planner.calendar,
+            dates: stripAutoPlacedCalendarChips(sanitizedPlayer.planner.calendar.dates)
+        };
+        delete cleanCalendar.isHydrated;
+        delete cleanCalendar.isDirty;
+        sanitizedPlayer.planner = {
+            ...sanitizedPlayer.planner,
+            calendar: cleanCalendar
+        };
+    }
+    return sanitizedPlayer;
+}
+
+/**
+ * Builds a sanitized full application state payload for cloud persistence.
+ *
+ * @param {Record<string, any>} stateObj
+ * @returns {Record<string, any>}
+ */
+export function buildSanitizedCloudStatePayload(stateObj) {
+    const sanitizedAllPlayers = {};
+    for (const [tag, pData] of Object.entries(stateObj?.allPlayersData || {})) {
+        if (!tag || normalizePlayerTag(tag) === 'DEFAULT0') continue;
+        sanitizedAllPlayers[tag] = buildSanitizedPlayerPayload(pData);
+    }
+
+    const uiSettingsToSave = { ...(stateObj?.uiSettings || {}) };
+    delete uiSettingsToSave.saveError;
+
+    const cleanTags = (Array.isArray(stateObj?.savedPlayerTags) ? stateObj.savedPlayerTags : [])
+        .map(normalizePlayerTag)
+        .filter(t => t && t !== 'DEFAULT0');
+
+    return {
+        appVersion: stateObj?.appVersion,
+        savedPlayerTags: cleanTags,
+        ...(Number(stateObj?.savedPlayerTagsUpdatedAt) > 0
+            ? { savedPlayerTagsUpdatedAt: Math.trunc(Number(stateObj.savedPlayerTagsUpdatedAt)) }
+            : {}),
+        uiSettings: uiSettingsToSave,
+        allPlayersData: sanitizedAllPlayers,
+        timestamp: stateObj?.timestamp
+    };
+}
+
+/**
  * Hydrates and synchronizes cloud player partitions into localStorage and in-memory state.
  *
  * @param {any} cloudData
+ * @param {{ overwrite?: boolean }} [options={}]
  */
-function hydrateMissingCloudPartitions(cloudData) {
+function hydrateMissingCloudPartitions(cloudData, { overwrite = false } = {}) {
     if (!cloudData?.allPlayersData || typeof cloudData.allPlayersData !== 'object') return;
     const activePrefix = getActivePlayerPrefix();
     for (const [tag, cPlayerData] of Object.entries(cloudData.allPlayersData)) {
@@ -114,20 +180,25 @@ function hydrateMissingCloudPartitions(cloudData) {
         }
         const clean = normalizePlayerTag(tag);
         const localKey = getPlayerStorageKey(clean, activePrefix);
-        const localStr = typeof localStorage !== 'undefined' ? localStorage.getItem(localKey) : null;
-        const localObj = localStr ? safeJsonParse(localStr, null) : null;
         try {
-            const mergedObj = {
-                ...(localObj || {}),
-                ...(cPlayerData || {}),
-                playerProfile: cPlayerData?.playerProfile || localObj?.playerProfile || null
-            };
-            const latestRefreshed = Math.max(
-                Number(localObj?.lastRefreshedAt) || 0,
-                Number(cPlayerData?.lastRefreshedAt) || 0
-            );
-            if (latestRefreshed > 0) {
-                mergedObj.lastRefreshedAt = latestRefreshed;
+            let mergedObj;
+            if (overwrite) {
+                mergedObj = { ...(cPlayerData || {}) };
+            } else {
+                const localStr = typeof localStorage !== 'undefined' ? localStorage.getItem(localKey) : null;
+                const localObj = localStr ? safeJsonParse(localStr, null) : null;
+                mergedObj = {
+                    ...(localObj || {}),
+                    ...(cPlayerData || {}),
+                    playerProfile: cPlayerData?.playerProfile || localObj?.playerProfile || null
+                };
+                const latestRefreshed = Math.max(
+                    Number(localObj?.lastRefreshedAt) || 0,
+                    Number(cPlayerData?.lastRefreshedAt) || 0
+                );
+                if (latestRefreshed > 0) {
+                    mergedObj.lastRefreshedAt = latestRefreshed;
+                }
             }
             if (typeof localStorage !== 'undefined') {
                 localStorage.setItem(localKey, JSON.stringify(mergedObj));
@@ -239,7 +310,23 @@ export async function initializeAppData() {
             logger.log("Server state reset detected. Discarding stale local data and adopting cloud state.");
             if (!cloudData.uiSettings) cloudData.uiSettings = {};
             cloudData.uiSettings.stateResetEpoch = cloudResetEpoch;
-            hydrateMissingCloudPartitions(cloudData);
+            if (typeof localStorage !== 'undefined') {
+                const cloudTagsSet = new Set([
+                    ...(Array.isArray(cloudData.savedPlayerTags) ? cloudData.savedPlayerTags : []),
+                    ...Object.keys(cloudData.allPlayersData || {})
+                ].map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0'));
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && (k.startsWith('clashCalc_player_') || k.startsWith('oreCalc_player_'))) {
+                        const rawTag = k.replace(/^(clashCalc_player_|oreCalc_player_)/, '');
+                        const cleanTag = normalizePlayerTag(rawTag);
+                        if (cleanTag && cleanTag !== 'DEFAULT0' && !cloudTagsSet.has(cleanTag)) {
+                            localStorage.removeItem(k);
+                        }
+                    }
+                }
+            }
+            hydrateMissingCloudPartitions(cloudData, { overwrite: true });
             return cloudData;
         }
 
@@ -260,13 +347,13 @@ export async function initializeAppData() {
                 }
                 if (hasCloudNewer && hasLocalNewer) {
                     logger.log("Authenticated account has concurrent slice updates. Merging local and cloud slices.");
-                    hydrateMissingCloudPartitions(mergedState);
+                    hydrateMissingCloudPartitions(mergedState, { overwrite: true });
                     await pushStateToCloud(getActiveUserId() || userId, mergedState, isAuthed);
                     return mergedState;
                 }
                 if (hasCloudNewer || (!hasLocalNewer && cloudTimestamp > localTimestamp)) {
                     logger.log("Authenticated account has newer cloud data. Automatically syncing from cloud.");
-                    hydrateMissingCloudPartitions(mergedState);
+                    hydrateMissingCloudPartitions(mergedState, { overwrite: true });
                     return mergedState;
                 }
                 if (hasLocalNewer || localTimestamp > cloudTimestamp) {
@@ -293,7 +380,7 @@ export async function initializeAppData() {
 
                 if (confirmed) {
                     logger.log("User chose to sync. Using cloud data.");
-                    hydrateMissingCloudPartitions(mergedState);
+                    hydrateMissingCloudPartitions(mergedState, { overwrite: true });
                     if (hasLocalNewer) {
                         await pushStateToCloud(userId, mergedState, isAuthed);
                     }
@@ -419,6 +506,69 @@ export function cancelPreferencesSaveTimer() {
     }
 }
 
+/**
+ * Immediately flushes a pending debounced preferences save timer if active.
+ *
+ * @param {{ keepalive?: boolean }} [options={}]
+ */
+export function flushPendingPreferencesSave({ keepalive = false } = {}) {
+    if (!preferencesSaveTimeout) return;
+    clearTimeout(preferencesSaveTimeout);
+    preferencesSaveTimeout = null;
+    const resolvers = pendingPreferencesResolvers;
+    pendingPreferencesResolvers = [];
+
+    if (typeof localStorage === 'undefined') {
+        resolvers.forEach(r => r(false));
+        return;
+    }
+
+    const isAuthed = isAuthenticated();
+    const hasRealPlayer = Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.some(t => t && t !== 'DEFAULT0');
+    const cloudSyncEnabled = state.uiSettings?.cloudSync !== false;
+    const currentUserId = getActiveUserId();
+    if (!currentUserId || (!isAuthed && (!hasRealPlayer || !cloudSyncEnabled))) {
+        resolvers.forEach(r => r(false));
+        return;
+    }
+
+    const preferences = { ...(state.uiSettings || {}) };
+    delete preferences.saveError;
+
+    if (keepalive) {
+        const url = `${getApiBaseUrl()}/api/user-data/preferences`;
+        const payload = JSON.stringify({ userId: currentUserId, preferences });
+        const headers = {
+            'Content-Type': 'application/json',
+            'x-app-version': (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || state.appVersion || '3.1.0'
+        };
+        const token = localStorage.getItem('clashCalc_authToken');
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        if (typeof fetch === 'function') {
+            fetch(url, {
+                method: 'PATCH',
+                headers,
+                body: payload,
+                keepalive: true
+            }).catch(() => {});
+        }
+        resolvers.forEach(r => r(true));
+        return;
+    }
+
+    saveUserPreferences(currentUserId, preferences)
+        .then(() => {
+            const prefUpdatedAt = Number(state.uiSettings?.updatedAt) || Date.now();
+            persistStoredAppSettings({ updatedAt: prefUpdatedAt });
+            resolvers.forEach(r => r(true));
+        })
+        .catch(() => {
+            resolvers.forEach(r => r(false));
+        });
+}
+
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('auth:state-change', () => {
         cancelPreferencesSaveTimer();
@@ -465,9 +615,8 @@ export async function triggerPreferencesSave(options = {}) {
                 delete preferences.saveError;
 
                 await saveUserPreferences(currentUserId, preferences);
-                const syncedPrefTime = new Date().toISOString();
-                state.timestamp = syncedPrefTime;
-                persistStoredAppSettings({ timestamp: syncedPrefTime });
+                const prefUpdatedAt = Number(state.uiSettings?.updatedAt) || Date.now();
+                persistStoredAppSettings({ updatedAt: prefUpdatedAt });
                 if (!silent) emitSavingStatus('success');
                 resolvers.forEach(r => r(true));
             } catch (error) {
@@ -525,71 +674,10 @@ export async function triggerCloudSave(options = {}) {
             }
 
             if (targetTag && state.allPlayersData[targetTag]) {
-                const rawPlayer = state.allPlayersData[targetTag];
-                const sanitizedPlayer = { ...rawPlayer };
-                if (sanitizedPlayer.heroes) {
-                    sanitizedPlayer.heroes = typeof structuredClone === 'function'
-                        ? structuredClone(sanitizedPlayer.heroes)
-                        : safeJsonParse(JSON.stringify(sanitizedPlayer.heroes), {});
-                    migrateHeroesToKeys(sanitizedPlayer.heroes);
-                }
-                if (sanitizedPlayer.playerProfile) {
-                    sanitizedPlayer.playerProfile = sanitizePlayerProfile(sanitizedPlayer.playerProfile);
-                }
-                if (sanitizedPlayer.planner?.calendar?.dates) {
-                    sanitizedPlayer.planner = {
-                        ...sanitizedPlayer.planner,
-                        calendar: {
-                            ...sanitizedPlayer.planner.calendar,
-                            dates: stripAutoPlacedCalendarChips(sanitizedPlayer.planner.calendar.dates)
-                        }
-                    };
-                }
+                const sanitizedPlayer = buildSanitizedPlayerPayload(state.allPlayersData[targetTag]);
                 await saveSinglePlayerData(currentUserId, targetTag, sanitizedPlayer);
             } else {
-                const sanitizedAllPlayers = {};
-                for (const [tag, pData] of Object.entries(state.allPlayersData)) {
-                    if (!tag || normalizePlayerTag(tag) === 'DEFAULT0') continue;
-                    if (!pData || typeof pData !== 'object') {
-                        sanitizedAllPlayers[tag] = pData;
-                        continue;
-                    }
-                    const cleanP = { ...pData };
-                    if (cleanP.heroes) {
-                        cleanP.heroes = typeof structuredClone === 'function'
-                            ? structuredClone(cleanP.heroes)
-                            : safeJsonParse(JSON.stringify(cleanP.heroes), {});
-                        migrateHeroesToKeys(cleanP.heroes);
-                    }
-                    if (cleanP.playerProfile) {
-                        cleanP.playerProfile = sanitizePlayerProfile(cleanP.playerProfile);
-                    }
-                    if (cleanP.planner?.calendar?.dates) {
-                        cleanP.planner = {
-                            ...cleanP.planner,
-                            calendar: {
-                                ...cleanP.planner.calendar,
-                                dates: stripAutoPlacedCalendarChips(cleanP.planner.calendar.dates)
-                            }
-                        };
-                    }
-                    sanitizedAllPlayers[tag] = cleanP;
-                }
-
-                const uiSettingsToSave = { ...(state.uiSettings || {}) };
-                delete uiSettingsToSave.saveError;
-
-                const cleanTags = (state.savedPlayerTags || [])
-                    .map(normalizePlayerTag)
-                    .filter(t => t && t !== 'DEFAULT0');
-
-                const stateToSave = {
-                    appVersion: state.appVersion,
-                    savedPlayerTags: cleanTags,
-                    uiSettings: uiSettingsToSave,
-                    allPlayersData: sanitizedAllPlayers,
-                    timestamp: state.timestamp,
-                };
+                const stateToSave = buildSanitizedCloudStatePayload(state);
                 await saveUserData(currentUserId, stateToSave);
             }
 

@@ -408,6 +408,7 @@
  * @property {string} [timestamp] - Last update timestamp
  * @property {string} [activeTab] - Currently active UI tab ID
  * @property {string[]} savedPlayerTags - List of saved player tags
+ * @property {number} [savedPlayerTagsUpdatedAt] - Epoch ms timestamp of last savedPlayerTags modification
  * @property {Record<string, PlayerData>} allPlayersData - State slices keyed by player tag
  * @property {Record<string, HeroItem>} heroes - Active player heroes
  * @property {OreQuantity} storedOres - Active player stored ores

@@ -9,10 +9,10 @@ import { toCamelCase } from '../../utils/stringUtils.js';
  * @param {string} equipKeyOrName - Equipment identifier.
  * @param {string} rarity - Equipment rarity.
  * @param {import('../../core/types.js').AppState | any} [state=null] - Global state for ownership check.
- * @param {number} [currentYear=new Date().getFullYear()] - Year check (Blizzard Axe exception active in < 2027).
+ * @param {number} [currentYear=new Date().getUTCFullYear()] - Year check (Blizzard Axe exception active in < 2027).
  * @returns {boolean}
  */
-export function isEligibleForCraftPassPrelevel(equipKeyOrName, rarity, state = null, currentYear = new Date().getFullYear()) {
+export function isEligibleForCraftPassPrelevel(equipKeyOrName, rarity, state = null, currentYear = new Date().getUTCFullYear()) {
     if (!equipKeyOrName) return false;
     const isUnowned = isEquipmentServerUnowned(equipKeyOrName, state);
     if (!isUnowned) return false;
@@ -34,23 +34,47 @@ export function isEligibleForCraftPassPrelevel(equipKeyOrName, rarity, state = n
 }
 
 /**
- * Synchronizes pre-leveled levels across eligible unowned equipment based on Craft Pass purchase state.
+ * Computes pure level update descriptors for eligible unowned equipment based on Craft Pass state.
+ * Preserves user-edited levels above CRAFT_PASS_PRELEVEL on enable, and only resets items
+ * sitting at CRAFT_PASS_PRELEVEL back to 1 on disable.
  *
- * @param {Record<string, any>} heroesState - Heroes dictionary in state.
+ * @param {Record<string, any>} heroesState - Heroes dictionary in state (never mutated).
  * @param {boolean} isCraftPassBought - Whether Craft Pass is active.
  * @param {any} [appState=null] - Full application state.
- * @param {number} [currentYear=new Date().getFullYear()] - Year check.
+ * @param {number} [currentYear=new Date().getUTCFullYear()] - Year check.
+ * @returns {Array<{ heroKey: string, equipKey: string, nextLevel: number }>}
  */
-export function syncCraftPassPreleveling(heroesState, isCraftPassBought, appState = null, currentYear = new Date().getFullYear()) {
-    if (!heroesState || typeof heroesState !== 'object') return;
-    const targetLevel = isCraftPassBought ? CRAFT_PASS_PRELEVEL : 1;
+export function getCraftPassPrelevelUpdates(heroesState, isCraftPassBought, appState = null, currentYear = new Date().getUTCFullYear()) {
+    /** @type {Array<{ heroKey: string, equipKey: string, nextLevel: number }>} */
+    const updates = [];
+    if (!heroesState || typeof heroesState !== 'object') return updates;
+
+    const seenItems = new Set();
+
+    const maybeRecord = (heroKey, equipKey, item) => {
+        if (!item || typeof item !== 'object' || seenItems.has(item)) return;
+        seenItems.add(item);
+        const currentLevel = Number(item.level) || 1;
+        if (isCraftPassBought) {
+            if (currentLevel < CRAFT_PASS_PRELEVEL) {
+                updates.push({ heroKey, equipKey, nextLevel: CRAFT_PASS_PRELEVEL });
+            }
+        } else if (currentLevel === CRAFT_PASS_PRELEVEL) {
+            updates.push({ heroKey, equipKey, nextLevel: 1 });
+        }
+    };
 
     // Check Barbarian King Blizzard Axe
-    const bk = heroesState.barbarianKing || heroesState['Barbarian King'];
+    const bkKey = Object.hasOwn(heroesState, 'barbarianKing')
+        ? 'barbarianKing'
+        : (Object.hasOwn(heroesState, 'Barbarian King') ? 'Barbarian King' : null);
+    const bk = bkKey ? heroesState[bkKey] : null;
     if (bk?.equipment) {
-        const axe = bk.equipment.blizzardAxe || bk.equipment['Blizzard Axe'];
-        if (axe && isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', appState, currentYear)) {
-            axe.level = targetLevel;
+        const axeKey = Object.hasOwn(bk.equipment, 'blizzardAxe')
+            ? 'blizzardAxe'
+            : (Object.hasOwn(bk.equipment, 'Blizzard Axe') ? 'Blizzard Axe' : null);
+        if (axeKey && isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', appState, currentYear)) {
+            maybeRecord(bkKey, axeKey, bk.equipment[axeKey]);
         }
     }
 
@@ -61,10 +85,13 @@ export function syncCraftPassPreleveling(heroesState, isCraftPassBought, appStat
         for (const eqKey of Object.keys(hero.equipment)) {
             if (isComingSoonEquipment(eqKey)) {
                 const item = hero.equipment[eqKey];
-                if (item && item.type === 'legendary' && isEligibleForCraftPassPrelevel(eqKey, 'legendary', appState, currentYear)) {
-                    item.level = targetLevel;
+                const normalizedRarity = (item?.type || '').toLowerCase();
+                if (item && normalizedRarity === 'legendary' && isEligibleForCraftPassPrelevel(eqKey, 'legendary', appState, currentYear)) {
+                    maybeRecord(hKey, eqKey, item);
                 }
             }
         }
     }
+
+    return updates;
 }

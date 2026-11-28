@@ -17,6 +17,34 @@ const PLAYER_SYNC_SLICES = Object.freeze([
     'currency'
 ]);
 
+const MAX_FUTURE_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * Clamps an epoch millisecond timestamp to prevent future-skewed device clocks
+ * from permanently dominating Last-Write-Wins merges.
+ *
+ * @param {any} rawMs - Candidate epoch timestamp in milliseconds.
+ * @param {number} [nowMs=Date.now()] - Reference current epoch timestamp in ms.
+ * @returns {number} Clamped non-negative integer epoch timestamp.
+ */
+function clampLwwTimestamp(rawMs, nowMs = Date.now()) {
+    const val = Number(rawMs);
+    if (!Number.isFinite(val) || val <= 0) return 0;
+    const maxAllowed = Number.isFinite(nowMs) ? Math.trunc(nowMs) + MAX_FUTURE_CLOCK_SKEW_MS : Math.trunc(val);
+    return Math.min(Math.trunc(val), maxAllowed);
+}
+
+/**
+ * Serializes normalized savedPlayerTags for change detection.
+ *
+ * @param {any} tags
+ * @returns {string}
+ */
+function serializeSavedPlayerTags(tags) {
+    if (!Array.isArray(tags)) return '[]';
+    return JSON.stringify(tags.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0'));
+}
+
 /**
  * Creates a default sliceTimestamps map initialized to the given epoch timestamp.
  *
@@ -40,17 +68,21 @@ export function createDefaultSliceTimestamps(initialMs = 0) {
  *
  * @param {Record<string, any> | null | undefined} rawTimestamps - Existing sliceTimestamps map.
  * @param {number} [fallbackMs=0] - Fallback epoch timestamp for missing slices.
+ * @param {number} [nowMs=Date.now()] - Reference clock for future-skew clamping.
  * @returns {Record<string, number>}
  */
-export function normalizeSliceTimestamps(rawTimestamps, fallbackMs = 0) {
-    const base = createDefaultSliceTimestamps(fallbackMs);
+export function normalizeSliceTimestamps(rawTimestamps, fallbackMs = 0, nowMs = Date.now()) {
+    const clampedFallback = clampLwwTimestamp(fallbackMs, nowMs);
+    const base = createDefaultSliceTimestamps(clampedFallback);
     if (!rawTimestamps || typeof rawTimestamps !== 'object') {
         return base;
     }
     for (const sliceKey of PLAYER_SYNC_SLICES) {
         if (rawTimestamps[sliceKey] !== undefined) {
             const val = Number(rawTimestamps[sliceKey]);
-            base[sliceKey] = Number.isFinite(val) && val >= 0 ? Math.trunc(val) : base[sliceKey];
+            base[sliceKey] = Number.isFinite(val) && val >= 0
+                ? clampLwwTimestamp(val, nowMs)
+                : base[sliceKey];
         }
     }
     return base;
@@ -106,15 +138,18 @@ function serializeUiSettings(uiSettings) {
  * Captures a pre-mutation snapshot of the active player's slices and uiSettings.
  *
  * @param {Record<string, any>} stateObj - Current application state.
- * @returns {{ activeTag: string, slices: Record<string, string>, uiSettingsJson: string }}
+ * @param {{ preferencesOnly?: boolean, allowedSlices?: string[] }} [options={}] - Scoping options to avoid redundant serialization.
+ * @returns {{ activeTag: string, slices: Record<string, string>, uiSettingsJson: string, savedPlayerTagsJson: string }}
  */
-export function snapshotActivePlayerSlices(stateObj) {
+export function snapshotActivePlayerSlices(stateObj, options = {}) {
     const activeTag = normalizePlayerTag(stateObj?.savedPlayerTags?.[0]);
+    const allowedSet = Array.isArray(options.allowedSlices) ? new Set(options.allowedSlices) : null;
     /** @type {Record<string, string>} */
     const slices = {};
-    if (activeTag && activeTag !== 'DEFAULT0') {
+    if (!options.preferencesOnly && activeTag && activeTag !== 'DEFAULT0') {
         const partition = stateObj?.allPlayersData?.[activeTag];
         for (const sliceKey of PLAYER_SYNC_SLICES) {
+            if (allowedSet && !allowedSet.has(sliceKey)) continue;
             const val = sliceKey === 'currency'
                 ? (partition?.currency || stateObj?.uiSettings?.currency)
                 : (stateObj?.[sliceKey] ?? partition?.[sliceKey]);
@@ -124,7 +159,8 @@ export function snapshotActivePlayerSlices(stateObj) {
     return {
         activeTag,
         slices,
-        uiSettingsJson: serializeUiSettings(stateObj?.uiSettings)
+        uiSettingsJson: allowedSet ? '' : serializeUiSettings(stateObj?.uiSettings),
+        savedPlayerTagsJson: (options.preferencesOnly || allowedSet) ? '' : serializeSavedPlayerTags(stateObj?.savedPlayerTags)
     };
 }
 
@@ -133,20 +169,29 @@ export function snapshotActivePlayerSlices(stateObj) {
  * strictly for the slices that were modified.
  *
  * @param {Record<string, any>} stateObj - Current application state after updateFn().
- * @param {{ activeTag: string, slices: Record<string, string>, uiSettingsJson: string } | null} prevSnapshot - Pre-mutation snapshot.
+ * @param {{ activeTag: string, slices: Record<string, string>, uiSettingsJson: string, savedPlayerTagsJson?: string } | null} prevSnapshot - Pre-mutation snapshot.
  * @param {number} nowMs - Current mutation epoch timestamp in milliseconds.
  * @param {{ preferencesOnly?: boolean, allowedSlices?: string[] }} [options={}] - Update options.
  */
 export function stampModifiedPlayerSlices(stateObj, prevSnapshot, nowMs, options = {}) {
     if (!stateObj || !prevSnapshot) return;
     const allowedSet = Array.isArray(options.allowedSlices) ? new Set(options.allowedSlices) : null;
-    const nextUiJson = serializeUiSettings(stateObj.uiSettings);
-    if (!allowedSet && (options.preferencesOnly || (nextUiJson && nextUiJson !== prevSnapshot.uiSettingsJson))) {
-        if (stateObj.uiSettings && typeof stateObj.uiSettings === 'object') {
-            stateObj.uiSettings.updatedAt = nowMs;
+    if (!allowedSet) {
+        const nextUiJson = serializeUiSettings(stateObj.uiSettings);
+        if (options.preferencesOnly || (nextUiJson && nextUiJson !== prevSnapshot.uiSettingsJson)) {
+            if (stateObj.uiSettings && typeof stateObj.uiSettings === 'object') {
+                stateObj.uiSettings.updatedAt = nowMs;
+            }
         }
     }
     if (options.preferencesOnly) return;
+
+    if (!allowedSet && prevSnapshot.savedPlayerTagsJson !== undefined) {
+        const nextTagsJson = serializeSavedPlayerTags(stateObj.savedPlayerTags);
+        if (nextTagsJson !== prevSnapshot.savedPlayerTagsJson) {
+            stateObj.savedPlayerTagsUpdatedAt = nowMs;
+        }
+    }
 
     const currentTag = normalizePlayerTag(stateObj.savedPlayerTags?.[0]);
     if (!currentTag || currentTag === 'DEFAULT0' || currentTag !== prevSnapshot.activeTag) {
@@ -180,9 +225,10 @@ export function stampModifiedPlayerSlices(stateObj, prevSnapshot, nowMs, options
  * @param {Record<string, any> | null | undefined} cloudPlayer - Cloud player partition.
  * @param {number} [localFallbackMs=0] - Fallback timestamp for legacy local partitions lacking sliceTimestamps.
  * @param {number} [cloudFallbackMs=0] - Fallback timestamp for legacy cloud partitions lacking sliceTimestamps.
+ * @param {number} [nowMs=Date.now()] - Reference clock for future-skew clamping.
  * @returns {{ mergedPlayer: Record<string, any>, hasLocalNewer: boolean, hasCloudNewer: boolean }}
  */
-export function mergePlayerPartitionsLWW(localPlayer, cloudPlayer, localFallbackMs = 0, cloudFallbackMs = 0) {
+export function mergePlayerPartitionsLWW(localPlayer, cloudPlayer, localFallbackMs = 0, cloudFallbackMs = 0, nowMs = Date.now()) {
     if (!localPlayer && !cloudPlayer) {
         return { mergedPlayer: {}, hasLocalNewer: false, hasCloudNewer: false };
     }
@@ -193,12 +239,14 @@ export function mergePlayerPartitionsLWW(localPlayer, cloudPlayer, localFallback
         return { mergedPlayer: { ...localPlayer }, hasLocalNewer: true, hasCloudNewer: false };
     }
 
+    const clampedLocalFallback = clampLwwTimestamp(localFallbackMs, nowMs);
+    const clampedCloudFallback = clampLwwTimestamp(cloudFallbackMs, nowMs);
     const hasLocalMap = Boolean(localPlayer.sliceTimestamps && typeof localPlayer.sliceTimestamps === 'object');
     const hasCloudMap = Boolean(cloudPlayer.sliceTimestamps && typeof cloudPlayer.sliceTimestamps === 'object');
-    const localTs = normalizeSliceTimestamps(localPlayer.sliceTimestamps, hasLocalMap ? 0 : localFallbackMs);
-    const cloudTs = normalizeSliceTimestamps(cloudPlayer.sliceTimestamps, hasCloudMap ? 0 : cloudFallbackMs);
+    const localTs = normalizeSliceTimestamps(localPlayer.sliceTimestamps, hasLocalMap ? 0 : clampedLocalFallback, nowMs);
+    const cloudTs = normalizeSliceTimestamps(cloudPlayer.sliceTimestamps, hasCloudMap ? 0 : clampedCloudFallback, nowMs);
 
-    const preferCloudOnTie = cloudFallbackMs >= localFallbackMs;
+    const preferCloudOnTie = clampedCloudFallback >= clampedLocalFallback;
     const mergedPlayer = preferCloudOnTie
         ? { ...localPlayer, ...cloudPlayer }
         : { ...cloudPlayer, ...localPlayer };
@@ -278,19 +326,24 @@ export function mergePlayerPartitionsLWW(localPlayer, cloudPlayer, localFallback
  *
  * @param {Record<string, any>} localData - Local application state.
  * @param {Record<string, any>} cloudData - Cloud application state.
+ * @param {number} [nowMs=Date.now()] - Reference clock for future-skew clamping.
  * @returns {{ mergedState: Record<string, any>, hasLocalNewer: boolean, hasCloudNewer: boolean }}
  */
-export function mergeAppStatesLWW(localData, cloudData) {
+export function mergeAppStatesLWW(localData, cloudData, nowMs = Date.now()) {
     const rawCloudTime = new Date(cloudData?.timestamp || 0).getTime();
     const rawLocalTime = new Date(localData?.timestamp || 0).getTime();
-    const cloudMs = Number.isFinite(rawCloudTime) ? rawCloudTime : 0;
-    const localMs = Number.isFinite(rawLocalTime) ? rawLocalTime : 0;
+    const cloudMs = clampLwwTimestamp(rawCloudTime, nowMs);
+    const localMs = clampLwwTimestamp(rawLocalTime, nowMs);
     const cloudIsNewerRoot = cloudMs >= localMs;
 
     let hasLocalNewer = false;
     let hasCloudNewer = false;
 
-    const primaryTagsSource = cloudIsNewerRoot
+    const lTagsTime = clampLwwTimestamp(localData?.savedPlayerTagsUpdatedAt ?? localMs, nowMs);
+    const cTagsTime = clampLwwTimestamp(cloudData?.savedPlayerTagsUpdatedAt ?? cloudMs, nowMs);
+    const cloudWinsTags = cTagsTime > lTagsTime || (cTagsTime === lTagsTime && cloudIsNewerRoot);
+
+    const primaryTagsSource = cloudWinsTags
         ? (Array.isArray(cloudData?.savedPlayerTags) && cloudData.savedPlayerTags.length > 0 ? cloudData.savedPlayerTags : localData?.savedPlayerTags)
         : (Array.isArray(localData?.savedPlayerTags) && localData.savedPlayerTags.length > 0 ? localData.savedPlayerTags : cloudData?.savedPlayerTags);
 
@@ -306,7 +359,7 @@ export function mergeAppStatesLWW(localData, cloudData) {
         .filter(t => t && t !== 'DEFAULT0');
 
     if (JSON.stringify(localTagsClean) !== JSON.stringify(cloudTagsClean)) {
-        if (cloudIsNewerRoot) {
+        if (cloudWinsTags) {
             hasCloudNewer = true;
         } else {
             hasLocalNewer = true;
@@ -332,15 +385,16 @@ export function mergeAppStatesLWW(localData, cloudData) {
             lPlayer,
             cPlayer,
             localMs,
-            cloudMs
+            cloudMs,
+            nowMs
         );
         mergedAllPlayers[cleanTag] = mergedPlayer;
         if (pLocalNewer) hasLocalNewer = true;
         if (pCloudNewer) hasCloudNewer = true;
     }
 
-    const lUiTime = Number(localData?.uiSettings?.updatedAt ?? localMs) || 0;
-    const cUiTime = Number(cloudData?.uiSettings?.updatedAt ?? cloudMs) || 0;
+    const lUiTime = clampLwwTimestamp(localData?.uiSettings?.updatedAt ?? localMs, nowMs);
+    const cUiTime = clampLwwTimestamp(cloudData?.uiSettings?.updatedAt ?? cloudMs, nowMs);
     let mergedUiSettings;
     if (lUiTime > cUiTime) {
         mergedUiSettings = { ...(cloudData?.uiSettings || {}), ...(localData?.uiSettings || {}), updatedAt: lUiTime };
@@ -371,8 +425,9 @@ export function mergeAppStatesLWW(localData, cloudData) {
 
     const latestMs = Math.max(localMs, cloudMs);
     const resolvedTimestamp = latestMs > 0
-        ? (cloudMs >= localMs ? (cloudData?.timestamp || new Date(latestMs).toISOString()) : (localData?.timestamp || new Date(latestMs).toISOString()))
-        : new Date().toISOString();
+        ? new Date(latestMs).toISOString()
+        : new Date(0).toISOString();
+    const resolvedTagsUpdatedAt = Math.max(lTagsTime, cTagsTime);
 
     const mergedState = {
         ...(cloudIsNewerRoot ? localData : cloudData),
@@ -380,6 +435,7 @@ export function mergeAppStatesLWW(localData, cloudData) {
         appVersion: cloudData?.appVersion || localData?.appVersion || '3.1.0',
         timestamp: resolvedTimestamp,
         savedPlayerTags,
+        ...(resolvedTagsUpdatedAt > 0 ? { savedPlayerTagsUpdatedAt: resolvedTagsUpdatedAt } : {}),
         uiSettings: mergedUiSettings,
         allPlayersData: mergedAllPlayers
     };

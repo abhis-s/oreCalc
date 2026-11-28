@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
     isEligibleForCraftPassPrelevel,
-    syncCraftPassPreleveling
+    getCraftPassPrelevelUpdates
 } from '../../js/domain/equipment/craftPassPrelevelDomain.js';
 import { createComingSoonEquipmentItem } from '../../js/domain/equipment/comingSoonEquipmentDomain.js';
 import { getDefaultEquipmentUnlockLevel } from '../../js/domain/income/heroJourneyResolution.js';
@@ -55,43 +55,50 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
         });
     });
 
-    describe('syncCraftPassPreleveling', () => {
-        test('sets unowned Blizzard Axe and Coming Soon Legendary to Level 15 when Craft Pass is bought in 2026', () => {
+    describe('getCraftPassPrelevelUpdates', () => {
+        test('computes Level 15 updates for unowned Blizzard Axe and Coming Soon Legendary without mutating input', () => {
             const heroesState = {
                 barbarianKing: {
                     equipment: {
                         blizzardAxe: { level: 1, checked: false },
-                        comingSoon: { level: 1, checked: true, type: 'legendary' }
+                        comingSoon: { level: 1, checked: true, type: 'Legendary' }
                     }
                 }
             };
             const appState = { playerProfile: null };
 
-            syncCraftPassPreleveling(heroesState, true, appState, 2026);
+            const updates = getCraftPassPrelevelUpdates(heroesState, true, appState, 2026);
 
-            assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.level, 15);
-            assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.checked, false);
-            assert.equal(heroesState.barbarianKing.equipment.comingSoon.level, 15);
-        });
-
-        test('resets unowned Blizzard Axe and Coming Soon Legendary to Level 1 when Craft Pass is not bought', () => {
-            const heroesState = {
-                barbarianKing: {
-                    equipment: {
-                        blizzardAxe: { level: 15, checked: false },
-                        comingSoon: { level: 15, checked: true, type: 'legendary' }
-                    }
-                }
-            };
-            const appState = { playerProfile: null };
-
-            syncCraftPassPreleveling(heroesState, false, appState, 2026);
-
+            assert.deepEqual(updates, [
+                { heroKey: 'barbarianKing', equipKey: 'blizzardAxe', nextLevel: 15 },
+                { heroKey: 'barbarianKing', equipKey: 'comingSoon', nextLevel: 15 }
+            ]);
+            // Pure: input state is never mutated
             assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.level, 1);
             assert.equal(heroesState.barbarianKing.equipment.comingSoon.level, 1);
         });
 
-        test('strictly never overwrites owned equipment levels during Craft Pass state changes', () => {
+        test('resets only Level 15 pre-leveled items back to Level 1 when Craft Pass is disabled and preserves manual levels', () => {
+            const heroesState = {
+                barbarianKing: {
+                    equipment: {
+                        blizzardAxe: { level: 15, checked: false },
+                        comingSoon: { level: 22, checked: true, type: 'legendary' }
+                    }
+                }
+            };
+            const appState = { playerProfile: null };
+
+            // Enabling does not lower manual level 22
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, 2026), []);
+
+            // Disabling resets level 15 back to 1 but preserves manual level 22
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, 2026), [
+                { heroKey: 'barbarianKing', equipKey: 'blizzardAxe', nextLevel: 1 }
+            ]);
+        });
+
+        test('strictly never emits updates for owned equipment during Craft Pass state changes', () => {
             const heroesState = {
                 barbarianKing: {
                     equipment: {
@@ -105,11 +112,8 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
                 }
             };
 
-            syncCraftPassPreleveling(heroesState, true, appState, 2026);
-            assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.level, 23);
-
-            syncCraftPassPreleveling(heroesState, false, appState, 2026);
-            assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.level, 23);
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, 2026), []);
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, 2026), []);
         });
     });
 

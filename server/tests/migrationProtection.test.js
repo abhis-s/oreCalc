@@ -728,4 +728,80 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         assert.equal(result.body.reason, 'sessionRevoked');
         assert.equal(mockUserStore.has(testUserId), false);
     });
+
+    test('POST /api/user-data/save preserves newer savedPlayerTagsUpdatedAt and PATCH /preferences preserves root timestamp', async () => {
+        const testUserId = 'lww-tags-uuid-0008';
+        const baselineTimestamp = '2026-11-20T10:00:00.000Z';
+        mockAccountStore.set('lwwuser', {
+            username: 'LwwUser',
+            userId: testUserId,
+            sessions: [{ sessionId: 'sess_lww', createdAt: Date.now(), lastActiveAt: Date.now() }]
+        });
+        mockUserStore.set(testUserId, {
+            appVersion: '3.1.0',
+            savedPlayerTags: ['8PJYGUJC', '2PP'],
+            savedPlayerTagsUpdatedAt: 1_795_000_200_000,
+            timestamp: baselineTimestamp,
+            ownerAccount: 'LwwUser',
+            authRequired: true,
+            uiSettings: { theme: 'dark' }
+        });
+        const token = generateToken({ username: 'LwwUser', userId: testUserId }, 'sess_lww');
+
+        const saveRes = await new Promise((resolve) => {
+            dispatchRoute({
+                method: 'POST',
+                url: '/save',
+                headers: {
+                    'content-type': 'application/json',
+                    'authorization': `Bearer ${token}`,
+                    'x-app-version': '3.1.0'
+                },
+                body: {
+                    userId: testUserId,
+                    data: {
+                        appVersion: '3.1.0',
+                        savedPlayerTags: ['8PJYGUJC'],
+                        savedPlayerTagsUpdatedAt: 1_795_000_100_000,
+                        timestamp: '2026-11-20T11:00:00.000Z',
+                        uiSettings: { theme: 'dark' }
+                    }
+                }
+            }, {
+                statusCode: 200,
+                status(code) { this.statusCode = code; return this; },
+                json(payload) { resolve({ status: this.statusCode, body: payload }); }
+            }, () => {});
+        });
+
+        assert.equal(saveRes.status, 200);
+        const afterSave = mockUserStore.get(testUserId);
+        assert.deepEqual(afterSave.savedPlayerTags, ['8PJYGUJC', '2PP']);
+        assert.equal(afterSave.savedPlayerTagsUpdatedAt, 1_795_000_200_000);
+
+        const prefRes = await new Promise((resolve) => {
+            dispatchRoute({
+                method: 'PATCH',
+                url: '/preferences',
+                headers: {
+                    'content-type': 'application/json',
+                    'authorization': `Bearer ${token}`,
+                    'x-app-version': '3.1.0'
+                },
+                body: {
+                    userId: testUserId,
+                    preferences: { theme: 'light' }
+                }
+            }, {
+                statusCode: 200,
+                status(code) { this.statusCode = code; return this; },
+                json(payload) { resolve({ status: this.statusCode, body: payload }); }
+            }, () => {});
+        });
+
+        assert.equal(prefRes.status, 200);
+        const afterPref = mockUserStore.get(testUserId);
+        assert.equal(afterPref.timestamp, '2026-11-20T11:00:00.000Z');
+        assert.equal(afterPref.uiSettings.theme, 'light');
+    });
 });

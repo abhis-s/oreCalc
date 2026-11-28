@@ -226,30 +226,18 @@ async function navigateTo(targetUrl, options = {}) {
 
     isTransitioning = true;
 
-    // Display route transition loader inside main content and tear down previous route extras
+    // Display route transition loader inside main content without tearing down active route yet
     const currentMain = document.getElementById('main-content');
     if (currentMain) {
         navigatorUiHooks.onShowLoader?.(currentMain);
     }
-    const currentExtras = document.getElementById('tool-extras');
-    if (currentExtras) {
-        currentExtras.replaceChildren();
-    }
-    if (!options.isPopState && !url.hash) {
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-
-    if (currentActiveRoute) {
-        const activeHandler = routeHandlers.get(currentActiveRoute);
-        if (activeHandler && typeof activeHandler.destroy === 'function') {
-            try { activeHandler.destroy(); } catch (_) {}
-        }
-        currentActiveRoute = null;
-    }
 
     const abortController = new AbortController();
     let didCommitHistory = false;
+    let didTriggerHardFallback = false;
     const fallbackHardNavigate = () => {
+        if (didTriggerHardFallback) return;
+        didTriggerHardFallback = true;
         if (didCommitHistory) {
             if (typeof window.location.replace === 'function') {
                 window.location.replace(url.href);
@@ -272,7 +260,7 @@ async function navigateTo(targetUrl, options = {}) {
         const response = await fetch(url.href, { signal: abortController.signal });
         if (!response.ok) {
             clearTimeout(timeoutId);
-            window.location.href = url.href;
+            fallbackHardNavigate();
             return false;
         }
 
@@ -283,6 +271,21 @@ async function navigateTo(targetUrl, options = {}) {
         await ensureStylesheets(newDoc);
 
         const performSwap = async () => {
+            if (currentActiveRoute) {
+                const activeHandler = routeHandlers.get(currentActiveRoute);
+                if (activeHandler && typeof activeHandler.destroy === 'function') {
+                    try { activeHandler.destroy(); } catch (_) {}
+                }
+                currentActiveRoute = null;
+            }
+            const currentExtras = document.getElementById('tool-extras');
+            if (currentExtras) {
+                currentExtras.replaceChildren();
+            }
+            if (!options.isPopState && !url.hash) {
+                window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+            }
+
             syncHeadForRoute(newDoc);
             syncRouteStylesheets(newDoc);
             document.body.className = computeSynchronizedBodyClasses(
@@ -417,8 +420,11 @@ async function navigateTo(targetUrl, options = {}) {
         fallbackHardNavigate();
         return false;
     } finally {
+        document.documentElement.removeAttribute('data-transition-type');
         isTransitioning = false;
-        if (pendingNavigation) {
+        if (didTriggerHardFallback) {
+            pendingNavigation = null;
+        } else if (pendingNavigation) {
             const next = pendingNavigation;
             pendingNavigation = null;
             void navigateTo(next.targetUrl, next.options);

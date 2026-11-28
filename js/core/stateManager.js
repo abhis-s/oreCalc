@@ -4,7 +4,13 @@ import { normalizePlayerTag, getPlayerStorageKey, getStorageItem } from './stora
 import { getDefaultPlayerState, state } from './state.js';
 import { snapshotActivePlayerSlices, stampModifiedPlayerSlices } from './stateSliceSync.js';
 import { getApiBaseUrl } from '../services/apiService.js';
-import { triggerPreferencesSave, triggerCloudSave } from '../services/cloudSaveService.js';
+import {
+    buildSanitizedCloudStatePayload,
+    buildSanitizedPlayerPayload,
+    flushPendingPreferencesSave,
+    triggerPreferencesSave,
+    triggerCloudSave
+} from '../services/cloudSaveService.js';
 
 let stateUpdateCallback = null;
 let cloudSaveTimeout = null;
@@ -53,18 +59,18 @@ export function handleStateUpdate(updateFn, silent = false, options = {}) {
     const prevTimestamp = state.timestamp;
     const prevDirty = state.planner?.calendar?.isDirty;
     const prevSliceSnapshot = (!options.isTabSwitch && !options.skipSave)
-        ? snapshotActivePlayerSlices(state)
+        ? snapshotActivePlayerSlices(state, options)
         : null;
     if (!silent && !options.isTabSwitch && !options.skipSave && state.planner?.calendar) {
         state.planner.calendar.isDirty = true;
     }
-    if (!options.isTabSwitch && !options.skipSave) {
+    if (!options.isTabSwitch && !options.skipSave && !options.preferencesOnly) {
         state.timestamp = new Date().toISOString();
     }
     try {
         updateFn();
     } catch (err) {
-        if (!options.isTabSwitch && !options.skipSave) {
+        if (!options.isTabSwitch && !options.skipSave && !options.preferencesOnly) {
             state.timestamp = prevTimestamp;
         }
         if (!silent && !options.isTabSwitch && !options.skipSave && state.planner?.calendar) {
@@ -74,7 +80,10 @@ export function handleStateUpdate(updateFn, silent = false, options = {}) {
     }
 
     if (!options.isTabSwitch && !options.skipSave) {
-        stampModifiedPlayerSlices(state, prevSliceSnapshot, Date.parse(state.timestamp) || Date.now(), options);
+        const mutationNowMs = options.preferencesOnly
+            ? Date.now()
+            : (Date.parse(state.timestamp) || Date.now());
+        stampModifiedPlayerSlices(state, prevSliceSnapshot, mutationNowMs, options);
     }
 
     if (stateUpdateCallback) {
@@ -192,6 +201,13 @@ export function switchActivePlayer(newTag, options = {}) {
     }, Boolean(options.silent), options);
 }
 
+function getUtf8ByteLength(str) {
+    if (typeof TextEncoder !== 'undefined') {
+        return new TextEncoder().encode(str).byteLength;
+    }
+    return str.length * 3;
+}
+
 function flushPendingSavesOnUnload() {
     if (
         getResettingState() ||
@@ -205,6 +221,7 @@ function flushPendingSavesOnUnload() {
     }
 
     saveState(state, true);
+    flushPendingPreferencesSave({ keepalive: true });
 
     const isAuthedBeforeUnload = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('clashCalc_authToken') && localStorage.getItem('clashCalc_username'));
     const hasRealPlayer = Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.some(t => t && t !== 'DEFAULT0');
@@ -218,7 +235,7 @@ function flushPendingSavesOnUnload() {
 
         const currentUserId = getStorageItem(STORAGE_KEY_MAP.userId.canonical, STORAGE_KEY_MAP.userId.legacy);
         if (currentUserId) {
-            const currentPlayerTag = state.savedPlayerTags[0];
+            const currentPlayerTag = normalizePlayerTag(state.savedPlayerTags[0]);
             if (currentPlayerTag && state.allPlayersData[currentPlayerTag]) {
                 const existing = state.allPlayersData[currentPlayerTag];
                 state.allPlayersData[currentPlayerTag] = {
@@ -239,17 +256,21 @@ function flushPendingSavesOnUnload() {
                 };
             }
 
-            const stateToSave = {
-                appVersion: state.appVersion,
-                savedPlayerTags: state.savedPlayerTags,
-                uiSettings: state.uiSettings,
-                allPlayersData: state.allPlayersData,
-                timestamp: state.timestamp,
-            };
+            const MAX_KEEPALIVE_BYTES = 64 * 1024;
+            const stateToSave = buildSanitizedCloudStatePayload(state);
+            let url = `${getApiBaseUrl()}/api/user-data/save`;
+            let payload = JSON.stringify({ userId: currentUserId, data: stateToSave });
 
-            const url = `${getApiBaseUrl()}/api/user-data/save`;
-            const payload = JSON.stringify({ userId: currentUserId, data: stateToSave });
-            if (payload.length > 64 * 1024) return;
+            if (getUtf8ByteLength(payload) > MAX_KEEPALIVE_BYTES) {
+                if (currentPlayerTag && currentPlayerTag !== 'DEFAULT0' && state.allPlayersData[currentPlayerTag]) {
+                    const sanitizedPlayer = buildSanitizedPlayerPayload(state.allPlayersData[currentPlayerTag]);
+                    url = `${getApiBaseUrl()}/api/user-data/save-player`;
+                    payload = JSON.stringify({ userId: currentUserId, tag: currentPlayerTag, playerData: sanitizedPlayer });
+                    if (getUtf8ByteLength(payload) > MAX_KEEPALIVE_BYTES) return;
+                } else {
+                    return;
+                }
+            }
 
             const headers = {
                 'Content-Type': 'application/json',
@@ -275,6 +296,7 @@ function flushPendingSavesOnUnload() {
 }
 
 function flushPendingCloudSaveTimer() {
+    flushPendingPreferencesSave({ keepalive: false });
     if (cloudSaveTimeout) {
         clearTimeout(cloudSaveTimeout);
         cloudSaveTimeout = null;

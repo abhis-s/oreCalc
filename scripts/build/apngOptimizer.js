@@ -60,8 +60,11 @@ function isApng(buffer) {
         return false;
     }
     let offset = 8;
-    while (offset < buffer.length - 8) {
+    while (offset + 12 <= buffer.length) {
         const len = buffer.readUInt32BE(offset);
+        if (offset + 12 + len > buffer.length) {
+            return false;
+        }
         const type = buffer.subarray(offset + 4, offset + 8).toString('ascii');
         if (type === 'acTL') {
             return true;
@@ -81,7 +84,7 @@ function isApng(buffer) {
  * @returns {Promise<{ width: number, height: number, loop: number, delays: number[], frames: Buffer[] }>}
  */
 async function decodeApngToFramePngs(apngBuffer) {
-    if (!apngBuffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    if (!apngBuffer || apngBuffer.length < 8 || !apngBuffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
         throw new Error('Invalid PNG signature');
     }
 
@@ -95,17 +98,32 @@ async function decodeApngToFramePngs(apngBuffer) {
 
     let offset = 8;
     while (offset < apngBuffer.length) {
+        if (offset + 12 > apngBuffer.length) {
+            throw new Error(`Truncated PNG chunk header at offset ${offset}`);
+        }
         const len = apngBuffer.readUInt32BE(offset);
+        if (offset + 12 + len > apngBuffer.length) {
+            throw new Error(`Truncated PNG chunk payload at offset ${offset} (declared ${len} bytes)`);
+        }
         const type = apngBuffer.subarray(offset + 4, offset + 8).toString('ascii');
         const data = apngBuffer.subarray(offset + 8, offset + 8 + len);
 
         if (type === 'IHDR') {
+            if (len < 13) {
+                throw new Error(`Invalid IHDR chunk length: ${len}`);
+            }
             ihdrData = Buffer.from(data);
         } else if (type === 'PLTE' || type === 'tRNS') {
             sharedAncillary.push(makePngChunk(type, data));
         } else if (type === 'acTL') {
+            if (len < 8) {
+                throw new Error(`Invalid acTL chunk length: ${len}`);
+            }
             loopCount = data.readUInt32BE(4);
         } else if (type === 'fcTL') {
+            if (len < 26) {
+                throw new Error(`Invalid fcTL chunk length: ${len}`);
+            }
             currentFrame = {
                 width: data.readUInt32BE(4),
                 height: data.readUInt32BE(8),
@@ -126,6 +144,9 @@ async function decodeApngToFramePngs(apngBuffer) {
                 defaultIdats.push(data);
             }
         } else if (type === 'fdAT') {
+            if (len < 4) {
+                throw new Error(`Invalid fdAT chunk length: ${len}`);
+            }
             if (currentFrame) {
                 currentFrame.idats.push(data.subarray(4));
             }
@@ -144,6 +165,22 @@ async function decodeApngToFramePngs(apngBuffer) {
 
     const canvasW = ihdrData.readUInt32BE(0);
     const canvasH = ihdrData.readUInt32BE(4);
+    if (canvasW === 0 || canvasH === 0 || canvasW > 8192 || canvasH > 8192) {
+        throw new Error(`Invalid APNG canvas dimensions: ${canvasW}x${canvasH}`);
+    }
+
+    for (const f of framesMeta) {
+        if (
+            f.width === 0 ||
+            f.height === 0 ||
+            f.xOffset + f.width > canvasW ||
+            f.yOffset + f.height > canvasH ||
+            f.disposeOp > 2 ||
+            f.blendOp > 1
+        ) {
+            throw new Error(`Invalid APNG frame sub-rect (${f.width}x${f.height} at ${f.xOffset},${f.yOffset} on ${canvasW}x${canvasH})`);
+        }
+    }
 
     if (framesMeta.length === 0) {
         return {

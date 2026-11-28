@@ -218,7 +218,7 @@ describe('App Management Service & Storage Architecture', () => {
         assert.equal(validResult, true);
         assert.equal(getStartupRoutePreference(), '/ore-calculator/#planner');
         assert.equal(state.uiSettings.startupRoute, '/ore-calculator/#planner');
-        assert.ok(state.timestamp);
+        assert.ok(state.uiSettings.updatedAt > 0);
         assert.equal(mockStorage.has('clashcalc_startup_route'), false);
 
         const invalidResult = setStartupRoutePreference('/malicious-route');

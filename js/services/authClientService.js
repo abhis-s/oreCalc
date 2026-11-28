@@ -105,6 +105,42 @@ export function getRequestHeaders(extraHeaders = {}) {
 }
 
 /**
+ * Parses a Retry-After or RateLimit-Reset HTTP header into bounded delta seconds.
+ * Supports delta-seconds, Unix epoch seconds/ms, and HTTP-date formats.
+ *
+ * @param {string | null | undefined} retryHeader
+ * @param {number} [nowMs=Date.now()]
+ * @returns {number}
+ */
+function parseRetryAfterSeconds(retryHeader, nowMs = Date.now()) {
+    if (typeof retryHeader !== 'string') return 900;
+    const trimmed = retryHeader.trim();
+    if (!trimmed) return 900;
+
+    let deltaSeconds = NaN;
+    if (/^\d+(\.\d+)?$/.test(trimmed)) {
+        const numeric = Number(trimmed);
+        if (Number.isFinite(numeric)) {
+            if (numeric >= 1_000_000_000_000) {
+                deltaSeconds = Math.ceil((numeric - nowMs) / 1000);
+            } else if (numeric >= 1_000_000_000) {
+                deltaSeconds = Math.ceil(numeric - (nowMs / 1000));
+            } else {
+                deltaSeconds = Math.ceil(numeric);
+            }
+        }
+    } else {
+        const parsedDateMs = Date.parse(trimmed);
+        if (Number.isFinite(parsedDateMs)) {
+            deltaSeconds = Math.ceil((parsedDateMs - nowMs) / 1000);
+        }
+    }
+
+    if (!Number.isFinite(deltaSeconds)) return 900;
+    return Math.max(1, Math.min(86400, deltaSeconds));
+}
+
+/**
  * Parses and throws standard API error from failed response.
  *
  * @param {Response} response
@@ -113,8 +149,7 @@ export function getRequestHeaders(extraHeaders = {}) {
 export async function throwApiError(response) {
     if (response.status === 429) {
         const retryHeader = response.headers?.get?.('Retry-After') || response.headers?.get?.('RateLimit-Reset');
-        const parsedSeconds = Number(retryHeader);
-        const seconds = Number.isFinite(parsedSeconds) && parsedSeconds > 0 ? Math.ceil(parsedSeconds) : 900;
+        const seconds = parseRetryAfterSeconds(retryHeader);
         throw new Error(`apiErrors.rateLimitedWithTime:${seconds}`);
     }
     let errorData = null;
@@ -185,10 +220,9 @@ export function applyAuthSession(data, action = 'login') {
         }
         localStorage.setItem(AUTH_TOKEN_KEY, data.token);
         localStorage.setItem(AUTH_USERNAME_KEY, data.username);
-        const hasPass = typeof data.hasPassword === 'boolean'
-            ? String(data.hasPassword)
-            : (data.hasPassword ? 'true' : 'false');
-        localStorage.setItem(AUTH_HAS_PASSWORD_KEY, hasPass);
+        if (typeof data.hasPassword === 'boolean') {
+            localStorage.setItem(AUTH_HAS_PASSWORD_KEY, String(data.hasPassword));
+        }
         if (data.userId) {
             localStorage.setItem(getActiveUserIdKey(), data.userId);
         }

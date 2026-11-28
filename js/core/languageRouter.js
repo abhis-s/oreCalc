@@ -282,6 +282,9 @@ export function isValidRoute(pathName) {
         return true;
     }
     const pathSegments = pathName.split('/').filter(Boolean);
+    if (pathSegments.at(-1)?.toLowerCase() === 'index.html') {
+        pathSegments.pop();
+    }
     if (pathSegments.length === 0) return true;
 
     let lang = 'en';

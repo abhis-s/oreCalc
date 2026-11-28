@@ -26,6 +26,7 @@ let activeUpdateViewsCallback = null;
 let activeTabSelectCallback = null;
 let activeRowHoverCallback = null;
 let activeRowLeaveCallback = null;
+let modalOpenSequence = 0;
 
 async function navigateEquipment(direction) {
     const session = getModalSessionState();
@@ -46,7 +47,9 @@ async function navigateEquipment(direction) {
     );
     if (currentIdx === -1) return;
 
+    const navSeq = modalOpenSequence;
     const targetIdx = await findValidEquipmentIndex(list, currentIdx, direction);
+    if (navSeq !== modalOpenSequence) return;
     if (targetIdx !== -1) {
         hideCardHelpPopover();
         const targetEquip = list[targetIdx];
@@ -63,6 +66,7 @@ function handleEquipmentModalKeydown(e) {
 
     if (e.key === 'Escape') {
         if (!canDismissModalOnEscape(activeModal)) return;
+        modalOpenSequence += 1;
         hideCardHelpPopover();
         closeModalAnimated(activeModal, () => resetModalSessionState());
         return;
@@ -99,6 +103,7 @@ export function initializeEquipmentDetailsModal(scope = null) {
     const nextBtn = document.getElementById('eq-details-next-btn');
 
     const handleClose = () => {
+        modalOpenSequence += 1;
         hideCardHelpPopover();
         closeModalAnimated(modal, () => resetModalSessionState());
     };
@@ -217,6 +222,8 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     const modal = document.getElementById('equipment-details-modal');
     if (!modal) return;
 
+    const requestSeq = ++modalOpenSequence;
+
     const equipList = getFlatEquipmentsList();
     const targetIdLower = equipmentName.toLowerCase();
     const currentEquipIdx = equipList.findIndex(e =>
@@ -229,6 +236,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     setModalSessionState({ activeEquipmentName: activeKey });
 
     const fetchedData = await fetchEquipmentData(activeKey);
+    if (requestSeq !== modalOpenSequence) return;
 
     const prevBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('eq-details-prev-btn'));
     const nextBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('eq-details-next-btn'));
@@ -243,13 +251,19 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     if (prevBtn) {
         updateNavBtn(prevBtn, false);
         if (currentEquipIdx > 0) {
-            findValidEquipmentIndex(equipList, currentEquipIdx, 'prev').then(idx => updateNavBtn(prevBtn, idx !== -1));
+            findValidEquipmentIndex(equipList, currentEquipIdx, 'prev').then(idx => {
+                if (requestSeq !== modalOpenSequence) return;
+                updateNavBtn(prevBtn, idx !== -1);
+            });
         }
     }
     if (nextBtn) {
         updateNavBtn(nextBtn, false);
         if (currentEquipIdx !== -1 && currentEquipIdx < equipList.length - 1) {
-            findValidEquipmentIndex(equipList, currentEquipIdx, 'next').then(idx => updateNavBtn(nextBtn, idx !== -1));
+            findValidEquipmentIndex(equipList, currentEquipIdx, 'next').then(idx => {
+                if (requestSeq !== modalOpenSequence) return;
+                updateNavBtn(nextBtn, idx !== -1);
+            });
         }
     }
 
@@ -288,6 +302,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     }
 
     const allRecs = await getRecommendationsData();
+    if (requestSeq !== modalOpenSequence) return;
     const camelKey = toCamelCase(data.id || activeKey);
     const slug = data.id || activeKey;
     const isEquipUnreleased = Boolean(data?.isUnreleased || equipInfo?.isUnreleased || (data?.id || activeKey).toLowerCase().includes('coming_soon'));

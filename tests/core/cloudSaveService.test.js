@@ -45,8 +45,15 @@ if (typeof globalThis.document === 'undefined') {
 
 const stateModule = await import('../../js/core/state.js');
 const { state, initializeState } = stateModule;
-const { mergePlayerPartitionsLWW } = await import('../../js/core/stateSliceSync.js');
-const { triggerCloudSave, initializeAppData, triggerPreferencesSave, cancelPreferencesSaveTimer } = await import('../../js/services/cloudSaveService.js');
+const { mergeAppStatesLWW, mergePlayerPartitionsLWW } = await import('../../js/core/stateSliceSync.js');
+const {
+    buildSanitizedCloudStatePayload,
+    buildSanitizedPlayerPayload,
+    triggerCloudSave,
+    initializeAppData,
+    triggerPreferencesSave,
+    cancelPreferencesSaveTimer
+} = await import('../../js/services/cloudSaveService.js');
 const { handleStateUpdate, hasPendingCloudSave, cancelCloudSaveTimer } = await import('../../js/core/stateManager.js');
 
 describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => {
@@ -634,5 +641,141 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         } finally {
             globalThis.fetch = originalFetch;
         }
+    });
+
+    test('mergeAppStatesLWW preserves newer savedPlayerTagsUpdatedAt against unrelated ore edits and clamps future clock skew', () => {
+        const nowMs = 1_795_000_000_000;
+        const localData = {
+            timestamp: new Date(nowMs - 60_000).toISOString(),
+            savedPlayerTags: ['TAGA', 'TAGB'],
+            savedPlayerTagsUpdatedAt: nowMs - 30_000,
+            allPlayersData: {
+                TAGA: { storedOres: { shiny: 100 }, sliceTimestamps: { storedOres: nowMs - 60_000 } },
+                TAGB: { storedOres: { shiny: 200 }, sliceTimestamps: { storedOres: nowMs - 30_000 } }
+            }
+        };
+        const cloudData = {
+            timestamp: new Date(nowMs - 5_000).toISOString(),
+            savedPlayerTags: ['TAGA'],
+            savedPlayerTagsUpdatedAt: nowMs - 120_000,
+            allPlayersData: {
+                TAGA: { storedOres: { shiny: 999 }, sliceTimestamps: { storedOres: nowMs - 5_000 } }
+            }
+        };
+
+        const { mergedState, hasLocalNewer, hasCloudNewer } = mergeAppStatesLWW(localData, cloudData, nowMs);
+        assert.deepEqual(mergedState.savedPlayerTags, ['TAGA', 'TAGB']);
+        assert.equal(mergedState.allPlayersData.TAGA.storedOres.shiny, 999);
+        assert.equal(mergedState.allPlayersData.TAGB.storedOres.shiny, 200);
+        assert.equal(hasLocalNewer, true);
+        assert.equal(hasCloudNewer, true);
+
+        // Future clock skew (>5 min ahead) is clamped to nowMs + 5m
+        const skewedCloud = {
+            timestamp: new Date(nowMs + 365 * 86400_000).toISOString(),
+            savedPlayerTags: ['TAGA'],
+            allPlayersData: {
+                TAGA: { storedOres: { shiny: 1 }, sliceTimestamps: { storedOres: nowMs + 365 * 86400_000 } }
+            }
+        };
+        const skewedRes = mergeAppStatesLWW(localData, skewedCloud, nowMs);
+        assert.equal(skewedRes.mergedState.allPlayersData.TAGA.sliceTimestamps.storedOres, nowMs + 5 * 60 * 1000);
+    });
+
+    test('handleStateUpdate with preferencesOnly updates uiSettings.updatedAt without inflating root state.timestamp', () => {
+        const baselineTs = '2026-11-22T12:00:00.000Z';
+        stateModule.state.timestamp = baselineTs;
+        stateModule.state.savedPlayerTags = ['8PJYGUJC'];
+        stateModule.state.allPlayersData = { '8PJYGUJC': { heroes: {} } };
+        stateModule.state.uiSettings = { theme: 'dark', cloudSync: false };
+
+        handleStateUpdate(() => {
+            stateModule.state.uiSettings.theme = 'light';
+        }, true, { preferencesOnly: true });
+
+        assert.equal(stateModule.state.timestamp, baselineTs);
+        assert.ok(stateModule.state.uiSettings.updatedAt > 0);
+    });
+
+    test('server reset epoch overwrites stale local fields and purges removed local partitions', async () => {
+        const originalFetch = globalThis.fetch;
+        stateModule.state.uiSettings = { cloudSync: true };
+        localStorage.setItem('clashCalc_appSettings', JSON.stringify({
+            theme: 'dark',
+            cloudSync: true,
+            stateResetEpoch: 1000,
+            appVersion: '2.2.0',
+            timestamp: '2026-11-25T00:00:00.000Z'
+        }));
+        localStorage.setItem('clashCalc_playerTags', JSON.stringify(['8PJYGUJC', 'STALE99']));
+        localStorage.setItem('clashCalc_player_8PJYGUJC', JSON.stringify({
+            heroes: { barbarianKing: { enabled: true, equipment: {} } },
+            staleField: 'must-be-discarded',
+            playerProfile: { tag: '#8PJYGUJC', name: 'Old Local' }
+        }));
+        localStorage.setItem('clashCalc_player_STALE99', JSON.stringify({
+            heroes: {},
+            playerProfile: { tag: '#STALE99', name: 'Removed Player' }
+        }));
+
+        globalThis.fetch = async () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                appVersion: '2.2.0',
+                stateResetEpoch: 2000,
+                timestamp: '2026-11-24T00:00:00.000Z',
+                savedPlayerTags: ['8PJYGUJC'],
+                uiSettings: { theme: 'dark', cloudSync: true },
+                allPlayersData: {
+                    '8PJYGUJC': {
+                        heroes: { barbarianKing: { enabled: true, equipment: {} } },
+                        playerProfile: { tag: '#8PJYGUJC', name: 'Reset Cloud' }
+                    }
+                }
+            })
+        });
+
+        try {
+            const adopted = await initializeAppData();
+            assert.ok(adopted);
+            assert.equal(adopted.allPlayersData['8PJYGUJC'].staleField, undefined, 'Reset overwrite must not resurrect stale local fields');
+            assert.equal(localStorage.getItem('clashCalc_player_STALE99'), null, 'Reset overwrite must purge removed local player partitions');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    });
+
+    test('buildSanitizedCloudStatePayload and buildSanitizedPlayerPayload strip transient fields and DEFAULT0', () => {
+        const sanitizedPlayer = buildSanitizedPlayerPayload({
+            playerProfile: { tag: '#8PJYGUJC', name: 'Chief', townHallLevel: 18, achievements: [{ name: 'Bloat' }] },
+            planner: {
+                calendar: {
+                    isHydrated: true,
+                    isDirty: true,
+                    dates: { '2026-11': { '2026-11-20': ['manual-1', 'star-cal-auto'] } }
+                }
+            }
+        });
+        assert.equal(sanitizedPlayer.playerProfile.achievements, undefined);
+        assert.equal(sanitizedPlayer.planner.calendar.isHydrated, undefined);
+        assert.equal(sanitizedPlayer.planner.calendar.isDirty, undefined);
+        assert.deepEqual(sanitizedPlayer.planner.calendar.dates, { '2026-11': { '2026-11-20': ['manual-1'] } });
+
+        const payload = buildSanitizedCloudStatePayload({
+            appVersion: '3.1.0',
+            timestamp: '2026-11-26T00:00:00.000Z',
+            savedPlayerTags: ['DEFAULT0', '#8pjygujc'],
+            savedPlayerTagsUpdatedAt: 1_795_000_000_000,
+            uiSettings: { theme: 'dark', saveError: true },
+            allPlayersData: {
+                DEFAULT0: { heroes: {} },
+                '8PJYGUJC': { heroes: {} }
+            }
+        });
+        assert.deepEqual(payload.savedPlayerTags, ['8PJYGUJC']);
+        assert.equal(payload.savedPlayerTagsUpdatedAt, 1_795_000_000_000);
+        assert.equal(payload.uiSettings.saveError, undefined);
+        assert.equal(payload.allPlayersData.DEFAULT0, undefined);
     });
 });

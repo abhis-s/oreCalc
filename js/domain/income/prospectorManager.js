@@ -1,5 +1,5 @@
 import { ORE_TYPES } from '../../core/constants.js';
-import { getEquipmentUpgradeCost, usesStarryOre } from '../../data/equipmentCommonData.js';
+import { getEquipmentMaxLevel, getEquipmentUpgradeCost, usesStarryOre } from '../../data/equipmentCommonData.js';
 import { heroData } from '../../data/heroData.js';
 import { findHeroEquipment } from '../equipment/comingSoonEquipmentDomain.js';
 import { prospectorData } from '../../data/incomeSources/prospector.js';
@@ -528,15 +528,17 @@ export function getUpgradeRequirements(items, isSingle = false, appState) {
         const heroState = appState?.heroes?.[item.heroName] || appState?.heroes?.[heroKeyFound];
         const eqObj = findHeroEquipment(heroDataEntry, item.key || item.equipmentKey || item.name, heroState);
         const eqKeyFound = eqObj?.key || item.key || item.equipmentKey;
-        const actualLevel = (heroState?.equipment?.[eqKeyFound] || heroState?.equipment?.[item.name])?.level || 1;
+        const rawActualLevel = (heroState?.equipment?.[eqKeyFound] || heroState?.equipment?.[item.name])?.level;
+        const actualLevel = Math.max(1, Math.floor(Number(rawActualLevel) || 1));
         const fromLevel = startLevels[key] !== undefined ? startLevels[key] : actualLevel;
 
-        const clampedTargetLevel = Math.min(50, Math.floor(Number(item.targetLevel) || 0));
+        const equipmentType = eqObj?.type;
+        const maxLevel = getEquipmentMaxLevel(equipmentType);
+        const clampedTargetLevel = Math.min(maxLevel, Math.floor(Number(item.targetLevel) || 0));
         if (fromLevel >= clampedTargetLevel) {
             continue;
         }
 
-        const equipmentType = eqObj?.type;
         const costSchedule = eqObj?.costSchedule || 'classic';
         const isStarryRarity = usesStarryOre(equipmentType);
 
@@ -551,7 +553,7 @@ export function getUpgradeRequirements(items, isSingle = false, appState) {
             }
         }
 
-        startLevels[key] = item.targetLevel;
+        startLevels[key] = clampedTargetLevel;
     }
 
     return req;

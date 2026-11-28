@@ -5,7 +5,7 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import {
     getActiveCustomComingSoon,
-    deleteComingSoonEquipment
+    withoutComingSoonEquipment
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
@@ -104,7 +104,9 @@ function triggerDeleteComingSoon(heroLookup, heroName) {
             handleStateUpdate(() => {
                 const keys = [heroLookup, heroName].filter(Boolean);
                 for (const hk of keys) {
-                    deleteComingSoonEquipment(state.heroes[hk]);
+                    if (state.heroes[hk]?.equipment) {
+                        state.heroes[hk].equipment = withoutComingSoonEquipment(state.heroes[hk]).equipment;
+                    }
                 }
                 reindexGlobalPriority();
             });
@@ -265,7 +267,9 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
                         handleStateUpdate(() => {
                             const keys = [heroLookup, activeSoon.heroName].filter(Boolean);
                             for (const hk of keys) {
-                                deleteComingSoonEquipment(state.heroes[hk]);
+                                if (state.heroes[hk]?.equipment) {
+                                    state.heroes[hk].equipment = withoutComingSoonEquipment(state.heroes[hk]).equipment;
+                                }
                             }
                             reindexGlobalPriority();
                         });

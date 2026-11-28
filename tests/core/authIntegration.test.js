@@ -951,5 +951,41 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             }),
             { message: 'apiErrors.rateLimitedWithTime:900' }
         );
+
+        // HTTP-date Retry-After parses into bounded delta seconds
+        const futureHttpDate = new Date(Date.now() + 180_000).toUTCString();
+        await assert.rejects(
+            () => throwApiError({
+                status: 429,
+                headers: { get: (k) => (k === 'Retry-After' ? futureHttpDate : null) },
+                json: async () => ({})
+            }),
+            (err) => {
+                const sec = Number(String(err.message).split(':')[1]);
+                assert.ok(sec >= 170 && sec <= 190, `Expected ~180s delta from HTTP-date, got ${sec}`);
+                return true;
+            }
+        );
+
+        // Unix-epoch RateLimit-Reset parses into bounded delta seconds (not ~30M minutes)
+        const futureEpochSec = String(Math.floor(Date.now() / 1000) + 300);
+        await assert.rejects(
+            () => throwApiError({
+                status: 429,
+                headers: { get: (k) => (k === 'RateLimit-Reset' ? futureEpochSec : null) },
+                json: async () => ({})
+            }),
+            (err) => {
+                const sec = Number(String(err.message).split(':')[1]);
+                assert.ok(sec >= 290 && sec <= 310, `Expected ~300s delta from Unix epoch, got ${sec}`);
+                return true;
+            }
+        );
+    });
+
+    test('applyAuthSession preserves existing clashCalc_hasPassword when hasPassword is omitted', () => {
+        store.set('clashCalc_hasPassword', 'true');
+        applyAuthSession({ token: 'jwt.refresh.tok', username: 'alice', userId: 'uid_keep_pw' }, 'token-refresh');
+        assert.equal(store.get('clashCalc_hasPassword'), 'true');
     });
 });

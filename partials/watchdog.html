@@ -147,42 +147,83 @@
             } catch (e) {}
         }
 
+        var AUTO_RELOAD_GUARD_KEY = 'clashCalc_autoReloadGuard';
+        var AUTO_RELOAD_WINDOW_MS = 120000;
+        var AUTO_RELOAD_MAX_ATTEMPTS = 2;
+        var didScheduleAutoReload = false;
+
+        function claimAutoReloadSlot(cooldownMs) {
+            if (didScheduleAutoReload) return false;
+            var now = Date.now();
+            try {
+                if (typeof sessionStorage === 'undefined') return false;
+                var raw = sessionStorage.getItem(AUTO_RELOAD_GUARD_KEY);
+                var parsed = null;
+                if (raw) {
+                    try { parsed = JSON.parse(raw); } catch (_) { parsed = null; }
+                }
+                var count = (parsed && typeof parsed.count === 'number') ? parsed.count : 0;
+                var lastAt = (parsed && typeof parsed.lastAt === 'number') ? parsed.lastAt : 0;
+                var windowStart = (parsed && typeof parsed.windowStart === 'number') ? parsed.windowStart : 0;
+
+                if (!windowStart || (now - windowStart) > AUTO_RELOAD_WINDOW_MS) {
+                    count = 0;
+                    windowStart = now;
+                }
+                if (lastAt && (now - lastAt) < cooldownMs) {
+                    return false;
+                }
+                if (count >= AUTO_RELOAD_MAX_ATTEMPTS) {
+                    return false;
+                }
+
+                sessionStorage.setItem(AUTO_RELOAD_GUARD_KEY, JSON.stringify({
+                    count: count + 1,
+                    lastAt: now,
+                    windowStart: windowStart
+                }));
+                didScheduleAutoReload = true;
+                return true;
+            } catch (_) {
+                // Fail closed when sessionStorage is unavailable to prevent infinite reload loops
+                return false;
+            }
+        }
+
         function triggerSelfHealingChunkReload() {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 return false;
             }
-            var lastChunkReload = sessionStorage.getItem('oreCalc_lastChunkReload');
-            var now = Date.now();
-            if (!lastChunkReload || (now - parseInt(lastChunkReload, 10) > 15000)) {
-                sessionStorage.setItem('oreCalc_lastChunkReload', now.toString());
-
-                // Purge browser CacheStorage (clears cached 404 responses & stale JS chunks)
-                if (window.caches) {
-                    try {
-                        caches.keys().then(function (names) {
-                            names.forEach(function (name) { caches.delete(name); });
-                        });
-                    } catch (e) {}
-                }
-
-                // Unregister active Service Workers to clear stale network proxies
-                if ('serviceWorker' in navigator) {
-                    try {
-                        navigator.serviceWorker.getRegistrations().then(function (regs) {
-                            regs.forEach(function (r) { r.unregister(); });
-                        });
-                    } catch (e) {}
-                }
-
-                // Hard cache-busting reload
-                setTimeout(function () {
-                    var url = new URL(window.location.href);
-                    url.searchParams.set('reload', now.toString());
-                    window.location.href = url.toString();
-                }, 150);
-                return true;
+            if (!claimAutoReloadSlot(15000)) {
+                return false;
             }
-            return false;
+            var now = Date.now();
+
+            // Purge browser CacheStorage (clears cached 404 responses & stale JS chunks)
+            if (window.caches) {
+                try {
+                    caches.keys().then(function (names) {
+                        names.forEach(function (name) { caches.delete(name); });
+                    });
+                } catch (e) {}
+            }
+
+            // Unregister active Service Workers to clear stale network proxies
+            if ('serviceWorker' in navigator) {
+                try {
+                    navigator.serviceWorker.getRegistrations().then(function (regs) {
+                        regs.forEach(function (r) { r.unregister(); });
+                    });
+                } catch (e) {}
+            }
+
+            // Hard cache-busting reload
+            setTimeout(function () {
+                var url = new URL(window.location.href);
+                url.searchParams.set('reload', now.toString());
+                window.location.href = url.toString();
+            }, 150);
+            return true;
         }
 
         window.addEventListener('error', function (event) {
@@ -249,14 +290,9 @@
                     allowControllerReload = true;
                     return;
                 }
-                try {
-                    var lastSwReload = Number(sessionStorage.getItem('clashCalc_lastSwReload') || 0);
-                    var now = Date.now();
-                    if (lastSwReload && (now - lastSwReload < 10000)) {
-                        return;
-                    }
-                    sessionStorage.setItem('clashCalc_lastSwReload', String(now));
-                } catch (e) {}
+                if (!claimAutoReloadSlot(10000)) {
+                    return;
+                }
                 window.location.reload();
             });
         }
@@ -326,12 +362,8 @@
                          msg.indexOf('Importing a module script failed') !== -1 ||
                          msg.indexOf('error loading dynamically imported module') !== -1;
             if (isChunk) {
-                var lastReload = sessionStorage.getItem('oreCalc_lastChunkReload');
-                var now = Date.now();
-                if (!lastReload || (now - parseInt(lastReload, 10) > 10000)) {
-                    sessionStorage.setItem('oreCalc_lastChunkReload', now.toString());
+                if (triggerSelfHealingChunkReload()) {
                     console.warn('Watchdog: Chunk import error handled. Reloading page...');
-                    window.location.reload();
                 }
                 return true;
             }
@@ -415,15 +447,8 @@
             if (target && (target.tagName === 'LINK' || target.tagName === 'SCRIPT')) {
                 var url = target.src || target.href || '';
                 if (url.indexOf('.js') !== -1) {
-                    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                        return;
-                    }
-                    var lastReload = sessionStorage.getItem('oreCalc_lastChunkReload');
-                    var now = Date.now();
-                    if (!lastReload || (now - parseInt(lastReload, 10) > 10000)) {
-                        sessionStorage.setItem('oreCalc_lastChunkReload', now.toString());
+                    if (triggerSelfHealingChunkReload()) {
                         console.warn('Watchdog: Chunk resource failed to load. Reloading page...');
-                        window.location.reload();
                         return;
                     }
                 }
@@ -437,15 +462,8 @@
                 errorMsg.indexOf('Importing a module script failed') !== -1 ||
                 errorMsg.indexOf('error loading dynamically imported module') !== -1
             )) {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                    return;
-                }
-                var lastReload = sessionStorage.getItem('oreCalc_lastChunkReload');
-                var now = Date.now();
-                if (!lastReload || (now - parseInt(lastReload, 10) > 10000)) {
-                    sessionStorage.setItem('oreCalc_lastChunkReload', now.toString());
+                if (triggerSelfHealingChunkReload()) {
                     console.warn('Watchdog: Dynamic import failed. Reloading page...');
-                    window.location.reload();
                     return;
                 }
             }
@@ -469,15 +487,8 @@
                 errorMsg.indexOf('Importing a module script failed') !== -1 ||
                 errorMsg.indexOf('error loading dynamically imported module') !== -1
             )) {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                    return;
-                }
-                var lastReload = sessionStorage.getItem('oreCalc_lastChunkReload');
-                var now = Date.now();
-                if (!lastReload || (now - parseInt(lastReload, 10) > 10000)) {
-                    sessionStorage.setItem('oreCalc_lastChunkReload', now.toString());
+                if (triggerSelfHealingChunkReload()) {
                     console.warn('Watchdog: Dynamic import failed. Reloading page...');
-                    window.location.reload();
                     return;
                 }
             }

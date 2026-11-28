@@ -8,7 +8,7 @@ import {
     getActiveCustomComingSoon,
     canAddComingSoonEquipment,
     createComingSoonEquipmentItem,
-    deleteComingSoonEquipment,
+    withoutComingSoonEquipment,
     getHeroEquipmentList,
     findHeroEquipment,
     resolveEquipmentType
@@ -186,7 +186,7 @@ describe('Custom Coming Soon Equipment Domain Engine', () => {
         assert.equal(resolveEquipmentType(heroDef, 'nonExistent', heroState), 'epic');
     });
 
-    test('deleteComingSoonEquipment safely removes coming soon keys from hero equipment', () => {
+    test('withoutComingSoonEquipment returns a cloned hero state without coming soon keys and never mutates input', () => {
         const heroState = {
             equipment: {
                 barbarianPuppet: { level: 18, checked: true },
@@ -194,12 +194,14 @@ describe('Custom Coming Soon Equipment Domain Engine', () => {
             }
         };
 
-        deleteComingSoonEquipment(heroState);
-        assert.equal(heroState.equipment.comingSoon, undefined);
-        assert.ok(heroState.equipment.barbarianPuppet);
+        const cleaned = withoutComingSoonEquipment(heroState);
+        assert.equal(cleaned.equipment.comingSoon, undefined);
+        assert.ok(cleaned.equipment.barbarianPuppet);
+        // Original input remains untouched
+        assert.ok(heroState.equipment.comingSoon);
 
         // Safe on null/empty
-        deleteComingSoonEquipment(null);
-        deleteComingSoonEquipment({});
+        assert.equal(withoutComingSoonEquipment(null), null);
+        assert.deepEqual(withoutComingSoonEquipment({}), {});
     });
 });

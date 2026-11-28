@@ -110,17 +110,25 @@ export function getComingSoonEquipment(heroOrEquipState) {
 }
 
 /**
- * Deletes any custom Coming Soon equipment keys from the provided hero state.
+ * Returns a shallow-cloned hero state whose equipment map omits any custom Coming Soon keys.
+ * Pure helper — never mutates the input heroState or its equipment map.
  *
  * @param {import('../../core/types.js').HeroItem | null | undefined} heroState
+ * @returns {import('../../core/types.js').HeroItem | null | undefined}
  */
-export function deleteComingSoonEquipment(heroState) {
-    if (!heroState?.equipment || typeof heroState.equipment !== 'object') return;
+export function withoutComingSoonEquipment(heroState) {
+    if (!heroState?.equipment || typeof heroState.equipment !== 'object') return heroState;
+    /** @type {Record<string, any>} */
+    const nextEquipment = {};
     for (const key of Object.keys(heroState.equipment)) {
-        if (isComingSoonEquipment(key)) {
-            delete heroState.equipment[key];
+        if (!isComingSoonEquipment(key)) {
+            nextEquipment[key] = heroState.equipment[key];
         }
     }
+    return {
+        ...heroState,
+        equipment: nextEquipment
+    };
 }
 
 /**

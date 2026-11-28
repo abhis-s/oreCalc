@@ -210,7 +210,10 @@ export function saveState(state, immediate = false) {
                 ...(state.uiSettings || {}),
                 uiTimestamps: cleanUiTimestamps,
                 appVersion: state.appVersion || '3.1.0',
-                timestamp: state.timestamp || new Date().toISOString()
+                timestamp: state.timestamp || new Date(0).toISOString(),
+                ...(Number(state.savedPlayerTagsUpdatedAt) > 0
+                    ? { savedPlayerTagsUpdatedAt: Math.trunc(Number(state.savedPlayerTagsUpdatedAt)) }
+                    : {})
             };
             delete appSettingsToSave.saveError;
             localStorage.setItem(getActiveAppSettingsKey(), JSON.stringify(appSettingsToSave));
@@ -329,9 +332,11 @@ export function loadState() {
         const appSettings = (appSettingsStr ? safeJsonParse(appSettingsStr, {}) : {}) || {};
         const savedAppVersion = appSettings.appVersion || '2.0.0';
         const savedTimestamp = appSettings.timestamp;
+        const savedPlayerTagsUpdatedAt = Number(appSettings.savedPlayerTagsUpdatedAt) || 0;
         const uiSettings = { ...appSettings };
         delete uiSettings.appVersion;
         delete uiSettings.timestamp;
+        delete uiSettings.savedPlayerTagsUpdatedAt;
         delete uiSettings.saveError;
         if (uiSettings.uiTimestamps) {
             delete uiSettings.uiTimestamps.privacy;
@@ -424,6 +429,7 @@ export function loadState() {
             appVersion: savedAppVersion,
             timestamp: savedTimestamp,
             savedPlayerTags,
+            ...(savedPlayerTagsUpdatedAt > 0 ? { savedPlayerTagsUpdatedAt } : {}),
             uiSettings,
             allPlayersData
         };

@@ -115,9 +115,30 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
             });
         }
 
+        const incomingResetEpoch = typeof data.stateResetEpoch === 'number'
+            ? data.stateResetEpoch
+            : (typeof uiSettings.stateResetEpoch === 'number' ? uiSettings.stateResetEpoch : 0);
+        const existingResetEpoch = typeof existingData?.stateResetEpoch === 'number'
+            ? existingData.stateResetEpoch
+            : (typeof existingData?.uiSettings?.stateResetEpoch === 'number' ? existingData.uiSettings.stateResetEpoch : 0);
+        const isResetTransition = incomingResetEpoch > existingResetEpoch;
+
+        const incomingTagsTs = Number(data.savedPlayerTagsUpdatedAt) || 0;
+        const existingTagsTs = Number(existingData?.savedPlayerTagsUpdatedAt) || 0;
+        let resolvedSavedTags = validTags;
+        let resolvedTagsTs = incomingTagsTs;
+        if (!isResetTransition && existingTagsTs > incomingTagsTs && Array.isArray(existingData?.savedPlayerTags)) {
+            resolvedSavedTags = existingData.savedPlayerTags
+                .map(t => normalizeTag(t))
+                .filter(t => isValidTag(t));
+            resolvedTagsTs = existingTagsTs;
+        }
+
+        /** @type {Record<string, any>} */
         const globalData = {
             appVersion: data.appVersion || SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION,
-            savedPlayerTags: validTags,
+            savedPlayerTags: resolvedSavedTags,
+            ...(resolvedTagsTs > 0 ? { savedPlayerTagsUpdatedAt: Math.trunc(resolvedTagsTs) } : {}),
             uiSettings,
             timestamp: data.timestamp || new Date().toISOString(),
             isMigrated: true,
@@ -251,7 +272,7 @@ async function handleUpdatePreferences(req, res) {
         const sanitized = sanitizePreferences(preferences);
         const updateData = {
             uiSettings: sanitized,
-            timestamp: new Date().toISOString(),
+            timestamp: existingData?.timestamp || new Date().toISOString(),
             isMigratedToClashCalc: true,
             migratedAt: existingData?.migratedAt || new Date().toISOString()
         };

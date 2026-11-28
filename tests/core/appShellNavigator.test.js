@@ -815,5 +815,74 @@ describe('Persistent App Shell Navigator Suite', () => {
                 globalThis.fetch = prevFetch;
             }
         });
+
+        test('defers active route destroy() until fetch succeeds and invokes hard fallback only once on fetch failure', async () => {
+            const prevWin = globalThis.window;
+            const prevDoc = globalThis.document;
+            const prevFetch = globalThis.fetch;
+
+            let clickHandler = null;
+            let destroyCount = 0;
+            const hardNavigations = [];
+
+            const mockLocation = {
+                _href: 'http://localhost/ore-calculator/',
+                origin: 'http://localhost',
+                pathname: '/ore-calculator/',
+                search: '',
+                hash: '',
+                get href() { return this._href; },
+                set href(val) {
+                    this._href = val;
+                    hardNavigations.push(val);
+                }
+            };
+
+            globalThis.window = /** @type {any} */ ({
+                location: mockLocation,
+                history: { state: null, pushState: () => {}, replaceState: () => {} },
+                scrollTo: () => {},
+                addEventListener: () => {}
+            });
+            globalThis.document = /** @type {any} */ ({
+                documentElement: { dataset: {}, removeAttribute: () => {} },
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener: (type, fn) => {
+                    if (type === 'click') clickHandler = fn;
+                }
+            });
+            globalThis.fetch = async () => /** @type {any} */ ({ ok: false, status: 503 });
+
+            try {
+                registerAppRoute('ore-calculator', {
+                    mount: () => {},
+                    destroy: () => { destroyCount += 1; }
+                });
+                initAppShellNavigator();
+
+                const targetAnchor = {
+                    getAttribute: (name) => (name === 'href' ? '/hero-journey/' : null),
+                    hasAttribute: () => false,
+                    closest: (sel) => (sel === 'a' ? targetAnchor : null)
+                };
+
+                clickHandler({
+                    target: targetAnchor,
+                    button: 0,
+                    preventDefault: () => {}
+                });
+                await new Promise(resolve => setTimeout(resolve, 20));
+
+                assert.equal(destroyCount, 0, 'Active route must not be destroyed when route fetch fails');
+                assert.deepEqual(hardNavigations, ['http://localhost/hero-journey/']);
+            } finally {
+                registerAppRoute('ore-calculator', { mount: () => {}, destroy: () => {} });
+                globalThis.window = prevWin;
+                globalThis.document = prevDoc;
+                globalThis.fetch = prevFetch;
+            }
+        });
     });
 });

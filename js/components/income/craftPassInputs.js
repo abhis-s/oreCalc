@@ -1,9 +1,10 @@
 import { state } from '../../core/state.js';
-import { syncCraftPassPreleveling } from '../../domain/equipment/craftPassPrelevelDomain.js';
+import { getCraftPassPrelevelUpdates } from '../../domain/equipment/craftPassPrelevelDomain.js';
 import { bindToggleInput } from '../common/formBindingUtils.js';
 import { dom } from '../../dom/domElements.js';
 
 function ensureCraftPassState() {
+    if (!state.income) state.income = {};
     if (!state.income.craftPass) state.income.craftPass = { craftPass: false };
     return state.income.craftPass;
 }
@@ -17,7 +18,12 @@ export function initializeCraftPassInputs() {
     bindToggleInput(passToggle, {
         onUpdate: (checked) => {
             ensureCraftPassState().craftPass = checked;
-            syncCraftPassPreleveling(state.heroes, checked, state);
+            const updates = getCraftPassPrelevelUpdates(state.heroes, checked, state);
+            for (const { heroKey, equipKey, nextLevel } of updates) {
+                if (state.heroes?.[heroKey]?.equipment?.[equipKey]) {
+                    state.heroes[heroKey].equipment[equipKey].level = nextLevel;
+                }
+            }
         }
     });
 }

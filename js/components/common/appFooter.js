@@ -276,9 +276,11 @@ class AppFooterController {
             }
         });
 
-        const footerLinkLists = document.querySelectorAll('.app-footer, .app-footer__links, .app-footer__meta-row, .navigation-drawer__footer-links');
+        const footerDelegateSelector = '.app-footer, .app-footer__links, .app-footer__meta-row, .navigation-drawer__footer-links';
+        const footerLinkLists = document.querySelectorAll(footerDelegateSelector);
         footerLinkLists.forEach(list => {
             const htmlList = /** @type {HTMLElement} */ (list);
+            if (htmlList.parentElement?.closest?.(footerDelegateSelector)) return;
             if (this.#boundLinkLists.has(htmlList) || htmlList.dataset?.footerInitialized) return;
             this.#boundLinkLists.add(htmlList);
             if (htmlList.dataset) {

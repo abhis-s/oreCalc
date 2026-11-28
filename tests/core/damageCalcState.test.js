@@ -25,10 +25,11 @@ import {
     getShownTownHall,
     setPlayerTownHall,
     applyTownHallPreset,
-    resetDefenseOverrides
+    resetDefenseOverrides,
+    setGlobalSuperchargeTier
 } from '../../js/components/damage/damageCalcState.js';
 import { syncPlayerVillageData } from '../../js/components/damage/damageCalcSyncService.js';
-import { getDefaultSuperchargeTier } from '../../js/domain/damage/defenseProgressionDomain.js';
+import { getDefaultSuperchargeTier, getMaxSuperchargeTierForTownHall } from '../../js/domain/damage/defenseProgressionDomain.js';
 await preloadDefensesData();
 
 test('Damage Calculator State Management', async (t) => {
@@ -421,8 +422,10 @@ test('Damage Calculator State Management', async (t) => {
         assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11, 'Clan Castle level set to 15 max (11)');
         assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2, 'Monolith level set to 15 max (2)');
 
-        // Reset overrides resets back to active Town Hall max
+        // Reset overrides resets back to active Town Hall max and leaves override maps empty
         resetDefenseOverrides();
+        assert.deepEqual(damageCalcState.defenseLevelOverrides, {});
+        assert.deepEqual(damageCalcState.defenseSuperchargeOverrides, {});
         assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 15);
         assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11);
         assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2);
@@ -546,5 +549,17 @@ test('Damage Calculator State Management', async (t) => {
             damageCalcState.zapQuake.selectedCluster.map(t => t.defenseKey),
             ['firecracker_tower']
         );
+    });
+
+    await t.test('setGlobalSuperchargeTier clamps dynamically to Town Hall supercharge cap', () => {
+        resetDamageCalcState();
+        setPlayerTownHall(17);
+        setGlobalSuperchargeTier(2);
+        assert.equal(damageCalcState.globalSuperchargeTier, 0, 'TH17 must clamp globalSuperchargeTier to 0');
+
+        setPlayerTownHall(MAX_TOWN_HALL);
+        const maxTier = getMaxSuperchargeTierForTownHall(MAX_TOWN_HALL);
+        setGlobalSuperchargeTier(maxTier + 5);
+        assert.equal(damageCalcState.globalSuperchargeTier, maxTier, 'Global supercharge tier must clamp to active TH maximum');
     });
 });

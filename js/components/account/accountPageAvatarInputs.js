@@ -140,8 +140,10 @@ function handleAvatarTrayKeyDown(e) {
 
 /**
  * Initializes all avatar tray, profile avatar playback, and unlock popover action bindings.
+ *
+ * @param {import('../../core/routeLifecycleScope.js').RouteLifecycleScope | null} [scope=null]
  */
-export function initAccountAvatarModule() {
+export function initAccountAvatarModule(scope = null) {
     const toggleAvatar = () => {
         const user = getAuthenticatedUser();
         const isOpen = toggleAvatarTray();
@@ -228,29 +230,33 @@ export function initAccountAvatarModule() {
         hideCardHelpPopover();
     }, { passive: true });
 
-    if (!isUnlockActionListenerBound) {
+    const handleUnlockActionClick = (e) => {
+        const actionLink = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target)?.closest?.('#card-help-popover [data-unlock-action]'));
+        if (!actionLink) return;
+        e.preventDefault();
+        const reqType = actionLink.getAttribute('data-unlock-action');
+        hideCardHelpPopover();
+        if (reqType === 'add_passkey') {
+            const passkeyInput = document.getElementById('account-add-passkey-name');
+            passkeyInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            passkeyInput?.focus();
+        } else if (reqType === 'supporter') {
+            toggleAvatarTray(false);
+            toggleSupporterPanel(true);
+            toggleSupporterCodeDrawer(true);
+            const codeInput = document.getElementById('account-supporter-code-input');
+            codeInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            codeInput?.focus();
+        } else if (reqType === 'link_village') {
+            toggleAvatarTray(false);
+            showAddPlayerModal();
+        }
+    };
+
+    if (scope && typeof scope.listen === 'function') {
+        scope.listen(document, 'click', handleUnlockActionClick);
+    } else if (!isUnlockActionListenerBound) {
         isUnlockActionListenerBound = true;
-        document.addEventListener('click', (e) => {
-            const actionLink = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target)?.closest?.('#card-help-popover [data-unlock-action]'));
-            if (!actionLink) return;
-            e.preventDefault();
-            const reqType = actionLink.getAttribute('data-unlock-action');
-            hideCardHelpPopover();
-            if (reqType === 'add_passkey') {
-                const passkeyInput = document.getElementById('account-add-passkey-name');
-                passkeyInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                passkeyInput?.focus();
-            } else if (reqType === 'supporter') {
-                toggleAvatarTray(false);
-                toggleSupporterPanel(true);
-                toggleSupporterCodeDrawer(true);
-                const codeInput = document.getElementById('account-supporter-code-input');
-                codeInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                codeInput?.focus();
-            } else if (reqType === 'link_village') {
-                toggleAvatarTray(false);
-                showAddPlayerModal();
-            }
-        });
+        document.addEventListener('click', handleUnlockActionClick);
     }
 }
