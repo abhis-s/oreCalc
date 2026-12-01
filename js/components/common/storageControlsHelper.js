@@ -215,7 +215,7 @@ export function syncPostMaxGoalBanner(container, activeGoal, isEquipmentMaxed, a
 
     if (!isEquipmentMaxed) {
         container.hidden = true;
-        container.innerHTML = '';
+        container.replaceChildren();
         return;
     }
 

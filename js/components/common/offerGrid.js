@@ -114,7 +114,7 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
 
             const timerId = setTimeout(() => {
                 pendingEmptyClearTimers.delete(container);
-                container.innerHTML = '';
+                container.replaceChildren();
                 container.style.opacity = '';
                 container.style.transform = '';
                 container.style.transition = '';
@@ -122,7 +122,7 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
             }, 200);
             pendingEmptyClearTimers.set(container, timerId);
         } else {
-            container.innerHTML = '';
+            container.replaceChildren();
         }
         return;
     }
@@ -134,7 +134,7 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
     // Force a reflow
     container.offsetHeight;
 
-    container.innerHTML = '';
+    container.replaceChildren();
 
     offers.forEach(offer => {
         const offerState = stateSelector(offer);

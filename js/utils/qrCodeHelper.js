@@ -14,7 +14,7 @@
 export function renderSyncQRCode(container, userId, size = 250) {
     if (!container || !userId || typeof QRCodeStyling === 'undefined') return null;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
     const data = `${origin}?userId=${encodeURIComponent(userId)}`;
     const textPrimaryColor = (typeof getComputedStyle !== 'undefined' && typeof document !== 'undefined' && document.body)
@@ -62,7 +62,7 @@ export function renderSyncQRCode(container, userId, size = 250) {
 export function renderPairingQRCode(container, pairingToken, size = 200) {
     if (!container || !pairingToken || typeof QRCodeStyling === 'undefined') return null;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
     const data = `${origin}/account/?pair=${encodeURIComponent(pairingToken)}`;
     const textPrimaryColor = (typeof getComputedStyle !== 'undefined' && typeof document !== 'undefined' && document.body)

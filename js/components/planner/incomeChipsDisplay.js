@@ -223,7 +223,7 @@ export function renderIncomeChips(year, month) {
         return;
     }
 
-    incomeChipsContainer.innerHTML = '';
+    incomeChipsContainer.replaceChildren();
 
     const groupedChips = calculateIncomeChips(year, month);
     const placedChipOriginalIds = getPlacedChipIds();
@@ -249,14 +249,7 @@ export function renderIncomeChips(year, month) {
         return parts.join('|');
     };
 
-    const groupedCustomChips = {};
-    unplacedCustomChips.forEach(data => {
-        const key = getCustomChipGroupKey(data);
-        if (!groupedCustomChips[key]) {
-            groupedCustomChips[key] = [];
-        }
-        groupedCustomChips[key].push(data);
-    });
+    const groupedCustomChips = Object.groupBy(unplacedCustomChips, getCustomChipGroupKey);
 
     for (const groupKey in groupedCustomChips) {
         const group = groupedCustomChips[groupKey];

@@ -24,7 +24,7 @@ export function renderModifierTabs(modifierTabsContainer, hasValidLevels, hasSta
         if (modifierRow) modifierRow.hidden = true;
         modifierTabsContainer.hidden = true;
         modifierTabsContainer.style.display = '';
-        modifierTabsContainer.innerHTML = '';
+        modifierTabsContainer.replaceChildren();
         return;
     }
 
@@ -182,22 +182,22 @@ export function renderEmptyState(modal, equipmentName, equipmentRarity, equipmen
 
     if (contentWrapper) contentWrapper.style.display = '';
     if (propsGrid) propsGrid.style.display = 'none';
-    if (recBannerContainer) recBannerContainer.innerHTML = '';
+    if (recBannerContainer) recBannerContainer.replaceChildren();
     const modifierRow = document.getElementById('eq-details-modifier-row');
     if (modifierRow) modifierRow.hidden = true;
     if (modifierTabsContainer) {
         modifierTabsContainer.hidden = true;
         modifierTabsContainer.style.display = '';
-        modifierTabsContainer.innerHTML = '';
+        modifierTabsContainer.replaceChildren();
     }
     if (staticStatsContent) {
         staticStatsContent.style.display = 'none';
-        staticStatsContent.innerHTML = '';
+        staticStatsContent.replaceChildren();
     }
     if (unitStatsContent) {
         unitStatsContent.hidden = true;
         unitStatsContent.style.display = '';
-        unitStatsContent.innerHTML = '';
+        unitStatsContent.replaceChildren();
     }
     if (unitStatsToggleBtn) {
         unitStatsToggleBtn.hidden = true;

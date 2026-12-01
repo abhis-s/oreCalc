@@ -52,7 +52,7 @@ class AppSettingsController {
             return;
         }
 
-        selectEl.innerHTML = '';
+        selectEl.replaceChildren();
         for (const lang of enabledLanguages) {
             const opt = document.createElement('option');
             opt.value = lang.code;

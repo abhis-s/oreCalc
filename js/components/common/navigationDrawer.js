@@ -206,12 +206,14 @@ export function initNavigationDrawer(options = {}) {
         close();
     };
 
+    const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+
     const onDrawerClick = (e) => {
         const target = /** @type {HTMLElement | null} */ (e.target);
         if (!target) return;
 
-        // Backdrop click detection: clicks directly on dialog bounds outside content area
-        if (target === drawer && e.detail !== 0 && typeof drawer.getBoundingClientRect === 'function') {
+        // Backdrop click fallback for browsers without native <dialog closedby="any">
+        if (!supportsClosedBy && target === drawer && e.detail !== 0 && typeof drawer.getBoundingClientRect === 'function') {
             const rect = drawer.getBoundingClientRect();
             const isInDialog = (
                 rect.top <= e.clientY && e.clientY <= rect.top + rect.height &&

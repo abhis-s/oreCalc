@@ -70,7 +70,7 @@ export function getNextUpgradeProspectorRecommendations() {
 function getNextUpgradeProspectorRecommendation() {
     const recs = getNextUpgradeProspectorRecommendations();
     if (recs.length === 0) return null;
-    const sortedConvs = [...recs].sort((a, b) => b.days - a.days);
+    const sortedConvs = recs.toSorted((a, b) => b.days - a.days);
     return sortedConvs[0];
 }
 
@@ -249,7 +249,7 @@ export function updateModalProspectorDropdowns() {
 
     const fromOreOptions = fromDropdown.querySelector('.dropdown-options');
     if (fromOreOptions) {
-        fromOreOptions.innerHTML = '';
+        fromOreOptions.replaceChildren();
         Object.keys(oreTypes).forEach(ore => {
             if (ore !== fromOreValue) {
                 const option = document.createElement('div');
@@ -265,7 +265,7 @@ export function updateModalProspectorDropdowns() {
 
     const toOreOptions = toDropdown.querySelector('.dropdown-options');
     if (toOreOptions) {
-        toOreOptions.innerHTML = '';
+        toOreOptions.replaceChildren();
         Object.keys(oreTypes).forEach(ore => {
             if (ore !== fromOreValue && ore !== toOreValue) {
                 const option = document.createElement('div');

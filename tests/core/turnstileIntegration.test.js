@@ -173,7 +173,10 @@ describe('Turnstile Client Service & Auth Integration', () => {
             remove: () => {}
         };
 
-        const dummyContainer = { innerHTML: 'placeholder' };
+        const dummyContainer = {
+            innerHTML: 'placeholder',
+            replaceChildren() { this.innerHTML = ''; }
+        };
         let verifiedToken = '';
 
         try {

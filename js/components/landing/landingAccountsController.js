@@ -219,12 +219,12 @@ export function initLandingAccountsManager({
             }
             const cardsContainer = document.getElementById('landing-accounts-list');
             if (cardsContainer) {
-                cardsContainer.innerHTML = '';
+                cardsContainer.replaceChildren();
                 cardsContainer.classList.remove('is-managing');
             }
             const showcaseSection = document.getElementById('landing-active-profile');
             if (showcaseSection) {
-                showcaseSection.innerHTML = '';
+                showcaseSection.replaceChildren();
                 showcaseSection.style.display = 'none';
                 showcaseSection.hidden = true;
             }

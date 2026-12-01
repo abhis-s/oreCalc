@@ -122,7 +122,7 @@ export function findOptimalConversionSchedule(req, stored, baseIncome) {
         return { completionDays: 0, conversions: [], naturalDays: naturalDays };
     }
 
-    const sortedOres = [...ORE_TYPES].sort((a, b) => naturalDays[a] - naturalDays[b]);
+    const sortedOres = ORE_TYPES.toSorted((a, b) => naturalDays[a] - naturalDays[b]);
     const oFast = sortedOres[0];
     const oMid = sortedOres[1];
     const oSlow = sortedOres[2];

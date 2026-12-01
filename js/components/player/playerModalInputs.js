@@ -257,6 +257,7 @@ export function initializePlayerModal(scope = null) {
 
         playerTagInput?.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') {
+                if (event.isComposing || event.keyCode === 229) return;
                 event.preventDefault();
                 if (loadButton && loadButton.style.display !== 'none' && !loadButton.disabled) {
                     loadButton.click();

@@ -113,7 +113,7 @@ function renderRunningCostsData(modal, data, totalValue, historyContainer, updat
     }
 
     if (historyContainer) {
-        historyContainer.innerHTML = '';
+        historyContainer.replaceChildren();
         if (data.breakdown && data.breakdown.length > 0) {
             data.breakdown.forEach(item => {
                 const card = document.createElement('div');

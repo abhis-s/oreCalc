@@ -220,19 +220,15 @@ export function initializePriorityListModal() {
                 } else {
                     const { globalPriorityList } = getGlobalPriorityList();
                     handleStateUpdate(() => {
-                        const equipmentGroups = {};
-                        globalPriorityList.forEach(item => {
-                            const groupKey = `${item.heroName}|${item.key || item.name}`;
-                            if (!equipmentGroups[groupKey]) {
-                                equipmentGroups[groupKey] = [];
-                            }
-                            equipmentGroups[groupKey].push(item);
-                        });
+                        const equipmentGroups = Object.groupBy(
+                            globalPriorityList,
+                            item => `${item.heroName}|${item.key || item.name}`
+                        );
 
                         for (const groupKey in equipmentGroups) {
                             const items = equipmentGroups[groupKey];
                             if (items.length < 2) continue;
-                            const sortedByStep = [...items].sort((a, b) => a.step - b.step);
+                            const sortedByStep = items.toSorted((a, b) => a.step - b.step);
                             const sortedPriorities = items
                                 .map(it => {
                                     const heroEq = state.heroes[it.heroName]?.equipment;

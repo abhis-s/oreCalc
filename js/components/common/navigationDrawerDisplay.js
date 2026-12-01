@@ -272,7 +272,7 @@ export function renderNavigationDrawerContent(options = {}) {
     // Render pinned tool dock
     const dockContainer = drawer.querySelector('.navigation-drawer__dock');
     if (dockContainer) {
-        dockContainer.innerHTML = '';
+        dockContainer.replaceChildren();
 
         const dockItems = APP_ROUTES
             .filter(route => route.showInDrawerDock)
@@ -324,7 +324,7 @@ export function renderNavigationDrawerContent(options = {}) {
     // Render active tool context card
     const contextCard = drawer.querySelector('.navigation-drawer__context-card');
     if (contextCard) {
-        contextCard.innerHTML = '';
+        contextCard.replaceChildren();
 
         const summary = resolveDrawerProfileStats(cleanTag, options.profileData);
 
@@ -406,7 +406,7 @@ export function renderNavigationDrawerContent(options = {}) {
     // Render sub-navigation views
     const tabsContainer = drawer.querySelector('.navigation-drawer__tabs');
     if (tabsContainer) {
-        tabsContainer.innerHTML = '';
+        tabsContainer.replaceChildren();
 
         const subMenus = Array.isArray(options.subMenus) && options.subMenus.length > 0
             ? options.subMenus
@@ -519,7 +519,7 @@ export function renderNavigationDrawerContent(options = {}) {
     // Render secondary actions (Bug Report & Contact side-by-side, Changelog, Crowdin, GitHub, Support)
     const secondaryContainer = drawer.querySelector('.navigation-drawer__secondary-actions');
     if (secondaryContainer) {
-        secondaryContainer.innerHTML = '';
+        secondaryContainer.replaceChildren();
 
         const createSecondaryTab = (item) => {
             const isModal = Boolean(item.action);

@@ -244,7 +244,7 @@ export function updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, is
                 }
 
                 subElem.className = 'node-sub node-sub-ores';
-                subElem.innerHTML = '';
+                subElem.replaceChildren();
                 const oreEntries = [
                     { ore: 'shiny', count: chest.shiny, alt: translate('entities.ores.shiny'), src: 'assets/shiny_ore.png' },
                     { ore: 'glowy', count: chest.glowy, alt: translate('entities.ores.glowy'), src: 'assets/glowy_ore.png' },
@@ -288,7 +288,7 @@ export function updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, is
             : getTranslatedEquipmentName(resolvedNode.resolvedKey || resolvedNode.resolvedName);
         titleElem.innerHTML = `<strong>${translatedEqTitle}</strong>`;
         if (subElem) {
-            subElem.innerHTML = '';
+            subElem.replaceChildren();
         }
     } else if (node.type === 'resource' || node.type === 'ore' || node.type === 'gems') {
         let nameText = '';
@@ -299,14 +299,14 @@ export function updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, is
         }
         titleElem.innerHTML = `<strong>${formatNumber(node.amount)} ${nameText}</strong>`;
         if (subElem) {
-            subElem.innerHTML = '';
+            subElem.replaceChildren();
         }
     } else if (node.type === 'magicItem') {
         const itemKey = node.itemKey;
         const itemNameText = translate(`entities.magicItems.${itemKey}`);
         titleElem.innerHTML = `<strong>${node.amount}x ${itemNameText}</strong>`;
         if (subElem) {
-            subElem.innerHTML = '';
+            subElem.replaceChildren();
         }
     } else if (node.type === 'skin') {
         const skinKey = node.skinKey;
@@ -317,7 +317,7 @@ export function updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, is
             : skinNameText;
         titleElem.innerHTML = `<strong>${formattedTitle}</strong>`;
         if (subElem) {
-            subElem.innerHTML = '';
+            subElem.replaceChildren();
         }
     }
 

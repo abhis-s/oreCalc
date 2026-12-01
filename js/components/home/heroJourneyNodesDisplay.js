@@ -177,7 +177,7 @@ export function renderNodesTrack(state, cumulativeLevel, thLevel) {
                             chip.appendChild(companionStrip);
                         }
                     }
-                    companionStrip.innerHTML = '';
+                    companionStrip.replaceChildren();
                     const companions = resolvedNode.poolOptions.filter(opt => opt.status !== 'awardedHere');
                     for (const comp of companions) {
                         const compItem = document.createElement('div');
@@ -323,7 +323,7 @@ export function renderNodesTrack(state, cumulativeLevel, thLevel) {
         return;
     }
 
-    track.innerHTML = '';
+    track.replaceChildren();
 
     if (visibleNodes.length === 0) {
         const emptyCard = document.createElement('div');

@@ -429,7 +429,7 @@ export function createOverflowChip(count, aggregatedData, type, className) {
 export function renderIncomeChipsLegend(legendContainer) {
     if (!legendContainer) return;
 
-    legendContainer.innerHTML = '';
+    legendContainer.replaceChildren();
     const glowTimeouts = new Map();
 
     const processLegendItem = (item) => {

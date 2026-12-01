@@ -112,13 +112,7 @@ export function getGlobalPriorityList() {
  * @returns {{ hasError: boolean, errorItems: Set<string> }}
  */
 export function getStepOrderErrors(globalPriorityList) {
-    const equipmentGroups = {};
-    globalPriorityList.forEach(item => {
-        if (!equipmentGroups[item.name]) {
-            equipmentGroups[item.name] = [];
-        }
-        equipmentGroups[item.name].push(item);
-    });
+    const equipmentGroups = Object.groupBy(globalPriorityList, item => item.name);
 
     let hasError = false;
     const errorItems = new Set();

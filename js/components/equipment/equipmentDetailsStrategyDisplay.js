@@ -101,12 +101,12 @@ export function renderStrategyBanner(recBannerContainer, unhideNoteBtn, equipId,
     }
 
     if (!noteText) {
-        if (recBannerContainer) recBannerContainer.innerHTML = '';
+        if (recBannerContainer) recBannerContainer.replaceChildren();
         if (unhideNoteBtn) {
             unhideNoteBtn.hidden = true;
         }
     } else if (isNoteHidden) {
-        if (recBannerContainer) recBannerContainer.innerHTML = '';
+        if (recBannerContainer) recBannerContainer.replaceChildren();
         if (unhideNoteBtn) {
             unhideNoteBtn.hidden = false;
         }
@@ -206,7 +206,7 @@ export function renderStaticStats(staticStatsContent, data) {
         `;
         staticStatsContent.style.display = 'block';
     } else {
-        staticStatsContent.innerHTML = '';
+        staticStatsContent.replaceChildren();
         staticStatsContent.style.display = 'none';
     }
 }

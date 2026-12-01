@@ -368,12 +368,12 @@ export function searchSpotright(rawQuery, registry, activeScope = 'all', limit =
             return { matches: defaultTools, autocomplete: null };
         }
         if (scope === 'villages') {
-            const sortedVillages = [...targetItems].sort((a, b) => (b.isVillage ? 1 : 0) - (a.isVillage ? 1 : 0));
+            const sortedVillages = targetItems.toSorted((a, b) => (b.isVillage ? 1 : 0) - (a.isVillage ? 1 : 0));
             return { matches: sortedVillages, autocomplete: null };
         }
         if (scope === 'equipment') {
             if (routeCtx.page === 'damagecalc') {
-                const prioritized = [...targetItems].sort((a, b) => {
+                const prioritized = targetItems.toSorted((a, b) => {
                     const aOnDamage = a.parents?.includes('damagecalc') ? (DAMAGE_CALC_RANK_BY_RARITY[a.rarity] ?? 1) : 0;
                     const bOnDamage = b.parents?.includes('damagecalc') ? (DAMAGE_CALC_RANK_BY_RARITY[b.rarity] ?? 1) : 0;
                     return bOnDamage - aOnDamage;

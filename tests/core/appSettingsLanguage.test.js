@@ -94,6 +94,9 @@ describe('App Settings Language Synchronization Suite', () => {
             id: 'app-language-select',
             value: 'en',
             options: [],
+            replaceChildren() {
+                this.options.length = 0;
+            },
             appendChild(opt) {
                 this.options.push(opt);
             },

@@ -94,21 +94,14 @@ async function verifyTurnstileToken(token, remoteIp = '') {
             formData.append('remoteip', remoteIp);
         }
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
-        let response;
-        try {
-            response = await fetch(CLOUDFLARE_SITEVERIFY_URL, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                signal: controller.signal
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
+        const response = await fetch(CLOUDFLARE_SITEVERIFY_URL, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            signal: AbortSignal.timeout(5000)
+        });
 
         if (!response.ok) {
             console.error('[Turnstile] Cloudflare siteverify HTTP error:', response.status);

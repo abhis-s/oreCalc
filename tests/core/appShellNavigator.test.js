@@ -607,6 +607,9 @@ describe('Persistent App Shell Navigator Suite', () => {
                 set innerHTML(_val) {
                     dockChildren.length = 0;
                 },
+                replaceChildren() {
+                    dockChildren.length = 0;
+                },
                 appendChild: (el) => {
                     dockChildren.push(el);
                 }

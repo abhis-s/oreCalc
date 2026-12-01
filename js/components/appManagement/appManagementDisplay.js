@@ -62,7 +62,7 @@ function getStartupOptionLabel(routeId) {
 export function renderStartupOptions(selectEl, currentRoute) {
     if (!selectEl) return;
 
-    selectEl.innerHTML = '';
+    selectEl.replaceChildren();
     for (const opt of STARTUP_ROUTE_OPTIONS) {
         const optionEl = document.createElement('option');
         optionEl.value = opt.route;

@@ -106,7 +106,7 @@ export function initializeSettingsPricing() {
         bindControlOnce(openGlobalPricingBtn, 'click', () => {
             dirtyPricingModals.delete(globalPricingModal);
             if (globalPricingCurrencySelect) {
-                globalPricingCurrencySelect.innerHTML = '';
+                globalPricingCurrencySelect.replaceChildren();
                 Object.keys(currencyData).forEach(code => {
                     const option = document.createElement('option');
                     option.value = code;

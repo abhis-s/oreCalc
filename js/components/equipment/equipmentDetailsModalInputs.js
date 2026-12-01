@@ -337,7 +337,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     if (emptyStateContainer) {
         emptyStateContainer.hidden = true;
         emptyStateContainer.style.display = '';
-        emptyStateContainer.innerHTML = '';
+        emptyStateContainer.replaceChildren();
     }
     if (contentWrapper) contentWrapper.style.display = '';
     if (tableWrapper) tableWrapper.style.display = '';

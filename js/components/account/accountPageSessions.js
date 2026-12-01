@@ -149,7 +149,7 @@ function stopAndCancelPairing() {
 
     const qrContainer = document.getElementById('account-pairing-qr-canvas');
     if (qrContainer) {
-        qrContainer.innerHTML = '';
+        qrContainer.replaceChildren();
         qrContainer.removeAttribute('data-token');
     }
     setPairingQROverlay({ type: 'hidden' });
@@ -245,7 +245,7 @@ async function startPairingFlow() {
 
     const qrContainer = document.getElementById('account-pairing-qr-canvas');
     if (qrContainer) {
-        qrContainer.innerHTML = '';
+        qrContainer.replaceChildren();
         qrContainer.removeAttribute('data-token');
     }
 
@@ -337,7 +337,7 @@ async function startPairingFlow() {
         setPairingQRLoading(false);
         if (refreshBtn) refreshBtn.disabled = false;
         if (qrContainer) {
-            qrContainer.innerHTML = '';
+            qrContainer.replaceChildren();
             qrContainer.removeAttribute('data-token');
         }
         updatePairingTimer(0, 'expired');

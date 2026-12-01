@@ -43,7 +43,7 @@ export function renderSavedProfilesList(onSelectProfile) {
     if (!profiles || profiles.length === 0) {
         container.hidden = true;
         container.style.display = 'none';
-        list.innerHTML = '';
+        list.replaceChildren();
         return;
     }
 
@@ -51,7 +51,7 @@ export function renderSavedProfilesList(onSelectProfile) {
     const activeTag = normalizePlayerTag(state.savedPlayerTags?.[0] || '');
     const callback = onSelectProfile || currentIdentityCompleteCallback;
 
-    list.innerHTML = '';
+    list.replaceChildren();
     for (const profile of profiles) {
         const cleanTag = profile.cleanTag;
         const displayTag = profile.tag || formatDisplayTag(cleanTag);
@@ -353,6 +353,7 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
 
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                if (e.isComposing || e.keyCode === 229) return;
                 e.preventDefault();
                 handleLoadProfile();
             }

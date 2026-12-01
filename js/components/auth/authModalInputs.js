@@ -96,9 +96,9 @@ function cleanupTurnstileWidgets() {
     signinToken = '';
     registerToken = '';
     const signinContainer = document.getElementById('auth-signin-turnstile');
-    if (signinContainer) signinContainer.innerHTML = '';
+    if (signinContainer) signinContainer.replaceChildren();
     const registerContainer = document.getElementById('auth-register-turnstile');
-    if (registerContainer) registerContainer.innerHTML = '';
+    if (registerContainer) registerContainer.replaceChildren();
 }
 
 /**

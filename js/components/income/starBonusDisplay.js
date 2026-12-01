@@ -68,7 +68,7 @@ export function renderLastEventOptions(select, frequency, currentYear, currentMo
     const needsRebuild = select.dataset.renderedFrequency !== String(frequency) || select.dataset.renderedMonthYear !== monthYearKey || select.options.length === 0;
 
     if (needsRebuild) {
-        select.innerHTML = '';
+        select.replaceChildren();
         const currentMonthBase = new Date();
         currentMonthBase.setUTCDate(1);
 
@@ -119,7 +119,7 @@ export function renderTHPlanningSection(state) {
 
     if (outerBox) outerBox.style.display = 'block';
     if (separator) separator.style.display = 'block';
-    container.innerHTML = '';
+    container.replaceChildren();
 
     const planningTitle = document.createElement('h4');
     planningTitle.dataset.i18n = 'views.income.starBonus.thPlanningTitle';

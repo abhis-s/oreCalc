@@ -71,7 +71,7 @@ function ensureTableRows(tableBody, state) {
     const isSynced = existingKeys.length === expectedKeys.length && existingKeys.every((key, i) => key === expectedKeys[i]);
     if (isSynced) return;
 
-    tableBody.innerHTML = '';
+    tableBody.replaceChildren();
     for (const key of expectedKeys) {
         const sourceConfig = incomeData[key];
 
@@ -203,7 +203,7 @@ export function renderHomeIncomeTable(state) {
                 || (resourceCell.children && resourceCell.children[0]);
 
             if (!content || (content.classList && !content.classList.contains('resource-cell-content'))) {
-                resourceCell.innerHTML = '';
+                resourceCell.replaceChildren();
                 content = document.createElement('div');
                 content.className = 'resource-cell-content';
                 const icon = document.createElement('clashcalc-assets-image');

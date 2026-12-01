@@ -52,7 +52,7 @@ export function renderSuggestionsAndErrors(globalPriorityList, suggestions) {
 
     if (!errorContainer) return;
 
-    errorContainer.innerHTML = '';
+    errorContainer.replaceChildren();
     errorContainer.style.display = 'none';
     errorContainer.classList.remove('suggestion-only', 'error');
     if (unhideBtn) {

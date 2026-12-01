@@ -137,7 +137,7 @@ export function openLicensesModal() {
     }
 
     if (container) {
-        container.innerHTML = '';
+        container.replaceChildren();
         licensesData.forEach(item => {
             const details = document.createElement('details');
             const summary = document.createElement('summary');

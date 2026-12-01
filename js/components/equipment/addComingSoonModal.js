@@ -34,7 +34,7 @@ function renderHeroOptions(modal, selectedKey) {
     const container = modal.querySelector('#coming-soon-hero-options');
     if (!container) return;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     let heroKeys = Object.keys(heroData);
     if (state.uiSettings?.heroOrder) {
         const savedOrder = state.uiSettings.heroOrder;

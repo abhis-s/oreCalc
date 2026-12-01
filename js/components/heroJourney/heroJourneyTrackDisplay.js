@@ -59,7 +59,7 @@ export function renderTrackView(options = {}) {
 
     const filtered = getFilteredNodes();
     if (filtered.length === 0) {
-        trackEl.innerHTML = '';
+        trackEl.replaceChildren();
         const emptyCard = document.createElement('div');
         emptyCard.className = 'hero-journey-empty-filter-card';
         emptyCard.innerHTML = `
@@ -74,7 +74,7 @@ export function renderTrackView(options = {}) {
         return;
     }
 
-    trackEl.innerHTML = '';
+    trackEl.replaceChildren();
 
     const state = buildStateFromPlayerData(hjState.playerData, hjState);
     const overallTrueMaxLevel = getMaxCumulativeHeroLevel();

@@ -38,6 +38,7 @@ function createTargetNode(props = {}) {
         textContent: '',
         classList: createClassList(props.initialClasses),
         appendChild: (child) => child,
+        replaceChildren: () => {},
         closest: () => null,
         querySelector: () => null,
         querySelectorAll: () => [],

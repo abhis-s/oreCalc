@@ -46,7 +46,7 @@ export function renderAccountsGrid(savedProfiles, activeTag, onSelectAccount, on
         countBadge.textContent = String(savedProfiles.length);
     }
 
-    list.innerHTML = '';
+    list.replaceChildren();
     for (const profile of savedProfiles) {
         const isActive = profile.cleanTag === activeTag;
         const thLevel = Math.max(1, Math.min(MAX_TOWN_HALL, Number(profile.townHallLevel) || MAX_TOWN_HALL));

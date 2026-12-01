@@ -46,7 +46,7 @@ export function renderBottomNavBar({
         return;
     }
 
-    container.innerHTML = '';
+    container.replaceChildren();
 
     items.forEach(tab => {
         const isActive = activeTabId === `${tab.id}-tab` || activeTabId === tab.id;

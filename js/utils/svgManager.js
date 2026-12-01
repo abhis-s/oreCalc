@@ -70,7 +70,7 @@ if (typeof HTMLElement !== 'undefined') {
             const fill = this.getAttribute('fill') || 'currentColor';
 
             if (!name) {
-                this.innerHTML = '';
+                this.replaceChildren();
                 return;
             }
 

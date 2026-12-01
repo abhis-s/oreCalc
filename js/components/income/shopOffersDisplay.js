@@ -18,7 +18,7 @@ export function renderShopOfferSelectorContent() {
     if (!selector) return;
 
     const selectedValue = selector.value;
-    selector.innerHTML = '';
+    selector.replaceChildren();
 
     for (const key in shopOfferData) {
         if (shopOfferData[key]?.disabled) continue;

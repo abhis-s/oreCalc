@@ -176,7 +176,7 @@ export function renderPasskeysInlineList(passkeys) {
     const safePasskeys = Array.isArray(passkeys) ? passkeys : [];
 
     if (safePasskeys.length === 0) {
-        listEl.innerHTML = '';
+        listEl.replaceChildren();
         emptyEl.classList.remove('is-hidden');
         return;
     }
@@ -265,11 +265,11 @@ function renderAccountVillagesSummary(customProfiles = null) {
     badgeEl.textContent = translate('auth.villagesConnected', { count });
 
     if (!stackEl) return;
-    stackEl.innerHTML = '';
+    stackEl.replaceChildren();
 
     if (count > 0) {
         // Sort descending by townHallLevel (highest level first) and cap at top 5
-        const sorted = [...profiles].sort((a, b) => (Number(b.townHallLevel) || MAX_TOWN_HALL) - (Number(a.townHallLevel) || MAX_TOWN_HALL));
+        const sorted = profiles.toSorted((a, b) => (Number(b.townHallLevel) || MAX_TOWN_HALL) - (Number(a.townHallLevel) || MAX_TOWN_HALL));
         const topFive = sorted.slice(0, 5);
 
         stackEl.innerHTML = topFive.map((p) => {

@@ -312,7 +312,7 @@ async function navigateTo(targetUrl, options = {}) {
             } else if (newExtras) {
                 document.body.appendChild(newExtras.cloneNode(true));
             } else if (activeExtras) {
-                activeExtras.innerHTML = '';
+                activeExtras.replaceChildren();
             }
 
             // Commit destination URL and route before drawer updates and app mounts read window.location

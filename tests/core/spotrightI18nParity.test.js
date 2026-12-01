@@ -412,7 +412,8 @@ describe('Spotright Canonical i18n Parity & String Minimization Suite', () => {
                     addEventListener() {},
                     classList: { remove() {} },
                     querySelectorAll() { return []; },
-                    appendChild() {}
+                    appendChild() {},
+                    replaceChildren() {}
                 };
             },
             querySelectorAll() {

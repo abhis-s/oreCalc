@@ -21,7 +21,7 @@ export function updateHeader(text) {
 export function renderMonthChips() {
     const monthChipContainer = document.getElementById('month-chip-container');
     if (!monthChipContainer) return;
-    monthChipContainer.innerHTML = '';
+    monthChipContainer.replaceChildren();
     const currentLang = state.uiSettings?.language || 'en';
 
     for (let year = getMinDate().year; year <= getMaxDate().year; year++) {

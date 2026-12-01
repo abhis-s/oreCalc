@@ -349,7 +349,7 @@ export function renderActiveSessionsList(sessions, newlyPairedSessionId = null, 
     }
 
     if (safeSessions.length === 0) {
-        listEl.innerHTML = '';
+        listEl.replaceChildren();
         return;
     }
 

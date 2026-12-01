@@ -186,7 +186,7 @@ export function getSupercellEventsForYear(year, supercellEventsData, locale = ge
         let lastMonthlyFinalsDate = null;
 
         if (eventTemplates['Monthly Finals']) {
-            const sortedMonthlyFinals = [...eventTemplates['Monthly Finals']].sort((a, b) => a - b);
+            const sortedMonthlyFinals = eventTemplates['Monthly Finals'].toSorted((a, b) => a - b);
             for (const month of sortedMonthlyFinals) {
                 const lastSunday = findLastDayOfWeek(year, month, 0); // 0 = Sunday
                 if (lastSunday) {

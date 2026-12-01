@@ -138,7 +138,7 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
     const container = dom.equipment.heroesContainer;
     if (!container) return;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     let heroKeys = Object.keys(heroData);
     if (uiSettings?.heroOrder) {
         const savedOrder = uiSettings.heroOrder;

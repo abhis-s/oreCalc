@@ -139,7 +139,7 @@ if (typeof HTMLElement !== 'undefined') {
             const fetchpriority = this.getAttribute('fetchpriority');
 
             if (!src) {
-                this.innerHTML = '';
+                this.replaceChildren();
                 return;
             }
 

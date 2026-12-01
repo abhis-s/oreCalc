@@ -123,7 +123,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
         }
     });
 
-    editor.innerHTML = '';
+    editor.replaceChildren();
 
     if (!globalPriorityList) {
         const { globalPriorityList: newList, suggestions: newSuggestions } = getGlobalPriorityList();

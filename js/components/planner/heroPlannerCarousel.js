@@ -73,7 +73,7 @@ export function initializeHeroPlannerCarousel(heroesState, plannerState) {
         return;
     }
 
-    carouselContent.innerHTML = '';
+    carouselContent.replaceChildren();
     const heroKeys = Object.keys(heroData);
 
     heroKeys.forEach(heroKey => {

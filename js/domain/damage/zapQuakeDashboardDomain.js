@@ -156,7 +156,7 @@ export function shouldComboExpandFullWidth(comboDefCount, allActiveCounts, viewM
     if (!Array.isArray(allActiveCounts) || allActiveCounts.length < 2) return false;
 
     // Must be the unique maximum combo
-    const sorted = [...allActiveCounts].sort((a, b) => b - a);
+    const sorted = allActiveCounts.toSorted((a, b) => b - a);
     const max = sorted[0];
     if (comboDefCount !== max) return false;
     if (sorted[1] === max) return false;

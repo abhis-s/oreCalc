@@ -88,7 +88,7 @@ export function populateOreContainer(containerId, config) {
         oresContainer.className = 'ores';
         containerEl.appendChild(oresContainer);
     } else {
-        oresContainer.innerHTML = '';
+        oresContainer.replaceChildren();
     }
 
     ORE_TYPES.forEach(ore => {

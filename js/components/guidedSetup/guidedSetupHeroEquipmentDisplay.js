@@ -9,7 +9,7 @@ import { translate } from '../../i18n/translator.js';
  */
 export function renderHeroEquipmentList(playerData, equipmentListContainer) {
     if (!equipmentListContainer) return;
-    equipmentListContainer.innerHTML = '';
+    equipmentListContainer.replaceChildren();
 
     const scrollContainer = document.createElement('div');
     scrollContainer.className = 'guided-setup-hero-scroll-container';

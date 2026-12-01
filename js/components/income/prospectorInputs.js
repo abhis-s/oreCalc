@@ -154,7 +154,7 @@ function updateProspectorDropdowns() {
     // Populate "fromOre" dropdown options (exclude its own current value)
     const fromOreOptions = dom.income?.prospector?.fromOre?.querySelector('.dropdown-options');
     if (fromOreOptions) {
-        fromOreOptions.innerHTML = '';
+        fromOreOptions.replaceChildren();
         Object.keys(oreTypes).forEach(ore => {
             if (ore !== fromOreValue) {
                 const option = document.createElement('div');
@@ -171,7 +171,7 @@ function updateProspectorDropdowns() {
     // Populate "toOre" dropdown options (exclude fromOre value and its own current value)
     const toOreOptions = dom.income?.prospector?.toOre?.querySelector('.dropdown-options');
     if (toOreOptions) {
-        toOreOptions.innerHTML = '';
+        toOreOptions.replaceChildren();
         Object.keys(oreTypes).forEach(ore => {
             if (ore !== fromOreValue && ore !== toOreValue) {
                 const option = document.createElement('div');

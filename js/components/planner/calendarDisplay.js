@@ -40,7 +40,7 @@ function renderStorageCountdownStrip(container, forecast) {
 
     if (!forecast || !forecast.firstFullDates) {
         container.hidden = true;
-        container.innerHTML = '';
+        container.replaceChildren();
         return;
     }
 
@@ -65,7 +65,7 @@ function renderStorageCountdownStrip(container, forecast) {
 
     if (pills.length === 0) {
         container.hidden = true;
-        container.innerHTML = '';
+        container.replaceChildren();
         return;
     }
 
@@ -148,7 +148,7 @@ export function renderCalendar(plannerState) {
         calendarContainer.style.minHeight = `${previousHeight}px`;
     }
 
-    calendarTrack.innerHTML = '';
+    calendarTrack.replaceChildren();
 
     const settings = state.planner.calendar.settings;
     if (settings.showEquipmentMilestones !== false || settings.highlightUpgradeRanges !== false) {
@@ -170,7 +170,7 @@ export function renderCalendar(plannerState) {
         activeStorageForecast = null;
         if (countdownStrip) {
             countdownStrip.hidden = true;
-            countdownStrip.innerHTML = '';
+            countdownStrip.replaceChildren();
         }
     }
 

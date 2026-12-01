@@ -398,7 +398,7 @@ export function updateGhostAutocomplete(ghostEl, inputVal, autocomplete) {
         ghostEl.innerHTML = `<span class="spotright-ghost-prefix" aria-hidden="true">${escapeHTML(inputVal)}</span><span class="spotright-ghost-suffix">${escapeHTML(autocomplete.completionText)}</span>`;
         ghostEl.hidden = false;
     } else {
-        ghostEl.innerHTML = '';
+        ghostEl.replaceChildren();
         ghostEl.hidden = true;
     }
 }

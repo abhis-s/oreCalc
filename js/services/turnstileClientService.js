@@ -135,7 +135,7 @@ export async function renderTurnstileWidget(container, options = {}) {
     }
 
     // Clear previous children to prevent duplicate widgets
-    target.innerHTML = '';
+    target.replaceChildren();
 
     const isDarkMode = typeof document !== 'undefined' && document.body.classList.contains('dark-mode');
     const widgetId = turnstile.render(target, {

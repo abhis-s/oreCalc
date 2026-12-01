@@ -31,7 +31,7 @@ export function populateDropdowns() {
                 opt.selected = opt.value === activeLang;
             });
         } else {
-            languageSelect.innerHTML = '';
+            languageSelect.replaceChildren();
             enabledLanguages.forEach(lang => {
                 const option = document.createElement('option');
                 option.value = lang.code;
@@ -64,7 +64,7 @@ export function populateDropdowns() {
                 opt.selected = opt.value === activeCurrency;
             });
         } else {
-            currencySelect.innerHTML = '';
+            currencySelect.replaceChildren();
             enabledCurrencies.forEach(code => {
                 const currency = currencyData[code];
                 const option = document.createElement('option');
@@ -90,7 +90,7 @@ export function renderGlobalPricingGrid(currencyCode) {
     const resetBtn = dom.appSettings?.resetGlobalPricingBtn;
     if (!gridBody) return;
 
-    gridBody.innerHTML = '';
+    gridBody.replaceChildren();
     if (customHeader) {
         customHeader.textContent = currencyCode;
     }

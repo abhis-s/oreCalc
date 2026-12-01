@@ -33,7 +33,7 @@ export function initializePriorityList(options = {}) {
     const priorityListCard = document.getElementById('orecalc-planner-priority-list-card');
     if (!priorityListCard) return;
 
-    priorityListCard.innerHTML = '';
+    priorityListCard.replaceChildren();
 
     const header = document.createElement('div');
     header.classList.add('priority-list-header');

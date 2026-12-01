@@ -57,24 +57,18 @@ async function fetchWarFromApi(warTag) {
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
     const url = `${baseUrl}/clanwarleagues/wars/${encodedTag}`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WAR_FETCH_TIMEOUT_MS);
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-            },
-            agent: httpsAgent,
-            signal: controller.signal
-        });
-        if (!response.ok) {
-            throw new Error(`CoC API status ${response.status}`);
-        }
-        return await response.json();
-    } finally {
-        clearTimeout(timeoutId);
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+        },
+        agent: httpsAgent,
+        signal: AbortSignal.timeout(WAR_FETCH_TIMEOUT_MS)
+    });
+    if (!response.ok) {
+        throw new Error(`CoC API status ${response.status}`);
     }
+    return await response.json();
 }
 
 /**
@@ -92,24 +86,18 @@ async function fetchClassicWarFromApi(clanTag) {
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
     const url = `${baseUrl}/clans/${encodedTag}/currentwar`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), WAR_FETCH_TIMEOUT_MS);
-    try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-            },
-            agent: httpsAgent,
-            signal: controller.signal
-        });
-        if (!response.ok) {
-            throw new Error(`CoC API status ${response.status}`);
-        }
-        return await response.json();
-    } finally {
-        clearTimeout(timeoutId);
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+        },
+        agent: httpsAgent,
+        signal: AbortSignal.timeout(WAR_FETCH_TIMEOUT_MS)
+    });
+    if (!response.ok) {
+        throw new Error(`CoC API status ${response.status}`);
     }
+    return await response.json();
 }
 
 /**

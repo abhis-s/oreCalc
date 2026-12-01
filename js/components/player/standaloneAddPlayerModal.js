@@ -147,6 +147,7 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
 
         tagInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                if (e.isComposing || e.keyCode === 229) return;
                 e.preventDefault();
                 if (!loadBtn.disabled) {
                     handleSubmit();

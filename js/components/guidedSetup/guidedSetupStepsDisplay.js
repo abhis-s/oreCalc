@@ -25,7 +25,7 @@ const safeRaf = typeof requestAnimationFrame === 'function' ? requestAnimationFr
 export function renderGuidedSetupTraderRows(containerId, offers, idPrefix, currencyImg, currencyAlt, badgeMap = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
-    container.innerHTML = '';
+    container.replaceChildren();
 
     offers.forEach(offer => {
         const oreType = offer.shiny ? 'shiny' : offer.glowy ? 'glowy' : 'starry';
@@ -152,7 +152,7 @@ export function getBestMatchShopOfferSet(thLevel) {
 export function renderGuidedSetupShopOffers(thLevel, purchasedOffers = {}) {
     const container = document.getElementById('guided-setup-shop-offers-inputs-container');
     if (!container) return;
-    container.innerHTML = '';
+    container.replaceChildren();
 
     const safePurchases = structuredClone(purchasedOffers);
     const bestSet = getBestMatchShopOfferSet(thLevel);
@@ -442,7 +442,7 @@ export function syncGuidedSetupQuickSettings(tag) {
 
     const currencySelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('guided-setup-pref-currency'));
     if (currencySelect) {
-        currencySelect.innerHTML = '';
+        currencySelect.replaceChildren();
         Object.entries(currencyData).forEach(([code, data]) => {
             const opt = document.createElement('option');
             opt.value = code;
