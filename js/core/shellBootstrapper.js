@@ -173,7 +173,9 @@ export function bindStandaloneNavigationDrawer(onBeforeInit) {
         buttonEl,
         closeEl,
         onItemClick: () => {
-            instance?.close();
+            if (!drawerEl?.dataset?.hasDelegatedClicks) {
+                instance?.close();
+            }
         }
     });
     return instance;

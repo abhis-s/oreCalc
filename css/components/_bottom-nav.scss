@@ -103,6 +103,25 @@
         }
     }
 
+    &.nav-glide-active {
+        .nav-icon-wrapper {
+            background: color-mix(in srgb, $accent-primary 35%, transparent);
+            box-shadow: 0 4px 16px color-mix(in srgb, $accent-primary 40%, transparent);
+            transform: scale(1.08);
+            transition: transform $duration-fast $ease-enter,
+                        background-color $duration-fast $ease-standard,
+                        box-shadow $duration-fast $ease-standard;
+
+            svg {
+                fill: $accent-primary;
+            }
+        }
+
+        span {
+            color: $accent-primary;
+        }
+    }
+
     &.is-active {
         .icon-outline {
             display: none;

@@ -20,6 +20,7 @@ import { renderTownHallBadge } from './townHallBadge.js';
 import { openBugReportModal, openContactModal } from '../appSettings/settingsSupportModals.js';
 import { getChangelogHtml } from '../../services/changelogService.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
+import { dismissModalsForNavigation } from '../../utils/modalHistoryManager.js';
 import { resolveAppRoute } from '../../core/appShellNavigator.js';
 
 const escapeHtml = escapeHTML;
@@ -91,10 +92,12 @@ function bindDrawerDelegatedEvents(drawer) {
                 return;
             }
 
-            closeDrawerInternal(drawer);
             if (typeof activeDrawerOptions?.onAccountSwitch === 'function') {
+                closeDrawerInternal(drawer);
                 activeDrawerOptions.onAccountSwitch(targetTag);
             } else {
+                dismissModalsForNavigation();
+                closeDrawerInternal(drawer);
                 const url = new URL(window.location.href);
                 url.searchParams.set('tag', targetTag);
                 window.location.href = url.toString();
@@ -137,14 +140,17 @@ function bindDrawerDelegatedEvents(drawer) {
 
         const tabBtn = target.closest('.navigation-drawer__tab');
         if (tabBtn) {
-            closeDrawerInternal(drawer);
             const tabId = /** @type {HTMLElement} */ (tabBtn).dataset.tab || /** @type {HTMLElement} */ (tabBtn).dataset.view;
-            if (!tabId) return;
+            if (!tabId) {
+                closeDrawerInternal(drawer);
+                return;
+            }
 
             if (Array.isArray(activeDrawerOptions?.tabs)) {
                 const matched = activeDrawerOptions.tabs.find((/** @type {any} */ t) => t.id === tabId);
                 if (typeof matched?.onSelect === 'function') {
                     matched.onSelect(tabId, e);
+                    closeDrawerInternal(drawer);
                     return;
                 }
             }
@@ -155,6 +161,7 @@ function bindDrawerDelegatedEvents(drawer) {
                 const targetTabBtn = document.getElementById(`tab-btn-${tabId}`);
                 if (targetTabBtn) targetTabBtn.click();
             }
+            closeDrawerInternal(drawer);
             return;
         }
     });

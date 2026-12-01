@@ -5,6 +5,7 @@
 
 import { persistState } from './damageCalcState.js';
 import { syncLastCommittedPathname } from '../../core/appShellNavigator.js';
+import { consumeModalHistoryForNavigation } from '../../utils/modalHistoryManager.js';
 
 const damageTabScrollPositions = {
     'zapquake': 0,
@@ -99,11 +100,12 @@ export function switchDamageTab(tabKey, state, onStateChange) {
 
     const targetUrl = constructDamageTabUrl(cleanTab);
     if (typeof window !== 'undefined' && window.history) {
-        const preservedState = window.history.state ? { ...window.history.state } : null;
-        if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false) {
-            window.history.replaceState(preservedState, '', targetUrl);
+        const { shouldReplace: shouldReplaceModalEntry, cleanState } = consumeModalHistoryForNavigation(window.history.state);
+        const shouldReplace = shouldReplaceModalEntry || (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false);
+        if (shouldReplace) {
+            window.history.replaceState(cleanState, '', targetUrl);
         } else {
-            window.history.pushState(preservedState, '', targetUrl);
+            window.history.pushState(cleanState, '', targetUrl);
         }
         syncLastCommittedPathname(targetUrl);
     }

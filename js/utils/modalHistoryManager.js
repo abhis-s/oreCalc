@@ -497,20 +497,40 @@ function handleModalStateChange(element, isOpen, options = {}) {
             const baseHistoryState = (typeof window !== 'undefined' && window.history?.state && typeof window.history.state === 'object')
                 ? { ...window.history.state }
                 : {};
+            const currentUrl = (typeof window !== 'undefined' && window.location)
+                ? `${window.location.pathname || ''}${window.location.search || ''}${window.location.hash || ''}`
+                : '';
 
             if (shouldReplace) {
+                let replaced = null;
                 if (modalStack.length > 0 && (isReplacingDrawer || options.replace)) {
-                    const replaced = modalStack.pop();
+                    replaced = modalStack.pop();
                     if (replaced && replaced.trapHandler && typeof replaced.element?.removeEventListener === 'function') {
                         replaced.element.removeEventListener('keydown', replaced.trapHandler);
                     }
                 }
-                modalStack.push({ element, stateId, previousActiveElement, trapHandler, options, wasPushed: false });
+                modalStack.push({
+                    element,
+                    stateId,
+                    previousActiveElement,
+                    trapHandler,
+                    options,
+                    wasPushed: Boolean(replaced?.wasPushed),
+                    openedUrl: replaced?.openedUrl ?? currentUrl
+                });
                 if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
                     window.history.replaceState({ ...baseHistoryState, modalStateId: stateId }, '');
                 }
             } else {
-                modalStack.push({ element, stateId, previousActiveElement, trapHandler, options, wasPushed: true });
+                modalStack.push({
+                    element,
+                    stateId,
+                    previousActiveElement,
+                    trapHandler,
+                    options,
+                    wasPushed: true,
+                    openedUrl: currentUrl
+                });
                 if (typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function') {
                     window.history.pushState({ ...baseHistoryState, modalStateId: stateId }, '');
                 }
@@ -549,16 +569,19 @@ function handleModalStateChange(element, isOpen, options = {}) {
                 }
             }
 
-            // If closed manually by user (X button, tap outside) and state is top of stack, pop history entry
+            // If closed manually by user (X button, tap outside) and state is top of stack, pop history entry only when URL is unchanged
             if (!suppressHistoryPop && typeof window !== 'undefined' && window.history && window.history.state && window.history.state.modalStateId === removed.stateId) {
-                if (removed.wasPushed) {
+                const currentUrl = window.location
+                    ? `${window.location.pathname || ''}${window.location.search || ''}${window.location.hash || ''}`
+                    : '';
+                const hasUrlChanged = Boolean(removed.openedUrl && currentUrl && currentUrl !== removed.openedUrl);
+                if (removed.wasPushed && !hasUrlChanged) {
                     isPoppingForClose = true;
                     window.history.back();
                 } else {
-                    const cleanUrl = window.location.pathname + window.location.search + window.location.hash;
                     const currentState = (typeof window.history.state === 'object' && window.history.state !== null) ? { ...window.history.state } : {};
                     delete currentState.modalStateId;
-                    window.history.replaceState(currentState, document.title, cleanUrl);
+                    window.history.replaceState(currentState, document.title, currentUrl);
                 }
             }
         }
@@ -590,6 +613,27 @@ export function dismissModalsForNavigation() {
     }
 
     return true;
+}
+
+/**
+ * Dismisses active modal/drawer state before forward tab navigation and returns sanitized history metadata.
+ * @param {any} currentHistoryState - Existing window.history.state payload.
+ * @returns {{ shouldReplace: boolean, cleanState: Record<string, any> | null }}
+ */
+export function consumeModalHistoryForNavigation(currentHistoryState) {
+    const hasPushedModal = modalStack.some(item => Boolean(item?.wasPushed));
+    const hadActiveModal = dismissModalsForNavigation();
+
+    let cleanState = null;
+    if (currentHistoryState && typeof currentHistoryState === 'object') {
+        cleanState = { ...currentHistoryState };
+        delete cleanState.modalStateId;
+    }
+
+    return {
+        shouldReplace: hadActiveModal && hasPushedModal,
+        cleanState
+    };
 }
 
 /**

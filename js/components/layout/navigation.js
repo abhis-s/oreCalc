@@ -40,7 +40,10 @@ function handleDrawerItemClick(event, target) {
         if (tab.dataset.tab === 'settings' && tab.classList.contains('update-pending') && window.__WB__) {
             showUpdateModal(window.__WB__);
         }
-        closeNavigationDrawer();
+        // Defer closing when navigationDrawerDisplay owns delegated tab switching so history cleanup runs before drawer close
+        if (!target.closest('.navigation-drawer')?.dataset?.hasDelegatedClicks) {
+            closeNavigationDrawer();
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import { syncLastCommittedPathname } from '../../core/appShellNavigator.js';
 
 import { shouldPromptStoredOresReminder } from '../../domain/equipment/storageGoalDomain.js';
+import { consumeModalHistoryForNavigation } from '../../utils/modalHistoryManager.js';
 import { closeFabMenu } from '../fab/fab.js';
 import { setAnimateNextRender } from '../planner/calendar.js';
 import { openStoredOresModal } from '../planner/priorityListModal.js';
@@ -212,11 +213,14 @@ export function initializeTabs() {
             }
 
             const targetUrl = constructTabUrl(button.dataset.tab);
-            const preservedState = (typeof window !== 'undefined' && window.history?.state) ? { ...window.history.state } : null;
-            if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false) {
-                history.replaceState(preservedState, '', targetUrl);
+            const { shouldReplace: shouldReplaceModalEntry, cleanState } = consumeModalHistoryForNavigation(
+                typeof window !== 'undefined' ? window.history?.state : null
+            );
+            const shouldReplace = shouldReplaceModalEntry || (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false);
+            if (shouldReplace) {
+                history.replaceState(cleanState, '', targetUrl);
             } else {
-                history.pushState(preservedState, '', targetUrl);
+                history.pushState(cleanState, '', targetUrl);
             }
             syncLastCommittedPathname(targetUrl);
             renderTabs(tabId);
