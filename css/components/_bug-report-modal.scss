@@ -101,70 +101,59 @@
         width: 100%;
         margin-top: $spacing-xs;
 
-        .checkbox-control {
-            align-items: center;
-            display: inline-flex;
-            flex-shrink: 0;
-            height: 20px;
-            justify-content: center;
-            position: relative;
-            width: 20px;
-        }
-
         input[type="checkbox"] {
-            -webkit-appearance: none;
             appearance: none;
             background-color: $bg-surface-primary;
             border: 1px solid $border-primary;
             border-radius: $shape-corner-compact;
             box-shadow: 0 0 0 0 transparent;
+            color: $text-on-accent;
             cursor: pointer;
+            display: inline-grid;
             flex-shrink: 0;
             height: 20px;
             margin: 0;
-            outline: none;
-            position: relative;
+            place-content: center;
             transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, box-shadow $duration-base $ease-smooth;
             width: 20px;
+
+            &::before {
+                background-color: currentColor;
+                content: "";
+                height: 14px;
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") no-repeat center / contain;
+                scale: 0;
+                width: 14px;
+
+                @media (prefers-reduced-motion: no-preference) {
+                    transition: scale $duration-fast $ease-spring;
+                }
+
+                @media (forced-colors: active) {
+                    background-color: CanvasText;
+                }
+            }
 
             &:checked {
                 background-color: $accent-primary;
                 border-color: $accent-primary;
-            }
 
-            &:focus {
-                outline: none;
+                &::before {
+                    scale: 1;
+                }
             }
 
             &:focus-visible {
                 border-color: $accent-primary;
                 box-shadow: 0 0 0 3px $accent-primary-soft;
+                outline: 2px solid transparent;
+                outline-offset: 2px;
             }
-        }
 
-        .checkbox-icon {
-            color: $text-on-accent;
-            display: flex;
-            height: 14px;
-            left: 50%;
-            opacity: 0;
-            pointer-events: none;
-            position: absolute;
-            top: 50%;
-            transform: translate(-50%, -50%) scale(0);
-            transition: transform $duration-fast $ease-spring, opacity $duration-fast $ease-smooth;
-            width: 14px;
-
-            svg {
-                display: block;
-                height: 14px;
-                width: 14px;
+            &:disabled {
+                cursor: not-allowed;
+                opacity: 0.5;
             }
-        }
-
-        input[type="checkbox"]:checked ~ .checkbox-icon {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
         }
 
         .checkbox-label {
