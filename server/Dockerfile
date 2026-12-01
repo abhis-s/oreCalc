@@ -1,18 +1,25 @@
-FROM node:22-slim
+FROM node:26-slim AS deps
 
 WORKDIR /app
 
-COPY package.json ./
+RUN npm install -g pnpm@11.3.0
 
-RUN corepack enable && corepack prepare pnpm@11.3.0 --activate
+COPY package.json ./
 
 RUN pnpm install --prod --ignore-scripts
 
-COPY . .
+FROM node:26-slim
+
+WORKDIR /app
+
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node . .
 
 # Cloud Run injects the PORT environment variable, defaulting to 8080
 ENV NODE_ENV=production
 ENV PORT=8080
 EXPOSE 8080
+
+USER node
 
 CMD ["node", "main.js"]

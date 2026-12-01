@@ -1,8 +1,8 @@
-FROM node:22-slim AS builder
+FROM node:26-slim AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@11.3.0 --activate
+RUN npm install -g pnpm@11.3.0
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 # Copy server's package.json since pnpm workspace requires it to build dependency graph
@@ -19,7 +19,7 @@ ENV VERBOSE=true
 ENV IMAGE_OPTIMIZER_CACHE=false
 RUN pnpm run build -- --no-cache
 
-FROM nginx:alpine
+FROM nginx:stable-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html

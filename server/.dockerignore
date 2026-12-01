@@ -1,4 +1,8 @@
-/.env
-node_modules
+node_modules/
+.env
+.env.local
+*sa-key.json
+tests/
 .DS_Store
-orecalc-firestore-sa-key.json
+*.log
+cloudbuild.backend.yaml
