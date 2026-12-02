@@ -10,6 +10,7 @@ import {
     getMaxSpellLevel,
     getLightningDamage,
     calculateEarthquakeDamageWithCc,
+    calculateEarthquakeDamageWithPools,
     calculateRequiredZaps,
     getDefaultDamageEquipmentLevel,
     isSameHeroEquipment,
@@ -80,7 +81,7 @@ function getConnectedTargetGroups(numTargets, pairs = []) {
 /**
  * Computes spell requirements to destroy a cluster of adjacent defenses sharing spells.
  *
- * @param {Array<{ defenseKey: string, level: number, superchargeTier?: number }>} targets - List of clustered targets.
+ * @param {Array<{ defenseKey: string, level: number, superchargeTier?: number, modifier?: string }>} targets - List of clustered targets.
  * @param {number} [lightningLevel=13] - Lightning Spell level.
  * @param {number} [eqLevel=8] - Earthquake Spell level.
  * @param {Object} [options={}] - Options.
@@ -90,7 +91,12 @@ function getConnectedTargetGroups(numTargets, pairs = []) {
  * @param {number} [options.spellCapacity] - Legacy alias for regularSpellCapacity.
  * @param {number} [options.ccSpellCapacity] - Optional explicit Clan Castle spell capacity override.
  * @param {number} [options.maxHousingSpace] - Optional maximum spell housing space override.
- * @param {{ lightning?: number, earthquake?: number }} [options.ccSpells] - Donated Clan Castle spell levels.
+ * @param {string} [options.modifier] - Battle modifier key ('standard', 'legend3', 'legend2', 'legend1', 'esports').
+ * @param {string} [options.modifierKey] - Alias for battle modifier key.
+ * @param {string} [options.leagueId] - Battle modifier / league ID.
+ * @param {Object} [options.enabledSpells] - Allowed spells map.
+ * @param {Object} [options.enabledSources] - Allowed damage sources map.
+ * @param {{ lightning?: number | null, earthquake?: number | null }} [options.ccSpells] - Donated Clan Castle spell levels.
  * @param {Array<[number, number] | string>} [options.adjacentPairs=[]] - Target index pairs that share Lightning.
  * @param {Array<string | { id: string, level?: number, targetIndices?: Array<number> | null }>} [options.clusterEquipment] - Hero equipment to apply to cluster targets.
  * @param {Array<string | { id: string, level?: number, targetIndices?: Array<number> | null }>} [options.equipment] - Alias for clusterEquipment.
@@ -135,6 +141,7 @@ export function solveClusteredZapQuake(
         };
     }
 
+    const modifier = resolveBattleModifier(options);
     const zapDmg = getLightningDamage(lightningLevel);
     const maxEqToTest = options.maxEq ?? 4;
     const ccEqLevel = options.ccSpells?.earthquake != null ? Number(options.ccSpells.earthquake) : eqLevel;
@@ -147,6 +154,43 @@ export function solveClusteredZapQuake(
     const ccCap = options.ccSpellCapacity ?? capacities.ccCapacity;
     const maxArmyCapacity = regCap + ccCap;
     const maxTotalHousing = options.maxHousingSpace != null ? Number(options.maxHousingSpace) : Infinity;
+
+    const isRegZapAllowed = options.enabledSpells?.regularLightning !== undefined
+        ? Boolean(options.enabledSpells.regularLightning)
+        : (options.enabledSources?.lightning !== undefined
+            ? Boolean(options.enabledSources.lightning)
+            : options.enabledSpells?.lightning !== false);
+
+    const isCcZapAllowed = options.enabledSpells?.ccLightning !== undefined
+        ? Boolean(options.enabledSpells.ccLightning)
+        : (options.enabledSources?.cc_lightning !== undefined
+            ? Boolean(options.enabledSources.cc_lightning)
+            : (options.enabledSpells?.cc_lightning !== undefined
+                ? Boolean(options.enabledSpells.cc_lightning)
+                : options.ccSpells?.lightning !== null));
+
+    const isRegEqAllowed = options.enabledSpells?.regularEarthquake !== undefined
+        ? Boolean(options.enabledSpells.regularEarthquake)
+        : (options.enabledSources?.earthquake !== undefined
+            ? Boolean(options.enabledSources.earthquake)
+            : options.enabledSpells?.earthquake !== false);
+
+    const isCcEqAllowed = options.enabledSpells?.ccEarthquake !== undefined
+        ? Boolean(options.enabledSpells.ccEarthquake)
+        : (options.enabledSources?.cc_earthquake !== undefined
+            ? Boolean(options.enabledSources.cc_earthquake)
+            : (options.enabledSpells?.cc_earthquake !== undefined
+                ? Boolean(options.enabledSpells.cc_earthquake)
+                : options.ccSpells?.earthquake !== null));
+
+    const maxRegZap = isRegZapAllowed ? regCap : 0;
+    const maxCcZap = isCcZapAllowed ? ccCap : 0;
+    const effectiveCcEqLevel = (isCcEqAllowed && ccCap > 0) ? ccEqLevel : eqLevel;
+    const effectiveMaxEq = (!isRegEqAllowed && !isCcEqAllowed)
+        ? 0
+        : (!isRegEqAllowed
+            ? Math.min(maxEqToTest, ccCap)
+            : (!isCcEqAllowed ? Math.min(maxEqToTest, regCap) : maxEqToTest));
 
     const clusterEquipment = Array.isArray(options.clusterEquipment)
         ? options.clusterEquipment
@@ -184,12 +228,12 @@ export function solveClusteredZapQuake(
     };
 
     const fallbackTargets = targets.map((target, i) => {
-        const maxHp = getDefenseMaxHp(target.defenseKey, target.level, target);
+        const maxHp = getDefenseMaxHp(target.defenseKey, target.level, { ...target, modifier: target.modifier || modifier });
         const isImmuneZap = isTargetImmuneToSpell(target.defenseKey, 'lightning');
         const isImmuneEq = isTargetImmuneToSpell(target.defenseKey, 'earthquake');
         const { totalDmg: equipDmg, items: equipItems } = getTargetEquipBreakdown(i, maxHp, target.defenseKey);
         const remAfterEquip = Math.max(0, maxHp - equipDmg);
-        const zaps = isImmuneZap ? 0 : calculateRequiredZaps(remAfterEquip, zapDmg, ccZapDmg).zapsNeeded;
+        const zaps = isImmuneZap ? 0 : calculateRequiredZaps(remAfterEquip, zapDmg, ccZapDmg, maxRegZap, maxCcZap).zapsNeeded;
         return {
             targetIndex: i,
             defenseKey: target.defenseKey,
@@ -212,7 +256,7 @@ export function solveClusteredZapQuake(
     const combinations = [];
 
     // Test different shared EQ counts (which hit all targets in cluster)
-    for (let eq = 0; eq <= maxEqToTest; eq++) {
+    for (let eq = 0; eq <= effectiveMaxEq; eq++) {
         if (eq > maxTotalHousing) continue;
         const targetBreakdowns = [];
         let clusterPossible = true;
@@ -220,14 +264,16 @@ export function solveClusteredZapQuake(
 
         for (let i = 0; i < targets.length; i++) {
             const target = targets[i];
-            const maxHp = getDefenseMaxHp(target.defenseKey, target.level, target);
+            const maxHp = getDefenseMaxHp(target.defenseKey, target.level, { ...target, modifier: target.modifier || modifier });
             const isImmuneZap = isTargetImmuneToSpell(target.defenseKey, 'lightning');
             const isImmuneEq = isTargetImmuneToSpell(target.defenseKey, 'earthquake');
 
             const { totalDmg: equipDmg, items: equipItems } = getTargetEquipBreakdown(i, maxHp, target.defenseKey);
 
             const eqDmg = (!isImmuneEq && eq > 0)
-                ? calculateEarthquakeDamageWithCc(maxHp, eqLevel, eq, ccEqLevel, target.defenseKey)
+                ? ((!isRegEqAllowed && isCcEqAllowed)
+                    ? calculateEarthquakeDamageWithPools(maxHp, 0, eqLevel, eq, ccEqLevel, target.defenseKey)
+                    : calculateEarthquakeDamageWithCc(maxHp, eqLevel, eq, effectiveCcEqLevel, target.defenseKey))
                 : 0;
 
             const remainingHp = Math.max(0, maxHp - eqDmg - equipDmg);
@@ -237,7 +283,7 @@ export function solveClusteredZapQuake(
                 break;
             }
 
-            const zapRes = calculateRequiredZaps(remainingHp, zapDmg, ccZapDmg);
+            const zapRes = calculateRequiredZaps(remainingHp, zapDmg, ccZapDmg, maxRegZap, maxCcZap);
             if (remainingHp > 0 && (!zapRes.possible || zapRes.zapsNeeded === 0)) {
                 clusterPossible = false;
                 break;
@@ -550,8 +596,14 @@ export function groupDefensesBySpellCombo(options = {}) {
                 regZapCount: regZap,
                 ccZapCount: ccZap,
                 housingSpace,
+                totalDamage: chosenCombo.totalDamage || 0,
                 defenses: []
             });
+        } else {
+            const existingGroup = groupsMap.get(comboKey);
+            if ((chosenCombo.totalDamage || 0) > (existingGroup.totalDamage || 0)) {
+                existingGroup.totalDamage = chosenCombo.totalDamage || 0;
+            }
         }
 
         groupsMap.get(comboKey).defenses.push({
@@ -580,6 +632,11 @@ export function groupDefensesBySpellCombo(options = {}) {
             const aSame = isSameHeroEquipment(a.equipment) ? 1 : 0;
             const bSame = isSameHeroEquipment(b.equipment) ? 1 : 0;
             if (aSame !== bSame) return bSame - aSame;
+        }
+        if (a.housingSpace === 0 && b.housingSpace === 0) {
+            const aDmg = a.totalDamage || 0;
+            const bDmg = b.totalDamage || 0;
+            if (aDmg !== bDmg) return bDmg - aDmg;
         }
         const aCc = (a.ccEqCount || 0) + (a.ccZapCount || 0);
         const bCc = (b.ccEqCount || 0) + (b.ccZapCount || 0);

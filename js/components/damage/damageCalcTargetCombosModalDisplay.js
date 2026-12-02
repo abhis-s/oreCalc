@@ -85,7 +85,7 @@ function renderComboRowHtml(combo, options) {
             .map(([key]) => key);
     const sharedCount = sharedDefKeys.length;
 
-    const equipHtml = (combo.equipment || []).map(eq => {
+    const equipBadges = (combo.equipment || []).map(eq => {
         const equip = equipmentDamageData[eq.id];
         if (!equip) return '';
         return `
@@ -93,7 +93,7 @@ function renderComboRowHtml(combo, options) {
                 <clashcalc-assets-image src="${equip.icon}" alt="${escapeHTML(getEquipmentDisplayName(eq.id))}" size="thumbnail" class="calc-target-combo-badge__icon"></clashcalc-assets-image>
             </div>
         `;
-    }).join('');
+    }).filter(Boolean);
 
     const regEq = combo.regEqCount ?? combo.eqCount ?? 0;
     const ccEq = combo.ccEqCount ?? 0;
@@ -128,7 +128,7 @@ function renderComboRowHtml(combo, options) {
         </div>
     ` : '';
 
-    const activeBadges = [equipHtml, eqHtml, ccEqHtml, zapHtml, ccZapHtml].filter(Boolean);
+    const activeBadges = [...equipBadges, eqHtml, ccEqHtml, zapHtml, ccZapHtml].filter(Boolean);
     const allBadges = activeBadges.map((badge, idx) => `
         <div class="calc-combo-item">
             ${idx > 0 ? '<span class="calc-combo-plus">+</span>' : ''}

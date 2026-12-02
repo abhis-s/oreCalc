@@ -214,6 +214,12 @@ export function sortDetailedCombos(activeCombos) {
             if (aSame !== bSame) return bSame - aSame;
         }
 
+        if (aHousing === 0 && bHousing === 0) {
+            const aDmg = aCombo.totalDamage || 0;
+            const bDmg = bCombo.totalDamage || 0;
+            if (aDmg !== bDmg) return bDmg - aDmg;
+        }
+
         const aCc = (aCombo.ccEqCount || 0) + (aCombo.ccZapCount || 0);
         const bCc = (bCombo.ccEqCount || 0) + (bCombo.ccZapCount || 0);
         if (aCc !== bCc) return aCc - bCc;

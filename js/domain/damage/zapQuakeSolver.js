@@ -129,6 +129,8 @@ export function solveZapQuakeCombinations(
     // Build combination search space: pure spells, single equipment, or equipment pairs (for high HP)
     const leagueId = modifier;
     const rawEquipmentList = options.enabledEquipment || [];
+    /** @type {Map<string, number>} */
+    const equipDamageCache = new Map();
     const enabledEquipment = rawEquipmentList
         .filter(eqItem => canEquipmentTarget(eqItem.id, defenseKey, defenseLevel))
         .map(eqItem => {
@@ -139,6 +141,15 @@ export function solveZapQuakeCombinations(
                 level: effectiveLevel,
                 rawLevel
             };
+        })
+        .filter(eqItem => {
+            const key = `${eqItem.id}_${eqItem.level}`;
+            let dmg = equipDamageCache.get(key);
+            if (dmg === undefined) {
+                dmg = calculateEquipmentTargetDamage(eqItem.id, eqItem.level, defenseKey, targetHp, { level: defenseLevel });
+                equipDamageCache.set(key, dmg);
+            }
+            return dmg > 0;
         });
     const equipCombos = [[]];
 
@@ -179,18 +190,6 @@ export function solveZapQuakeCombinations(
                     }
                 }
             }
-        }
-    }
-
-    /** @type {Map<string, number>} */
-    const equipDamageCache = new Map();
-    for (const eqItem of enabledEquipment) {
-        const key = `${eqItem.id}_${eqItem.level}`;
-        if (!equipDamageCache.has(key)) {
-            equipDamageCache.set(
-                key,
-                calculateEquipmentTargetDamage(eqItem.id, eqItem.level, defenseKey, targetHp, { level: defenseLevel })
-            );
         }
     }
 
@@ -556,10 +555,10 @@ export function filterDominatedCombos(candidates) {
         arr.push(c);
     }
 
-    const result = [];
+    const survivors = new Set();
     for (const group of groups.values()) {
         if (group.length === 1) {
-            result.push(group[0]);
+            survivors.add(group[0]);
             continue;
         }
 
@@ -602,11 +601,11 @@ export function filterDominatedCombos(candidates) {
                 }
             }
             if (!isDominated) {
-                result.push(c.candidate);
+                survivors.add(c.candidate);
             }
         }
     }
-    return result;
+    return candidates.filter(c => survivors.has(c));
 }
 
 /**

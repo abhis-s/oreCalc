@@ -250,9 +250,11 @@ export function renderBuildingEditModal(state, container, controlsContainer = nu
     }
 
     let superchargeToolbarHtml = '';
+    let isGlobalScAtMax = true;
     if (isSuperchargeAvailableForTownHall(currentTH)) {
         const maxGlobalSc = getMaxSuperchargeTierForTownHall(currentTH);
         const activeGlobalSc = state.globalSuperchargeTier ?? maxGlobalSc;
+        isGlobalScAtMax = activeGlobalSc >= maxGlobalSc;
         let scPillsHtml = '';
         for (let tier = 0; tier <= maxGlobalSc; tier++) {
             const isActive = activeGlobalSc === tier;
@@ -298,6 +300,7 @@ export function renderBuildingEditModal(state, container, controlsContainer = nu
         `;
     }
 
+    const isAlreadyAtThMax = activeOverridesCount === 0 && isGlobalScAtMax;
     const overridesBadgeText = translate('views.damageCalc.clusterPlanner.overridesCount', { count: activeOverridesCount });
 
     const toolbarHtml = `
@@ -307,7 +310,7 @@ export function renderBuildingEditModal(state, container, controlsContainer = nu
                 ${superchargeToolbarHtml}
             </div>
             <div class="calc-building-toolbar-actions">
-                <button type="button" id="calc-building-apply-th-btn" class="calc-toolbar-btn" data-i18n="views.damageCalc.offense.setToThMax">
+                <button type="button" id="calc-building-apply-th-btn" class="calc-toolbar-btn" ${isAlreadyAtThMax ? 'disabled' : ''} data-i18n="views.damageCalc.offense.setToThMax">
                     ${escapeHTML(translate('views.damageCalc.offense.setToThMax'))}
                 </button>
                 <button type="button" id="calc-building-reset-btn" class="calc-toolbar-btn" ${activeOverridesCount === 0 ? 'disabled' : ''} data-i18n="views.damageCalc.clusterPlanner.resetAllOverrides">

@@ -30,6 +30,7 @@ import {
     getDefenseDisplayName
 } from '../../utils/equipmentMetadata.js';
 import {
+    getLvlShort,
     renderSuperchargePipsHtml
 } from './damageCalcDisplay.js';
 import {
@@ -65,8 +66,12 @@ export function renderDefenseBoardPanel(state, container) {
     const ccSpellsState = state.offense?.ccSpells || { lightning: maxLightning, earthquake: maxEq };
     const ccZapLvl = ccSpellsState.lightning || maxLightning;
     const ccEqLvl = ccSpellsState.earthquake || maxEq;
-    const isCcZapEnabled = state.offense?.enabledSources?.cc_lightning !== false;
-    const isCcEqEnabled = state.offense?.enabledSources?.cc_earthquake !== false;
+    const enabledSources = state.offense?.enabledSources || {};
+    const isRegZapEnabled = enabledSources.lightning !== false;
+    const isRegEqEnabled = enabledSources.earthquake !== false;
+    const isCcZapEnabled = enabledSources.cc_lightning !== false;
+    const isCcEqEnabled = enabledSources.cc_earthquake !== false;
+    const activeMod = getActiveModifier(state);
 
     // Cluster targets from state — resolve levels from overrides at render-time (no state mutation)
     const overrides = state.defenseLevelOverrides || {};
@@ -92,7 +97,7 @@ export function renderDefenseBoardPanel(state, container) {
             const equip = equipmentDamageData[key];
             const defaultLvl = equip?.maxLevel || (equip?.rarity && EQUIPMENT_MAX_LEVELS[equip.rarity]) || EQUIPMENT_MAX_LEVELS.common;
             const rawLvl = state.offense?.equipment?.[key] || defaultLvl;
-            const effectiveLvl = getEffectiveEquipmentLevel(key, rawLvl, getActiveModifier(state));
+            const effectiveLvl = getEffectiveEquipmentLevel(key, rawLvl, activeMod);
             return {
                 id: key,
                 level: effectiveLvl,
@@ -103,8 +108,16 @@ export function renderDefenseBoardPanel(state, container) {
 
         const clusterSolution = solveClusteredZapQuake(clusterTargets, zapLvl, eqLvl, {
             townHallLevel: activeTh,
+            modifier: activeMod,
+            leagueId: activeMod,
             adjacentPairs: zq.adjacentPairs || [],
             clusterEquipment: resolvedClusterEquipment,
+            enabledSpells: {
+                lightning: isRegZapEnabled,
+                earthquake: isRegEqEnabled,
+                cc_lightning: isCcZapEnabled,
+                cc_earthquake: isCcEqEnabled
+            },
             ccSpells: {
                 lightning: isCcZapEnabled ? ccZapLvl : null,
                 earthquake: isCcEqEnabled ? ccEqLvl : null
@@ -127,7 +140,11 @@ export function renderDefenseBoardPanel(state, container) {
             eqLvl,
             ccZapLvl,
             ccEqLvl,
-            isCcZapEnabled
+            isRegZapEnabled,
+            isRegEqEnabled,
+            isCcZapEnabled,
+            isCcEqEnabled,
+            townHallLevel: activeTh
         });
 
         const solutionResult = renderClusterSolutionCardHtml({
@@ -216,7 +233,7 @@ export function renderDefenseBoardPanel(state, container) {
                                     <div class="cluster-target-card__meta">
                                         <span class="cluster-target-card__name">${escapeHTML(singleDefName)}</span>
                                         <span class="cluster-target-card__level">
-                                            Lvl ${singleDefLvl}
+                                            ${getLvlShort(singleTgt.defenseKey)} ${singleDefLvl}
                                             ${singleSupercharge > 0 ? `
                                                 <span class="cluster-target-card__supercharge" title="${escapeHTML(translate('views.damageCalc.offense.superchargeLabel'))} &middot; ${escapeHTML(translate('views.damageCalc.zapQuake.tierLabel', { tier: singleSupercharge }))}">
                                                     ${renderSuperchargePipsHtml(singleSupercharge, getMaxSuperchargeTier(singleTgt.defenseKey, singleDefLvl), { variant: 'compact' })}

@@ -21,6 +21,7 @@ import {
     getMaxDefenseLevelForTownHall,
     getDefenseMaxHp,
     getMaxSuperchargeTier,
+    getMaxSuperchargeTierForTownHall,
     getDefaultSuperchargeTier,
     isSuperchargeAvailableForTownHall,
     snapDefenseLevel,
@@ -187,6 +188,13 @@ export function attachBuildingEditorModalListeners(state, modalBody, onStateChan
         }
         const resetBtnEl = /** @type {HTMLButtonElement | null} */ (modalBody.querySelector('#calc-building-reset-btn'));
         if (resetBtnEl) resetBtnEl.disabled = totalOverrides === 0;
+        const applyThBtnEl = /** @type {HTMLButtonElement | null} */ (modalBody.querySelector('#calc-building-apply-th-btn'));
+        if (applyThBtnEl) {
+            const currentTH = getShownTownHall(state);
+            const isGlobalScAtMax = !isSuperchargeAvailableForTownHall(currentTH)
+                || (state.globalSuperchargeTier ?? getMaxSuperchargeTierForTownHall(currentTH)) >= getMaxSuperchargeTierForTownHall(currentTH);
+            applyThBtnEl.disabled = totalOverrides === 0 && isGlobalScAtMax;
+        }
     };
 
     // Range Sliders
@@ -298,6 +306,13 @@ export function attachBuildingEditorModalListeners(state, modalBody, onStateChan
             }
             const resetBtnEl = /** @type {HTMLButtonElement | null} */ (modalBody.querySelector('#calc-building-reset-btn'));
             if (resetBtnEl) resetBtnEl.disabled = totalOverrides === 0;
+            const applyThBtnEl = /** @type {HTMLButtonElement | null} */ (modalBody.querySelector('#calc-building-apply-th-btn'));
+            if (applyThBtnEl) {
+                const currentTH = getShownTownHall(state);
+                const isGlobalScAtMax = !isSuperchargeAvailableForTownHall(currentTH)
+                    || (state.globalSuperchargeTier ?? getMaxSuperchargeTierForTownHall(currentTH)) >= getMaxSuperchargeTierForTownHall(currentTH);
+                applyThBtnEl.disabled = totalOverrides === 0 && isGlobalScAtMax;
+            }
 
             persistState();
             onStateChange();

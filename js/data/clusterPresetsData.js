@@ -51,6 +51,7 @@ export function getClusterPresetsForTownHall(townHallLevel, referenceDate = new 
         return targets.filter(key => {
             const def = defs[key];
             if (!def) return false;
+            if (def.minTH && th < def.minTH) return false;
             if (isClusterDefenseSunsetForTownHall(def, th)) return false;
             return isDefenseInSeason(def, referenceDate);
         });

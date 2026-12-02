@@ -3,13 +3,16 @@
  * Tier 4: UI Presentation (Dedicated exclusively to cluster target card DOM rendering, 0 event listeners).
  */
 
+import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { equipmentDamageData } from '../../data/equipmentDamageData.js';
 import { getBuildingAssetUrl } from '../../core/buildingAssetHelper.js';
 import {
     calculateEarthquakeDamageWithCc,
+    calculateEarthquakeDamageWithPools,
     calculateRequiredZaps,
     getLightningDamage,
     getMaxSpellLevel,
+    getSpellCapacities,
     isTargetImmuneToSpell
 } from '../../domain/damage/damageFormulas.js';
 import {
@@ -39,7 +42,11 @@ import {
  * @param {number} params.eqLvl - User earthquake spell level.
  * @param {number} [params.ccZapLvl] - Donated lightning spell level.
  * @param {number} [params.ccEqLvl] - Donated earthquake spell level.
+ * @param {boolean} [params.isRegZapEnabled=true] - Whether regular lightning is enabled.
+ * @param {boolean} [params.isRegEqEnabled=true] - Whether regular earthquake is enabled.
  * @param {boolean} [params.isCcZapEnabled=true] - Whether donated lightning is enabled.
+ * @param {boolean} [params.isCcEqEnabled=true] - Whether donated earthquake is enabled.
+ * @param {number} [params.townHallLevel=MAX_TOWN_HALL] - Active Town Hall level for spell pool capacities.
  * @returns {string} Target cards HTML string.
  */
 export function renderClusterTargetCardsHtml({
@@ -50,9 +57,17 @@ export function renderClusterTargetCardsHtml({
     eqLvl,
     ccZapLvl = getMaxSpellLevel('lightning'),
     ccEqLvl = getMaxSpellLevel('earthquake'),
-    isCcZapEnabled = true
+    isRegZapEnabled = true,
+    isRegEqEnabled = true,
+    isCcZapEnabled = true,
+    isCcEqEnabled = true,
+    townHallLevel = MAX_TOWN_HALL
 }) {
     const hpUnit = getHpUnit();
+    const capacities = getSpellCapacities(townHallLevel);
+    const maxRegZap = isRegZapEnabled ? capacities.regularCapacity : 0;
+    const maxCcZap = isCcZapEnabled ? capacities.ccCapacity : 0;
+    const effectiveCcEqLvl = (isCcEqEnabled && capacities.ccCapacity > 0) ? ccEqLvl : eqLvl;
     const zapDmg = getLightningDamage(zapLvl);
     const ccZapDmg = (isCcZapEnabled && ccZapLvl)
         ? getLightningDamage(ccZapLvl)
@@ -113,7 +128,9 @@ export function renderClusterTargetCardsHtml({
         const sharedEq = activeCombo.sharedEqCount || 0;
         if (currentHp > 0 && sharedEq > 0) {
             for (let k = 1; k <= sharedEq; k++) {
-                const testDmg = calculateEarthquakeDamageWithCc(defMaxHp, eqLvl, k, ccEqLvl, tgt.defenseKey);
+                const testDmg = (!isRegEqEnabled && isCcEqEnabled)
+                    ? calculateEarthquakeDamageWithPools(defMaxHp, 0, eqLvl, k, ccEqLvl, tgt.defenseKey)
+                    : calculateEarthquakeDamageWithCc(defMaxHp, eqLvl, k, effectiveCcEqLvl, tgt.defenseKey);
                 if (testDmg >= currentHp || k === sharedEq) {
                     neededEqCount = k;
                     actualEqDmg = testDmg;
@@ -145,7 +162,7 @@ export function renderClusterTargetCardsHtml({
         // Lightning stage (only if target still stands and is not immune to Lightning)
         const isImmuneZap = isTargetImmuneToSpell(tgt.defenseKey, 'lightning');
         if (currentHp > 0 && !isImmuneZap) {
-            const zapResult = calculateRequiredZaps(currentHp, zapDmg, ccZapDmg);
+            const zapResult = calculateRequiredZaps(currentHp, zapDmg, ccZapDmg, maxRegZap, maxCcZap);
             if (zapResult.zapsNeeded > 0) {
                 actualZapCount = zapResult.zapsNeeded;
                 actualZapDmg = zapResult.totalZapDamage;

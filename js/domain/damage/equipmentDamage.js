@@ -134,7 +134,8 @@ export function getEnabledEquipmentList(state) {
     for (const eqKey of equipKeys) {
         if (enabledSources[eqKey] !== false) {
             const equip = equipmentDamageData[eqKey];
-            const defaultLvl = equip?.maxLevel || (equip?.rarity && EQUIPMENT_MAX_LEVELS[equip.rarity]) || EQUIPMENT_MAX_LEVELS.common;
+            if (!equip || equip.damageType === 'percentage' || !equip.damageByLevel) continue;
+            const defaultLvl = equip.maxLevel || (equip.rarity && EQUIPMENT_MAX_LEVELS[equip.rarity]) || EQUIPMENT_MAX_LEVELS.common;
             const rawLvl = state?.offense?.equipment?.[eqKey] || defaultLvl;
             const effectiveLvl = getEffectiveEquipmentLevel(eqKey, rawLvl, modifier);
             enabledEquipment.push({
