@@ -1,0 +1,18 @@
+{
+  "webcredentials": {
+    "apps": ["7DF6CDU36T.com.clashcalc.app"]
+  },
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["7DF6CDU36T.com.clashcalc.app"],
+        "components": [
+          { "/": "/account/", "?": { "pair": "?*" } },
+          { "/": "/de/account/", "?": { "pair": "?*" } },
+          { "/": "/tr/account/", "?": { "pair": "?*" } },
+          { "/": "/zh/account/", "?": { "pair": "?*" } }
+        ]
+      }
+    ]
+  }
+}

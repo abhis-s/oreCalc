@@ -7,7 +7,8 @@
   ],
   "files": {
     "server/tests/alertThrottle.test.js": "64bffae1d1c574144f9936c567c77049261200709eff4fb34bf149f75ad32853",
-    "server/tests/auth.test.js": "1718846e3098d34326595b76f4e55c32db12e3602d2a5b40020be146a8a2f135",
+    "server/tests/appAttest.test.js": "602feb5978eb61b77a67b9b680d2e3161064f5e5dddf48ae7942013480ba2459",
+    "server/tests/auth.test.js": "c78a7d1399b4ac95c44ca0afa59acf213eda5c770005aaf01af0c5b88b75777a",
     "server/tests/avatarLock.test.js": "e64190d11c71a32ea63adaf8529bbcf31ac3b7378660e794e4d3203f38645668",
     "server/tests/billingUtils.test.js": "2d4cd4c3704d9f5461d3da8e4527fb0a44c9fde0096e4247b320f3d0d7a792f2",
     "server/tests/bmcWebhook.test.js": "94a4ebef660eae8cd6d115fa33d1ccdc65d04129156666d6129b788e3241f22a",

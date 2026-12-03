@@ -529,6 +529,16 @@ test('AUTH_CONSTANTS and sessionService enforce 90-day retention, 15-device LRU 
         { platform: 'iOS', browser: 'Edge' }
     );
 
+    // Native ClashCalc iOS / iPadOS app User-Agent detection
+    assert.deepEqual(
+        parseUserAgent('ClashCalc-iOS/3.2.0 (iOS)'),
+        { platform: 'iOS', browser: 'ClashCalc App' }
+    );
+    assert.deepEqual(
+        parseUserAgent('ClashCalc-iPadOS/3.2.0 (iPadOS)'),
+        { platform: 'iPadOS', browser: 'ClashCalc App' }
+    );
+
     // iPadOS desktop-mode override via validated clientPlatform
     const macDesktopUa = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15';
     const ipadRecord = createSessionRecord({

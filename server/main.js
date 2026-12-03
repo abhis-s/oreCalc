@@ -64,14 +64,18 @@ app.use(cors({
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version', 'x-app-attest-key-id', 'x-app-attest-assertion', 'x-app-attest-challenge'],
     exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset']
 }));
 
 // Mount raw-body webhook receivers before global JSON body parsing so HMAC signatures verify exact bytes
 app.use('/api/webhooks', webhookRoutes);
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+    limit: '10mb',
+    // Keep the exact request bytes so App Attest assertions can bind to the request body.
+    verify: (req, _res, buf) => { /** @type {any} */ (req).rawBody = buf; }
+}));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // Mount modular route subsystems

@@ -22,9 +22,10 @@ const {
 const {
     isTurnstileEnabled,
     getTurnstileSiteKey,
-    isIpAllowlisted,
-    verifyTurnstileToken
+    isIpAllowlisted
 } = require('../services/turnstileService.js');
+const { verifyAuthBotCheck } = require('../services/botCheckService.js');
+const { isAppAttestEnabled } = require('../services/appAttestService.js');
 const {
     isAvatarUnlockedForUser,
     reconcileEquippedAvatar
@@ -83,9 +84,12 @@ router.get('/turnstile-config', (req, res) => {
     const enabled = isTurnstileEnabled() && !isAllowlisted;
     res.status(200).json({
         enabled,
-        siteKey: enabled ? getTurnstileSiteKey() : ''
+        siteKey: enabled ? getTurnstileSiteKey() : '',
+        appAttest: isAppAttestEnabled()
     });
 });
+
+router.use('/app-attest', require('./appAttestRoutes.js'));
 
 // Periodic in-memory expired challenge purge every 60 seconds
 setInterval(() => {
@@ -101,8 +105,8 @@ setInterval(() => {
 }, THIRTY_MINUTES_MS).unref();
 
 router.post('/register-password', async (req, res) => {
-    const { username, password, currentUserId, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
+    const { username, password, currentUserId } = req.body || {};
+    const turnstileResult = await verifyAuthBotCheck(req);
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',
@@ -181,8 +185,8 @@ router.post('/register-password', async (req, res) => {
 });
 
 router.post('/login-password', async (req, res) => {
-    const { username, password, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
+    const { username, password } = req.body || {};
+    const turnstileResult = await verifyAuthBotCheck(req);
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',

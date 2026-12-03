@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const express = require('express');
-const { AUTH_CONSTANTS, getRandomAvatar, getClientIp } = require('../constants.js');
+const { AUTH_CONSTANTS, getRandomAvatar } = require('../constants.js');
 const { db, isUserDeleted } = require('../services/firebase.js');
 const {
     normalizeUsername,
@@ -19,13 +19,13 @@ const {
     createSessionRecord,
     appendSession
 } = require('../services/sessionService.js');
-const { verifyTurnstileToken } = require('../services/turnstileService.js');
+const { verifyAuthBotCheck } = require('../services/botCheckService.js');
 
 const router = express.Router();
 
 router.post('/register-passkey-options', async (req, res) => {
-    const { username, currentUserId, turnstileToken } = req.body || {};
-    const turnstileResult = await verifyTurnstileToken(turnstileToken, getClientIp(req));
+    const { username, currentUserId } = req.body || {};
+    const turnstileResult = await verifyAuthBotCheck(req);
     if (!turnstileResult.success) {
         return res.status(400).json({
             reason: turnstileResult.reason || 'captchaFailed',

@@ -21,6 +21,11 @@ function parseUserAgent(ua) {
         return { platform: 'Unknown', browser: 'Browser' };
     }
 
+    const nativeApp = ua.match(/^ClashCalc-(iOS|iPadOS)\//i);
+    if (nativeApp) {
+        return { platform: nativeApp[1].toLowerCase() === 'ipados' ? 'iPadOS' : 'iOS', browser: 'ClashCalc App' };
+    }
+
     let platform = 'Other';
     if (/iPad/i.test(ua)) {
         platform = 'iPadOS';
@@ -73,13 +78,12 @@ function createSessionRecord(req, sessionId) {
     let platform = parsedPlatform;
 
     const rawClientPlatform = req?.body?.clientPlatform;
-    if (
-        typeof rawClientPlatform === 'string' &&
-        VALID_CLIENT_PLATFORMS.has(rawClientPlatform) &&
-        rawClientPlatform === 'iPadOS' &&
-        (platform === 'macOS' || platform === 'Other' || platform === 'Unknown' || platform === 'iPadOS')
-    ) {
-        platform = 'iPadOS';
+    if (typeof rawClientPlatform === 'string' && VALID_CLIENT_PLATFORMS.has(rawClientPlatform)) {
+        if (rawClientPlatform === 'iPadOS' && (platform === 'macOS' || platform === 'Other' || platform === 'Unknown' || platform === 'iPadOS' || platform === 'iOS')) {
+            platform = 'iPadOS';
+        } else if (rawClientPlatform === 'iOS' && (platform === 'Other' || platform === 'Unknown')) {
+            platform = 'iOS';
+        }
     }
 
     const ip = getClientIp(req);

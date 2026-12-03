@@ -18,10 +18,12 @@ import {
 } from './core/shellBootstrapper.js';
 import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
 import { fetchAccountDetails, getAuthenticatedUser, isAuthenticated, initCrossTabAuthSync } from './services/authClientService.js';
+import { createPairingToken } from './services/authSessionClientService.js';
 import { initializeAppData } from './services/cloudSaveService.js';
 import { renderAccountPageShell } from './components/account/accountPageDisplay.js';
 import { initAccountPageInputs, refreshInlinePasskeys } from './components/account/accountPageInputs.js';
 import { loadAndRenderSessions } from './components/account/accountPageSessions.js';
+import { openAuthModal } from './components/auth/authModalInputs.js';
 import './utils/imageManager.js';
 import './console.js';
 
@@ -81,9 +83,31 @@ async function initAccountApp(scope) {
     initCrossTabAuthSync();
     renderDrawer();
 
+    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const isNativeAuth = searchParams?.get('nativeAuth') === '1';
+    const nativeAuthMode = searchParams?.get('nativeMode') === 'register' ? 'register' : 'signin';
+    let isHandingOffNativeAuth = false;
+
+    const handoffToNativeApp = async () => {
+        if (!isNativeAuth || isHandingOffNativeAuth || !isAuthenticated()) return;
+        isHandingOffNativeAuth = true;
+        try {
+            const { pairingToken } = await createPairingToken();
+            if (pairingToken && isMounted) {
+                window.location.replace(`clashcalc://auth?pair=${encodeURIComponent(pairingToken)}`);
+                return;
+            }
+        } catch (_) {}
+        isHandingOffNativeAuth = false;
+    };
+
     const isAuth = isAuthenticated();
     const user = getAuthenticatedUser();
     renderAccountPageShell(isAuth, user);
+
+    if (isNativeAuth && !isAuth) {
+        openAuthModal(nativeAuthMode);
+    }
 
     if (typeof window !== 'undefined' && window.location.hash) {
         const targetEl = document.getElementById(window.location.hash.substring(1));
@@ -114,6 +138,9 @@ async function initAccountApp(scope) {
             if (!isMounted) return;
             if (details) {
                 renderAccountPageShell(true, getAuthenticatedUser());
+                if (isNativeAuth && nativeAuthMode !== 'register') {
+                    void handoffToNativeApp();
+                }
             }
         }).catch(() => {});
         void refreshInlinePasskeys();
@@ -125,6 +152,10 @@ async function initAccountApp(scope) {
         if (!isMounted) return;
         const authed = isAuthenticated();
         const action = /** @type {CustomEvent} */ (e)?.detail?.action;
+        if (authed && isNativeAuth && (action === 'login' || action === 'register')) {
+            void handoffToNativeApp();
+            return;
+        }
         const isLightweightProfileUpdate = action === 'profile-update' ||
             action === 'supporter-update' ||
             action === 'supporter-redeemed';
