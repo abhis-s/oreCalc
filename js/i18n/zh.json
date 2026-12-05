@@ -39,6 +39,7 @@
         "paste": "粘贴",
         "previous": "上一步",
         "processing": "处理中……",
+        "redeem": "Redeem",
         "refresh": "刷新",
         "reload": "重新加载",
         "remove": "移除",
@@ -61,7 +62,6 @@
         "translate": "翻译",
         "undo": "撤销",
         "upgradeToLevel": "将 {name} 升级至 {level} 级",
-        "validate": "验证",
         "verify": "验证",
         "view": "查看",
         "viewSuggestions": "查看建议"
@@ -74,7 +74,6 @@
         "copySuccess": "用户 ID 已复制！",
         "deleteAccountFailed": "删除账号失败",
         "enableCloudSyncPrompt": "云同步当前已关闭。启用后才能在不同设备之间同步数据，是否立即启用？",
-        "globalErasureSuccess": "玩家验证成功！该玩家标签已受到保护，并已删除绝大部分数据。后续重新添加时需再次验证，剩余数据将在 30 天内彻底清除。",
         "importEmpty": "请输入要导入的用户 ID。",
         "importFailed": "导入数据失败：<code>{error}</code>",
         "importNewerVersionRequired": "你尝试加载的数据由更新版本的应用保存，请先更新应用后再进行同步。",
@@ -169,8 +168,14 @@
             "giant": "巨人",
             "goblin": "哥布林",
             "golem": "戈仑石人",
+            "golemLeague": "Golem (League)",
             "hog": "野猪骑士",
-            "skeleton": "骷髅兵"
+            "skeleton": "骷髅兵",
+            "witchLeague": "Witch (League)"
+        },
+        "avatarTabs": {
+            "animated": "Animated",
+            "classic": "Classic"
         },
         "changeAvatar": "更换头像",
         "chooseAvatar": "选择头像",
@@ -184,6 +189,7 @@
         "defaultPasskeyName": "通行密钥",
         "deleteAccount": "删除账号",
         "deletePasskey": "删除通行密钥",
+        "deviceAlreadyLinkedTitle": "Already Linked",
         "deviceLinked": "Device Linked",
         "disclaimer": "创建账号即表示你同意我们的<a href=\"#\" id=\"auth-terms-link\" class=\"theme-link\">使用条款</a>，并确认已阅读并同意<a href=\"#\" id=\"auth-privacy-link\" class=\"theme-link\">隐私政策</a>。",
         "dividerOr": "或",
@@ -192,11 +198,7 @@
         },
         "nativeSso": {
             "authorize": "继续前往 ClashCalc",
-            "authorizing": "正在授权...",
-            "desc": "你已登录为 {username}。授权 iOS 应用关联此账号并同步你的村庄数据。",
-            "handoffFailed": "无法生成设备链接，请重试。",
-            "switchAccount": "退出并切换账号",
-            "title": "登录 ClashCalc 应用"
+            "authorizing": "Authorizing..."
         },
         "newBadge": "New",
         "newPassword": "New Password",
@@ -220,7 +222,14 @@
         "signInWithPassword": "使用密码登录",
         "signOut": "退出登录",
         "signOutConfirm": "确定要退出登录吗？你的村庄数据会安全保存到云端。",
+        "supporter": {
+            "redeemBtn": "Redeem Code",
+            "statusActive": "Supporter"
+        },
         "togglePasswordVisibility": "显示 / 隐藏密码",
+        "unlockRequirement": {
+            "ddProgress": "{status}"
+        },
         "username": "用户名",
         "usernamePlaceholder": "3～20 个字符（字母、数字或 _）"
     },
@@ -234,7 +243,6 @@
     },
     "confirms": {
         "cloudSync": "云端有更新的数据，是否立即同步？",
-        "cloudSyncOptOut": "关闭数据同步后，此设备将停止与其他设备同步。如果未手动备份，可能会导致数据丢失。是否继续？",
         "deleteProfile": "确定要删除此资料吗？此操作将删除该玩家在本设备上的所有本地数据。",
         "externalLink": "你即将离开应用并访问以下网站：",
         "externalLinkConfirm": "是否继续？",
@@ -606,8 +614,7 @@
         "success": "成功",
         "updateAvailable": "发现新版本",
         "updateForcedIn": "建议更新将在 {time} 后自动应用。",
-        "updatePrompt": "发现新版本，重新加载即可体验最新功能并获取问题修复。",
-        "warning": "警告"
+        "updatePrompt": "发现新版本，重新加载即可体验最新功能并获取问题修复。"
     },
     "time": {
         "bimonthly": "每两月",
@@ -1432,10 +1439,6 @@
                 "placeholderSyncCode": "粘贴同步码（例如：f81d4fae-...）",
                 "syncDisabledTitle": "Sync Disabled",
                 "yourSyncCode": "你的同步码"
-            },
-            "dataErasure": {
-                "completeDeleteInfo": "系统将通过《部落冲突》官方 API 验证你对该账号的所有权。验证成功后，我们会从整个数据库中永久移除该玩家标签与所有关联的 ClashCalc 用户 ID。此后，任何人都必须重新完成验证才能再次添加该账号。",
-                "requestExclusionFromService": "申请注销服务"
             },
             "feedback": {
                 "title": "Feedback"
