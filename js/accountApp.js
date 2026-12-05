@@ -16,9 +16,11 @@ import {
     initSharedShellChrome,
     mountWhenReady
 } from './core/shellBootstrapper.js';
+import { translate } from './i18n/translator.js';
 import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
-import { fetchAccountDetails, getAuthenticatedUser, isAuthenticated, initCrossTabAuthSync } from './services/authClientService.js';
-import { createPairingToken } from './services/authSessionClientService.js';
+import { fetchAccountDetails, getAuthenticatedUser, isAuthenticated, initCrossTabAuthSync, logout } from './services/authClientService.js';
+import { createPairingToken, revokeCurrentSession } from './services/authSessionClientService.js';
+import { getAvatarSrc } from './utils/avatarUtils.js';
 import { initializeAppData } from './services/cloudSaveService.js';
 import { renderAccountPageShell } from './components/account/accountPageDisplay.js';
 import { initAccountPageInputs, refreshInlinePasskeys } from './components/account/accountPageInputs.js';
@@ -88,22 +90,108 @@ async function initAccountApp(scope) {
     const nativeAuthMode = searchParams?.get('nativeMode') === 'register' ? 'register' : 'signin';
     let isHandingOffNativeAuth = false;
 
+    const syncNativeSsoConsentView = (isAuthedUser, currentUser = null) => {
+        const ssoView = document.getElementById('account-native-sso-view');
+        const guestView = document.getElementById('account-guest-view');
+        const authView = document.getElementById('account-auth-view');
+        if (!ssoView || !guestView || !authView) return;
+
+        if (!isNativeAuth || !isAuthedUser || !currentUser?.username) {
+            ssoView.setAttribute('hidden', '');
+            return;
+        }
+
+        guestView.setAttribute('hidden', '');
+        authView.setAttribute('hidden', '');
+        ssoView.removeAttribute('hidden');
+
+        const avatarImg = document.getElementById('account-sso-avatar-img');
+        if (avatarImg) {
+            avatarImg.setAttribute('src', getAvatarSrc(currentUser.avatar || 'archer', { animated: false, size: '200' }));
+        }
+
+        const descEl = document.getElementById('account-sso-desc');
+        if (descEl) {
+            descEl.textContent = translate('auth.nativeSso.desc', { username: currentUser.username });
+        }
+
+        const authorizeBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-sso-authorize-btn'));
+        if (authorizeBtn && !isHandingOffNativeAuth) {
+            authorizeBtn.disabled = false;
+            authorizeBtn.textContent = translate('auth.nativeSso.authorize');
+        }
+    };
+
+    const setNativeSsoError = (message = '') => {
+        const errorEl = document.getElementById('account-sso-error');
+        const textEl = document.getElementById('account-sso-error-text');
+        if (!errorEl) return;
+        if (message) {
+            if (textEl) textEl.textContent = message;
+            errorEl.removeAttribute('hidden');
+        } else {
+            if (textEl) textEl.textContent = '';
+            errorEl.setAttribute('hidden', '');
+        }
+    };
+
     const handoffToNativeApp = async () => {
-        if (!isNativeAuth || isHandingOffNativeAuth || !isAuthenticated()) return;
+        if (!isNativeAuth || isHandingOffNativeAuth || !isAuthenticated()) return false;
         isHandingOffNativeAuth = true;
+        setNativeSsoError('');
+        const authorizeBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-sso-authorize-btn'));
+        if (authorizeBtn) {
+            authorizeBtn.disabled = true;
+            authorizeBtn.textContent = translate('auth.nativeSso.authorizing');
+        }
         try {
             const { pairingToken } = await createPairingToken();
             if (pairingToken && isMounted) {
                 window.location.replace(`clashcalc://auth?pair=${encodeURIComponent(pairingToken)}`);
-                return;
+                return true;
             }
         } catch (_) {}
         isHandingOffNativeAuth = false;
+        if (authorizeBtn) {
+            authorizeBtn.disabled = false;
+            authorizeBtn.textContent = translate('auth.nativeSso.authorize');
+        }
+        setNativeSsoError(translate('auth.nativeSso.handoffFailed'));
+        return false;
     };
+
+    const ssoAuthorizeBtn = document.getElementById('account-sso-authorize-btn');
+    if (ssoAuthorizeBtn) {
+        scope.listen(ssoAuthorizeBtn, 'click', () => {
+            void handoffToNativeApp();
+        });
+    }
+
+    const ssoSwitchBtn = document.getElementById('account-sso-switch-btn');
+    if (ssoSwitchBtn) {
+        scope.listen(ssoSwitchBtn, 'click', async () => {
+            /** @type {HTMLButtonElement} */ (ssoSwitchBtn).disabled = true;
+            setNativeSsoError('');
+            try {
+                await revokeCurrentSession();
+            } catch (_) {}
+            logout({ keepResetLock: false });
+            openAuthModal('signin');
+            /** @type {HTMLButtonElement} */ (ssoSwitchBtn).disabled = false;
+        });
+    }
+
+    const ssoCancelBtn = document.getElementById('account-sso-cancel-btn');
+    if (ssoCancelBtn) {
+        scope.listen(ssoCancelBtn, 'click', () => {
+            window.location.replace('clashcalc://auth?cancel=1');
+        });
+    }
 
     const isAuth = isAuthenticated();
     const user = getAuthenticatedUser();
     renderAccountPageShell(isAuth, user);
+    syncNativeSsoConsentView(isAuth, user);
 
     if (isNativeAuth && !isAuth) {
         openAuthModal(nativeAuthMode);
@@ -128,7 +216,9 @@ async function initAccountApp(scope) {
                 saveState(state, true);
                 cleanupOrphanedPlayerPartitions(state);
             }
-            renderAccountPageShell(true, getAuthenticatedUser());
+            const currentUser = getAuthenticatedUser();
+            renderAccountPageShell(true, currentUser);
+            syncNativeSsoConsentView(true, currentUser);
             renderDrawer();
         }).catch(() => {});
     };
@@ -137,10 +227,9 @@ async function initAccountApp(scope) {
         fetchAccountDetails().then((details) => {
             if (!isMounted) return;
             if (details) {
-                renderAccountPageShell(true, getAuthenticatedUser());
-                if (isNativeAuth && nativeAuthMode !== 'register') {
-                    void handoffToNativeApp();
-                }
+                const updatedUser = getAuthenticatedUser();
+                renderAccountPageShell(true, updatedUser);
+                syncNativeSsoConsentView(true, updatedUser);
             }
         }).catch(() => {});
         void refreshInlinePasskeys();
@@ -153,6 +242,7 @@ async function initAccountApp(scope) {
         const authed = isAuthenticated();
         const action = /** @type {CustomEvent} */ (e)?.detail?.action;
         if (authed && isNativeAuth && (action === 'login' || action === 'register')) {
+            syncNativeSsoConsentView(true, getAuthenticatedUser());
             void handoffToNativeApp();
             return;
         }
@@ -160,6 +250,7 @@ async function initAccountApp(scope) {
             action === 'supporter-update' ||
             action === 'supporter-redeemed';
         renderAccountPageShell(authed, getAuthenticatedUser());
+        syncNativeSsoConsentView(authed, getAuthenticatedUser());
         if (authed && !isLightweightProfileUpdate) {
             void refreshInlinePasskeys();
             loadAndRenderSessions();
@@ -173,7 +264,9 @@ async function initAccountApp(scope) {
     scope.listen(document, 'languageChanged', () => {
         if (!isMounted) return;
         const authed = isAuthenticated();
-        renderAccountPageShell(authed, getAuthenticatedUser());
+        const currentUser = getAuthenticatedUser();
+        renderAccountPageShell(authed, currentUser);
+        syncNativeSsoConsentView(authed, currentUser);
         if (authed) {
             void refreshInlinePasskeys();
             loadAndRenderSessions();
@@ -190,7 +283,9 @@ async function initAccountApp(scope) {
             }, true);
         }
         const authed = isAuthenticated();
-        renderAccountPageShell(authed, getAuthenticatedUser());
+        const currentUser = getAuthenticatedUser();
+        renderAccountPageShell(authed, currentUser);
+        syncNativeSsoConsentView(authed, currentUser);
         renderDrawer();
     });
 }

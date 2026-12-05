@@ -346,7 +346,7 @@ function sanitizePreferences(prefs) {
     if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return {};
     const sanitized = {};
 
-    if (typeof prefs.theme === 'string' && ['dark', 'light'].includes(prefs.theme)) {
+    if (typeof prefs.theme === 'string' && ['dark', 'light', 'system'].includes(prefs.theme)) {
         sanitized.theme = prefs.theme;
     }
     if (typeof prefs.accentColor === 'string') {
@@ -382,6 +382,7 @@ function sanitizePreferences(prefs) {
         }
         sanitized.currency = {
             code: typeof prefs.currency.code === 'string' ? prefs.currency.code.slice(0, 5).toUpperCase() : 'USD',
+            ...(typeof prefs.currency.auto === 'boolean' ? { auto: prefs.currency.auto } : {}),
             ...(Object.keys(cleanGlobalPricing).length > 0 ? { globalPricing: cleanGlobalPricing } : {})
         };
     } else if (typeof prefs.currency === 'string') {
@@ -406,7 +407,8 @@ function sanitizePreferences(prefs) {
         'hideProfileStats',
         'cloudSync',
         'screenWakeLock',
-        'hapticsEnabled'
+        'hapticsEnabled',
+        'currencyAuto'
     ];
     for (const field of booleanFields) {
         if (typeof prefs[field] === 'boolean') {
@@ -415,6 +417,14 @@ function sanitizePreferences(prefs) {
     }
     if (Array.isArray(prefs.settingsCardOrder)) {
         sanitized.settingsCardOrder = prefs.settingsCardOrder.filter(item => typeof item === 'string').slice(0, 20);
+    }
+    const ALLOWED_HEROES = ['barbarianKing', 'archerQueen', 'grandWarden', 'royalChampion', 'minionPrince', 'dragonDuke'];
+    if (Array.isArray(prefs.heroOrder)) {
+        const cleanedHeroes = prefs.heroOrder
+            .filter(item => typeof item === 'string' && ALLOWED_HEROES.includes(item));
+        if (cleanedHeroes.length > 0) {
+            sanitized.heroOrder = [...new Set(cleanedHeroes)].slice(0, 20);
+        }
     }
     if (prefs.uiTimestamps && typeof prefs.uiTimestamps === 'object' && !Array.isArray(prefs.uiTimestamps)) {
         sanitized.uiTimestamps = {};
@@ -434,6 +444,66 @@ function sanitizePreferences(prefs) {
         sanitized.updatedAt = Math.min(Math.trunc(prefs.updatedAt), Date.now() + MAX_FUTURE_SKEW_MS);
     }
     return sanitized;
+}
+
+const PRESERVED_IF_OMITTED_UI_KEYS = [
+    'theme',
+    'accentColor',
+    'language',
+    'heroOrder',
+    'currencyAuto',
+    'cardLayout',
+    'settingsCardOrder',
+    'startupRoute',
+    'summaryTimeframe',
+    'leagueModifier',
+    'enableLevelInput',
+    'hideMaxedEquipment',
+    'hideLockedEquipment',
+    'hideProfileStats',
+    'cloudSync',
+    'screenWakeLock',
+    'hapticsEnabled',
+    'uiTimestamps',
+    'stateResetEpoch'
+];
+
+/**
+ * Sanitizes incoming UI settings and applies LWW merge against existing stored preferences,
+ * preserving stored cross-platform keys if omitted by client while allowing explicit
+ * globalPricing resets.
+ *
+ * @param {any} incomingPrefs
+ * @param {any} existingUiSettings
+ * @returns {Record<string, any>}
+ */
+function mergeIncomingUiSettings(incomingPrefs, existingUiSettings) {
+    let merged = sanitizePreferences(incomingPrefs);
+    if (existingUiSettings && typeof existingUiSettings === 'object') {
+        const existingUiTs = Number(existingUiSettings.updatedAt) || 0;
+        const incomingUiTs = Number(merged.updatedAt) || 0;
+        if (existingUiTs > incomingUiTs) {
+            merged = { ...existingUiSettings };
+            delete merged.saveError;
+        } else {
+            const existingSanitized = sanitizePreferences(existingUiSettings);
+            for (const key of PRESERVED_IF_OMITTED_UI_KEYS) {
+                if (merged[key] === undefined && existingSanitized[key] !== undefined) {
+                    merged[key] = existingSanitized[key];
+                }
+            }
+            if (merged.currency === undefined && existingSanitized.currency !== undefined) {
+                merged.currency = existingSanitized.currency;
+            } else if (
+                merged.currency &&
+                merged.currency.auto === undefined &&
+                existingSanitized.currency?.auto !== undefined
+            ) {
+                merged.currency = { ...merged.currency, auto: existingSanitized.currency.auto };
+            }
+        }
+    }
+    return merged;
 }
 
 /**
@@ -525,6 +595,7 @@ module.exports = {
     preserveExistingPlayerSlices,
     hydratePlayerProfileFromCache,
     sanitizePreferences,
+    mergeIncomingUiSettings,
     requireMinAppVersion,
     sendAccountDeletionNotice
 };

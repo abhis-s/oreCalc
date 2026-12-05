@@ -66,13 +66,7 @@
     }
 }
 
-#delete-player-modal {
-    .modal-content {
-        max-width: $modal-width-compact;
-    }
-}
-
-#add-player-modal, #delete-player-modal {
+#add-player-modal {
     .player-name-input-container {
         position: relative;
 
@@ -102,7 +96,7 @@
     }
 }
 
-#add-player-modal, #delete-player-modal {
+#add-player-modal {
     .error-message {
         color: $color-danger;
         font-size: 12px;
@@ -131,8 +125,7 @@
     }
 }
 
-#add-player-token-container,
-#delete-token-container {
+#add-player-token-container {
     margin-top: 15px;
 }
 

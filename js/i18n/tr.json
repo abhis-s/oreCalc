@@ -145,6 +145,14 @@
         "explanations": {
             "deleteAccount": "Hesabınızı, kullanıcı adınızı, geçiş anahtarlarınızı ve ilişkili tüm bulut verilerini kalıcı olarak siler."
         },
+        "nativeSso": {
+            "authorize": "ClashCalc'a Devam Et",
+            "authorizing": "Yetkilendiriliyor...",
+            "desc": "{username} olarak giriş yaptınız. Bu hesabı bağlamak ve köylerinizi senkronize etmek için iOS uygulamasına izin verin.",
+            "handoffFailed": "Cihaz bağlantısı oluşturulamadı. Lütfen tekrar deneyin.",
+            "switchAccount": "Çıkış Yap ve Hesap Değiştir",
+            "title": "ClashCalc Uygulamasına Giriş Yap"
+        },
         "resetVillageData": "Köy Verilerini Sıfırla"
     },
     "colors": {

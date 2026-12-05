@@ -63,7 +63,6 @@
         "translate": "Translate",
         "undo": "Undo",
         "upgradeToLevel": "Upgrade {name} to level {level}",
-        "validate": "Validate",
         "verify": "Verify",
         "view": "View",
         "viewSuggestions": "View suggestions"
@@ -79,7 +78,6 @@
         "enableCloudSyncPrompt": "Cloud synchronization is currently disabled. You need to enable it to sync your data across devices. Would you like to enable it now?",
         "feedbackFailure": "Failed to submit feedback. Please try again later.",
         "feedbackSuccess": "Feedback submitted successfully! Thank you for helping us improve.",
-        "globalErasureSuccess": "Player verified! Your player tag has been locked from our systems right away, and almost all data has been deleted. Any attempts to add it in the future will require verification. Any stray data left anywhere for the player tag provided will be removed in the next 30 days.",
         "importEmpty": "Please enter a User ID to import.",
         "importFailed": "Failed to import data: <code>{error}</code>",
         "importNewerVersionRequired": "The data you are trying to load was saved by a newer version of the application. Please update the application before syncing.",
@@ -247,6 +245,14 @@
         "generatingPairingCode": "Generating QR code...",
         "installPromptIos": "To install, tap the Share button in your browser and select 'Add to Home Screen'.",
         "installPromptMacSafari": "To install, select File > Add to Dock in Safari.",
+        "nativeSso": {
+            "authorize": "Continue to ClashCalc",
+            "authorizing": "Authorizing...",
+            "desc": "You are signed in as {username}. Authorize the iOS app to link this account and sync your villages.",
+            "handoffFailed": "Could not generate a device link. Please try again.",
+            "switchAccount": "Sign Out & Switch Account",
+            "title": "Sign in to ClashCalc App"
+        },
         "newBadge": "New",
         "newPassword": "New Password",
         "noPasskeysRegistered": "No passkeys registered yet.",
@@ -323,7 +329,6 @@
     },
     "confirms": {
         "cloudSync": "Newer data is available on the cloud. Do you want to sync?",
-        "cloudSyncOptOut": "Opting out of data sync will cause this device to stop synchronizing with others. You may lose data if not backed up manually. Proceed?",
         "deleteProfile": "Are you sure you want to delete this profile? This will permanently remove all data for this player.",
         "externalLink": "You are about to leave the application and visit the following website:",
         "externalLinkConfirm": "Do you want to continue?",
@@ -700,8 +705,7 @@
         "updateAvailable": "Update Available",
         "updateForcedIn": "Recommended update will apply automatically in {time}.",
         "updatePrompt": "A new version of the application is available. Reload to get the latest features and fixes.",
-        "upToDate": "App is up to date",
-        "warning": "Warning"
+        "upToDate": "App is up to date"
     },
     "time": {
         "bimonthly": "Bimonthly",
@@ -1634,10 +1638,6 @@
                 "syncDisabledTitle": "Sync Disabled",
                 "tabEnterCode": "Enter Sync Code",
                 "yourSyncCode": "Your Sync Code"
-            },
-            "dataErasure": {
-                "completeDeleteInfo": "This will verify your ownership using the official Clash of Clans API. Once verified, we will permanently remove this player tag from all associated ClashCalc user IDs across our entire database. Nobody will be able to add your account without re-verification.",
-                "requestExclusionFromService": "Request exclusion from service"
             },
             "feedback": {
                 "descLabel": "Your Feedback *",

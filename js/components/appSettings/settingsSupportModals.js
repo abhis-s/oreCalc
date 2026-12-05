@@ -170,7 +170,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
         descError.classList.remove('show');
     }
     if (charCount) {
-        charCount.textContent = '0/1000';
+        charCount.textContent = '0/5000';
     }
     if (attachCheckbox) {
         attachCheckbox.checked = true;
@@ -179,7 +179,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
     if (descTextarea && charCount) {
         descTextarea.oninput = () => {
             const len = descTextarea.value.length;
-            charCount.textContent = `${len}/1000`;
+            charCount.textContent = `${len}/5000`;
             const minLen = currentMode === 'bug' ? 20 : 10;
             if (len >= minLen) {
                 descTextarea.classList.remove('input-error');

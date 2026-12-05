@@ -42,34 +42,8 @@ export function initializeSettingsPricing() {
         globalPricingCurrencySelect,
         saveGlobalPricingBtn,
         resetGlobalPricingBtn,
-        cancelGlobalPricingBtn,
-        cloudSyncToggle
+        cancelGlobalPricingBtn
     } = dom.appSettings || {};
-
-    if (cloudSyncToggle) {
-        cloudSyncToggle.checked = state.uiSettings.cloudSync !== false;
-        bindControlOnce(cloudSyncToggle, 'change', async () => {
-            const newState = cloudSyncToggle.checked;
-            if (!newState) {
-                const confirmed = await showConfirm(
-                    translate('confirms.cloudSyncOptOut'),
-                    'status.warning',
-                    'actions.confirm'
-                );
-                if (!confirmed) {
-                    cloudSyncToggle.checked = true;
-                    return;
-                }
-                handleStateUpdate(() => {
-                    state.uiSettings.cloudSync = false;
-                }, false, { preferencesOnly: true });
-            } else {
-                handleStateUpdate(() => {
-                    state.uiSettings.cloudSync = true;
-                }, false, { preferencesOnly: true });
-            }
-        });
-    }
 
     bindControlOnce(currencySelect, 'change', (e) => {
         handleStateUpdate(() => {

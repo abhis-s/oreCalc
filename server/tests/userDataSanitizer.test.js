@@ -259,3 +259,55 @@ test('requireMinAppVersion enforces MIN_SUPPORTED_APP_VERSION for missing, below
     assert.equal(above.nextCalled, true);
     assert.equal(above.statusCode, null);
 });
+
+test('sanitizePreferences accepts system theme, currencyAuto, currency.auto, and deduplicated heroOrder', () => {
+    const clean = sanitizePreferences({
+        theme: 'system',
+        currencyAuto: true,
+        currency: { code: 'eur', auto: true },
+        heroOrder: ['archerQueen', 'barbarianKing', 'archerQueen', 'invalidHero', 42]
+    });
+
+    assert.equal(clean.theme, 'system');
+    assert.equal(clean.currencyAuto, true);
+    assert.deepEqual(clean.currency, { code: 'EUR', auto: true });
+    assert.deepEqual(clean.heroOrder, ['archerQueen', 'barbarianKing']);
+});
+
+test('sanitizePreferences preserves omitted theme/accentColor as undefined and mergeIncomingUiSettings retains existing values', () => {
+    const { mergeIncomingUiSettings } = require('../services/userDataSanitizer.js');
+    const clean = sanitizePreferences({
+        language: 'de',
+        currencyAuto: false
+    });
+
+    assert.equal(Object.hasOwn(clean, 'theme'), false);
+    assert.equal(Object.hasOwn(clean, 'accentColor'), false);
+    assert.equal(clean.language, 'de');
+    assert.equal(clean.currencyAuto, false);
+
+    const merged = mergeIncomingUiSettings(
+        { language: 'de', updatedAt: 2000 },
+        {
+            theme: 'dark',
+            accentColor: 'random',
+            language: 'en',
+            heroOrder: ['archerQueen', 'barbarianKing'],
+            cardLayout: 'compact0',
+            currency: { code: 'USD', auto: true, globalPricing: { USD: { pack1: 99 } } },
+            updatedAt: 1000
+        }
+    );
+    assert.equal(merged.theme, 'dark');
+    assert.equal(merged.accentColor, 'random');
+    assert.equal(merged.language, 'de');
+    assert.deepEqual(merged.heroOrder, ['archerQueen', 'barbarianKing']);
+    assert.equal(merged.cardLayout, 'compact0');
+    assert.deepEqual(merged.currency, { code: 'USD', auto: true, globalPricing: { USD: { pack1: 99 } } });
+
+    const resetPricing = mergeIncomingUiSettings(
+        { currency: { code: 'EUR' }, updatedAt: 3000 },
+        merged
+    );
+    assert.deepEqual(resetPricing.currency, { code: 'EUR', auto: true });
+});

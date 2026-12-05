@@ -63,7 +63,6 @@
         "translate": "Übersetzen",
         "undo": "Rückgängig",
         "upgradeToLevel": "{name} auf Level {level} verbessern",
-        "validate": "Überprüfen",
         "verify": "Bestätigen",
         "view": "Ansehen",
         "viewSuggestions": "Vorschläge anzeigen"
@@ -79,7 +78,6 @@
         "enableCloudSyncPrompt": "Die Cloud-Synchronisation ist derzeit deaktiviert. Du musst sie aktivieren, um deine Daten über verschiedene Geräte hinweg zu synchronisieren. Möchtest du sie jetzt aktivieren?",
         "feedbackFailure": "Feedback konnte nicht übermittelt werden. Bitte versuche es später noch einmal.",
         "feedbackSuccess": "Feedback erfolgreich übermittelt! Vielen Dank für deine Unterstützung.",
-        "globalErasureSuccess": "Spieler verifiziert! Dein Spielerkürzel wurde sofort in unseren Systemen gesperrt und fast alle Daten wurden gelöscht. Jeder Versuch, es in Zukunft hinzuzufügen, erfordert eine Verifizierung. Alle verbleibenden Restdaten zu dem angegebenen Kürzel werden in den nächsten 30 Tagen entfernt.",
         "importEmpty": "Bitte gib eine Nutzer-ID zum Importieren ein.",
         "importFailed": "Importieren der Daten fehlgeschlagen: <code>{error}</code>",
         "importNewerVersionRequired": "Die Daten, die du zu laden versuchst, wurden von einer neueren Version der Anwendung gespeichert. Bitte aktualisiere die Anwendung vor der Synchronisation.",
@@ -247,6 +245,14 @@
         "generatingPairingCode": "QR-Code wird erstellt...",
         "installPromptIos": "Tippe im Teilen-Menü deines Browsers auf 'Zum Home-Bildschirm'.",
         "installPromptMacSafari": "Wähle im Safari-Menü 'Ablage' > 'Zum Dock hinzufügen'.",
+        "nativeSso": {
+            "authorize": "Weiter zu ClashCalc",
+            "authorizing": "Wird autorisiert...",
+            "desc": "Du bist als {username} angemeldet. Autorisiere die iOS-App, um dieses Konto zu verknüpfen und deine Dörfer zu synchronisieren.",
+            "handoffFailed": "Geräteverknüpfung konnte nicht erstellt werden. Bitte versuche es erneut.",
+            "switchAccount": "Abmelden & Konto wechseln",
+            "title": "In der ClashCalc-App anmelden"
+        },
         "newBadge": "Neu",
         "newPassword": "Neues Passwort",
         "noPasskeysRegistered": "Noch keine Passkeys registriert.",
@@ -323,7 +329,6 @@
     },
     "confirms": {
         "cloudSync": "Neuere Daten sind in der Cloud verfügbar. Möchtest du synchronisieren?",
-        "cloudSyncOptOut": "Die Abmeldung von der Datensynchronisierung führt dazu, dass dieses Gerät nicht mehr mit anderen synchronisiert wird. Sie können Daten verlieren, wenn sie nicht manuell gesichert werden. Fortfahren?",
         "deleteProfile": "Bist du sicher, dass du dieses Profil löschen möchtest? Dies entfernt alle Daten für diesen Spieler dauerhaft.",
         "externalLink": "Du verlässt nun die Anwendung und besuchst die folgende Website:",
         "externalLinkConfirm": "Möchtest du fortfahren?",
@@ -700,8 +705,7 @@
         "updateAvailable": "Update Verfügbar",
         "updateForcedIn": "Empfohlenes Update wird in {time} automatisch installiert.",
         "updatePrompt": "Eine neue Version der Anwendung ist verfügbar. Lade die Seite neu, um die neuesten Funktionen und Korrekturen zu erhalten.",
-        "upToDate": "App ist auf dem neuesten Stand",
-        "warning": "Warnung"
+        "upToDate": "App ist auf dem neuesten Stand"
     },
     "time": {
         "bimonthly": "Zweimonatlich",
@@ -1634,10 +1638,6 @@
                 "syncDisabledTitle": "Synchronisierung deaktiviert",
                 "tabEnterCode": "Code eingeben",
                 "yourSyncCode": "Dein Sync-Code"
-            },
-            "dataErasure": {
-                "completeDeleteInfo": "Hiermit wird deine Eigentümerschaft über die offizielle Clash of Clans API verifiziert. Nach erfolgreicher Verifizierung werden wir dieses Spielerkürzel dauerhaft von allen verknüpften ClashCalc-Benutzer-IDs in unserer gesamten Datenbank entfernen. Niemand kann dein Konto ohne erneute Verifizierung hinzufügen.",
-                "requestExclusionFromService": "Ausschluss vom Dienst anfordern"
             },
             "feedback": {
                 "descLabel": "Dein Feedback *",

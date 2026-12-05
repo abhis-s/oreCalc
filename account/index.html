@@ -51,6 +51,27 @@
 
         <!-- DYNAMIC INSERTION: Account Page View Containers -->
         <div class="management-layout">
+            <section id="account-native-sso-view" class="management-view" hidden>
+                <div class="management-grid">
+                    <div class="management-card management-card--hero" id="account-native-sso-card">
+                        <div class="management-card__hero-badge">
+                            <clashcalc-assets-image id="account-sso-avatar-img" class="account-profile-avatar" src="/assets/avatars/archer.png" alt="Avatar" data-i18n-alt="auth.avatarAlt" size="standard"></clashcalc-assets-image>
+                        </div>
+                        <h3 class="management-card__hero-title" data-i18n="auth.nativeSso.title">Sign in to ClashCalc App</h3>
+                        <p class="management-card__hero-desc" id="account-sso-desc"></p>
+                        <div id="account-sso-error" class="account-field-error" role="alert" hidden>
+                            <clashcalc-assets-svg name="error" class="account-field-error__icon"></clashcalc-assets-svg>
+                            <span id="account-sso-error-text" class="account-field-error__text"></span>
+                        </div>
+                        <div class="management-card__hero-actions">
+                            <button type="button" class="btn btn--primary" id="account-sso-authorize-btn" data-i18n="auth.nativeSso.authorize">Continue to ClashCalc</button>
+                            <button type="button" class="btn btn--secondary" id="account-sso-switch-btn" data-i18n="auth.nativeSso.switchAccount">Sign Out &amp; Switch Account</button>
+                            <button type="button" class="btn btn--danger-outline" id="account-sso-cancel-btn" data-i18n="actions.cancel">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <section id="account-guest-view" class="management-view" hidden>
                 <div class="management-grid">
                     <div class="management-card management-card--hero" id="account-hero-card">

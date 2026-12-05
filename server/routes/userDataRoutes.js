@@ -11,7 +11,7 @@ const {
     sanitizePlayerData,
     preserveExistingPlayerSlices,
     hydratePlayerProfileFromCache,
-    sanitizePreferences,
+    mergeIncomingUiSettings,
     requireMinAppVersion,
     sendAccountDeletionNotice
 } = require('../services/userDataSanitizer.js');
@@ -93,15 +93,7 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
         const batch = db.batch();
 
         const allPlayers = data.allPlayersData || {};
-        let uiSettings = sanitizePreferences(data.uiSettings);
-        if (existingData?.uiSettings && typeof existingData.uiSettings === 'object') {
-            const existingUiTs = Number(existingData.uiSettings.updatedAt) || 0;
-            const incomingUiTs = Number(uiSettings.updatedAt) || 0;
-            if (existingUiTs > incomingUiTs) {
-                uiSettings = { ...existingData.uiSettings };
-                delete uiSettings.saveError;
-            }
-        }
+        const uiSettings = mergeIncomingUiSettings(data.uiSettings, existingData?.uiSettings);
 
         const validTags = (Array.isArray(data.savedPlayerTags) ? data.savedPlayerTags : [])
             .map(t => normalizeTag(t))
@@ -268,15 +260,7 @@ async function handleUpdatePreferences(req, res) {
             }
         }
 
-        let sanitized = sanitizePreferences(preferences);
-        if (existingData?.uiSettings && typeof existingData.uiSettings === 'object') {
-            const existingUiTs = Number(existingData.uiSettings.updatedAt) || 0;
-            const incomingUiTs = Number(sanitized.updatedAt) || 0;
-            if (existingUiTs > incomingUiTs) {
-                sanitized = { ...existingData.uiSettings };
-                delete sanitized.saveError;
-            }
-        }
+        const sanitized = mergeIncomingUiSettings(preferences, existingData?.uiSettings);
         const updateData = {
             uiSettings: sanitized,
             timestamp: existingData?.timestamp || new Date().toISOString(),

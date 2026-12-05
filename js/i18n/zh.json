@@ -190,6 +190,14 @@
         "explanations": {
             "deleteAccount": "永久删除你的账号、用户名、通行密钥以及所有关联的云端数据。"
         },
+        "nativeSso": {
+            "authorize": "继续前往 ClashCalc",
+            "authorizing": "正在授权...",
+            "desc": "你已登录为 {username}。授权 iOS 应用关联此账号并同步你的村庄数据。",
+            "handoffFailed": "无法生成设备链接，请重试。",
+            "switchAccount": "退出并切换账号",
+            "title": "登录 ClashCalc 应用"
+        },
         "newBadge": "New",
         "newPassword": "New Password",
         "noPasskeysRegistered": "尚未注册通行密钥。",

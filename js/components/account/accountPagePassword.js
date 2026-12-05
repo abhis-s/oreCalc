@@ -164,16 +164,46 @@ async function handlePasswordFormSubmit(e) {
  * Handles removing the password to transition to passkey-only mode.
  */
 async function handleRemovePassword() {
+    if (isSubmitting) return;
+
+    const currentInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-input-current-password'));
+    const removeBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-btn-remove-password'));
+    const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-btn-submit-password'));
+    const currentPassword = currentInput?.value || '';
+    if (!currentPassword) {
+        const requiredMsg = translate('auth.currentPasswordPlaceholder') || 'Enter current password';
+        setCurrentPasswordFieldError(requiredMsg);
+        currentInput?.focus();
+        showToast(requiredMsg, 'error');
+        return;
+    }
+
     const confirmed = await showConfirm(translate('auth.confirmRemovePassword'));
-    if (!confirmed) return;
+    if (!confirmed || isSubmitting) return;
+
+    isSubmitting = true;
+    if (removeBtn) removeBtn.disabled = true;
+    if (submitBtn) submitBtn.disabled = true;
 
     try {
-        await removePassword();
+        await removePassword(currentPassword);
+        resetPasswordForm();
         togglePasswordDrawer(false, false);
+        renderPasswordSection(false);
         showToast(translate('auth.passwordRemovedSuccess'), 'success');
     } catch (err) {
         logger.error('[Password] Remove password failed:', err);
-        showToast(translate('apiErrors.default') || 'Failed to remove password.', 'error');
+        const errorKey = err.message || '';
+        const localizedMsg = translate(`apiErrors.${errorKey}`) || err.message || translate('apiErrors.default', { status: 'Error' });
+        if (errorKey === 'invalidCurrentPassword' || errorKey === 'invalidCredentials' || /current password/i.test(localizedMsg)) {
+            setCurrentPasswordFieldError(localizedMsg);
+            currentInput?.focus();
+        }
+        showToast(localizedMsg, 'error');
+    } finally {
+        isSubmitting = false;
+        if (removeBtn) removeBtn.disabled = false;
+        handlePasswordInputValidation();
     }
 }
 

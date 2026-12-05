@@ -19,7 +19,7 @@
     "server/tests/migrationProtection.test.js": "6ee55532e1521af8a945944a55988b47b4ac0b07906c15368dc8ab997ec71331",
     "server/tests/objectUtils.test.js": "f48a635c3b36b7b1fab84557a62dc88447beb02e0e4499c20bfdb16a2070b292",
     "server/tests/turnstile.test.js": "e89d956752f0588ab141fab84c06e517d700d3260ec5f72096b85a0b2fce9175",
-    "server/tests/userDataSanitizer.test.js": "d6a3aa85011a2f79eaf08957f63c252fa617ced7c02ad71e2304461855655c0c",
+    "server/tests/userDataSanitizer.test.js": "2c4e329716ce2afda38025b67b91f5818db619bc3ef2fa1b502d40b832c84db8",
     "server/tests/validation.test.js": "cb2c4e062b9226c09d2730bd540a38e565f0204d568e00411bc769d35d4fa224",
     "server/tests/warScraperService.test.js": "a82af95a9653e3de2576334ecf5269b8084a73424431e58f7b14c34619d9c4fd",
     "tests/core/apiDomainResolution.test.js": "12c32bc03816e8dc59439fe6ea48582d93773dadb07dd69f4de8022c0cb5bc3a",

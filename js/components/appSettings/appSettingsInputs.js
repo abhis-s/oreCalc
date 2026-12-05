@@ -5,7 +5,6 @@ import { populateDropdowns } from './appSettingsDisplay.js';
 import { initializeSettingsAppearance } from './settingsAppearanceInputs.js';
 import { initializeSettingsAccount } from './settingsAccountInputs.js';
 import { initializeAuthModal } from '../auth/authModalInputs.js';
-import { initializeSettingsDataManagement } from './settingsDataManagementInputs.js';
 import { initializeSettingsPricing } from './settingsPricingInputs.js';
 import { dom } from '../../dom/domElements.js';
 import { initAppSettings } from '../common/appSettingsManager.js';
@@ -25,7 +24,6 @@ export function initializeAppSettings() {
     initializeAuthModal();
 
     initializeSettingsAppearance();
-    initializeSettingsDataManagement();
     initializeSettingsPricing();
 
     const enableLevelInputToggle = /** @type {HTMLInputElement|null} */ (dom.equipment?.enableLevelInputToggle);

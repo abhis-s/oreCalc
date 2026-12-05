@@ -363,41 +363,6 @@ export async function deleteUserData(userId) {
 }
 
 /**
- * Erases a player tag globally from all user document configurations in Firestore,
- * verifying ownership using a Clash of Clans API verification token.
- *
- * @param {string} playerTag - The player tag to delete globally.
- * @param {string} token - The API token verifying tag ownership.
- * @returns {Promise<Object>} The server response.
- * @throws {Error} If verification or deletion fails, mapped to translation keys.
- */
-export async function erasePlayerTagFromAllUsers(playerTag, token) {
-    checkApiBlock();
-    checkClashApiBlock();
-
-    const url = `${BASE_URL}/api/user-data/erase-tag`;
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: getAuthHeaders({
-                'Content-Type': 'application/json',
-                'x-user-id': getActiveUserId()
-            }),
-            body: JSON.stringify({ playerTag, token })
-        });
-
-        if (!response.ok) {
-            throw new Error(await handleResponseError(response));
-        }
-
-        return await response.json();
-    } catch (error) {
-        logger.error("Error performing global player tag erasure:", error);
-        throw error;
-    }
-}
-
-/**
  * Submits a bug report to the server.
  *
  * @param {string} email - Optional contact email of the user.
