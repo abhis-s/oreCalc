@@ -180,7 +180,7 @@ const appSettingsController = new AppSettingsController();
 
 /**
  * Reads settings from localStorage with defensive fallbacks.
- * @returns {{ theme: 'dark' | 'light', accentColor: string, language: string, hideProfileStats: boolean, startupRoute: string, screenWakeLock: boolean, hapticsEnabled: boolean }}
+ * @returns {{ theme: 'dark' | 'light', accentColor: string, language: string, hideProfileStats: boolean, cardLayout: string, startupRoute: string, screenWakeLock: boolean, hapticsEnabled: boolean }}
  */
 export function getAppSettings() {
     try {
@@ -193,23 +193,27 @@ export function getAppSettings() {
         const resolvedTheme = (settings.theme === 'light' || settings.theme === 'dark')
             ? settings.theme
             : (stateTheme || 'dark');
+        const normalizedCardLayout = settings.cardLayout === 'quilt'
+            ? 'compact0'
+            : (settings.cardLayout || 'cozy');
         return {
             theme: resolvedTheme,
             accentColor: settings.accentColor || state.uiSettings?.accentColor || 'blue',
             language: savedLang,
             hideProfileStats: Boolean(settings.hideProfileStats),
+            cardLayout: normalizedCardLayout,
             startupRoute: settings.startupRoute || '/',
             screenWakeLock: Boolean(settings.screenWakeLock),
             hapticsEnabled: settings.hapticsEnabled !== false
         };
     } catch {
-        return { theme: 'dark', accentColor: 'blue', language: 'en', hideProfileStats: false, startupRoute: '/', screenWakeLock: false, hapticsEnabled: true };
+        return { theme: 'dark', accentColor: 'blue', language: 'en', hideProfileStats: false, cardLayout: 'cozy', startupRoute: '/', screenWakeLock: false, hapticsEnabled: true };
     }
 }
 
 /**
  * Persists updated settings to localStorage under the active target key.
- * @param {Partial<{ theme: string, accentColor: string, language: string, hideProfileStats: boolean, startupRoute: string, screenWakeLock: boolean, hapticsEnabled: boolean }>} patch
+ * @param {Partial<{ theme: string, accentColor: string, language: string, hideProfileStats: boolean, cardLayout: string, startupRoute: string, screenWakeLock: boolean, hapticsEnabled: boolean }>} patch
  */
 export function persistAppSettings(patch) {
     try {

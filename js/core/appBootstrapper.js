@@ -6,6 +6,7 @@ import { triggerPendingModals } from './appEventInterceptors.js';
 import { recalculateAll } from './calculator.js';
 import { renderApp } from './renderer.js';
 import { state } from './state.js';
+import { loadStoredAppSettings, persistStoredAppSettings } from './localStorageManager.js';
 import { applyThemeSettings } from './themeManager.js';
 
 import { autoPlaceIncomeChipsForRange } from '../utils/autoPlaceChips.js';
@@ -183,10 +184,10 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
         }
     }
 
-    let layoutMode = state.uiSettings.cardLayout;
+    let layoutMode = loadStoredAppSettings().cardLayout;
     if (layoutMode === 'quilt') {
         layoutMode = 'compact0';
-        state.uiSettings.cardLayout = 'compact0';
+        persistStoredAppSettings({ cardLayout: 'compact0' });
     }
     applyCardLayout(layoutMode || 'cozy', false, false);
 

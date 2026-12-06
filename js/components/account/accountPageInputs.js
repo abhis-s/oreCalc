@@ -22,7 +22,7 @@ import { initializeState, state } from '../../core/state.js';
 import { saveState, setResettingState } from '../../core/localStorageManager.js';
 import { openAuthModal, resolveErrorMessage } from '../auth/authModalInputs.js';
 import { logger } from '../../utils/logger.js';
-import { safeJsonParse } from '../../utils/jsonUtils.js';
+import { parseBackupPayload } from '../../utils/jsonUtils.js';
 import { syncPlayerTagToUrl } from '../../core/playerUrlRouter.js';
 import { getActiveUserId } from '../../core/storageKeys.js';
 import { isValidUUID } from '../../utils/uuidGenerator.js';
@@ -112,12 +112,9 @@ async function handleRestoreBackupFile(file) {
 
     try {
         const text = await file.text();
-        const importedData = safeJsonParse(text, null);
+        const importedData = parseBackupPayload(text, file.name);
 
-        const hasValidStructure = importedData && typeof importedData === 'object' &&
-            (Array.isArray(importedData.savedPlayerTags) || importedData.allPlayersData || importedData.heroes);
-
-        if (!hasValidStructure) {
+        if (!importedData) {
             await showAlert(translate('alerts.restoreBackupInvalid'));
             return;
         }

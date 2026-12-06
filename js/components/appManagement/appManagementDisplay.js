@@ -47,7 +47,7 @@ function getStartupOptionLabel(routeId) {
         case 'damage-calc-cluster':
             return translate('views.damageCalc.tabs.clusterPlanner');
         case 'hero-journey':
-            return translate('views.heroJourney.widget.title');
+            return translate('nav.context.heroJourney');
         default:
             return routeId;
     }

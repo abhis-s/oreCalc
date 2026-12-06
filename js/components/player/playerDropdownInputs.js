@@ -474,12 +474,6 @@ export function initPlayerDropdown(options = {}) {
                             icon.setAttribute('name', willBeCollapsed ? 'chevron-down' : 'chevron-up');
                         }
                         persistAppSettings({ hideProfileStats: willBeCollapsed });
-                        handleStateUpdate(() => {
-                            if (!state.uiSettings) {
-                                state.uiSettings = /** @type {any} */ ({});
-                            }
-                            state.uiSettings.hideProfileStats = willBeCollapsed;
-                        });
                     }
                 }
             });

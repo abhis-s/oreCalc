@@ -460,6 +460,11 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             accentColor: 'green',
             language: 'de',
             currency: { code: 'EUR' },
+            soundFx: true,
+            screenWakeLock: true,
+            hapticsEnabled: false,
+            startupRoute: '/ore-calculator/',
+            hideProfileStats: true,
             cardLayout: 'compact0',
             uiTimestamps: { tour: 12345 },
             saveError: true
@@ -501,7 +506,12 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         // Account preferences must NOT be preserved on logout
         assert.equal(settings.soundFx, undefined);
         assert.equal(settings.currency, undefined);
-        assert.equal(settings.cardLayout, undefined);
+        // Device-local preferences must survive logout
+        assert.equal(settings.screenWakeLock, true);
+        assert.equal(settings.hapticsEnabled, false);
+        assert.equal(settings.startupRoute, '/ore-calculator/');
+        assert.equal(settings.hideProfileStats, true);
+        assert.equal(settings.cardLayout, 'compact0');
         assert.equal(settings.uiTimestamps.tour, 12345);
         assert.equal(settings.uiTimestamps.privacy, undefined);
         assert.equal(settings.saveError, undefined);

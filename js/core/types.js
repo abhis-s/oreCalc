@@ -198,11 +198,9 @@
  * @property {boolean} [enableLevelInput] - Whether manual numeric level inputs are enabled
  * @property {boolean} [hideMaxedEquipment] - Whether maxed equipment cards are collapsed
  * @property {boolean} [hideLockedEquipment] - Whether unreleased equipment cards are hidden
- * @property {boolean} [hideProfileStats] - Whether player profile stats section is collapsed
  * @property {boolean} [cloudSync] - Whether cloud synchronization is active
  * @property {UISettingsTimestamps} [uiTimestamps] - Legal consent timestamps
  * @property {'daily' | 'weekly' | 'monthly' | 'bimonthly' | string} [summaryTimeframe] - Summary display timeframe
- * @property {string} [cardLayout] - Equipment card density layout ('cozy' | 'compact')
  * @property {'standard' | 'legend3' | 'legend2' | 'legend1' | 'esports' | string} [leagueModifier] - Global battle modifier preference
  * @property {number} [stateResetEpoch] - Server prune or state reset epoch timestamp in milliseconds
  * @property {number} [updatedAt] - Epoch timestamp in milliseconds of last preference modification

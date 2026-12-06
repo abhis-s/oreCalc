@@ -105,15 +105,15 @@ export const APP_ROUTES = Object.freeze([
         requiresStandalone: false,
         showInBrandMenu: true,
         showInDrawerDock: true,
-        brandLabelKey: 'views.heroJourney.widget.title',
-        brandDefaultLabel: "Hero's Journey",
+        brandLabelKey: 'nav.context.heroJourney',
+        brandDefaultLabel: 'Hero Journey',
         brandIcon: 'timeline',
         dockLabelKey: 'nav.dock.heroJourney',
         dockDefaultLabel: 'Journey',
         dockIconActive: 'timeline',
         dockIconInactive: 'timeline',
-        drawerSubtitleKey: 'views.heroJourney.widget.title',
-        drawerDefaultSubtitle: "Hero's Journey"
+        drawerSubtitleKey: 'nav.context.heroJourney',
+        drawerDefaultSubtitle: 'Hero Journey'
     }),
     Object.freeze({
         id: 'damage-calculator',

@@ -142,6 +142,22 @@ function findDuplicateEnStrings(enKeysMap, allowedDuplicates = ALLOWED_DUPLICATE
     return { unauthorizedDuplicates, caseDiscrepancies };
 }
 
+/**
+ * Detects empty or placeholder-only pass-through strings in en.json (no surrounding text).
+ * @param {Record<string, string>} enKeysMap
+ * @returns {Array<{ key: string, value: string }>}
+ */
+function findPlaceholderOnlyStrings(enKeysMap) {
+    const violations = [];
+    for (const [key, rawVal] of Object.entries(enKeysMap)) {
+        if (typeof rawVal !== 'string') continue;
+        if (rawVal.replace(/\{\w+\}/g, '').trim() === '') {
+            violations.push({ key, value: rawVal });
+        }
+    }
+    return violations;
+}
+
 function extractPlaceholders(str) {
     if (typeof str !== 'string') return [];
     const matches = str.match(/\{(\w+)\}/g);
@@ -604,6 +620,17 @@ function runValidatorCli() {
         });
     } else {
         console.log('[OK] 0 unauthorized duplicate strings in en.json (all duplicate values strictly allowlisted).');
+    }
+
+    const placeholderOnlyViolations = findPlaceholderOnlyStrings(enKeysMap);
+    if (placeholderOnlyViolations.length > 0) {
+        hasErrors = true;
+        console.error(`[ERROR] Found ${placeholderOnlyViolations.length} placeholder-only pass-through string(s) in en.json:`);
+        placeholderOnlyViolations.forEach(({ key, value }) => {
+            console.error(`   - ${key}: "${value}"`);
+        });
+    } else {
+        console.log('[OK] 0 placeholder-only pass-through strings in en.json.');
     }
 
     let enabledLangCodes = ['en', 'de', 'tr', 'zh'];

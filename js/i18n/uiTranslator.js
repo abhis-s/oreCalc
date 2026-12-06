@@ -104,7 +104,10 @@ export function updateUIWithTranslations(isInitialLoad = false) {
         if (!key) return;
         const argsAttr = element.getAttribute('data-i18n-aria-label-args');
         const args = argsAttr ? (safeJsonParse(argsAttr, {}) || {}) : {};
-        element.setAttribute('aria-label', translate(key, args));
+        const suffixAttr = element.getAttribute('data-i18n-aria-label-suffix') || '';
+        const suffixKeys = suffixAttr.split(',').map(k => k.trim()).filter(Boolean);
+        const labelParts = [translate(key, args), ...suffixKeys.map(suffixKey => translate(suffixKey))];
+        element.setAttribute('aria-label', labelParts.join(' \u00B7 '));
     });
 
     const metaDescription = document.querySelector('meta[name="description"]');

@@ -7,6 +7,7 @@
 
 import { stripAutoPlacedCalendarChips } from './playerStorageSanitizer.js';
 import { normalizePlayerTag } from './storageKeys.js';
+import { DEVICE_LOCAL_UI_KEYS } from './constants.js';
 
 const PLAYER_SYNC_SLICES = Object.freeze([
     'heroes',
@@ -117,7 +118,41 @@ function serializePlayerSlice(sliceKey, sliceVal) {
 }
 
 /**
- * Serializes uiSettings without transient runtime properties for change detection.
+ * Returns a shallow copy of uiSettings without transient or device-local properties.
+ *
+ * @param {Record<string, any> | null | undefined} uiSettings
+ * @returns {Record<string, any>}
+ */
+export function stripDeviceLocalUiSettings(uiSettings) {
+    if (!uiSettings || typeof uiSettings !== 'object') return {};
+    const copy = { ...uiSettings };
+    delete copy.saveError;
+    for (const key of DEVICE_LOCAL_UI_KEYS) {
+        delete copy[key];
+    }
+    return copy;
+}
+
+/**
+ * Extracts defined device-local preference keys from stored application settings.
+ *
+ * @param {Record<string, any> | null | undefined} storedSettings
+ * @returns {Record<string, any>}
+ */
+export function extractDeviceLocalUiSettings(storedSettings) {
+    if (!storedSettings || typeof storedSettings !== 'object') return {};
+    /** @type {Record<string, any>} */
+    const extracted = {};
+    for (const key of DEVICE_LOCAL_UI_KEYS) {
+        if (storedSettings[key] !== undefined) {
+            extracted[key] = storedSettings[key];
+        }
+    }
+    return extracted;
+}
+
+/**
+ * Serializes uiSettings without transient runtime or device-local properties for change detection.
  *
  * @param {Record<string, any> | null | undefined} uiSettings
  * @returns {string}
@@ -125,8 +160,7 @@ function serializePlayerSlice(sliceKey, sliceVal) {
 function serializeUiSettings(uiSettings) {
     if (!uiSettings || typeof uiSettings !== 'object') return '';
     try {
-        const copy = { ...uiSettings };
-        delete copy.saveError;
+        const copy = stripDeviceLocalUiSettings(uiSettings);
         delete copy.updatedAt;
         return JSON.stringify(copy);
     } catch {
@@ -395,21 +429,23 @@ export function mergeAppStatesLWW(localData, cloudData, nowMs = Date.now()) {
 
     const lUiTime = clampLwwTimestamp(localData?.uiSettings?.updatedAt ?? localMs, nowMs);
     const cUiTime = clampLwwTimestamp(cloudData?.uiSettings?.updatedAt ?? cloudMs, nowMs);
+    const cleanLocalUi = stripDeviceLocalUiSettings(localData?.uiSettings);
+    const cleanCloudUi = stripDeviceLocalUiSettings(cloudData?.uiSettings);
     let mergedUiSettings;
     if (lUiTime > cUiTime) {
-        mergedUiSettings = { ...(cloudData?.uiSettings || {}), ...(localData?.uiSettings || {}), updatedAt: lUiTime };
+        mergedUiSettings = { ...cleanCloudUi, ...cleanLocalUi, updatedAt: lUiTime };
         if (serializeUiSettings(localData?.uiSettings) !== serializeUiSettings(cloudData?.uiSettings)) {
             hasLocalNewer = true;
         }
     } else if (cUiTime > lUiTime) {
-        mergedUiSettings = { ...(localData?.uiSettings || {}), ...(cloudData?.uiSettings || {}), updatedAt: cUiTime };
+        mergedUiSettings = { ...cleanLocalUi, ...cleanCloudUi, updatedAt: cUiTime };
         if (serializeUiSettings(localData?.uiSettings) !== serializeUiSettings(cloudData?.uiSettings)) {
             hasCloudNewer = true;
         }
     } else {
         mergedUiSettings = cloudIsNewerRoot
-            ? { ...(localData?.uiSettings || {}), ...(cloudData?.uiSettings || {}) }
-            : { ...(cloudData?.uiSettings || {}), ...(localData?.uiSettings || {}) };
+            ? { ...cleanLocalUi, ...cleanCloudUi }
+            : { ...cleanCloudUi, ...cleanLocalUi };
         if (Math.max(lUiTime, cUiTime) > 0) {
             mergedUiSettings.updatedAt = Math.max(lUiTime, cUiTime);
         }

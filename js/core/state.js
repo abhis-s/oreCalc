@@ -14,7 +14,7 @@ import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolv
 import { getISOWeekNumber } from '../utils/dateUtils.js';
 import { toMinorUnits } from '../utils/incomeUtils.js';
 import { migrateComingSoonEquipment, attachHeroStateAliases, normalizeHeroesState, migrateHeroesToKeys } from './stateCleanup.js';
-import { createDefaultSliceTimestamps, normalizeSliceTimestamps } from './stateSliceSync.js';
+import { createDefaultSliceTimestamps, normalizeSliceTimestamps, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 
 /** @type {import('./types.js').AppState | any} */
 export let state = {};
@@ -61,17 +61,12 @@ export function getDefaultState() {
             enableLevelInput: false,
             hideMaxedEquipment: false,
             hideLockedEquipment: false,
-            hideProfileStats: false,
             cloudSync: true,
             uiTimestamps: {
                 tour: null
             },
             summaryTimeframe: 'monthly',
-            cardLayout: 'cozy',
-            leagueModifier: 'standard',
-            startupRoute: '/',
-            screenWakeLock: false,
-            hapticsEnabled: true
+            leagueModifier: 'standard'
         },
 
         ...getDefaultPlayerStateProperties(),
@@ -395,7 +390,7 @@ export function initializeState(savedState) {
             }
         }
 
-        state.uiSettings = { ...defaultState.uiSettings, ...(savedState.uiSettings || {}) };
+        state.uiSettings = { ...defaultState.uiSettings, ...stripDeviceLocalUiSettings(savedState.uiSettings) };
 
         // Ensure currency is always an object, not a string (legacy/migration fix)
         if (typeof state.uiSettings.currency === 'string') {

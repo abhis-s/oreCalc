@@ -1,5 +1,6 @@
 import { getDefaultPlayerState as initializeDefaultPlayerState, state } from './state.js';
 import { cleanupOrphanedPlayerPartitions, migrateHeroesToKeys } from './stateCleanup.js';
+import { extractDeviceLocalUiSettings, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 
 import {
@@ -73,7 +74,7 @@ export function persistStoredAppSettings(patch) {
         if (typeof localStorage === 'undefined') return;
         const targetKey = isClashCalcHost() ? CANONICAL_APP_SETTINGS_KEY : APP_SETTINGS_KEY;
         const raw = localStorage.getItem(targetKey);
-        const settings = (raw ? safeJsonParse(raw, {}) : {}) || {};
+        const settings = (raw !== null ? safeJsonParse(raw, {}) : loadStoredAppSettings()) || {};
         delete settings.saveError;
         Object.assign(settings, patch);
         delete settings.saveError;
@@ -213,11 +214,13 @@ export function saveState(state, immediate = false) {
                 }
             }
 
+            const preservedDeviceLocal = extractDeviceLocalUiSettings(loadStoredAppSettings());
             const cleanUiTimestamps = state.uiSettings?.uiTimestamps ? {
                 tour: state.uiSettings.uiTimestamps.tour ?? null
             } : { tour: null };
             const appSettingsToSave = {
-                ...(state.uiSettings || {}),
+                ...stripDeviceLocalUiSettings(state.uiSettings),
+                ...preservedDeviceLocal,
                 uiTimestamps: cleanUiTimestamps,
                 appVersion: state.appVersion || '3.2.0',
                 timestamp: state.timestamp || new Date(0).toISOString(),
@@ -225,7 +228,6 @@ export function saveState(state, immediate = false) {
                     ? { savedPlayerTagsUpdatedAt: Math.trunc(Number(state.savedPlayerTagsUpdatedAt)) }
                     : {})
             };
-            delete appSettingsToSave.saveError;
             localStorage.setItem(getActiveAppSettingsKey(), JSON.stringify(appSettingsToSave));
 
             const tagsToSave = (Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.length > 0)

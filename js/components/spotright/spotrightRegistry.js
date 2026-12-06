@@ -284,7 +284,7 @@ export function buildSpotrightRegistry() {
         },
         {
             id: 'page-hero-journey', type: 'page', parent: 'hero-journey', scopes: ['tools'],
-            title: "Hero's Journey Tracker", normalizedTitle: "hero's journey tracker",
+            title: 'Hero Journey Tracker', normalizedTitle: 'hero journey tracker',
             category: toolsCategory, icon: 'timeline', iconType: 'svg', acronym: 'hj', priorityTier: 25,
             execute: () => navigateToTarget({ parent: 'hero-journey' })
         },

@@ -201,7 +201,7 @@ export function renderPlayerSummary() {
     if (hjState.isLoading && !hjState.playerData) {
         hjRenderState.renderedTag = null;
         hjRenderState.lastProgress = null;
-        const isCollapsed = Boolean(appGlobalState.uiSettings?.hideProfileStats ?? getAppSettings().hideProfileStats);
+        const isCollapsed = Boolean(getAppSettings().hideProfileStats);
 
         if (isCollapsed) {
             card.classList.add('is-stats-collapsed');
@@ -362,7 +362,7 @@ export function renderPlayerSummary() {
     const lang = getLanguageFromPath();
     const rootPath = (lang && lang !== 'en') ? `/${lang}/` : '/';
     const bridgeUrl = cleanTag ? `${rootPath}?tag=${encodeURIComponent(cleanTag)}` : rootPath;
-    const isCollapsed = Boolean(appGlobalState.uiSettings?.hideProfileStats ?? getAppSettings().hideProfileStats);
+    const isCollapsed = Boolean(getAppSettings().hideProfileStats);
 
     if (isCollapsed) {
         card.classList.add('is-stats-collapsed');

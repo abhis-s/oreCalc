@@ -159,7 +159,7 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
     }
 
     const titleEl = document.getElementById('home-hj-title');
-    const translatedTitle = translate('views.heroJourney.widget.title');
+    const translatedTitle = translate('nav.context.heroJourney');
     const openTooltip = translate('views.heroJourney.widget.openInTracker');
     const rawTag = (!isGuest && state.playerProfile?.tag) ? state.playerProfile.tag : (state.savedPlayerTags?.[0] || '');
     const cleanTag = normalizePlayerTag(rawTag);
@@ -171,7 +171,7 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
         : `${langPrefix}/hero-journey/`;
 
     if (titleEl) {
-        titleEl.innerHTML = `<span class="hero-journey-title-wrapper"><span class="hero-journey-title-text" data-i18n="views.heroJourney.widget.title">${translatedTitle}</span><a id="home-hj-open-btn" href="${escapeHTML(openUrl)}" class="hj-open-btn" title="${escapeHTML(openTooltip)}" aria-label="${escapeHTML(openTooltip)}"><clashcalc-assets-svg name="open-in-new" height="13" width="13"></clashcalc-assets-svg></a></span>`;
+        titleEl.innerHTML = `<span class="hero-journey-title-wrapper"><span class="hero-journey-title-text" data-i18n="nav.context.heroJourney">${translatedTitle}</span><a id="home-hj-open-btn" href="${escapeHTML(openUrl)}" class="hj-open-btn" title="${escapeHTML(openTooltip)}" aria-label="${escapeHTML(openTooltip)}"><clashcalc-assets-svg name="open-in-new" height="13" width="13"></clashcalc-assets-svg></a></span>`;
     }
 
     const acceleratedSwitch = document.getElementById('home-hj-accelerated-switch');

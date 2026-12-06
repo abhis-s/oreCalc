@@ -228,6 +228,7 @@ export function renderAvatarLockStates(context = null) {
  *     isLocked: boolean,
  *     milestoneType: 'th' | 'passkey' | 'supporter' | null,
  *     titleKey: string,
+ *     titleSuffixKey?: string,
  *     descriptionKey: string,
  *     reqLabelKey?: string,
  *     progressKey: string,
@@ -239,16 +240,12 @@ export function renderAvatarUnlockPopover(anchorEl, avatar, lockStatus) {
     if (!anchorEl || !lockStatus) return;
 
     const previewSrc = getAvatarSrc(avatar, { animated: false, size: '100' });
-    const title = lockStatus.titleKey ? translate(lockStatus.titleKey) : '';
-    const lockedBadge = translate('views.home.profile.locked');
+    const baseTitle = lockStatus.titleKey ? translate(lockStatus.titleKey) : '';
+    const suffixTitle = lockStatus.titleSuffixKey ? translate(lockStatus.titleSuffixKey) : '';
+    const title = baseTitle && suffixTitle ? `${baseTitle} \u00B7 ${suffixTitle}` : baseTitle;
     const desc = lockStatus.descriptionKey ? translate(lockStatus.descriptionKey) : '';
     const reqLabel = lockStatus.reqLabelKey ? translate(lockStatus.reqLabelKey) : '';
-
-    const progressParams = { ...(lockStatus.progressParams || {}) };
-    if (progressParams.statusKey) {
-        progressParams.status = translate(progressParams.statusKey);
-    }
-    const progressText = lockStatus.progressKey ? translate(lockStatus.progressKey, progressParams) : '';
+    const progressText = lockStatus.progressKey ? translate(lockStatus.progressKey, lockStatus.progressParams || {}) : '';
 
     const actionLabel = lockStatus.actionType === 'add_passkey'
         ? translate('auth.addPasskey')
@@ -275,7 +272,6 @@ export function renderAvatarUnlockPopover(anchorEl, avatar, lockStatus) {
             <clashcalc-assets-image src="${escapeHTML(previewSrc)}" alt="${escapeHTML(title)}" class="popover-img"></clashcalc-assets-image>
             <div class="popover-title-group">
                 <span class="popover-title">${escapeHTML(title)}</span>
-                <span class="popover-badge">${escapeHTML(lockedBadge)}</span>
             </div>
         `,
         body: `<p>${escapeHTML(desc)}</p>${statusHtml}`,

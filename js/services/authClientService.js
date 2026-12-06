@@ -15,6 +15,7 @@ import {
     CANONICAL_IS_SUPPORTER_KEY
 } from '../core/storageKeys.js';
 import { setResettingState } from '../core/localStorageManager.js';
+import { extractDeviceLocalUiSettings } from '../core/stateSliceSync.js';
 import { syncPlayerTagToUrl } from '../core/playerUrlRouter.js';
 import { state, getDefaultPlayerState } from '../core/state.js';
 import { CLASSIC_AVATARS } from '../utils/avatarUtils.js';
@@ -357,10 +358,11 @@ export function purgeLocalDataOnLogin(incomingUserId) {
     ];
     transientKeys.forEach(k => localStorage.removeItem(k));
 
-    // Preserve only tour timestamp from current appSettings
+    // Preserve tour consent timestamp and device-local preferences across account switch
     const settingsKey = getActiveAppSettingsKey();
     const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
     const preserved = {
+        ...extractDeviceLocalUiSettings(rawSettings),
         uiTimestamps: {
             tour: rawSettings.uiTimestamps?.tour ?? null
         }
@@ -465,6 +467,7 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
         const settingsKey = getActiveAppSettingsKey();
         const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
         const sanitizedSettings = {
+            ...extractDeviceLocalUiSettings(rawSettings),
             theme: rawSettings.theme || 'dark',
             accentColor: rawSettings.accentColor || 'blue',
             language: rawSettings.language || 'en',

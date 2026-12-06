@@ -3,8 +3,6 @@
  * Leverages short (4-12ms) LRA motor pulses for crisp, native-feeling tactile feedback.
  */
 
-import { state } from '../core/state.js';
-import { handleStateUpdate } from '../core/stateManager.js';
 import { loadStoredAppSettings, persistStoredAppSettings } from '../core/localStorageManager.js';
 
 let isGlobalHapticsInitialized = false;
@@ -44,10 +42,6 @@ export function isHapticsSupported(customUa = null, customNavigator = null) {
  * @returns {boolean}
  */
 export function getHapticsPreference() {
-    if (typeof state.uiSettings?.hapticsEnabled === 'boolean') {
-        cachedHapticsPreference = state.uiSettings.hapticsEnabled;
-        return cachedHapticsPreference;
-    }
     if (cachedHapticsPreference !== null) {
         return cachedHapticsPreference;
     }
@@ -57,19 +51,13 @@ export function getHapticsPreference() {
 }
 
 /**
- * Persists user preference for tactile haptics.
+ * Persists user preference for tactile haptics strictly on the local device.
  * @param {boolean} enabled
  * @returns {boolean}
  */
 export function setHapticsPreference(enabled) {
     const isEnabled = Boolean(enabled);
     cachedHapticsPreference = isEnabled;
-    handleStateUpdate(() => {
-        if (!state.uiSettings) {
-            state.uiSettings = {};
-        }
-        state.uiSettings.hapticsEnabled = isEnabled;
-    }, true, { preferencesOnly: true });
     persistStoredAppSettings({ hapticsEnabled: isEnabled });
     return true;
 }

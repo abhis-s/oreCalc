@@ -246,15 +246,15 @@ test('Battle Modifier Decoupling & Unified Architecture', async (t) => {
         appGlobalState.uiSettings.language = 'zh';
         await loadTranslations('zh');
         assert.equal(getModifierLabel('standard', true), '标准');
-        assert.equal(getModifierLabel('legend3', true), '传奇杯 III (+15%)');
-        assert.equal(getModifierLabel('legend2', true), '传奇杯 II (+20%)');
-        assert.equal(getModifierLabel('legend1', true), '传奇杯 I (+25%)');
+        assert.equal(getModifierLabel('legend3', true), '传奇杯3 (+15%)');
+        assert.equal(getModifierLabel('legend2', true), '传奇杯2 (+20%)');
+        assert.equal(getModifierLabel('legend1', true), '传奇杯1 (+25%)');
         assert.equal(getModifierLabel('esports', true), '电竞 (+30%)');
 
         assert.equal(getModifierLabel('standard', false), '标准');
-        assert.equal(getModifierLabel('legend3', false), '传奇杯 III');
-        assert.equal(getModifierLabel('legend2', false), '传奇杯 II');
-        assert.equal(getModifierLabel('legend1', false), '传奇杯 I');
+        assert.equal(getModifierLabel('legend3', false), '传奇杯3');
+        assert.equal(getModifierLabel('legend2', false), '传奇杯2');
+        assert.equal(getModifierLabel('legend1', false), '传奇杯1');
         assert.equal(getModifierLabel('esports', false), '电竞');
 
         // Restore English

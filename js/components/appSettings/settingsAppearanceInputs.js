@@ -4,6 +4,7 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { applyCardLayout } from '../../ui/cardLayoutManager.js';
+import { getAppSettings, persistAppSettings } from '../common/appSettingsManager.js';
 
 /** @type {WeakSet<Element>} */
 const boundAppearanceControls = new WeakSet();
@@ -51,15 +52,14 @@ export function initializeSettingsAppearance() {
     const cozyQuiltToggle = /** @type {HTMLInputElement|null} */ (document.getElementById('app-card-layout-switch') || document.getElementById('settings-cozy-quilt-switch'));
 
     if (cozyQuiltToggle) {
-        cozyQuiltToggle.checked = state.uiSettings.cardLayout === 'compact0' || state.uiSettings.cardLayout === 'compact1' || state.uiSettings.cardLayout === 'quilt';
+        const currentLayout = getAppSettings().cardLayout;
+        cozyQuiltToggle.checked = currentLayout === 'compact0' || currentLayout === 'compact1' || currentLayout === 'quilt';
 
         if (!boundAppearanceControls.has(cozyQuiltToggle)) {
             boundAppearanceControls.add(cozyQuiltToggle);
             cozyQuiltToggle.addEventListener('change', (e) => {
                 const layout = /** @type {HTMLInputElement} */ (e.target).checked ? 'compact0' : 'cozy';
-                handleStateUpdate(() => {
-                    state.uiSettings.cardLayout = layout;
-                }, true, { preferencesOnly: true });
+                persistAppSettings({ cardLayout: layout });
                 applyCardLayout(layout);
             });
         }

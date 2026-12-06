@@ -7,9 +7,7 @@
 import { logger } from '../utils/logger.js';
 import { detectBrowserEngine, detectOperatingSystem } from '../utils/devicePlatform.js';
 import { isRunningStandalone } from './pwaService.js';
-import { state } from '../core/state.js';
-import { handleStateUpdate } from '../core/stateManager.js';
-import { loadStoredAppSettings } from '../core/localStorageManager.js';
+import { loadStoredAppSettings, persistStoredAppSettings } from '../core/localStorageManager.js';
 
 /**
  * Canonical startup destinations supported by the application.
@@ -92,9 +90,6 @@ export async function clearTemporaryAssetCaches() {
  * @returns {string} Route path (defaults to '/')
  */
 export function getStartupRoutePreference() {
-    if (state.uiSettings?.startupRoute && STARTUP_ROUTE_OPTIONS.some(opt => opt.route === state.uiSettings.startupRoute)) {
-        return state.uiSettings.startupRoute;
-    }
     const stored = loadStoredAppSettings();
     if (stored.startupRoute && STARTUP_ROUTE_OPTIONS.some(opt => opt.route === stored.startupRoute)) {
         return stored.startupRoute;
@@ -103,7 +98,7 @@ export function getStartupRoutePreference() {
 }
 
 /**
- * Persists the user-configured startup route preference.
+ * Persists the user-configured startup route preference strictly on the local device.
  *
  * @param {string} route
  * @returns {boolean}
@@ -112,12 +107,7 @@ export function setStartupRoutePreference(route) {
     if (!STARTUP_ROUTE_OPTIONS.some(opt => opt.route === route)) {
         return false;
     }
-    handleStateUpdate(() => {
-        if (!state.uiSettings) {
-            state.uiSettings = {};
-        }
-        state.uiSettings.startupRoute = route;
-    }, true, { preferencesOnly: true });
+    persistStoredAppSettings({ startupRoute: route });
     return true;
 }
 
@@ -162,9 +152,6 @@ export function isWakeLockSupported() {
  * @returns {boolean}
  */
 export function getWakeLockPreference() {
-    if (typeof state.uiSettings?.screenWakeLock === 'boolean') {
-        return state.uiSettings.screenWakeLock;
-    }
     const stored = loadStoredAppSettings();
     return Boolean(stored.screenWakeLock);
 }
@@ -224,12 +211,7 @@ async function syncHardwareWakeLock(enable) {
  */
 export async function toggleWakeLock(enable) {
     const isEnabled = Boolean(enable);
-    handleStateUpdate(() => {
-        if (!state.uiSettings) {
-            state.uiSettings = {};
-        }
-        state.uiSettings.screenWakeLock = isEnabled;
-    }, true, { preferencesOnly: true });
+    persistStoredAppSettings({ screenWakeLock: isEnabled });
 
     return await syncHardwareWakeLock(isEnabled);
 }

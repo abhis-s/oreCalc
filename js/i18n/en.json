@@ -177,32 +177,25 @@
         "avatarAlt": "Avatar",
         "avatarCategoryLabel": "Avatar Categories",
         "avatars": {
-            "aqRankedBonus": "Archer Queen (Prestige)",
-            "archerLeague": "Archer (League)",
             "barbarianAngry": "Barbarian (Angry)",
             "barbarianConfused": "Barbarian (Confused)",
             "barbarianLaugh": "Barbarian (Laughing)",
-            "barbarianLeague": "Barbarian (League)",
             "barbarianSad": "Barbarian (Sad)",
             "barbarianThumbsUp": "Barbarian (Thumbs Up)",
-            "bkRankedBonus": "Barbarian King (Prestige)",
             "builder": "Builder",
-            "ddRankedBonus": "Dragon Duke (Prestige)",
-            "dragonLeague": "Dragon (League)",
-            "electroDragonLeague": "Electro Dragon (League)",
+            "dragon": "Dragon",
+            "electroDragon": "Electro Dragon",
+            "electroTitan": "Electro Titan",
             "giant": "Giant",
             "goblin": "Goblin",
             "golem": "Golem",
-            "golemLeague": "Golem (League)",
             "hog": "Hog",
-            "pekkaLeague": "P.E.K.K.A (League)",
+            "pekka": "P.E.K.K.A",
             "skeleton": "Skeleton",
-            "skeletonLeague": "Skeleton (League)",
-            "superDragonLeague": "Super Dragon (League)",
-            "titanLeague": "Electro Titan (League)",
-            "valkyrieLeague": "Valkyrie (League)",
-            "witchLeague": "Witch (League)",
-            "wizardLeague": "Wizard (League)"
+            "superDragon": "Super Dragon",
+            "valkyrie": "Valkyrie",
+            "witch": "Witch",
+            "wizard": "Wizard"
         },
         "avatarTabs": {
             "animated": "Animated",
@@ -272,6 +265,7 @@
         "passwordRemovedSuccess": "Password removed successfully. Your account is now passkey-only.",
         "passwordSetSuccess": "Password configured successfully.",
         "passwordUpdated": "Password updated successfully.",
+        "prestige": "Prestige",
         "providerApple": "iCloud Keychain",
         "providerGoogle": "Google Passwords",
         "providerWindows": "Windows Hello",
@@ -312,8 +306,7 @@
             "bkProgress": "TH {current} / {required}",
             "bkProgressNone": "No village (TH 15+)",
             "ddDescription": "Support ClashCalc development to unlock this exclusive prestige avatar.",
-            "ddLabel": "Supporter Status",
-            "ddProgress": "{status}"
+            "ddLabel": "Supporter Status"
         },
         "username": "Username",
         "usernamePlaceholder": "3-20 characters (letters, numbers, _)",
@@ -455,9 +448,9 @@
             "legendI": "Legend I",
             "legendII": "Legend II",
             "legendIII": "Legend III",
-            "pekka_22": "P.E.K.K.A. 22",
-            "pekka_23": "P.E.K.K.A. 23",
-            "pekka_24": "P.E.K.K.A. 24",
+            "pekka_22": "P.E.K.K.A 22",
+            "pekka_23": "P.E.K.K.A 23",
+            "pekka_24": "P.E.K.K.A 24",
             "skeleton_1": "Skeleton 1",
             "skeleton_2": "Skeleton 2",
             "skeleton_3": "Skeleton 3",
@@ -939,7 +932,7 @@
                 "strikeNumber": "Strike {number}",
                 "stunEffect": "Stun Effect",
                 "superchargeBody": "Supercharging provides temporary defensive HP boosts at max Town Hall before new building levels are released, which usually do not change any spell or equipment interactions.",
-                "superchargeTitle": "Supercharge Overdrive",
+                "superchargeTitle": "Supercharge Boost",
                 "wallBreakCondition": "Breaks any level walls in 4 strikes",
                 "walls": "Walls"
             },
@@ -1002,7 +995,7 @@
             "detailsAttribution": "Layout design is inspired by <a href=\"https://www.clash.ninja/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">Clash Ninja<svg class=\"open-in-new-icon\"><use href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\"></use></svg></a>.",
             "detailsNotAvailableDesc": "Detailed level stats and upgrade breakdown for this equipment are not available yet.",
             "economyNotice": {
-                "point1": "Legendary Rarity & Blizzard Axe: Debuting in December via Crafting Event (free unlock at TH 8). Max level 33 (79,760 Shiny, 5,100 Glowy, 705 Starry total).",
+                "point1": "Legendary Rarity & Blizzard Axe: Debuting in December via Craft Event (free unlock at TH 8). Max level 33 (79,760 Shiny, 5,100 Glowy, 705 Starry total).",
                 "point2": "Lower Upgrade Costs: Future Epics and Legendaries cost less Glowy (-170) and Starry (-50) to reach level 27.",
                 "point3": "Catch-Up Discounts: In future updates, older Epic equipment will become cheaper to upgrade over time in phased reductions.",
                 "readArticle": "Read Official Blog Post",
@@ -1029,7 +1022,7 @@
             "heroBoost": "Hero Boost",
             "heroBoostHelp": "These stats may adjust based on the selected battle modifier.",
             "heroEquipment": "Hero Equipment",
-            "heroJourneyPreLevelInfo": "Unlocks from Hero's Journey at Town Hall {th} (Node {node}), already upgraded to Level {level}.",
+            "heroJourneyPreLevelInfo": "Unlocks from Hero Journey at Town Hall {th} (Node {node}), already upgraded to Level {level}.",
             "legendary": "Legendary",
             "lvl": "Lvl",
             "maxLevel": "Max Level",
@@ -1062,7 +1055,7 @@
             "statsLastUpdated": "Stats Last Updated: {date}",
             "storageFullShort": "Full",
             "storedOres": {
-                "help": "<p>The current amount of ores you have saved in your in-game storage (blacksmith).</p><p>The green badges show upcoming and unclaimed ores from the Hero's Journey milestone track.</p>"
+                "help": "<p>The current amount of ores you have saved in your in-game storage (Blacksmith).</p><p>The green badges show upcoming and unclaimed ores from the Hero Journey milestone track.</p>"
             },
             "targetLevel": "Target Level",
             "thShort": "TH {level}",
@@ -1160,11 +1153,11 @@
                 "skinPopoverBody": "Hero Skins transform the look of your Heroes, but don't affect gameplay in any way.",
                 "thStartLvl": "Lvl {lvl}+",
                 "thStartTag": "TH {th} START",
-                "trueMaxDesc": "All Hero's Journey milestones unlocked",
+                "trueMaxDesc": "All Hero Journey milestones unlocked",
                 "trueMaxTitle": "True Max Reached!",
                 "unownedClaimedDesc": "You reached this milestone level, but this equipment was not found in your account. This could be due to an in-game bug.",
                 "unownedClaimedDescWithLevel": "You reached this milestone level, but this equipment was not found in your account. This could be due to an in-game bug. It will now be awarded at Lvl {level}.",
-                "upcomingOresTooltip": "Upcoming Ores from Hero's Journey"
+                "upcomingOresTooltip": "Upcoming Ores from Hero Journey"
             },
             "page": {
                 "allClaimed": "All Claimed",
@@ -1193,7 +1186,7 @@
                 "chestRewardRangeLabel": "Ore Range",
                 "chestRewardRangeLabelAccelerated": "Accelerated Ore Range",
                 "chestRewardRangeLabelThScaled": "TH-Scaled Ore Range",
-                "collapsedNote": "Hero's Journey milestones are hidden.",
+                "collapsedNote": "Hero Journey milestones are hidden.",
                 "hideTrack": "Hide Track",
                 "levelProgress": "Hero Level Progress ({current})",
                 "progressToNextMilestone": "Progress to Next Milestone",
@@ -1209,9 +1202,8 @@
                 "thMaxProgress": "TH {th} Max Progress ({current}/{target})"
             },
             "widget": {
-                "noProfileNotice": "Note: Connect a player tag to track your Hero's Journey progress and view milestone rewards.",
-                "openInTracker": "Open in Dedicated Tracker",
-                "title": "Hero's Journey"
+                "noProfileNotice": "Note: Connect a player tag to track your Hero Journey progress and view milestone rewards.",
+                "openInTracker": "Open in Dedicated Tracker"
             }
         },
         "home": {
@@ -1231,7 +1223,7 @@
                 "help": "Time needed to gather the required ores based on your monthly income. Assumes consistent activity; changing your income configuration alters this timeline."
             },
             "requiredOres": {
-                "help": "Shows net ores required (total cost minus stored quantity and upcoming Hero's Journey rewards) for your planned upgrades. Numbers can differ from true maxes if target caps are customized in planner, or if you change the desired max levels or disable equipment in the planner tab."
+                "help": "Shows net ores required (total cost minus stored quantity and upcoming Hero Journey rewards) for your planned upgrades. Numbers can differ from true maxes if target caps are customized in planner, or if you change the desired max levels or disable equipment in the planner tab."
             }
         },
         "income": {
@@ -1253,7 +1245,7 @@
                 "title": "Craft Pass"
             },
             "craftPassTrader": {
-                "help": "Exchange Craft Currency earned during Craft Pass events for ores and items once the Craft Pass Trader is released. Note: Details and offers are not yet announced and will be updated once officially revealed.",
+                "help": "Exchange Crafting Points earned during Craft Pass events for ores and items once the Craft Pass Trader is released. Note: Details and offers are not yet announced and will be updated once officially revealed.",
                 "noSchedule": "The Craft Pass Trader hasn't been officially revealed yet. Check back later!",
                 "title": "Craft Pass Trader"
             },
@@ -1301,7 +1293,7 @@
                 "dontAskTwoMonths": "Don't show again for 2 months",
                 "dontAskTwoMonthsDesc": "Mute this stored ores reminder modal for the next two months.",
                 "gem": "Gem",
-                "modalStoredOresPrompt": "Please enter the amount of ores you have in your blacksmith",
+                "modalStoredOresPrompt": "Please enter the amount of ores you have in your Blacksmith",
                 "moreOf": "{count} more of {displayName}",
                 "raidMedal": "Raid Medal",
                 "requiredShort": "Required",
@@ -1479,7 +1471,7 @@
             "toolDamageCalcDesc": "Simulate exact hero equipment and spell damage thresholds, calculate optimal ZapQuake combinations to snipe key defenses, and test attack sequences against Town Hall defenses.",
             "toolDamageCalcTitle": "Equipment Damage Calculator",
             "toolHeroJourneyDesc": "Explore all milestone rewards across the Hero Journey track, track your cumulative hero levels, inspect chest drop probabilities, and filter by ores, equipment, skins, and magic items.",
-            "toolHeroJourneyTitle": "Hero's Journey Tracker",
+            "toolHeroJourneyTitle": "Hero Journey Tracker",
             "toolOreCalcDesc": "The original OreCalc calculator. Optimize ore spending, calculate time-to-max for all hero equipment, simulate daily income from Clan Wars, CWL, and Star Bonus, and organize upgrades with an interactive calendar.",
             "toolOreCalcTitle": "OreCalc — Ore & Equipment Calculator",
             "trackProgressShort": "Track Progress",
@@ -1773,8 +1765,8 @@
             "eqSettingsTitle": "Equipment Configuration Settings",
             "fabDesc": "Access quick actions like refreshing your active profile data or manually syncing/saving your data to the cloud.",
             "finish": "Got it!",
-            "heroJourneyDesc": "Track your progress through the hero's journey as you level up your heroes and unlock milestone rewards, including ore chests, equipment, and hero skins.",
-            "heroJourneyTitle": "Hero's Journey Track",
+            "heroJourneyDesc": "Track your progress through Hero Journey as you level up your heroes and unlock milestone rewards, including ore chests, equipment, and hero skins.",
+            "heroJourneyTitle": "Hero Journey Track",
             "navEquipmentDesc": "Switch to the Equipment tab to manage your hero equipment levels, and update stored ore amounts.",
             "navIncomeDesc": "Here you can configure all your ore income sources. Each glowing card represents a different income stream like Star Bonus, Clan Wars, Shop Offers, and more.",
             "navPlannerDesc": "The Planner tab is where everything comes together. Set your upgrade goals, prioritize equipment, and track your progress on the calendar.",

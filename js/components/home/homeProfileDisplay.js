@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/translator.js';
+import { getAppSettings } from '../common/appSettingsManager.js';
 import { renderProfileHeaderHtml } from '../common/profileHeaderDisplay.js';
 import { renderProfileStatsHtml } from '../common/profileStatsDisplay.js';
 
@@ -151,7 +152,7 @@ export function renderHomeProfile(state) {
     renderState.pendingSnapshot = null;
     renderState.isAnimating = true;
 
-    const isCollapsed = Boolean(state.uiSettings?.hideProfileStats);
+    const isCollapsed = Boolean(getAppSettings().hideProfileStats);
     if (isCollapsed) {
         cardContainer.classList.add('is-stats-collapsed');
     } else {

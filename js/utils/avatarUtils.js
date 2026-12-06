@@ -101,6 +101,7 @@ export function isClassicAvatar(avatar) {
  *     isLocked: boolean,
  *     milestoneType: 'th' | 'passkey' | 'supporter' | null,
  *     titleKey: string,
+ *     titleSuffixKey: string,
  *     descriptionKey: string,
  *     reqLabelKey: string,
  *     progressKey: string,
@@ -114,6 +115,7 @@ export function getAvatarLockStatus(avatar, context = {}) {
             isLocked: false,
             milestoneType: null,
             titleKey: '',
+            titleSuffixKey: '',
             descriptionKey: '',
             reqLabelKey: '',
             progressKey: '',
@@ -129,7 +131,8 @@ export function getAvatarLockStatus(avatar, context = {}) {
         return {
             isLocked,
             milestoneType: 'th',
-            titleKey: 'auth.avatars.bkRankedBonus',
+            titleKey: 'entities.heroes.barbarianKing',
+            titleSuffixKey: 'auth.prestige',
             descriptionKey: 'auth.unlockRequirement.bkDescription',
             reqLabelKey: 'entities.defenses.townHall',
             progressKey: th > 0 ? 'auth.unlockRequirement.bkProgress' : 'auth.unlockRequirement.bkProgressNone',
@@ -146,7 +149,8 @@ export function getAvatarLockStatus(avatar, context = {}) {
         return {
             isLocked,
             milestoneType: 'passkey',
-            titleKey: 'auth.avatars.aqRankedBonus',
+            titleKey: 'entities.heroes.archerQueen',
+            titleSuffixKey: 'auth.prestige',
             descriptionKey: 'auth.unlockRequirement.aqDescription',
             reqLabelKey: 'auth.passkeys',
             progressKey: 'auth.unlockRequirement.aqProgress',
@@ -163,11 +167,12 @@ export function getAvatarLockStatus(avatar, context = {}) {
         return {
             isLocked,
             milestoneType: 'supporter',
-            titleKey: 'auth.avatars.ddRankedBonus',
+            titleKey: 'entities.heroes.dragonDuke',
+            titleSuffixKey: 'auth.prestige',
             descriptionKey: 'auth.unlockRequirement.ddDescription',
             reqLabelKey: 'auth.unlockRequirement.ddLabel',
-            progressKey: 'auth.unlockRequirement.ddProgress',
-            progressParams: { statusKey: isSupporter ? 'auth.supporter.statusActive' : 'auth.supporter.statusInactive' },
+            progressKey: isSupporter ? 'auth.supporter.statusActive' : 'auth.supporter.statusInactive',
+            progressParams: {},
             actionType: 'supporter'
         };
     }
@@ -176,6 +181,7 @@ export function getAvatarLockStatus(avatar, context = {}) {
         isLocked: false,
         milestoneType: null,
         titleKey: '',
+        titleSuffixKey: '',
         descriptionKey: '',
         reqLabelKey: '',
         progressKey: '',

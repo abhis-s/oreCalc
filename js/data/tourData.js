@@ -12,7 +12,7 @@ export const tourSets = [
     {
         id: 'v2.0-hero-journey',
         releasedAt: 1786492800000, // August 12, 2026 00:00 UTC
-        label: "Hero's Journey Track"
+        label: 'Hero Journey Track'
     }
 ];
 

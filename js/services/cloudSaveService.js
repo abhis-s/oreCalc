@@ -3,7 +3,7 @@ import { translate } from '../i18n/translator.js';
 import { loadState, persistStoredAppSettings, saveState } from '../core/localStorageManager.js';
 import { getActivePlayerPrefix, getActiveUserId, getPlayerStorageKey, isClashCalcHost, normalizePlayerTag } from '../core/storageKeys.js';
 import { initializeState, state } from '../core/state.js';
-import { mergeAppStatesLWW } from '../core/stateSliceSync.js';
+import { mergeAppStatesLWW, stripDeviceLocalUiSettings } from '../core/stateSliceSync.js';
 
 import { logger } from '../utils/logger.js';
 import { escapeHTML } from '../utils/stringUtils.js';
@@ -145,8 +145,7 @@ export function buildSanitizedCloudStatePayload(stateObj) {
         sanitizedAllPlayers[tag] = buildSanitizedPlayerPayload(pData);
     }
 
-    const uiSettingsToSave = { ...(stateObj?.uiSettings || {}) };
-    delete uiSettingsToSave.saveError;
+    const uiSettingsToSave = stripDeviceLocalUiSettings(stateObj?.uiSettings);
 
     const cleanTags = (Array.isArray(stateObj?.savedPlayerTags) ? stateObj.savedPlayerTags : [])
         .map(normalizePlayerTag)
@@ -532,8 +531,7 @@ export function flushPendingPreferencesSave({ keepalive = false } = {}) {
         return;
     }
 
-    const preferences = { ...(state.uiSettings || {}) };
-    delete preferences.saveError;
+    const preferences = stripDeviceLocalUiSettings(state.uiSettings);
 
     if (keepalive) {
         const url = `${getApiBaseUrl()}/api/user-data/preferences`;
@@ -611,8 +609,7 @@ export async function triggerPreferencesSave(options = {}) {
             pendingPreferencesResolvers = [];
             try {
                 if (!silent) emitSavingStatus('saving');
-                const preferences = { ...(state.uiSettings || {}) };
-                delete preferences.saveError;
+                const preferences = stripDeviceLocalUiSettings(state.uiSettings);
 
                 await saveUserPreferences(currentUserId, preferences);
                 const prefUpdatedAt = Number(state.uiSettings?.updatedAt) || Date.now();

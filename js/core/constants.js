@@ -79,6 +79,14 @@ export const STAR_BONUS_2X_DEFAULTS = Object.freeze({
 export const LEGACY_PLAYER_PREFIX = 'oreCalc_player_';
 export const CANONICAL_PLAYER_PREFIX = 'clashCalc_player_';
 
+export const DEVICE_LOCAL_UI_KEYS = Object.freeze([
+    'screenWakeLock',
+    'hapticsEnabled',
+    'startupRoute',
+    'hideProfileStats',
+    'cardLayout'
+]);
+
 export const STORAGE_KEY_MAP = Object.freeze({
     appSettings: Object.freeze({
         canonical: 'clashCalc_appSettings',

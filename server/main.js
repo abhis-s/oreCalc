@@ -68,6 +68,11 @@ app.use(cors({
     exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset']
 }));
 
+app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ ok: true });
+});
+
 // Mount raw-body webhook receivers before global JSON body parsing so HMAC signatures verify exact bytes
 app.use('/api/webhooks', webhookRoutes);
 
