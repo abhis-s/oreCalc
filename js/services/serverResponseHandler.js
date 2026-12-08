@@ -367,11 +367,6 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
             ...defaultIncome.craftPass,
             ...(newPlayerState.income?.craftPass || {})
         },
-        craftPassTrader: {
-            ...defaultIncome.craftPassTrader,
-            ...(newPlayerState.income?.craftPassTrader || {}),
-            packs: { ...defaultIncome.craftPassTrader.packs, ...(newPlayerState.income?.craftPassTrader?.packs || {}) }
-        },
         clanWar: {
             ...defaultIncome.clanWar,
             ...(newPlayerState.income?.clanWar || newPlayerState.income?.clanWars || {}),

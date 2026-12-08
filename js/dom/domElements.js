@@ -44,6 +44,7 @@ export function initializeDOMElements() {
     populateTimeframeGrid('orecalc-income-gem-card', ['weekly', 'monthly'], 'gem');
     populateTimeframeGrid('orecalc-income-event-pass-card', ['bimonthly', 'monthly'], 'event-pass');
     populateTimeframeGrid('orecalc-income-event-trader-card', ['bimonthly', 'monthly'], 'event-trader');
+    populateTimeframeGrid('orecalc-income-craft-pass-card', ['bimonthly', 'monthly'], 'craft-pass');
     populateTimeframeGrid('orecalc-income-clan-war-card', ['perWar', 'monthly'], 'clan-war');
     populateTimeframeGrid('orecalc-income-cwl-card', ['perHit', 'monthly'], 'cwl');
     populateTimeframeGrid('orecalc-income-supercell-events-card', ['perEvent', 'monthly'], 'supercell-events');

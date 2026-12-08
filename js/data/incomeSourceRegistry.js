@@ -34,7 +34,6 @@ export const CANONICAL_CHIP_PRIORITY_ORDER = Object.freeze([
     'eventPass',
     'eventTrader',
     'craftPass',
-    'craftPassTrader',
     'shopOffers',
     'supercellEvents',
     'custom',
@@ -330,24 +329,6 @@ export const incomeData = Object.freeze({
             text: state.income?.craftPass?.craftPass
                 ? getCostString(state, 'craftPass')
                 : translate('views.income.eventPass.free')
-        })
-    },
-    craftPassTrader: {
-        id: 'craftPassTrader',
-        nameI18nKey: 'views.income.craftPassTrader.title',
-        showInHomeTable: true,
-        allowManualCreation: true,
-        name: 'Craft Pass Trader',
-        type: 'craftPassTrader',
-        className: 'craft-pass-trader',
-        iconUrl: 'assets/resources/eventMedal.png',
-        isSingleEvent: true,
-        schedule: craftPassScheduleData,
-        getIncome: (state) => getDerivedSourceIncome(state, 'craftPassTrader', 'bimonthly'),
-        getResourceString: () => translate('entities.equipment.comingSoon'),
-        getResourceMeta: () => ({
-            icon: 'assets/resources/eventMedal.png',
-            text: translate('entities.equipment.comingSoon')
         })
     },
     clanWar: {

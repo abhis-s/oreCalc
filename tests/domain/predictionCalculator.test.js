@@ -214,7 +214,6 @@ describe('Prediction Calculator Domain Suite', () => {
             eventPass: { eventPass: false },
             eventTrader: { packs: { shiny: 0, glowy: 0, starry: 0 } },
             craftPass: { craftPass: false },
-            craftPassTrader: { packs: { shiny: 0, glowy: 0, starry: 0 } },
             shopOffers: { enabled: false, sets: {} },
             prospector: {
                 goldPass: true,

@@ -148,6 +148,20 @@ export function getIncomeDOMElements() {
         },
         craftPass: {
             passToggle: document.getElementById('inc-craft-pass-switch'),
+            chestsInfoText: document.getElementById('inc-craft-pass-chests-info-text'),
+            prelevelInfoText: document.getElementById('inc-craft-pass-prelevel-info-text'),
+            display: {
+                bimonthly: {
+                    shiny: document.getElementById('inc-craft-pass-shiny-bimonthly-value'),
+                    glowy: document.getElementById('inc-craft-pass-glowy-bimonthly-value'),
+                    starry: document.getElementById('inc-craft-pass-starry-bimonthly-value'),
+                },
+                monthly: {
+                    shiny: document.getElementById('inc-craft-pass-shiny-monthly-value'),
+                    glowy: document.getElementById('inc-craft-pass-glowy-monthly-value'),
+                    starry: document.getElementById('inc-craft-pass-starry-monthly-value'),
+                },
+            },
         },
         eventTrader: {
             offersContainer: document.getElementById('inc-event-trader-offers'),

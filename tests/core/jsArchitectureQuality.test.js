@@ -100,7 +100,6 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
                 'eventPass',
                 'eventTrader',
                 'craftPass',
-                'craftPassTrader',
                 'clanWar',
                 'cwl',
                 'supercellEvents',

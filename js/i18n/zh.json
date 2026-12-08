@@ -1244,11 +1244,6 @@
                 "help": "铸造令牌是一个季节性活动令牌，推出首发传奇装备。购买该令牌可自动解锁符合条件的未拥有传奇装备并直接升至 15 级。",
                 "title": "铸造令牌"
             },
-            "craftPassTrader": {
-                "help": "在铸造令牌商人推出后，可将在铸造活动中赚取的铸造积分兑换为矿石和道具。",
-                "noSchedule": "铸造令牌商人排期尚未正式公布，请稍后关注！",
-                "title": "铸造令牌商人"
-            },
             "cwl": {
                 "currentCwlHits": "本赛季部落对战联赛｜{count} 次进攻",
                 "cwl1SeasonHits": "部落对战联赛（1 个赛季）｜{count} 次进攻",
@@ -1354,7 +1349,6 @@
             "shortcuts": {
                 "clanWar": "部落对战",
                 "craftPass": "铸造",
-                "craftPassTrader": "商人",
                 "cwl": "部落对战联赛",
                 "eventPass": "令牌",
                 "eventTrader": "活动",

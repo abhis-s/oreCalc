@@ -530,7 +530,6 @@ function getShortName(type, fullName) {
     if (type === 'eventPass') return 'Pass';
     if (type === 'eventTrader') return 'Event';
     if (type === 'craftPass') return 'Craft';
-    if (type === 'craftPassTrader') return 'Trader';
     if (type === 'shopOffers') return 'Shop';
     if (type === 'prospector') return 'Pros';
     if (type === 'supercellEvents') return 'SC';

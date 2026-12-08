@@ -1,6 +1,6 @@
 import { MAX_TOWN_HALL } from '../core/constants.js';
 
-export const EQUIPMENT_STATS_LAST_UPDATED = "2026-11-17";
+export const EQUIPMENT_STATS_LAST_UPDATED = "2026-12-08";
 export const EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED = "2026-10-31";
 
 const CLASSIC_UPGRADE_COSTS = Object.freeze({
@@ -47,20 +47,25 @@ export const heroUnlockTownHallMap = Object.freeze({
     dragonDuke: 15
 });
 
+// Maps Town Hall level (aligned with Blacksmith levels 1-11 across TH 8-18; TH 19 adds no new Blacksmith level) to equipment level caps.
 const townHallCapsMap = Object.freeze({
-    8: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: Object.freeze(['Earthquake Boots', 'Blizzard Axe']) }),
-    9: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 12, unlocks: Object.freeze(['Giant Arrow']) }),
-    10: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: Object.freeze(['Vampstache', 'Metal Pants']) }),
-    11: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 15, unlocks: Object.freeze(['Rage Gem']) }),
-    12: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: Object.freeze(['Healer Puppet', 'Noble Iron']) }),
-    13: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 18, unlocks: Object.freeze(['Healing Tome']) }),
-    14: Object.freeze({ commonMax: 18, epicMax: 21, legendaryMax: 21, unlocks: Object.freeze(['Hog Rider Puppet']) }),
-    15: Object.freeze({ commonMax: 18, epicMax: 24, legendaryMax: 24, unlocks: Object.freeze(['Haste Vial']) }),
+    8: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 15, unlocks: Object.freeze(['Earthquake Boots', 'Blizzard Axe']) }),
+    9: Object.freeze({ commonMax: 9, epicMax: 12, legendaryMax: 15, unlocks: Object.freeze(['Giant Arrow']) }),
+    10: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 18, unlocks: Object.freeze(['Vampstache', 'Metal Pants']) }),
+    11: Object.freeze({ commonMax: 12, epicMax: 15, legendaryMax: 18, unlocks: Object.freeze(['Rage Gem']) }),
+    12: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 21, unlocks: Object.freeze(['Healer Puppet', 'Noble Iron']) }),
+    13: Object.freeze({ commonMax: 15, epicMax: 18, legendaryMax: 21, unlocks: Object.freeze(['Healing Tome']) }),
+    14: Object.freeze({ commonMax: 18, epicMax: 21, legendaryMax: 24, unlocks: Object.freeze(['Hog Rider Puppet']) }),
+    15: Object.freeze({ commonMax: 18, epicMax: 24, legendaryMax: 27, unlocks: Object.freeze(['Haste Vial']) }),
     16: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: Object.freeze(['Stun Blaster']) }),
     17: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 30, unlocks: Object.freeze(['Electro Fangs']) }),
     18: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: Object.freeze([]) }),
     19: Object.freeze({ commonMax: 18, epicMax: 27, legendaryMax: 33, unlocks: Object.freeze([]) }),
 });
+
+const TOWN_HALL_CAP_LEVELS = Object.freeze(
+    Object.keys(townHallCapsMap).map(Number).sort((a, b) => a - b)
+);
 
 export const EQUIPMENT_MAX_LEVELS = Object.freeze({
     common: 18,
@@ -108,6 +113,7 @@ export function getEquipmentUpgradeCost(level, rarity = 'common', costSchedule =
 
 /**
  * Returns the minimum Town Hall level required for a given equipment level, rarity, and hero.
+ * Derives Blacksmith/Town Hall cap thresholds directly from townHallCapsMap.
  *
  * @param {number} level - Equipment level.
  * @param {string} [rarity='Common'] - Equipment rarity ('Common', 'Epic', or 'Legendary').
@@ -116,28 +122,29 @@ export function getEquipmentUpgradeCost(level, rarity = 'common', costSchedule =
  */
 export function getRequiredTownHall(level, rarity = 'Common', heroKey = null) {
     const r = rarity ? rarity.toLowerCase() : 'common';
+    const capKey = r === 'legendary' ? 'legendaryMax' : (r === 'epic' ? 'epicMax' : 'commonMax');
+    const targetLevel = Math.max(1, Number(level) || 1);
 
-    let levelTH = 8;
-    if (r === 'legendary') {
-        if (level <= 12) levelTH = 8;
-        else if (level <= 15) levelTH = 10;
-        else if (level <= 18) levelTH = 12;
-        else if (level <= 21) levelTH = 14;
-        else if (level <= 24) levelTH = 15;
-        else if (level <= 30) levelTH = 16;
-        else levelTH = 18; // Levels 31–33
-    } else if (r === 'epic') {
-        if (level <= 12) levelTH = 8;
-        else if (level <= 15) levelTH = 10;
-        else if (level <= 18) levelTH = 12;
-        else if (level <= 21) levelTH = 14;
-        else if (level <= 24) levelTH = 15;
-        else levelTH = 16; // Levels 25–27
-    } else {
-        if (level <= 9) levelTH = 8;
-        else if (level <= 12) levelTH = 10;
-        else if (level <= 15) levelTH = 12;
-        else levelTH = 14; // Levels 16–18
+    let levelTH = TOWN_HALL_CAP_LEVELS[0];
+    let maxUnlockTH = levelTH;
+    let prevCap = -1;
+    let matched = false;
+
+    for (const th of TOWN_HALL_CAP_LEVELS) {
+        const cap = townHallCapsMap[th][capKey];
+        if (cap > prevCap) {
+            maxUnlockTH = th;
+            prevCap = cap;
+        }
+        if (targetLevel <= cap) {
+            levelTH = th;
+            matched = true;
+            break;
+        }
+    }
+
+    if (!matched) {
+        levelTH = maxUnlockTH;
     }
 
     const heroUnlockTH = heroKey && heroUnlockTownHallMap[heroKey] ? heroUnlockTownHallMap[heroKey] : 8;
@@ -146,11 +153,11 @@ export function getRequiredTownHall(level, rarity = 'Common', heroKey = null) {
 }
 
 /**
- * Returns the Town Hall equipment caps ({ commonMax, epicMax, unlocks }) for a given Town Hall level.
+ * Returns the Town Hall equipment caps ({ commonMax, epicMax, legendaryMax, unlocks }) for a given Town Hall level.
  * Falls back to TH 8 caps for TH < 8, and the highest available TH caps for TH > 19.
  *
  * @param {number} [townHallLevel=8] - Target Town Hall level.
- * @returns {{ commonMax: number, epicMax: number, legendaryMax?: number, unlocks: readonly string[] }} Town Hall equipment caps.
+ * @returns {{ commonMax: number, epicMax: number, legendaryMax: number, unlocks: readonly string[] }} Town Hall equipment caps.
  */
 export function getTownHallCaps(townHallLevel = 8) {
     const th = Math.floor(Number(townHallLevel)) || 8;

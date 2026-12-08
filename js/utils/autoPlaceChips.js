@@ -293,7 +293,6 @@ function performAutoPlacementForMonth(currentMonthStr, currentYearStr, newCalend
                     if (eventPassStartDate && typeof eventPassStartDate.getUTCDate === 'function') targetDay = addDays(eventPassStartDate, 5).getUTCDate();
                     break;
                 }
-                case 'craftPassTrader':
                 case 'eventTrader': {
                     const eventTraderScheduledDates = getScheduleDates(currentYear, currentMonth, chip.schedule);
                     const eventTraderStartDate = eventTraderScheduledDates.length > 0 ? extractScheduleStartDate(eventTraderScheduledDates[0]) : null;

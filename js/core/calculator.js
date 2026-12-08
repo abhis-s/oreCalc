@@ -7,7 +7,7 @@ import { calculateRequiredOres } from './oreCalculator.js';
 import { calculateRemainingTime } from './timeCalculator.js';
 
 import { calculateClanWarIncome } from '../domain/income/clanWarIncome.js';
-import { calculateCraftPassIncome, calculateCraftPassTraderIncome } from '../domain/income/craftPassIncome.js';
+import { calculateCraftPassIncome } from '../domain/income/craftPassIncome.js';
 import { calculateCwlIncome } from '../domain/income/cwlIncome.js';
 import { calculateEventPassIncome } from '../domain/income/eventPassIncome.js';
 import { calculateEventTraderIncome } from '../domain/income/eventTraderIncome.js';
@@ -84,8 +84,10 @@ export function recalculateAll(state) {
         gemTrader: calculateGemTraderIncome(state.income?.gems),
         eventPass: eventPassIncome,
         eventTrader: eventTraderIncome,
-        craftPass: calculateCraftPassIncome(state.income?.craftPass),
-        craftPassTrader: calculateCraftPassTraderIncome(state.income?.craftPassTrader),
+        craftPass: calculateCraftPassIncome(
+            state.income?.craftPass,
+            Number(state.playerProfile?.townHallLevel) || MAX_TOWN_HALL
+        ),
         shopOffers: calculateShopOfferIncome(state.income?.shopOffers),
     };
 

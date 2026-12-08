@@ -5,10 +5,13 @@ import { state } from '../../core/state.js';
 import { getMaxLabTroopLevelForTownHall } from '../../data/labTroopsData.js';
 
 import {
+    areStatValuesEqual,
     computeEffectiveLevels,
-    formatDiffVal
+    formatDiffVal,
+    formatStatValue,
+    getStatMaxNumber
 } from '../../domain/equipment/modifierCalculator.js';
-import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
+import { animateValue } from '../../utils/numberFormatter.js';
 
 /**
  * Resolves effective laboratory troop level using synced profile data or Town Hall fallback.
@@ -72,10 +75,11 @@ export function getCurrentUnitStatsStateMap(data, levelsArray, currentLevel, cal
         const maxUnitStatValues = spLevelsMap[String(maxSpLevel)] || unitStatValues;
 
         (sp.statsMeta || []).forEach((meta, idx) => {
-            const numVal = Array.isArray(unitStatValues) ? unitStatValues[idx] : unitStatValues[meta.key];
+            const rawVal = Array.isArray(unitStatValues) ? unitStatValues[idx] : unitStatValues[meta.key];
             const maxVal = Array.isArray(maxUnitStatValues) ? maxUnitStatValues[idx] : maxUnitStatValues[meta.key];
-            const safeNum = typeof numVal === 'number' ? numVal : 0;
-            const safeMax = typeof maxVal === 'number' && maxVal > 0 ? maxVal : safeNum || 1;
+            const safeNum = getStatMaxNumber(rawVal) ?? 0;
+            const maxNum = getStatMaxNumber(maxVal);
+            const safeMax = (maxNum !== null && maxNum > 0) ? maxNum : (safeNum || 1);
             const pct = Math.min(100, Math.round((safeNum / safeMax) * 100));
             map[meta.key] = { numVal: safeNum, pct };
         });
@@ -140,27 +144,19 @@ export function renderUnitStatsView(unitStatsContent, data, levelsArray, current
     const maxUnitStatValues = spLevelsMap[String(maxSpLevel)] || unitStatValues;
 
     const levelLabelText = translate('validation.level');
-
-    const formatVal = (v, vUnit) => {
-        if (v === undefined || v === null) return '-';
-        if (typeof v !== 'number') return String(v);
-        if (vUnit === 'seconds' || vUnit === 'tiles') {
-            const num = Math.round(v * 10) / 10;
-            return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-        }
-        const isInt = Number.isInteger(v);
-        const numStr = isInt ? formatNumber(Math.round(v)) : formatNumber(Math.round(v * 10) / 10);
-        if (vUnit === 'percentage' || vUnit === 'percent') return `${numStr}%`;
-        return numStr;
+    const unitOptions = {
+        secondsSuffix: translate('time.secondsSuffix') || 's',
+        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
     };
 
     const rowsHTML = (sp.statsMeta || []).map((meta, idx) => {
         const numVal = Array.isArray(unitStatValues) ? unitStatValues[idx] : unitStatValues[meta.key];
         const standardNumVal = Array.isArray(standardUnitStatValues) ? standardUnitStatValues[idx] : standardUnitStatValues[meta.key];
         const maxVal = Array.isArray(maxUnitStatValues) ? maxUnitStatValues[idx] : maxUnitStatValues[meta.key];
-        const safeNum = typeof numVal === 'number' ? numVal : 0;
-        const safeStandardNum = typeof standardNumVal === 'number' ? standardNumVal : 0;
-        const safeMax = typeof maxVal === 'number' && maxVal > 0 ? maxVal : safeNum || 1;
+        const safeNum = getStatMaxNumber(numVal) ?? 0;
+        const safeStandardNum = getStatMaxNumber(standardNumVal) ?? 0;
+        const maxNum = getStatMaxNumber(maxVal);
+        const safeMax = (maxNum !== null && maxNum > 0) ? maxNum : (safeNum || 1);
 
         const pct = Math.min(100, Math.round((safeNum / safeMax) * 100));
         const statLabel = translate(`entities.stats.${meta.key}`);
@@ -172,11 +168,11 @@ export function renderUnitStatsView(unitStatsContent, data, levelsArray, current
         const startPct = isModeAnim ? prevUnitData.pct : (animateEntry ? 0 : pct);
 
         const initialWidth = (animateEntry || isModeAnim) ? startPct : pct;
-        const initialValDisplay = (animateEntry || isModeAnim) ? formatVal(startVal, meta.valueUnit) : formatVal(safeNum, meta.valueUnit);
+        const initialValDisplay = (animateEntry || isModeAnim)
+            ? formatStatValue(startVal, meta.valueUnit, unitOptions)
+            : formatStatValue(numVal ?? safeNum, meta.valueUnit, unitOptions);
 
-        const isModified = typeof safeNum === 'number' && typeof safeStandardNum === 'number'
-            ? safeNum !== safeStandardNum
-            : String(safeNum) !== String(safeStandardNum);
+        const isModified = !areStatValuesEqual(safeNum, safeStandardNum);
         const modClass = isModified ? 'stat-val-modified' : '';
 
         return `
@@ -229,22 +225,10 @@ export function renderUnitStatsView(unitStatsContent, data, levelsArray, current
                         const startVal = parseFloat(numSpan.getAttribute('data-start-val') || '0');
                         const targetVal = parseFloat(numSpan.getAttribute('data-target-val') || '0');
                         if (!isNaN(startVal) && !isNaN(targetVal) && startVal !== targetVal) {
-                            const isIntStat = Number.isInteger(startVal) && Number.isInteger(targetVal);
-                            const formatAnimValue = (v, vUnit) => {
-                                if (v === undefined || v === null) return '-';
-                                if (typeof v !== 'number') return String(v);
-                                if (vUnit === 'seconds' || vUnit === 'tiles') {
-                                    const num = Math.round(v * 10) / 10;
-                                    return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-                                }
-                                const isInt = isIntStat || Number.isInteger(v);
-                                const num = isInt ? Math.round(v) : (Math.round(v * 10) / 10);
-                                if (vUnit === 'percentage' || vUnit === 'percent') return `${formatNumber(num)}%`;
-                                return formatNumber(num);
-                            };
+                            const forceInt = Number.isInteger(startVal) && Number.isInteger(targetVal);
                             const delta = Math.abs(targetVal - startVal);
                             const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(delta + 1) * 160)));
-                            animateValue(numSpan, startVal, targetVal, animDuration, (v) => formatAnimValue(v, meta.valueUnit));
+                            animateValue(numSpan, startVal, targetVal, animDuration, (v) => formatStatValue(v, meta.valueUnit, { ...unitOptions, forceInt }));
                         }
                     }
                 });
@@ -320,20 +304,11 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
     const maxSpLevel = allSpLevels.length > 0 ? (allSpLevels.at(-1) ?? activeUnitLevel) : activeUnitLevel;
     const maxUnitStatValues = spLevelsMap[String(maxSpLevel)] || baseUnitStatValues;
 
-    const formatVal = (v, vUnit) => {
-        if (v === undefined || v === null) return '-';
-        if (typeof v !== 'number') return String(v);
-        if (vUnit === 'seconds' || vUnit === 'tiles') {
-            const num = Math.round(v * 10) / 10;
-            return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-        }
-        const isInt = Number.isInteger(v);
-        const numStr = isInt ? formatNumber(Math.round(v)) : formatNumber(Math.round(v * 10) / 10);
-        if (vUnit === 'percentage' || vUnit === 'percent') return `${numStr}%`;
-        return numStr;
-    };
-
     const rowElements = unitStatsContent.querySelectorAll('.stat-progress-row');
+    const unitOptions = {
+        secondsSuffix: translate('time.secondsSuffix') || 's',
+        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
+    };
 
     (sp.statsMeta || []).forEach((meta, idx) => {
         const rowEl = rowElements[idx];
@@ -344,14 +319,13 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
         const hoverNumVal = Array.isArray(hoverUnitStatValues) ? hoverUnitStatValues[idx] : hoverUnitStatValues[meta.key];
         const maxVal = Array.isArray(maxUnitStatValues) ? maxUnitStatValues[idx] : maxUnitStatValues[meta.key];
 
-        const safeBase = typeof baseNumVal === 'number' ? baseNumVal : 0;
-        const safeStandardNum = typeof standardNumVal === 'number' ? standardNumVal : 0;
-        const safeHover = typeof hoverNumVal === 'number' ? hoverNumVal : safeBase;
-        const safeMax = typeof maxVal === 'number' && maxVal > 0 ? maxVal : safeBase || 1;
+        const safeBase = getStatMaxNumber(baseNumVal) ?? 0;
+        const safeStandardNum = getStatMaxNumber(standardNumVal) ?? 0;
+        const safeHover = getStatMaxNumber(hoverNumVal) ?? safeBase;
+        const maxNum = getStatMaxNumber(maxVal);
+        const safeMax = (maxNum !== null && maxNum > 0) ? maxNum : (safeBase || 1);
 
-        const isModified = typeof safeBase === 'number' && typeof safeStandardNum === 'number'
-            ? safeBase !== safeStandardNum
-            : String(safeBase) !== String(safeStandardNum);
+        const isModified = !areStatValuesEqual(safeBase, safeStandardNum);
         const modClass = isModified ? 'stat-val-modified' : '';
 
         const isLowerBetter = meta.deltaType === 'decrease' || meta.lowerIsBetter === true || meta.key.toLowerCase().includes('cooldown');
@@ -396,9 +370,9 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
                 }
             }
 
-            const diffSign = formatDiffVal(diff, meta.valueUnit, { tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles' });
-            const formattedBase = formatVal(safeBase, meta.valueUnit);
-            const formattedHover = formatVal(safeHover, meta.valueUnit);
+            const diffSign = formatDiffVal(diff, meta.valueUnit, unitOptions);
+            const formattedBase = formatStatValue(baseNumVal ?? safeBase, meta.valueUnit, unitOptions);
+            const formattedHover = formatStatValue(hoverNumVal ?? safeHover, meta.valueUnit, unitOptions);
             const deltaTextClass = isGain ? 'val-increase' : 'val-decrease';
 
             if (!/** @type {any} */ (unitStatsContent).__lastHoveredUnitValues) {
@@ -414,19 +388,7 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
                 const existingCompare = valEl.querySelector('.stat-val-compare');
                 const existingHoverSpan = valEl.querySelector('.stat-val-hover');
 
-                const isIntStat = Number.isInteger(startVal) && Number.isInteger(safeHover);
-                const formatAnimVal = (v, vUnit) => {
-                    if (v === undefined || v === null) return '-';
-                    if (typeof v !== 'number') return String(v);
-                    if (vUnit === 'seconds' || vUnit === 'tiles') {
-                        const num = Math.round(v * 10) / 10;
-                        return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-                    }
-                    const isInt = isIntStat || Number.isInteger(v);
-                    const num = isInt ? Math.round(v) : (Math.round(v * 10) / 10);
-                    if (vUnit === 'percentage' || vUnit === 'percent') return `${formatNumber(num)}%`;
-                    return formatNumber(num);
-                };
+                const forceInt = Number.isInteger(startVal) && Number.isInteger(safeHover);
 
                 if (!existingCompare) {
                     valEl.innerHTML = `
@@ -440,17 +402,17 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
                     if (newHoverSpan && startVal !== safeHover) {
                         const stepDelta = Math.abs(safeHover - startVal);
                         const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(stepDelta + 1) * 160)));
-                        animateValue(newHoverSpan, startVal, safeHover, animDuration, (v) => `${formatAnimVal(v, meta.valueUnit)} (${diffSign})`);
+                        animateValue(newHoverSpan, startVal, safeHover, animDuration, (v) => `${formatStatValue(v, meta.valueUnit, { ...unitOptions, forceInt })} (${diffSign})`);
                     }
                 } else if (existingHoverSpan) {
                     existingHoverSpan.className = `stat-val-hover ${deltaTextClass}`;
                     if (startVal !== safeHover) {
                         const stepDelta = Math.abs(safeHover - startVal);
                         const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(stepDelta + 1) * 160)));
-                        animateValue(existingHoverSpan, startVal, safeHover, animDuration, (v) => `${formatAnimVal(v, meta.valueUnit)} (${diffSign})`);
+                        animateValue(existingHoverSpan, startVal, safeHover, animDuration, (v) => `${formatStatValue(v, meta.valueUnit, { ...unitOptions, forceInt })} (${diffSign})`);
                     }
                 } else {
-                    valEl.innerHTML = `<span class="unit-stat-val-number ${modClass}">${formatVal(safeBase, meta.valueUnit)}</span>`;
+                    valEl.innerHTML = `<span class="unit-stat-val-number ${modClass}">${formattedBase}</span>`;
                 }
             }
         } else {
@@ -460,7 +422,7 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
             rowEl.classList.remove('is-comparing');
             const valEl = rowEl.querySelector('.stat-val');
             if (valEl) {
-                valEl.innerHTML = `<span class="unit-stat-val-number ${modClass}">${formatVal(safeBase, meta.valueUnit)}</span>`;
+                valEl.innerHTML = `<span class="unit-stat-val-number ${modClass}">${formatStatValue(baseNumVal ?? safeBase, meta.valueUnit, unitOptions)}</span>`;
             }
         }
 

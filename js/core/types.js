@@ -243,12 +243,6 @@
  */
 
 /**
- * @typedef {Object} CraftPassTraderIncomeState
- * @property {boolean} [enabled] - Whether Craft Pass trader income is enabled
- * @property {Partial<OreQuantity> | Record<string, number>} [packs] - Quantity of Craft Pass trader packs purchased keyed by ore type
- */
-
-/**
  * @typedef {Object} EventTraderIncomeState
  * @property {boolean} [enabled] - Whether event trader income is enabled
  * @property {Partial<OreQuantity> | Record<string, number>} [packs] - Quantity of event ore packs purchased keyed by ore type
@@ -315,7 +309,6 @@
  * @property {EventPassIncomeState} [eventPass] - Event pass state
  * @property {EventTraderIncomeState} [eventTrader] - Event trader state
  * @property {CraftPassIncomeState} [craftPass] - Craft pass state
- * @property {CraftPassTraderIncomeState} [craftPassTrader] - Craft pass trader state
  * @property {ClanWarIncomeState} [clanWar] - Clan war state
  * @property {CwlIncomeState} [cwl] - Clan War League state
  * @property {SupercellEventsIncomeState} [supercellEvents] - Supercell events state
@@ -337,6 +330,9 @@
  * @property {string} [type] - Pass type ('event' | 'free' | 'paid')
  * @property {boolean} [eventPass] - Whether event pass is active
  * @property {boolean} [craftPass] - Whether Craft Pass is active
+ * @property {OreQuantity} [fixedOres] - Guaranteed fixed pass ores (when applicable)
+ * @property {OreQuantity} [chestOres] - Expected Town Hall scaled chest ores (when applicable)
+ * @property {number} [townHallLevel] - Town Hall level used for scaling
  * @property {string} [iconUrl] - Associated league or event icon URL
  * @property {OreQuantity} [baseDaily] - Baseline daily ore amounts before multipliers
  */

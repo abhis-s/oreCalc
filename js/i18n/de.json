@@ -995,14 +995,14 @@
             "detailsAttribution": "Das Layout-Design ist inspiriert von <a href=\"https://www.clash.ninja/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">Clash Ninja<svg class=\"open-in-new-icon\"><use href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\"></use></svg></a>.",
             "detailsNotAvailableDesc": "Detaillierte Levelwerte und Upgrade-Aufschlüsselungen sind für diese Ausrüstung noch nicht verfügbar.",
             "economyNotice": {
-                "point1": "Legendäre Seltenheit & Blizzardaxt: Erscheint im Dezember über ein neues Fertigungsereignis (kostenlos ab RH 8). Maximallevel 33 (79.760 Glanzerz, 5.100 Glimmerz, 705 Sternenerz insgesamt).",
-                "point2": "Niedrigere Upgrade-Kosten: Zukünftige epische und legendäre Ausrüstungen kosten bis Level 27 weniger Glimmerz (-170) und Sternenerz (-50).",
+                "point1": "Legendäre Seltenheit & Blizzardaxt: Erscheint über das kommende Fertigungsereignis (kostenlos ab RH 8). Maximallevel 33 (79.760 Glanzerz, 5.100 Glimmerz, 705 Sternenerz insgesamt).",
+                "point2": "Niedrigere Upgrade-Kosten: Neue und zukünftige epische und legendäre Ausrüstungen kosten bis Level 27 weniger Glimmerz (-170) und Sternenerz (-50).",
                 "point3": "Aufhol-Rabatte: In zukünftigen Updates wird ältere epische Ausrüstung im Laufe der Zeit durch schrittweise Reduzierungen günstiger aufzuwerten.",
                 "readArticle": "Offiziellen Blogbeitrag lesen",
-                "reopenDesc": "Zusammenfassung der kommenden Wirtschaftsanpassungen ansehen.",
+                "reopenDesc": "Zusammenfassung der Erz-Wirtschaftsänderungen ansehen.",
                 "reopenLabel": "Erz-Wirtschaftsänderungen",
-                "summary": "Supercell hat kommende Anpassungen an der Erz-Wirtschaft zusammen mit der neuen legendären Ausrüstungs-Seltenheit angekündigt.",
-                "title": "Kommende Erz-Wirtschafts- und Upgrade-Kosten-Änderungen"
+                "summary": "Supercell hat Anpassungen an der Erz-Wirtschaft zusammen mit der neuen legendären Ausrüstungs-Seltenheit eingeführt.",
+                "title": "Erz-Wirtschafts- und Upgrade-Kosten-Änderungen"
             },
             "emptyState": {
                 "maxedDesc": "Du hast alle Ausrüstungen auf das maximale Level aufgewertet.",
@@ -1241,13 +1241,19 @@
                 "warsPerMonth": "Kriege pro Monat"
             },
             "craftPass": {
-                "help": "Der Fertigungspass ist ein saisonaler Ereignispass, der neue legendäre Ausrüstung einführt. Der Erwerb des Passes schaltet berechtigte, nicht besessene legendäre Ausrüstung automatisch auf Level 15 frei. Hinweis: Diese Funktion befindet sich derzeit in der Vorschau auf Basis erster Ankündigungen; zusätzliche Belohnungen und Zeitplandetails werden aktualisiert, sobald weitere Informationen bekannt gegeben werden.",
+                "chestsAlt": "Erz-Truhe",
+                "chestsAvgLabel": "Kombinierter Truhen-Durchschnitt (RH {th})",
+                "chestsInfo": "Enthält {shiny} Glanz-, {glowy} Glimmer- und {starry} Sternenerz-Truhen (skaliert mit RH {th}).",
+                "chestsPopoverBody": "Sowohl der kostenlose als auch der bezahlte Pfad enthalten {shiny} Glanz-, {glowy} Glimmer- und {starry} Sternenerz-Truhen. Die Beutemengen skalieren mit deinem Rathaus-Level und verwenden Durchschnittswerte in Berechnungen.",
+                "chestsPopoverTitle": "Fertigungsevent-Erz-Truhen",
+                "help": "Der Fertigungspass ist ein saisonaler Ereignispass, der neue legendäre Ausrüstung einführt. Der kostenlose Pfad gewährt 4.000 Glanzerz, 150 Glimmerz und 32 Sternenerz sowie rathausabhängige Erz-Truhen (3x Glanz-, 3x Glimmer-, 2x Sternenerz). Der Kauf des Passes fügt +14.500 Glanzerz, +750 Glimmerz und +145 Sternenerz hinzu und schaltet berechtigte, nicht besessene legendäre Ausrüstung automatisch auf Level 15 frei.",
+                "perChestRangeLabel": "Rathaus-Spanne pro Truhe",
+                "prelevelBadge": "Level {level}",
+                "prelevelInfo": "Beim Kauf wird berechtigte, nicht besessene legendäre Ausrüstung auf Level {level} freigeschaltet.",
+                "prelevelOreValueLabel": "Gesparte Erze (Level {level})",
+                "prelevelPopoverBody": "Beim Kauf des Fertigungspasses wird die neue legendäre Ausrüstung auf Level {level} freigeschaltet und spart die unten aufgeführten Upgrade-Erze. Falls du sie bereits aufgewertet hast, werden alle bis Level {level} ausgegebenen Erze erstattet – auch über das Lagerlimit hinaus.",
+                "prelevelPopoverTitle": "Legendäres Vorab-Level",
                 "title": "Fertigungspass"
-            },
-            "craftPassTrader": {
-                "help": "Tausche während Fertigungsereignissen verdiente Fertigungspunkte gegen Erze und Gegenstände ein, sobald der Fertigungspass-Händler verfügbar ist. Hinweis: Details und Angebote sind noch nicht bekannt und werden aktualisiert, sobald sie offiziell angekündigt werden.",
-                "noSchedule": "Für den Fertigungspass-Händler wurden noch keine Details bekannt gegeben. Schau später wieder vorbei!",
-                "title": "Fertigungspass-Händler"
             },
             "cwl": {
                 "currentCwlHits": "Aktuelle CKL | {count} Angriffe",
@@ -1354,7 +1360,6 @@
             "shortcuts": {
                 "clanWar": "Krieg",
                 "craftPass": "Craft",
-                "craftPassTrader": "Händler",
                 "cwl": "CKL",
                 "eventPass": "Pass",
                 "eventTrader": "Event",

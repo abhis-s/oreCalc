@@ -95,15 +95,192 @@ export function computeEffectiveLevels(currentLevel, calculatedMaxLevel, rarity 
 }
 
 /**
- * Formats a numeric stat delta value with optional signed prefix and units.
+ * Checks whether a stat value represents a { min, max } numeric range object.
  *
- * @param {number} diffVal - Numeric difference value.
+ * @param {any} val - Candidate stat value.
+ * @returns {val is { min: number, max: number }} True when val is a valid finite { min, max } object.
+ */
+export function isStatRange(val) {
+    return Boolean(
+        val &&
+        typeof val === 'object' &&
+        typeof val.min === 'number' &&
+        Number.isFinite(val.min) &&
+        typeof val.max === 'number' &&
+        Number.isFinite(val.max)
+    );
+}
+
+/**
+ * Extracts the representative peak scalar for progress bars and numeric sorting.
+ *
+ * @param {any} val - Scalar number or { min, max } range.
+ * @returns {number | null} Representative numeric upper bound, or null if non-numeric.
+ */
+export function getStatMaxNumber(val) {
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (isStatRange(val)) return val.max;
+    return null;
+}
+
+/**
+ * Scales a scalar number or { min, max } range by a league multiplier, rounded to 2 decimals.
+ *
+ * @param {any} val - Raw stat value.
+ * @param {number} [multiplier=1] - Stat multiplier.
+ * @returns {any} Scaled stat value preserving scalar or range shape.
+ */
+export function scaleStatValue(val, multiplier = 1) {
+    if (typeof val === 'number' && Number.isFinite(val)) {
+        return Math.round(val * multiplier * 100) / 100;
+    }
+    if (isStatRange(val)) {
+        return {
+            min: Math.round(val.min * multiplier * 100) / 100,
+            max: Math.round(val.max * multiplier * 100) / 100
+        };
+    }
+    return val;
+}
+
+/**
+ * Compares two scalar or { min, max } stat values for equality.
+ *
+ * @param {any} a - First stat value.
+ * @param {any} b - Second stat value.
+ * @returns {boolean} True if both represent the same value.
+ */
+export function areStatValuesEqual(a, b) {
+    if (typeof a === 'number' && typeof b === 'number') return a === b;
+    if (isStatRange(a) && isStatRange(b)) return a.min === b.min && a.max === b.max;
+    return String(a) === String(b);
+}
+
+/**
+ * Formats a scalar numeric stat cleanly for UI display.
+ *
+ * @param {number} num - Numeric value.
+ * @param {boolean} [forceInt=false] - Whether to round to nearest integer.
+ * @returns {string} Formatted localized number string.
+ */
+function formatStatScalar(num, forceInt = false) {
+    const rounded = forceInt || Number.isInteger(num)
+        ? Math.round(num)
+        : (Math.round(num * 100) / 100);
+    return formatNumber(rounded);
+}
+
+/**
+ * Appends localized or canonical unit suffix to a formatted number/range string.
+ *
+ * @param {string} numStr - Formatted number or range text.
+ * @param {string} [vUnit] - Stat unit descriptor.
+ * @param {Object} [options={}] - Formatting options.
+ * @param {string} [options.secondsSuffix='s'] - Suffix for seconds values.
+ * @param {string} [options.tilesSuffix='tiles'] - Suffix for tiles values.
+ * @returns {string} Formatted string with unit.
+ */
+function applyStatUnit(numStr, vUnit, options = {}) {
+    if (vUnit === 'percentage' || vUnit === 'percent') return `${numStr}%`;
+    if (vUnit === 'seconds') return `${numStr}${options.secondsSuffix || 's'}`;
+    if (vUnit === 'tiles') return `${numStr} ${options.tilesSuffix || 'tiles'}`;
+    return numStr;
+}
+
+/**
+ * Formats a scalar number, { min, max } range object, or text stat with units.
+ *
+ * @param {any} val - Raw or scaled stat value.
+ * @param {string} [vUnit] - Value unit descriptor.
+ * @param {Object} [options={}] - Formatting options.
+ * @param {boolean} [options.forceInt=false] - Whether to round bounds to integers.
+ * @param {string} [options.secondsSuffix='s'] - Suffix for seconds values.
+ * @param {string} [options.tilesSuffix='tiles'] - Suffix for tiles values.
+ * @returns {string} Display text.
+ */
+export function formatStatValue(val, vUnit, options = {}) {
+    if (val === undefined || val === null) return '-';
+    const forceInt = Boolean(options.forceInt);
+    if (isStatRange(val)) {
+        const minStr = formatStatScalar(val.min, forceInt);
+        const maxStr = formatStatScalar(val.max, forceInt);
+        const body = minStr === maxStr ? maxStr : `${minStr} - ${maxStr}`;
+        return applyStatUnit(body, vUnit, options);
+    }
+    if (typeof val !== 'number') return String(val);
+    return applyStatUnit(formatStatScalar(val, forceInt), vUnit, options);
+}
+
+/**
+ * Interpolates between two scalar or { min, max } stat values at normalized progress t in [0, 1].
+ *
+ * @param {any} startVal - Starting scalar or { min, max } value (or 0 on entry animation).
+ * @param {any} targetVal - Target scalar or { min, max } value.
+ * @param {number} progress - Normalized interpolation ratio [0..1].
+ * @returns {any} Interpolated value preserving range shape if targetVal is a range.
+ */
+export function interpolateStatValue(startVal, targetVal, progress) {
+    if (isStatRange(targetVal)) {
+        const sMin = isStatRange(startVal) ? startVal.min : (typeof startVal === 'number' ? startVal : 0);
+        const sMax = isStatRange(startVal) ? startVal.max : (typeof startVal === 'number' ? startVal : 0);
+        const nextMin = sMin + (targetVal.min - sMin) * progress;
+        const nextMax = sMax + (targetVal.max - sMax) * progress;
+        return {
+            min: (Number.isInteger(sMin) && Number.isInteger(targetVal.min)) ? Math.round(nextMin) : (Math.round(nextMin * 100) / 100),
+            max: (Number.isInteger(sMax) && Number.isInteger(targetVal.max)) ? Math.round(nextMax) : (Math.round(nextMax * 100) / 100)
+        };
+    }
+    if (typeof targetVal === 'number') {
+        const sNum = typeof startVal === 'number' ? startVal : 0;
+        const next = sNum + (targetVal - sNum) * progress;
+        return (Number.isInteger(sNum) && Number.isInteger(targetVal)) ? Math.round(next) : (Math.round(next * 100) / 100);
+    }
+    return targetVal;
+}
+
+/**
+ * Computes numeric difference between two scalar or { min, max } stat values.
+ *
+ * @param {any} nextVal - Target level value.
+ * @param {any} baseVal - Current level value.
+ * @returns {number | { min: number, max: number } | null} Difference value or null if non-numeric.
+ */
+export function computeStatDiffValue(nextVal, baseVal) {
+    if (isStatRange(nextVal) && isStatRange(baseVal)) {
+        return {
+            min: Math.round((nextVal.min - baseVal.min) * 100) / 100,
+            max: Math.round((nextVal.max - baseVal.max) * 100) / 100
+        };
+    }
+    if (typeof nextVal === 'number' && typeof baseVal === 'number') {
+        return Math.round((nextVal - baseVal) * 100) / 100;
+    }
+    return null;
+}
+
+/**
+ * Formats a numeric or { min, max } stat delta value with signed prefix and units.
+ *
+ * @param {number | { min: number, max: number }} diffVal - Numeric difference or range delta object.
  * @param {string} [vUnit] - Value unit descriptor ('seconds' | 'tiles' | 'percentage' | 'percent').
  * @param {Object} [options={}] - Formatting options.
+ * @param {string} [options.secondsSuffix='s'] - Suffix for seconds unit.
  * @param {string} [options.tilesSuffix='tiles'] - Localized suffix for tiles unit.
  * @returns {string} Formatted difference string.
  */
 export function formatDiffVal(diffVal, vUnit, options = {}) {
+    if (isStatRange(diffVal)) {
+        const { min, max } = diffVal;
+        if (min === 0 && max === 0) return '0';
+        if (min === 0) return formatDiffVal(max, vUnit, options);
+        if (max === 0 || min === max) return formatDiffVal(min, vUnit, options);
+        if ((min > 0 && max > 0) || (min < 0 && max < 0)) {
+            const sign = min < 0 ? '-' : '+';
+            const rangeBody = `${formatStatScalar(Math.abs(min))} - ${formatStatScalar(Math.abs(max))}`;
+            return `${sign}${applyStatUnit(rangeBody, vUnit, options)}`;
+        }
+        return `${formatDiffVal(min, vUnit, options)} / ${formatDiffVal(max, vUnit, options)}`;
+    }
     if (typeof diffVal !== 'number' || isNaN(diffVal) || diffVal === 0) return '0';
     const isPositive = diffVal > 0;
     const absVal = Math.abs(diffVal);
@@ -112,7 +289,7 @@ export function formatDiffVal(diffVal, vUnit, options = {}) {
     if (vUnit === 'seconds' || vUnit === 'tiles') {
         const num = Math.round(absVal * 10) / 10;
         const tilesSuffix = options.tilesSuffix ? ` ${options.tilesSuffix}` : ' tiles';
-        formattedNum = `${formatNumber(num)}${vUnit === 'seconds' ? 's' : tilesSuffix}`;
+        formattedNum = `${formatNumber(num)}${vUnit === 'seconds' ? (options.secondsSuffix || 's') : tilesSuffix}`;
     } else if (vUnit === 'percentage' || vUnit === 'percent') {
         const num = Number.isInteger(absVal) ? Math.round(absVal) : (Math.round(absVal * 10) / 10);
         formattedNum = `${formatNumber(num)}%`;
@@ -123,6 +300,56 @@ export function formatDiffVal(diffVal, vUnit, options = {}) {
     }
 
     return isPositive ? `+${formattedNum}` : `-${formattedNum}`;
+}
+
+/**
+ * Formats a progression table delta tag comparing current vs previous level stat value.
+ * Supports scalars and { min, max } range objects.
+ *
+ * @param {any} [currentVal] - Current level value.
+ * @param {any} [prevVal] - Previous level value.
+ * @param {'flat' | 'percent' | 'decrease'} [deltaType] - Delta display mode.
+ * @param {string} [valueUnit='number'] - Stat unit descriptor.
+ * @param {string} [category='ability'] - Stat category.
+ * @returns {string} Formatted difference tag (e.g. '+20%', '+30', '+5') or empty string.
+ */
+export function computeStatDelta(currentVal, prevVal, deltaType, valueUnit = 'number', category = 'ability') {
+    const formatScalarDelta = (cur, prev) => {
+        if (prev === undefined || prev === null || prev === 0 || cur === undefined || cur === null) {
+            return '';
+        }
+        const rawDiff = cur - prev;
+        if (rawDiff === 0) return '';
+        if (rawDiff < 0 && deltaType !== 'decrease') return '';
+
+        const diff = Math.round(rawDiff * 1000) / 1000;
+        const sign = diff < 0 ? '-' : '+';
+        const absDiff = Math.abs(diff);
+
+        const effectiveDeltaType = deltaType || (category === 'heroBoost' ? 'percent' : 'flat');
+        if (effectiveDeltaType === 'flat' || effectiveDeltaType === 'decrease') {
+            return `${sign}${formatNumber(absDiff)}`;
+        }
+        const pct = Math.round((Math.abs(rawDiff) / prev) * 100);
+        if (pct > 99) {
+            return `${sign}${formatNumber(absDiff)}`;
+        }
+        return `${sign}${formatNumber(pct)}%`;
+    };
+
+    if (isStatRange(currentVal) && isStatRange(prevVal)) {
+        const minTag = formatScalarDelta(currentVal.min, prevVal.min);
+        const maxTag = formatScalarDelta(currentVal.max, prevVal.max);
+        if (!minTag && !maxTag) return '';
+        if (!minTag) return maxTag;
+        if (!maxTag || minTag === maxTag) return minTag;
+        return `${minTag} / ${maxTag}`;
+    }
+
+    if (typeof currentVal === 'number' && typeof prevVal === 'number') {
+        return formatScalarDelta(currentVal, prevVal);
+    }
+    return '';
 }
 
 /**

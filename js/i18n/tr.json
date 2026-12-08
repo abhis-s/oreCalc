@@ -1244,11 +1244,6 @@
                 "help": "Üretim Bileti, ilk Efsanevi ekipmanları sunan sezonluk bir etkinlik biletidir. Bileti satın almak, uygun olan henüz sahip olunmayan Efsanevi ekipmanların kilidini otomatik olarak açar ve Seviye 15'e yükseltir.",
                 "title": "Üretim Bileti"
             },
-            "craftPassTrader": {
-                "help": "Üretim Bileti Tüccarı yayınlandığında, Üretim Bileti etkinliklerinde kazanılan Üretim Puanlarını cevherler ve eşyalarla takas edin.",
-                "noSchedule": "Üretim Bileti Tüccarı henüz resmi olarak duyurulmadı. Daha sonra tekrar kontrol edin!",
-                "title": "Üretim Bileti Tüccarı"
-            },
             "cwl": {
                 "currentCwlHits": "Mevcut KSL | {count} Saldırı",
                 "cwl1SeasonHits": "KSL (1 Sezon) | {count} Saldırı",
@@ -1354,7 +1349,6 @@
             "shortcuts": {
                 "clanWar": "Savaş",
                 "craftPass": "Üretim",
-                "craftPassTrader": "Tüccar",
                 "cwl": "KSL",
                 "eventPass": "Bilet",
                 "eventTrader": "Etkinlik",

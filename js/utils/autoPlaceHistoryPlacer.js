@@ -141,7 +141,6 @@ export function autoPlaceChipsByHistory(filteredUnplacedChips, currentYear, curr
                                     }
                                     break;
                                 }
-                                case 'craftPassTrader':
                                 case 'eventTrader': {
                                     const eventTraderScheduledDates = getScheduleDates(currentYear, currentMonth, chip.schedule);
                                     const eventTraderStartDate = eventTraderScheduledDates.length > 0 ? extractScheduleStartDate(eventTraderScheduledDates[0]) : null;

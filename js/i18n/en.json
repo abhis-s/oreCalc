@@ -995,14 +995,14 @@
             "detailsAttribution": "Layout design is inspired by <a href=\"https://www.clash.ninja/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">Clash Ninja<svg class=\"open-in-new-icon\"><use href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\"></use></svg></a>.",
             "detailsNotAvailableDesc": "Detailed level stats and upgrade breakdown for this equipment are not available yet.",
             "economyNotice": {
-                "point1": "Legendary Rarity & Blizzard Axe: Debuting in December via Craft Event (free unlock at TH 8). Max level 33 (79,760 Shiny, 5,100 Glowy, 705 Starry total).",
-                "point2": "Lower Upgrade Costs: Future Epics and Legendaries cost less Glowy (-170) and Starry (-50) to reach level 27.",
+                "point1": "Legendary Rarity & Blizzard Axe: Debuting via Craft Event (free unlock at TH 8). Max level 33 (79,760 Shiny, 5,100 Glowy, 705 Starry total).",
+                "point2": "Lower Upgrade Costs: New and upcoming Epics and Legendaries cost less Glowy (-170) and Starry (-50) to reach level 27.",
                 "point3": "Catch-Up Discounts: In future updates, older Epic equipment will become cheaper to upgrade over time in phased reductions.",
                 "readArticle": "Read Official Blog Post",
-                "reopenDesc": "Review announced ore economy changes and cost reductions.",
+                "reopenDesc": "Review ore economy changes and cost reductions.",
                 "reopenLabel": "Ore Economy Changes",
-                "summary": "Supercell has announced upcoming adjustments to the ore economy alongside the new Legendary Equipment rarity.",
-                "title": "Upcoming Ore Economy & Upgrade Cost Changes"
+                "summary": "Supercell has introduced adjustments to the ore economy alongside the new Legendary Equipment rarity.",
+                "title": "Ore Economy & Upgrade Cost Changes"
             },
             "emptyState": {
                 "maxedDesc": "You have upgraded every piece of equipment to its maximum level.",
@@ -1241,13 +1241,19 @@
                 "warsPerMonth": "Wars per Month"
             },
             "craftPass": {
-                "help": "The Craft Pass is a seasonal event pass introducing debut Legendary equipment. Purchasing the pass automatically unlocks and pre-levels eligible unowned Legendary equipment to Level 15. Note: This feature is currently in preview based on early announcements; additional rewards and schedule details will be updated as more information is revealed.",
+                "chestsAlt": "Ore Chest",
+                "chestsAvgLabel": "Combined Chest Average (TH {th})",
+                "chestsInfo": "Includes {shiny} Shiny, {glowy} Glowy, and {starry} Starry Ore Chests scaled to TH {th}.",
+                "chestsPopoverBody": "Both free and paid tracks grant {shiny} Shiny, {glowy} Glowy, and {starry} Starry Ore Chests. Drop amounts scale with your Town Hall level and use average drops in calculations.",
+                "chestsPopoverTitle": "Craft Event Ore Chests",
+                "help": "The Craft Pass is a seasonal event pass introducing debut Legendary equipment. Free tracks include 4,000 Shiny, 150 Glowy, and 32 Starry Ore plus Town Hall-scaled Ore Chests (3 Shiny, 3 Glowy, 2 Starry). Purchasing the pass adds +14,500 Shiny, +750 Glowy, and +145 Starry Ore and automatically unlocks and pre-levels eligible unowned Legendary equipment to Level 15.",
+                "perChestRangeLabel": "TH-Scaled Range per Chest",
+                "prelevelBadge": "Level {level}",
+                "prelevelInfo": "Purchasing unlocks eligible unowned Legendary equipment at Level {level}.",
+                "prelevelOreValueLabel": "Ore Saved (Level {level})",
+                "prelevelPopoverBody": "Purchasing the Craft Pass unlocks the debut Legendary equipment at Level {level}, saving the upgrade ores below. If you already started upgrading it, any ores spent up to Level {level} are refunded even beyond storage capacity.",
+                "prelevelPopoverTitle": "Legendary Pre-Level",
                 "title": "Craft Pass"
-            },
-            "craftPassTrader": {
-                "help": "Exchange Crafting Points earned during Craft Pass events for ores and items once the Craft Pass Trader is released. Note: Details and offers are not yet announced and will be updated once officially revealed.",
-                "noSchedule": "The Craft Pass Trader hasn't been officially revealed yet. Check back later!",
-                "title": "Craft Pass Trader"
             },
             "cwl": {
                 "currentCwlHits": "Current CWL | {count} Hits",
@@ -1354,7 +1360,6 @@
             "shortcuts": {
                 "clanWar": "War",
                 "craftPass": "Craft",
-                "craftPassTrader": "Trader",
                 "cwl": "CWL",
                 "eventPass": "Pass",
                 "eventTrader": "Event",

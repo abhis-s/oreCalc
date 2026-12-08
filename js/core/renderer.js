@@ -10,6 +10,7 @@ import { renderHomeResourcesFooter } from '../components/home/homeResourcesDispl
 import { renderHomeIncomeTable } from '../components/home/homeTableDisplay.js';
 import { renderClanWarIncomeTabDisplay } from '../components/income/clanWarDisplay.js';
 import { renderClanWarInputs } from '../components/income/clanWarInputs.js';
+import { renderCraftPassIncomeTabDisplay } from '../components/income/craftPassDisplay.js';
 import { renderCraftPassInputs } from '../components/income/craftPassInputs.js';
 import { renderCwlIncomeTabDisplay } from '../components/income/cwlDisplay.js';
 import { renderCwlInputs } from '../components/income/cwlInputs.js';
@@ -102,6 +103,9 @@ export function renderApp(state) {
 
         const eventPassIncome = incomeSources.eventPass || {};
         renderEventPassIncomeTabDisplay(eventPassIncome);
+
+        const craftPassIncome = incomeSources.craftPass || {};
+        renderCraftPassIncomeTabDisplay(craftPassIncome, state.playerProfile);
 
         const eventTraderIncome = incomeSources.eventTrader || {};
         renderEventTraderIncomeTabDisplay(eventTraderIncome);

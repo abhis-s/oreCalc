@@ -1,12 +1,79 @@
 import { translate } from '../../i18n/translator.js';
 
 import {
+    areStatValuesEqual,
     computeEffectiveLevels,
+    computeStatDiffValue,
     formatDiffVal,
+    formatStatValue,
+    getStatMaxNumber,
+    interpolateStatValue,
     isStatModifiable,
+    isStatRange,
     MODIFIER_HERO_BOOST_MULTIPLIERS,
+    scaleStatValue
 } from '../../domain/equipment/modifierCalculator.js';
-import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
+import { animateValue, cancelAnimation } from '../../utils/numberFormatter.js';
+
+/**
+ * Extracts raw scalar or { min, max } stat entry for a level snapshot.
+ *
+ * @param {any} levelObj
+ * @param {number} idx
+ * @param {string} metaKey
+ * @returns {any}
+ */
+function readRawStatEntry(levelObj, idx, metaKey) {
+    if (!levelObj) return 0;
+    if (Array.isArray(levelObj)) return levelObj[idx];
+    const raw = levelObj.stats ? levelObj.stats[metaKey] : levelObj[metaKey];
+    return raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
+}
+
+/**
+ * Smoothly animates either a scalar stat number or { min, max } stat range in a DOM span.
+ *
+ * @param {HTMLElement | any} element
+ * @param {any} startVal
+ * @param {any} targetVal
+ * @param {string} vUnit
+ * @param {{ secondsSuffix?: string, tilesSuffix?: string }} unitOptions
+ * @param {string} [suffix='']
+ */
+function animateStatElement(element, startVal, targetVal, vUnit, unitOptions, suffix = '') {
+    if (!element || areStatValuesEqual(startVal, targetVal)) return;
+
+    if (isStatRange(targetVal)) {
+        const startMax = getStatMaxNumber(startVal);
+        const startMin = isStatRange(startVal) ? startVal.min : (typeof startVal === 'number' ? startVal : 0);
+        const effectiveStart = (element.__animationFrameId && element.__currentAnimatedRange)
+            ? element.__currentAnimatedRange
+            : (isStatRange(startVal) ? startVal : { min: startMin ?? 0, max: startMax ?? 0 });
+        const deltaMax = Math.abs((targetVal.max ?? 0) - effectiveStart.max);
+        const deltaMin = Math.abs((targetVal.min ?? 0) - effectiveStart.min);
+        const spanDelta = Math.max(deltaMax, deltaMin);
+        if (spanDelta === 0) return;
+
+        cancelAnimation(element);
+        element.__currentAnimatedRange = effectiveStart;
+        const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(spanDelta + 1) * 160)));
+        animateValue(element, 0, 1, animDuration, (t) => {
+            const cur = interpolateStatValue(effectiveStart, targetVal, t);
+            element.__currentAnimatedRange = t < 1 ? cur : undefined;
+            const forceInt = Number.isInteger(effectiveStart.min) && Number.isInteger(targetVal.min) &&
+                Number.isInteger(effectiveStart.max) && Number.isInteger(targetVal.max);
+            return `${formatStatValue(cur, vUnit, { ...unitOptions, forceInt })}${suffix}`;
+        });
+        return;
+    }
+
+    if (typeof startVal === 'number' && typeof targetVal === 'number') {
+        const forceInt = Number.isInteger(startVal) && Number.isInteger(targetVal);
+        const delta = Math.abs(targetVal - startVal);
+        const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(delta + 1) * 160)));
+        animateValue(element, startVal, targetVal, animDuration, (v) => `${formatStatValue(v, vUnit, { ...unitOptions, forceInt })}${suffix}`);
+    }
+}
 
 /**
  * Generates map of current stat values and progress percentages for mode interpolation.
@@ -17,7 +84,7 @@ import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
  * @param {number} calculatedMaxLevel
  * @param {string} equipmentRarity
  * @param {string} activeModifierTab
- * @returns {Record<string, {numVal: number | string, pct: number}>}
+ * @returns {Record<string, {numVal: any, pct: number}>}
  */
 export function getCurrentStatsStateMap(data, levelsArray, currentLevel, calculatedMaxLevel, equipmentRarity, activeModifierTab) {
     const map = {};
@@ -27,22 +94,17 @@ export function getCurrentStatsStateMap(data, levelsArray, currentLevel, calcula
         const trueMaxLevelObj = levelsArray[calculatedMaxLevel - 1] || levelsArray.at(-1);
 
         data.statsMeta.forEach((meta, idx) => {
-            const getStatValue = (obj) => {
-                if (!obj) return 0;
-                if (Array.isArray(obj)) return obj[idx];
-                const raw = obj.stats ? obj.stats[meta.key] : obj[meta.key];
-                return typeof raw === 'object' ? raw.value : raw;
-            };
-
-            const rawNumVal = getStatValue(activeLevelObj);
-            const rawTrueMaxVal = getStatValue(trueMaxLevelObj) || rawNumVal || 1;
+            const rawVal = readRawStatEntry(activeLevelObj, idx, meta.key);
+            const rawTrueMaxVal = readRawStatEntry(trueMaxLevelObj, idx, meta.key) || rawVal || 1;
             const isMod = isStatModifiable(meta);
             const multiplier = isMod ? (MODIFIER_HERO_BOOST_MULTIPLIERS[activeModifierTab] || 1.00) : 1.00;
-            const baseNumVal = (typeof rawNumVal === 'number') ? Math.round(rawNumVal * multiplier * 100) / 100 : rawNumVal;
-            const maxVal = (typeof rawTrueMaxVal === 'number' && rawTrueMaxVal > 0) ? rawTrueMaxVal : 1;
-            const basePct = Math.min(100, Math.max(0, Math.round(((typeof baseNumVal === 'number' ? baseNumVal : 0) / maxVal) * 100)));
+            const baseVal = scaleStatValue(rawVal, multiplier);
+            const maxNum = getStatMaxNumber(rawTrueMaxVal);
+            const maxVal = (maxNum !== null && maxNum > 0) ? maxNum : 1;
+            const baseScalar = getStatMaxNumber(baseVal) ?? 0;
+            const basePct = Math.min(100, Math.max(0, Math.round((baseScalar / maxVal) * 100)));
             const statKey = meta.key ? `${meta.key}_${idx}` : `stat_${idx}`;
-            map[statKey] = { numVal: baseNumVal, pct: basePct };
+            map[statKey] = { numVal: baseVal, pct: basePct };
             if (!map[meta.key]) {
                 map[meta.key] = map[statKey];
             }
@@ -109,57 +171,50 @@ export function renderStatsProgressList(statsProgressList, data, levelsArray, cu
     const activeLevelObj = levelsArray[effective.effectiveLevel - 1] || levelsArray[0];
     const standardLevelObj = levelsArray[currentLevel - 1] || levelsArray[0];
     const trueMaxLevelObj = levelsArray[calculatedMaxLevel - 1] || levelsArray.at(-1);
+    const unitOptions = {
+        secondsSuffix: translate('time.secondsSuffix') || 's',
+        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
+    };
+    /** @type {Array<{ startVal: any, targetVal: any, vUnit: string }>} */
+    const animTargets = [];
 
     statsProgressList.innerHTML = data.statsMeta.map((meta, idx) => {
-        const getStatValue = (obj) => {
-            if (!obj) return 0;
-            if (Array.isArray(obj)) return obj[idx];
-            const raw = obj.stats ? obj.stats[meta.key] : obj[meta.key];
-            return typeof raw === 'object' ? raw.value : raw;
-        };
-
-        const rawNumVal = getStatValue(activeLevelObj);
-        const rawStandardNumVal = getStatValue(standardLevelObj);
-        const rawTrueMaxVal = getStatValue(trueMaxLevelObj) || rawNumVal || 1;
+        const rawVal = readRawStatEntry(activeLevelObj, idx, meta.key);
+        const rawStandardVal = readRawStatEntry(standardLevelObj, idx, meta.key);
+        const rawTrueMaxVal = readRawStatEntry(trueMaxLevelObj, idx, meta.key) || rawVal || 1;
         const isMod = isStatModifiable(meta);
         const multiplier = isMod ? (MODIFIER_HERO_BOOST_MULTIPLIERS[activeModifierTab] || 1.00) : 1.00;
 
-        const baseNumVal = (typeof rawNumVal === 'number') ? Math.round(rawNumVal * multiplier * 100) / 100 : rawNumVal;
-        const standardNumVal = (typeof rawStandardNumVal === 'number') ? Math.round(rawStandardNumVal * 100) / 100 : rawStandardNumVal;
-        const maxVal = (typeof rawTrueMaxVal === 'number' && rawTrueMaxVal > 0) ? rawTrueMaxVal : 1;
+        const baseVal = scaleStatValue(rawVal, multiplier);
+        const standardVal = scaleStatValue(rawStandardVal, 1);
+        const maxNum = getStatMaxNumber(rawTrueMaxVal);
+        const maxVal = (maxNum !== null && maxNum > 0) ? maxNum : 1;
 
         const statLabel = translate(`entities.stats.${meta.key}`);
-        const formatVal = (v, vUnit) => {
-            if (v === undefined || v === null) return '-';
-            if (typeof v !== 'number') return String(v);
-            const isInt = Number.isInteger(v);
-            const numStr = isInt ? formatNumber(Math.round(v)) : formatNumber(Math.round(v * 100) / 100);
-            if (vUnit === 'percentage' || vUnit === 'percent') return `${numStr}%`;
-            if (vUnit === 'seconds') return `${numStr}s`;
-            if (vUnit === 'tiles') return `${numStr} tiles`;
-            return numStr;
-        };
+        const baseScalar = getStatMaxNumber(baseVal) ?? 0;
+        const basePct = Math.min(100, Math.max(0, Math.round((baseScalar / maxVal) * 100)));
+        const statKey = meta.key ? `${meta.key}_${idx}` : `stat_${idx}`;
+        const prevModeData = previousModeMap ? (previousModeMap[statKey] || previousModeMap[meta.key]) : null;
+        const isModeAnim = prevModeData && prevModeData.numVal !== undefined && prevModeData.numVal !== null;
 
-        const basePct = Math.min(100, Math.max(0, Math.round(((typeof baseNumVal === 'number' ? baseNumVal : 0) / (typeof maxVal === 'number' ? maxVal : 1)) * 100)));
-        const prevModeData = previousModeMap ? previousModeMap[meta.key] : null;
-        const isModeAnim = prevModeData && typeof prevModeData.numVal === 'number';
-
-        const startVal = isModeAnim ? prevModeData.numVal : (animateEntry ? 0 : baseNumVal);
+        const zeroStart = isStatRange(baseVal) ? { min: 0, max: 0 } : 0;
+        const startVal = isModeAnim ? prevModeData.numVal : (animateEntry ? zeroStart : baseVal);
         const startPct = isModeAnim ? prevModeData.pct : (animateEntry ? 0 : basePct);
 
         const initialWidth = (animateEntry || isModeAnim) ? startPct : basePct;
-        const initialValDisplay = (animateEntry || isModeAnim) ? formatVal(startVal, meta.valueUnit) : formatVal(baseNumVal, meta.valueUnit);
+        const initialValDisplay = (animateEntry || isModeAnim)
+            ? formatStatValue(startVal, meta.valueUnit, unitOptions)
+            : formatStatValue(baseVal, meta.valueUnit, unitOptions);
 
-        const isModified = typeof baseNumVal === 'number' && typeof standardNumVal === 'number'
-            ? baseNumVal !== standardNumVal
-            : String(baseNumVal) !== String(standardNumVal);
+        const isModified = !areStatValuesEqual(baseVal, standardVal);
         const modifiedClass = isModified ? 'stat-val-modified' : '';
+        animTargets.push({ startVal, targetVal: baseVal, vUnit: meta.valueUnit });
 
         return `
             <div class="stat-progress-row" data-stat-idx="${idx}">
                 <div class="stat-label-line">
                     <span class="stat-name" title="${statLabel}"><span class="stat-name-text" data-i18n="entities.stats.${meta.key}">${statLabel}</span></span>
-                    <span class="stat-val"><span class="stat-val-number ${modifiedClass}" data-start-val="${startVal}" data-target-val="${baseNumVal}">${initialValDisplay}</span></span>
+                    <span class="stat-val"><span class="stat-val-number ${modifiedClass}">${initialValDisplay}</span></span>
                 </div>
                 <div class="progress-bar-bg">
                     <div class="progress-bar-fill ${(animateEntry || isModeAnim) ? 'is-initial-animating' : ''}" data-target-width="${basePct}" style="width: ${initialWidth}%;"></div>
@@ -181,30 +236,11 @@ export function renderStatsProgressList(statsProgressList, data, levelsArray, cu
                 });
 
                 statsProgressList.querySelectorAll('.stat-progress-row').forEach((row, idx) => {
-                    const meta = data.statsMeta[idx];
-                    if (!meta) return;
+                    const targetInfo = animTargets[idx];
+                    if (!targetInfo) return;
                     const numSpan = row.querySelector('.stat-val-number');
                     if (numSpan) {
-                        const startVal = parseFloat(numSpan.getAttribute('data-start-val') || '0');
-                        const targetVal = parseFloat(numSpan.getAttribute('data-target-val') || '0');
-                        if (!isNaN(startVal) && !isNaN(targetVal) && startVal !== targetVal) {
-                            const isIntStat = Number.isInteger(startVal) && Number.isInteger(targetVal);
-                            const formatAnimValue = (v, vUnit) => {
-                                if (v === undefined || v === null) return '-';
-                                if (typeof v !== 'number') return String(v);
-                                if (vUnit === 'seconds' || vUnit === 'tiles') {
-                                    const num = Math.round(v * 10) / 10;
-                                    return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-                                }
-                                const isInt = isIntStat || Number.isInteger(v);
-                                const num = isInt ? Math.round(v) : (Math.round(v * 10) / 10);
-                                if (vUnit === 'percentage' || vUnit === 'percent') return `${formatNumber(num)}%`;
-                                return formatNumber(num);
-                            };
-                            const delta = Math.abs(targetVal - startVal);
-                            const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(delta + 1) * 160)));
-                            animateValue(numSpan, startVal, targetVal, animDuration, (v) => formatAnimValue(v, meta.valueUnit));
-                        }
+                        animateStatElement(numSpan, targetInfo.startVal, targetInfo.targetVal, targetInfo.vUnit, unitOptions);
                     }
                 });
             });
@@ -245,64 +281,56 @@ export function updateStatsProgressHover(statsProgressList, data, levelsArray, c
     }
 
     const rowElements = statsProgressList.querySelectorAll('.stat-progress-row');
+    const unitOptions = {
+        secondsSuffix: translate('time.secondsSuffix') || 's',
+        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
+    };
 
     data.statsMeta.forEach((meta, idx) => {
         const rowEl = rowElements[idx];
         if (!rowEl) return;
 
-        const getStatValue = (obj) => {
-            if (!obj) return 0;
-            if (Array.isArray(obj)) return obj[idx];
-            const raw = obj.stats ? obj.stats[meta.key] : obj[meta.key];
-            return typeof raw === 'object' ? raw.value : raw;
-        };
-
-        const rawNumVal = getStatValue(activeLevelObj);
-        const rawTrueMaxVal = getStatValue(trueMaxLevelObj) || rawNumVal || 1;
+        const rawVal = readRawStatEntry(activeLevelObj, idx, meta.key);
+        const rawTrueMaxVal = readRawStatEntry(trueMaxLevelObj, idx, meta.key) || rawVal || 1;
         const isMod = isStatModifiable(meta);
         const multiplier = isMod ? (MODIFIER_HERO_BOOST_MULTIPLIERS[activeModifierTab] || 1.00) : 1.00;
 
-        const baseNumVal = (typeof rawNumVal === 'number') ? Math.round(rawNumVal * multiplier * 100) / 100 : rawNumVal;
-        const maxVal = (typeof rawTrueMaxVal === 'number' && rawTrueMaxVal > 0) ? rawTrueMaxVal : 1;
-
-        const formatVal = (v, vUnit) => {
-            if (v === undefined || v === null) return '-';
-            if (typeof v !== 'number') return String(v);
-            if (vUnit === 'seconds' || vUnit === 'tiles') {
-                const num = Math.round(v * 10) / 10;
-                return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-            }
-            const isInt = Number.isInteger(v);
-            const numStr = isInt ? formatNumber(Math.round(v)) : formatNumber(Math.round(v * 10) / 10);
-            if (vUnit === 'percentage' || vUnit === 'percent') return `${numStr}%`;
-            return numStr;
-        };
+        const baseVal = scaleStatValue(rawVal, multiplier);
+        const maxNum = getStatMaxNumber(rawTrueMaxVal);
+        const maxVal = (maxNum !== null && maxNum > 0) ? maxNum : 1;
 
         const isLowerBetter = meta.deltaType === 'decrease' || meta.lowerIsBetter === true || meta.key.toLowerCase().includes('cooldown');
-        const basePct = Math.min(100, Math.max(0, Math.round(((typeof baseNumVal === 'number' ? baseNumVal : 0) / (typeof maxVal === 'number' ? maxVal : 1)) * 100)));
+        const baseScalar = getStatMaxNumber(baseVal) ?? 0;
+        const basePct = Math.min(100, Math.max(0, Math.round((baseScalar / maxVal) * 100)));
 
         let mainWidth = basePct;
         let increaseWidth = basePct;
         let decreaseWidth = basePct;
         let isComparing = false;
 
-        const rawStandardNumVal = getStatValue(standardLevelObj);
-        const standardNumVal = (typeof rawStandardNumVal === 'number') ? Math.round(rawStandardNumVal * 100) / 100 : rawStandardNumVal;
+        const rawStandardVal = readRawStatEntry(standardLevelObj, idx, meta.key);
+        const standardVal = scaleStatValue(rawStandardVal, 1);
 
-        const isModified = typeof baseNumVal === 'number' && typeof standardNumVal === 'number'
-            ? baseNumVal !== standardNumVal
-            : String(baseNumVal) !== String(standardNumVal);
+        const isModified = !areStatValuesEqual(baseVal, standardVal);
         const modClass = isModified ? 'stat-val-modified' : '';
 
-        if (hoverLevelObj && hoverLevelObj !== activeLevelObj) {
-            const rawHoverVal = getStatValue(hoverLevelObj);
-            const hoverNumVal = (typeof rawHoverVal === 'number') ? Math.round(rawHoverVal * multiplier * 100) / 100 : rawHoverVal;
+        let hoverVal = null;
+        let diffVal = null;
+        let primaryDiff = 0;
 
-            if (typeof baseNumVal === 'number' && typeof hoverNumVal === 'number' && typeof maxVal === 'number' && maxVal > 0) {
-                const diff = Math.round((hoverNumVal - baseNumVal) * 100) / 100;
-                const isSame = diff === 0;
-                const isGain = isLowerBetter ? diff < 0 : diff > 0;
-                const hoverPct = Math.min(100, Math.max(0, Math.round((hoverNumVal / maxVal) * 100)));
+        if (hoverLevelObj && hoverLevelObj !== activeLevelObj) {
+            const rawHoverVal = readRawStatEntry(hoverLevelObj, idx, meta.key);
+            hoverVal = scaleStatValue(rawHoverVal, multiplier);
+            diffVal = computeStatDiffValue(hoverVal, baseVal);
+
+            if (diffVal !== null && !areStatValuesEqual(hoverVal, baseVal)) {
+                primaryDiff = isStatRange(diffVal)
+                    ? (diffVal.max !== 0 ? diffVal.max : diffVal.min)
+                    : diffVal;
+                const isSame = primaryDiff === 0;
+                const isGain = isLowerBetter ? primaryDiff < 0 : primaryDiff > 0;
+                const hoverScalar = getStatMaxNumber(hoverVal) ?? baseScalar;
+                const hoverPct = Math.min(100, Math.max(0, Math.round((hoverScalar / maxVal) * 100)));
 
                 if (!isSame) {
                     isComparing = true;
@@ -336,40 +364,24 @@ export function updateStatsProgressHover(statsProgressList, data, levelsArray, c
         const valEl = rowEl.querySelector('.stat-val');
         if (valEl) {
             const statKey = meta.key ? `${meta.key}_${idx}` : `stat_${idx}`;
-            if (isComparing && typeof baseNumVal === 'number' && hoverLevelObj) {
-                const rawHoverVal = getStatValue(hoverLevelObj);
-                const hoverNumVal = (typeof rawHoverVal === 'number') ? Math.round(rawHoverVal * multiplier * 100) / 100 : rawHoverVal;
-                const diff = (typeof hoverNumVal === 'number') ? Math.round((hoverNumVal - baseNumVal) * 100) / 100 : 0;
-                const diffSign = formatDiffVal(diff, meta.valueUnit, { tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles' });
-                const formattedBase = formatVal(baseNumVal, meta.valueUnit);
-                const formattedHover = formatVal(hoverNumVal, meta.valueUnit);
+            const isBaseNumeric = getStatMaxNumber(baseVal) !== null;
+            if (isComparing && isBaseNumeric && hoverVal !== null && diffVal !== null) {
+                const diffSign = formatDiffVal(diffVal, meta.valueUnit, unitOptions);
+                const formattedBase = formatStatValue(baseVal, meta.valueUnit, unitOptions);
+                const formattedHover = formatStatValue(hoverVal, meta.valueUnit, unitOptions);
 
-                const isGain = isLowerBetter ? diff < 0 : diff > 0;
+                const isGain = isLowerBetter ? primaryDiff < 0 : primaryDiff > 0;
                 const deltaTextClass = isGain ? 'val-increase' : 'val-decrease';
 
                 if (!/** @type {any} */ (statsProgressList).__lastHoveredValues) {
                     /** @type {any} */ (statsProgressList).__lastHoveredValues = {};
                 }
                 const prevHoverVal = /** @type {any} */ (statsProgressList).__lastHoveredValues[statKey];
-                const startVal = (prevHoverVal !== undefined && typeof prevHoverVal === 'number') ? prevHoverVal : baseNumVal;
-                /** @type {any} */ (statsProgressList).__lastHoveredValues[statKey] = hoverNumVal;
+                const startVal = (prevHoverVal !== undefined && getStatMaxNumber(prevHoverVal) !== null) ? prevHoverVal : baseVal;
+                /** @type {any} */ (statsProgressList).__lastHoveredValues[statKey] = hoverVal;
 
                 const existingCompare = valEl.querySelector('.stat-val-compare');
                 const existingHoverSpan = valEl.querySelector('.stat-val-hover');
-
-                const isIntStat = Number.isInteger(startVal) && Number.isInteger(hoverNumVal);
-                const formatAnimVal = (v, vUnit) => {
-                    if (v === undefined || v === null) return '-';
-                    if (typeof v !== 'number') return String(v);
-                    if (vUnit === 'seconds' || vUnit === 'tiles') {
-                        const num = Math.round(v * 10) / 10;
-                        return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-                    }
-                    const isInt = isIntStat || Number.isInteger(v);
-                    const num = isInt ? Math.round(v) : (Math.round(v * 10) / 10);
-                    if (vUnit === 'percentage' || vUnit === 'percent') return `${formatNumber(num)}%`;
-                    return formatNumber(num);
-                };
 
                 if (!existingCompare) {
                     valEl.innerHTML = `
@@ -380,24 +392,18 @@ export function updateStatsProgressHover(statsProgressList, data, levelsArray, c
                         </span>
                     `;
                     const newHoverSpan = valEl.querySelector('.stat-val-hover');
-                    if (newHoverSpan && typeof hoverNumVal === 'number' && startVal !== hoverNumVal) {
-                        const stepDelta = Math.abs(hoverNumVal - startVal);
-                        const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(stepDelta + 1) * 160)));
-                        animateValue(newHoverSpan, startVal, hoverNumVal, animDuration, (v) => `${formatAnimVal(v, meta.valueUnit)} (${diffSign})`);
+                    if (newHoverSpan) {
+                        animateStatElement(newHoverSpan, startVal, hoverVal, meta.valueUnit, unitOptions, ` (${diffSign})`);
                     }
                 } else if (existingHoverSpan) {
                     existingHoverSpan.className = `stat-val-hover ${deltaTextClass}`;
-                    if (typeof hoverNumVal === 'number' && startVal !== hoverNumVal) {
-                        const stepDelta = Math.abs(hoverNumVal - startVal);
-                        const animDuration = Math.min(450, Math.max(150, Math.round(Math.log10(stepDelta + 1) * 160)));
-                        animateValue(existingHoverSpan, startVal, hoverNumVal, animDuration, (v) => `${formatAnimVal(v, meta.valueUnit)} (${diffSign})`);
-                    }
+                    animateStatElement(existingHoverSpan, startVal, hoverVal, meta.valueUnit, unitOptions, ` (${diffSign})`);
                 }
             } else {
-                if (hoverLevelObj && hoverLevelObj !== activeLevelObj && typeof baseNumVal === 'number') {
-                    /** @type {any} */ (statsProgressList).__lastHoveredValues[statKey] = baseNumVal;
+                if (hoverLevelObj && hoverLevelObj !== activeLevelObj && isBaseNumeric) {
+                    /** @type {any} */ (statsProgressList).__lastHoveredValues[statKey] = baseVal;
                 }
-                valEl.innerHTML = `<span class="stat-val-number ${modClass}">${formatVal(baseNumVal, meta.valueUnit)}</span>`;
+                valEl.innerHTML = `<span class="stat-val-number ${modClass}">${formatStatValue(baseVal, meta.valueUnit, unitOptions)}</span>`;
             }
         }
 

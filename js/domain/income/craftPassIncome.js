@@ -1,19 +1,55 @@
-import { calculateBimonthlyIncome, calculateBimonthlyTraderOfferIncome, getPriceForTier } from '../../utils/incomeUtils.js';
+import { calculateBimonthlyIncome, getPriceForTier } from '../../utils/incomeUtils.js';
+import { MAX_TOWN_HALL } from '../../core/constants.js';
+import { oreChestRewardsNormal } from '../../data/heroJourneyData.js';
 import { craftPassData } from '../../data/incomeSources/craftPass.js';
-import { craftPassTraderData } from '../../data/incomeSources/traders.js';
 import { currencyData } from '../../data/pricingData.js';
 import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
+const MAX_CRAFT_CHEST_TH = Math.max(
+    ...Object.keys(oreChestRewardsNormal).map(Number).filter(n => Number.isFinite(n) && n > 0)
+);
+
 /**
- * Calculates ore income and costs for seasonal Craft Pass.
+ * Resolves TH-scaled average ore rewards from Craft Pass ore chests.
+ *
+ * @param {Partial<import('../../core/types.js').OreQuantity>} [chestCounts] - Number of shiny/glowy/starry ore chests.
+ * @param {number} [townHallLevel=MAX_TOWN_HALL] - Player Town Hall level.
+ * @returns {{ chestOres: import('../../core/types.js').OreQuantity, townHallLevel: number }}
+ */
+function resolveCraftPassChestOres(chestCounts, townHallLevel = MAX_TOWN_HALL) {
+    const rawTh = Number(townHallLevel);
+    const thVal = Number.isFinite(rawTh) && rawTh > 0 ? rawTh : MAX_TOWN_HALL;
+    const thClamped = Math.max(8, Math.min(MAX_CRAFT_CHEST_TH, thVal));
+    const tableRow = oreChestRewardsNormal[thClamped] || oreChestRewardsNormal[MAX_CRAFT_CHEST_TH];
+
+    return {
+        townHallLevel: thClamped,
+        chestOres: {
+            shiny: Math.round((tableRow?.shiny?.avg || 0) * (chestCounts?.shiny || 0)),
+            glowy: Math.round((tableRow?.glowy?.avg || 0) * (chestCounts?.glowy || 0)),
+            starry: Math.round((tableRow?.starry?.avg || 0) * (chestCounts?.starry || 0))
+        }
+    };
+}
+
+/**
+ * Calculates ore income and costs for seasonal Craft Pass, combining fixed track rewards
+ * with Town Hall scaled Ore Chest averages.
  *
  * @param {import('../../core/types.js').CraftPassIncomeState} [craftPassState={}]
+ * @param {number} [townHallLevel=MAX_TOWN_HALL] - Player Town Hall level for Ore Chest scaling.
  * @returns {import('../../core/types.js').IncomeResult}
  */
-export function calculateCraftPassIncome(craftPassState = {}) {
+export function calculateCraftPassIncome(craftPassState = {}, townHallLevel = MAX_TOWN_HALL) {
     const isBought = Boolean(craftPassState?.craftPass);
     const passConfig = isBought ? craftPassData.paid : craftPassData.free;
-    const bimonthlyOres = { shiny: passConfig.shiny, glowy: passConfig.glowy, starry: passConfig.starry };
+    const fixedOres = { shiny: passConfig.shiny, glowy: passConfig.glowy, starry: passConfig.starry };
+    const { chestOres, townHallLevel: resolvedTH } = resolveCraftPassChestOres(passConfig.chests, townHallLevel);
+    const bimonthlyOres = {
+        shiny: fixedOres.shiny + chestOres.shiny,
+        glowy: fixedOres.glowy + chestOres.glowy,
+        starry: fixedOres.starry + chestOres.starry
+    };
 
     const bimonthlyCosts = {};
     const monthlyCosts = {};
@@ -35,16 +71,8 @@ export function calculateCraftPassIncome(craftPassState = {}) {
     income.daily = { ...income.daily, ...dailyCosts };
     income.type = isBought ? 'paid' : 'free';
     income.craftPass = isBought;
+    income.fixedOres = fixedOres;
+    income.chestOres = chestOres;
+    income.townHallLevel = resolvedTH;
     return income;
-}
-
-/**
- * Calculates ore income and currency expenditure from Craft Pass Trader purchases.
- *
- * @param {import('../../core/types.js').CraftPassTraderIncomeState} [craftPassTraderState={}] - Craft Pass trader state.
- * @param {number} [availableCurrency=0] - Available seasonal Craft Currency.
- * @returns {import('../../core/types.js').IncomeResult} Composite Craft Pass trader income rates and summary.
- */
-export function calculateCraftPassTraderIncome(craftPassTraderState = {}, availableCurrency = 0) {
-    return calculateBimonthlyTraderOfferIncome(craftPassTraderData, craftPassTraderState, availableCurrency);
 }

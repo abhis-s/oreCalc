@@ -200,7 +200,7 @@ export function checkAndGenerateRecurringChips() {
     }
 
     // Bimonthly Seasonal Passes & Traders
-    for (const seasonalType of ['eventPass', 'eventTrader', 'craftPass', 'craftPassTrader']) {
+    for (const seasonalType of ['eventPass', 'eventTrader', 'craftPass']) {
         const seasonalSettings = settings[seasonalType];
         if (seasonalSettings?.monthly) {
             const seasonalSource = incomeData[seasonalType];

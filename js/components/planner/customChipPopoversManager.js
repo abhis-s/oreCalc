@@ -227,7 +227,7 @@ export function registerCustomChipsPopovers() {
     registerResetPopover('custom-chip-raid-medal-trader-glowy', 'glowy', () => state.derived?.incomeSources?.raidMedalTrader?.weekly?.glowy || 0);
     registerResetPopover('custom-chip-raid-medal-trader-starry', 'starry', () => state.derived?.incomeSources?.raidMedalTrader?.weekly?.starry || 0);
 
-    for (const sourceType of ['eventPass', 'eventTrader', 'craftPass', 'craftPassTrader']) {
+    for (const sourceType of ['eventPass', 'eventTrader', 'craftPass']) {
         const prefix = toKebabCase(sourceType);
         for (const oreType of ORE_TYPES) {
             registerResetPopover(`custom-chip-${prefix}-${oreType}`, oreType, () => state.derived?.incomeSources?.[sourceType]?.bimonthly?.[oreType] || 0);

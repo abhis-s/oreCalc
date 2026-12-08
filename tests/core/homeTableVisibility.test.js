@@ -18,7 +18,7 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         assert.equal(isHomeTableRowVisible('unknownSource', state), false);
     });
 
-    test('guest users (DEFAULT0) always see all 12 rows even when all disabling conditions are met', () => {
+    test('guest users (DEFAULT0) always see all 11 rows even when all disabling conditions are met', () => {
         state.savedPlayerTags = ['DEFAULT0'];
         state.income.shopOffers = { selectedSet: '0' };
         state.income.gems = { packs: { shiny: 0, glowy: 0, starry: 0 } };
@@ -28,7 +28,7 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         state.income.cwl = { hitsPerSeason: 0 };
 
         const homeTableSources = Object.keys(incomeData).filter(key => incomeData[key].showInHomeTable);
-        assert.equal(homeTableSources.length, 12);
+        assert.equal(homeTableSources.length, 11);
 
         for (const src of homeTableSources) {
             assert.equal(isHomeTableRowVisible(src, state), true, src);
@@ -116,9 +116,9 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         assert.equal(isHomeTableRowVisible('cwl', state), false);
     });
 
-    test('starBonus, raidMedalTrader, eventPass, eventTrader, craftPass, craftPassTrader are never hidden', () => {
+    test('starBonus, raidMedalTrader, eventPass, eventTrader, craftPass are never hidden', () => {
         state.savedPlayerTags = ['8PJYGUJC'];
-        const invariantSources = ['starBonus', 'raidMedalTrader', 'eventPass', 'eventTrader', 'craftPass', 'craftPassTrader'];
+        const invariantSources = ['starBonus', 'raidMedalTrader', 'eventPass', 'eventTrader', 'craftPass'];
         for (const src of invariantSources) {
             assert.equal(isHomeTableRowVisible(src, state), true);
         }

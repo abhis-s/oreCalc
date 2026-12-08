@@ -1,6 +1,5 @@
 import { translate } from '../../i18n/translator.js';
-import { resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatStatValue, resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
 
 /**
  * Renders recommendation badge with icon, target level, and localized tooltips.
@@ -176,19 +175,14 @@ export function renderPropertiesGrid(propsGrid, data) {
 export function renderStaticStats(staticStatsContent, data) {
     if (!staticStatsContent) return;
     if (data?.staticStats && data.staticStats.length > 0) {
-        const formatVal = (v, vUnit) => {
-            if (v === undefined || v === null) return '-';
-            const formattedNum = typeof v === 'number' ? formatNumber(v) : String(v);
-            if (vUnit === 'percentage' || vUnit === 'percent') return `${formattedNum}%`;
-            if (vUnit === 'seconds') return `${formattedNum}${translate('time.secondsSuffix')}`;
-            if (vUnit === 'tiles') return `${formattedNum} ${translate('views.equipment.tilesSuffix')}`;
-            if (typeof v === 'number') return formattedNum;
-            return String(v);
+        const unitOptions = {
+            secondsSuffix: translate('time.secondsSuffix') || 's',
+            tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
         };
 
         const rowsHTML = data.staticStats.map(stat => {
             const label = translate(`entities.stats.${stat.key}`);
-            const formattedVal = formatVal(stat.value, stat.valueUnit);
+            const formattedVal = formatStatValue(stat.value, stat.valueUnit, unitOptions);
             return `
                 <div class="stat-progress-row">
                     <div class="stat-label-line">

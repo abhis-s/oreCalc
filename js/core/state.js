@@ -30,7 +30,6 @@ export const DEFAULT_CUSTOM_CHIP_SETTINGS = Object.freeze({
     eventPass: Object.freeze({ monthly: false, shiny: 0, glowy: 0, starry: 0 }),
     eventTrader: Object.freeze({ monthly: false, shiny: 0, glowy: 0, starry: 0 }),
     craftPass: Object.freeze({ monthly: false, shiny: 0, glowy: 0, starry: 0 }),
-    craftPassTrader: Object.freeze({ monthly: false, shiny: 0, glowy: 0, starry: 0 }),
     clanWar: Object.freeze({ monthly: false, count: 0, shiny: 0, glowy: 0, starry: 0, result: 'win' }),
     cwl: Object.freeze({ monthly: false, count: 0, shiny: 0, glowy: 0, starry: 0, result: 'win' }),
     supercellEvents: Object.freeze({ globalOverride: false, shiny: 0, glowy: 0, starry: 0 }),
@@ -203,7 +202,6 @@ function getDefaultPlayerStateProperties() {
             },
             eventTrader: { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } },
             craftPass: { craftPass: false },
-            craftPassTrader: { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } },
             clanWar: {
                 enabled: false,
                 warsPerMonth: 8,
@@ -548,8 +546,7 @@ function ensureStateDefaults(s) {
                 if (!ps.income.eventTrader.packs) ps.income.eventTrader.packs = { shiny: 0, glowy: 0, starry: 0 };
 
                 if (!ps.income.craftPass) ps.income.craftPass = { craftPass: false };
-                if (!ps.income.craftPassTrader) ps.income.craftPassTrader = { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } };
-                if (!ps.income.craftPassTrader.packs) ps.income.craftPassTrader.packs = { shiny: 0, glowy: 0, starry: 0 };
+                if (Object.hasOwn(ps.income, 'craftPassTrader')) delete ps.income.craftPassTrader;
 
                 if (!ps.income.clanWar) {
                     ps.income.clanWar = {
@@ -685,6 +682,9 @@ function ensureStateDefaults(s) {
                     Object.entries(DEFAULT_CUSTOM_CHIP_SETTINGS).map(([k, v]) => [k, { ...v }])
                 );
             } else {
+                if (Object.hasOwn(ps.planner.calendar.customChipSettings, 'craftPassTrader')) {
+                    delete ps.planner.calendar.customChipSettings.craftPassTrader;
+                }
                 for (const key in DEFAULT_CUSTOM_CHIP_SETTINGS) {
                     if (!ps.planner.calendar.customChipSettings[key]) {
                         ps.planner.calendar.customChipSettings[key] = { ...DEFAULT_CUSTOM_CHIP_SETTINGS[key] };

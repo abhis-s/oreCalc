@@ -346,8 +346,7 @@ export function prefillModalInputs(type) {
 
         case 'eventPass':
         case 'eventTrader':
-        case 'craftPass':
-        case 'craftPassTrader': {
+        case 'craftPass': {
             const prefix = toKebabCase(type);
             const sourceOres = state.derived?.incomeSources?.[type]?.bimonthly || {};
             setVal(`custom-chip-${prefix}-shiny`, sourceOres.shiny || settings.shiny || 0);

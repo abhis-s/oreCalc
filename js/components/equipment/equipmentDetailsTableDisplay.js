@@ -2,16 +2,18 @@ import { getEquipmentUpgradeCost, getRequiredTownHall, usesStarryOre } from '../
 import { translate } from '../../i18n/translator.js';
 
 import {
+    areStatValuesEqual,
     computeEffectiveLevels,
+    computeStatDelta,
+    formatStatValue,
     isStatModifiable,
     MODIFIER_HERO_BOOST_MULTIPLIERS,
-    resolveModifierRecommendation
+    resolveModifierRecommendation,
+    scaleStatValue
 } from '../../domain/equipment/modifierCalculator.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
-
-import { computeStatDelta } from './equipmentDetailsModalData.js';
 
 /**
  * Renders level table headers, rows, town hall icons, step rows, delta tags, and totals row.
@@ -151,12 +153,16 @@ export function renderLevelTable(tableHead, tableBody, data, levelsArray, curren
 
         const rowClassAttr = rowClass ? `class="${rowClass}"` : '';
 
+        const statUnitOptions = {
+            secondsSuffix: translate('time.secondsSuffix') || 's',
+            tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
+        };
         const statCellsHTML = (data?.statsMeta || []).map((meta, metaIdx) => {
             const getStatVal = (obj) => {
                 if (!obj) return undefined;
                 if (Array.isArray(obj)) return obj[metaIdx];
                 const raw = obj.stats ? obj.stats[meta.key] : obj[meta.key];
-                return typeof raw === 'object' ? raw.value : raw;
+                return raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw;
             };
 
             const rawVal = getStatVal(lvlObj);
@@ -165,35 +171,16 @@ export function renderLevelTable(tableHead, tableBody, data, levelsArray, curren
             const isMod = isStatModifiable(meta);
             const multiplier = isMod ? (MODIFIER_HERO_BOOST_MULTIPLIERS[activeModifierTab] || 1.00) : 1.00;
 
-            const val = (rawVal !== undefined && rawVal !== null && typeof rawVal === 'number')
-                ? Math.round(rawVal * multiplier * 100) / 100
-                : rawVal;
-
-            const prevVal = (rawPrevVal !== undefined && rawPrevVal !== null && typeof rawPrevVal === 'number')
-                ? Math.round(rawPrevVal * multiplier * 100) / 100
-                : rawPrevVal;
+            const val = scaleStatValue(rawVal, multiplier);
+            const prevVal = scaleStatValue(rawPrevVal, multiplier);
 
             const deltaText = computeStatDelta(val, prevVal, meta.deltaType, meta.valueUnit || 'number', meta.category || 'ability');
             const isMainStat = meta.category === 'ability';
             const deltaClass = isMainStat ? 'delta-tag delta-tag-main' : 'delta-tag';
             const deltaHTML = deltaText ? `<span class="${deltaClass}">(${deltaText})</span>` : '';
-            const formatStatValue = (v, vUnit) => {
-                if (v === undefined || v === null) return '-';
-                if (typeof v !== 'number') return String(v);
-                if (vUnit === 'seconds' || vUnit === 'tiles') {
-                    const num = Math.round(v * 10) / 10;
-                    return `${formatNumber(num)}${vUnit === 'seconds' ? 's' : ' tiles'}`;
-                }
-                const isInt = Number.isInteger(v);
-                const numStr = isInt ? Math.round(v) : (Math.round(v * 10) / 10);
-                if (vUnit === 'percentage' || vUnit === 'percent') return `${formatNumber(numStr)}%`;
-                return formatNumber(numStr);
-            };
 
-            const displayVal = formatStatValue(val, meta.valueUnit);
-            const isModified = typeof val === 'number' && typeof rawVal === 'number'
-                ? val !== rawVal
-                : String(val) !== String(rawVal);
+            const displayVal = formatStatValue(val, meta.valueUnit, statUnitOptions);
+            const isModified = !areStatValuesEqual(val, rawVal);
             const cellValHTML = isModified ? `<span class="stat-val-modified">${displayVal}</span>` : `<span>${displayVal}</span>`;
 
             return `<td><span class="stat-cell-wrapper">${cellValHTML}${deltaHTML}</span></td>`;

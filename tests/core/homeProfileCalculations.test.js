@@ -1,5 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
+import { heroData } from '../../js/data/heroData.js';
 import { calculateEquipmentProgress, getOverallGradient } from '../../js/domain/equipment/equipmentProgressDomain.js';
 
 describe('Home Profile Equipment Progress Calculations Suite', () => {
@@ -39,16 +41,11 @@ describe('Home Profile Equipment Progress Calculations Suite', () => {
         const ownedHeroes = {
             'Barbarian King': { name: 'Barbarian King', level: 95 }
         };
-        const ownedEquipment = {
-            'Barbarian Puppet': 18,
-            'Rage Vial': 18,
-            'Earthquake Boots': 18,
-            'Vampstache': 18,
-            'Giant Gauntlet': 27,
-            'Spiky Ball': 27,
-            'Snake Bracelet': 27,
-            'Stick Horse': 27
-        };
+        const ownedEquipment = Object.fromEntries(
+            heroData.barbarianKing.equipment
+                .filter(equip => !equip.isUnreleased)
+                .map(equip => [equip.name, getEquipmentMaxLevel(equip.type)])
+        );
 
         const progress = calculateEquipmentProgress(ownedEquipment, ownedHeroes);
         assert.strictEqual(progress.shiny, 100);

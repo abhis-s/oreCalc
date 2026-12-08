@@ -214,7 +214,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
 
             const chipKeys = [
                 'custom', 'starBonus', 'shopOffers', 'gemTrader', 'raidMedalTrader',
-                'eventPass', 'eventTrader', 'craftPass', 'craftPassTrader', 'clanWar', 'cwl', 'supercellEvents', 'prospector'
+                'eventPass', 'eventTrader', 'craftPass', 'clanWar', 'cwl', 'supercellEvents', 'prospector'
             ];
 
             for (const key of chipKeys) {

@@ -3,7 +3,6 @@ import { translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 
-import { formatNumber } from '../../utils/numberFormatter.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
 /** @type {Map<string, Object | null>} */
@@ -219,45 +218,6 @@ export async function findValidEquipmentIndex(list, currentIdx, direction) {
         }
     }
     return -1;
-}
-
-/**
- * Computes difference / delta between current level stat value and previous level stat value.
- *
- * @param {number} [currentVal]
- * @param {number} [prevVal]
- * @param {'flat' | 'percent' | 'decrease'} [deltaType]
- * @param {string} [valueUnit='number']
- * @param {string} [category='ability']
- * @returns {string} Formatted difference tag (e.g. '+20%', '+0.5s', '+120') or empty string.
- */
-export function computeStatDelta(currentVal, prevVal, deltaType, valueUnit = 'number', category = 'ability') {
-    if (prevVal === undefined || prevVal === null || prevVal === 0 || currentVal === undefined || currentVal === null) {
-        return '';
-    }
-    const rawDiff = currentVal - prevVal;
-    if (rawDiff === 0) return '';
-    if (rawDiff < 0 && deltaType !== 'decrease') return '';
-
-    // Clean floating point precision issues (e.g. 0.20000000000000018 -> 0.2)
-    const diff = Math.round(rawDiff * 1000) / 1000;
-    const sign = diff < 0 ? '-' : '+';
-    const absDiff = Math.abs(diff);
-
-    let effectiveDeltaType = deltaType;
-    if (!effectiveDeltaType) {
-        effectiveDeltaType = category === 'heroBoost' ? 'percent' : 'flat';
-    }
-
-    if (effectiveDeltaType === 'flat' || effectiveDeltaType === 'decrease') {
-        return `${sign}${formatNumber(absDiff)}`;
-    } else {
-        const pct = Math.round((Math.abs(rawDiff) / prevVal) * 100);
-        if (pct > 99) {
-            return `${sign}${formatNumber(absDiff)}`;
-        }
-        return `${sign}${formatNumber(pct)}%`;
-    }
 }
 
 /**

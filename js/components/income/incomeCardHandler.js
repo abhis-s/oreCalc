@@ -1,4 +1,5 @@
-import { EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED } from '../../data/equipmentCommonData.js';
+import { EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED, getEquipmentUpgradeCost } from '../../data/equipmentCommonData.js';
+import { CRAFT_PASS_PRELEVEL, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { townHallStarBonusData } from '../../data/incomeSources/starBonus.js';
 import { getSupercellEventUrl } from '../../data/languagesData.js';
 import { currencyData } from '../../data/pricingData.js';
@@ -6,6 +7,7 @@ import { translate } from '../../i18n/translator.js';
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { state } from '../../core/state.js';
+import { getQuestChestReward } from '../../domain/income/heroJourneyIncome.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 
 import { getAddPlayerHelpContent, hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
@@ -100,9 +102,9 @@ export function initializeIncomeCardHandler() {
     window.addEventListener('resize', hideCardHelpPopover, { passive: true });
 }
 
-function getStarBonusThRewardsPopoverContent() {
+function resolveActiveTownHall(minTH = 1) {
     let currentTH = MAX_TOWN_HALL;
-    if (state.playerProfile && state.playerProfile.townHallLevel) {
+    if (state.playerProfile?.townHallLevel) {
         currentTH = Number(state.playerProfile.townHallLevel) || MAX_TOWN_HALL;
     } else {
         const activeTag = state.savedPlayerTags?.[0];
@@ -111,7 +113,95 @@ function getStarBonusThRewardsPopoverContent() {
             currentTH = Number(activePlayer.playerProfile.townHallLevel) || MAX_TOWN_HALL;
         }
     }
-    currentTH = Math.min(Math.max(currentTH, 1), MAX_TOWN_HALL);
+    return Math.min(Math.max(currentTH, minTH), MAX_TOWN_HALL);
+}
+
+function renderPopoverChestBreakdown(label, entries) {
+    const chips = entries.map(({ ore, altKey, text }) => `
+        <div class="chest-ore-inline-chip">
+            <span><strong>${text}</strong></span>
+            <clashcalc-assets-image src="assets/${ore}_ore.png" alt="${translate(altKey)}" class="ore-mini-icon"></clashcalc-assets-image>
+        </div>
+    `).join('');
+    return `
+        <div class="popover-chest-breakdown">
+            <div class="popover-range-label">${label}</div>
+            <div class="popover-chest-ranges-row">${chips}</div>
+        </div>
+    `;
+}
+
+function getCraftPassChestsPopoverContent() {
+    const currentTH = resolveActiveTownHall(8);
+    const reward = getQuestChestReward(currentTH, 'normal');
+    const chests = state.income?.craftPass?.craftPass ? craftPassData.paid.chests : craftPassData.free.chests;
+    const shinyCount = chests?.shiny || 0;
+    const glowyCount = chests?.glowy || 0;
+    const starryCount = chests?.starry || 0;
+    const thBadge = translate('views.equipment.thShort', { level: currentTH });
+
+    const header = `
+        <clashcalc-assets-image src="/assets/heroJourney/chest_ore.png" class="popover-img" alt="${translate('views.income.craftPass.chestsAlt')}" width="22" height="22"></clashcalc-assets-image>
+        <div class="popover-title-group">
+            <div class="popover-title">${translate('views.income.craftPass.chestsPopoverTitle')}</div>
+            <div class="popover-badge">${thBadge}</div>
+        </div>
+    `;
+
+    const avgSection = renderPopoverChestBreakdown(
+        translate('views.income.craftPass.chestsAvgLabel', { th: currentTH }),
+        [
+            { ore: 'shiny', altKey: 'entities.ores.shiny', text: formatNumber(reward.shiny * shinyCount) },
+            { ore: 'glowy', altKey: 'entities.ores.glowy', text: formatNumber(reward.glowy * glowyCount) },
+            { ore: 'starry', altKey: 'entities.ores.starry', text: formatNumber(reward.starry * starryCount) }
+        ]
+    );
+
+    const rangeSection = renderPopoverChestBreakdown(
+        translate('views.income.craftPass.perChestRangeLabel'),
+        [
+            { ore: 'shiny', altKey: 'entities.ores.shiny', text: `${formatNumber(reward.minShiny)} - ${formatNumber(reward.maxShiny)}` },
+            { ore: 'glowy', altKey: 'entities.ores.glowy', text: `${formatNumber(reward.minGlowy)} - ${formatNumber(reward.maxGlowy)}` },
+            { ore: 'starry', altKey: 'entities.ores.starry', text: `${formatNumber(reward.minStarry)} - ${formatNumber(reward.maxStarry)}` }
+        ]
+    );
+
+    const body = `<p>${translate('views.income.craftPass.chestsPopoverBody', { shiny: shinyCount, glowy: glowyCount, starry: starryCount })}</p>${avgSection}${rangeSection}`;
+    return { header, body, footer: null };
+}
+
+function getCraftPassPrelevelPopoverContent() {
+    const savedOres = { shiny: 0, glowy: 0, starry: 0 };
+    for (let lvl = 2; lvl <= CRAFT_PASS_PRELEVEL; lvl++) {
+        const step = getEquipmentUpgradeCost(lvl, 'legendary', 'modern');
+        savedOres.shiny += step.shiny || 0;
+        savedOres.glowy += step.glowy || 0;
+        savedOres.starry += step.starry || 0;
+    }
+
+    const header = `
+        <clashcalc-assets-image src="/assets/equipment/barbarian_king/BK_blizzard_axe.png" alt="${translate('entities.equipment.blizzardAxe')}" class="popover-img" width="22" height="22"></clashcalc-assets-image>
+        <div class="popover-title-group">
+            <div class="popover-title">${translate('views.income.craftPass.prelevelPopoverTitle')}</div>
+            <div class="popover-badge">${translate('views.income.craftPass.prelevelBadge', { level: CRAFT_PASS_PRELEVEL })}</div>
+        </div>
+    `;
+
+    const savedSection = renderPopoverChestBreakdown(
+        translate('views.income.craftPass.prelevelOreValueLabel', { level: CRAFT_PASS_PRELEVEL }),
+        [
+            { ore: 'shiny', altKey: 'entities.ores.shiny', text: formatNumber(savedOres.shiny) },
+            { ore: 'glowy', altKey: 'entities.ores.glowy', text: formatNumber(savedOres.glowy) },
+            { ore: 'starry', altKey: 'entities.ores.starry', text: formatNumber(savedOres.starry) }
+        ]
+    );
+
+    const body = `<p>${translate('views.income.craftPass.prelevelPopoverBody', { level: CRAFT_PASS_PRELEVEL })}</p>${savedSection}`;
+    return { header, body, footer: null };
+}
+
+function getStarBonusThRewardsPopoverContent() {
+    const currentTH = resolveActiveTownHall(1);
     const iconSrc = getTownHallIconUrl(currentTH);
 
     const title = translate('views.income.starBonus.thRewardsTitle');
@@ -202,6 +292,10 @@ function getIncomeCardPopoverContent(btnOrKey) {
     }
     if (infoKey === 'player.addPlayerHelp') {
         body = getAddPlayerHelpContent();
+    } else if (infoKey === 'views.income.craftPass.chestsPopoverTitle') {
+        return getCraftPassChestsPopoverContent();
+    } else if (infoKey === 'views.income.craftPass.prelevelPopoverTitle') {
+        return getCraftPassPrelevelPopoverContent();
     } else if (infoKey === 'views.income.starBonus.thRewardsTitle') {
         return getStarBonusThRewardsPopoverContent();
     } else if (infoKey === 'entities.magicItemDescriptions.starBonusSnack') {

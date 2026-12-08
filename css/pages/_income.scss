@@ -276,8 +276,7 @@
             }
         }
 
-        .supercell-events-container,
-        .craft-pass-trader-container {
+        .supercell-events-container {
             padding: 0 !important;
         }
 
@@ -615,10 +614,9 @@
     }
 }
 
-// --- 4. SUPERCELL EVENTS, CRAFT PASS TRADER & TOURNAMENTS ---
+// --- 4. SUPERCELL EVENTS & TOURNAMENTS ---
 
-.supercell-events-container,
-.craft-pass-trader-container {
+.supercell-events-container {
     padding: 0 ($spacing-lg + $spacing-xs);
     margin-bottom: 0;
     flex: 1;

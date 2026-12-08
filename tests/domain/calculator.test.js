@@ -2,6 +2,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { recalculateAll } from '../../js/core/calculator.js';
 import { getDefaultPlayerState, getDefaultState } from '../../js/core/state.js';
+import { getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
+import { heroData } from '../../js/data/heroData.js';
 
 describe('Master Calculator Domain Suite', () => {
     test('recalculateAll handles null gracefully', () => {
@@ -50,17 +52,17 @@ describe('Master Calculator Domain Suite', () => {
 
     test('recalculateAll overrides requiredOres with active post-max storage goal when all tracked equipment is maxed', () => {
         const defaultPlayer = getDefaultPlayerState();
-        // Set every hero's equipment to its max level (18 for common, 27 for epic)
+        // Set every hero's equipment to its canonical rarity max level
         const maxedHeroes = Object.fromEntries(
             Object.entries(defaultPlayer.heroes).map(([key, hero]) => [
                 key,
                 {
                     ...hero,
                     equipment: Object.fromEntries(
-                        Object.entries(hero.equipment || {}).map(([eqKey, eq]) => [
-                            eqKey,
-                            { ...eq, level: 27 }
-                        ])
+                        Object.entries(hero.equipment || {}).map(([eqKey, eq]) => {
+                            const equipDef = heroData[key]?.equipment?.find(e => e.key === eqKey);
+                            return [eqKey, { ...eq, level: getEquipmentMaxLevel(equipDef?.type || 'common') }];
+                        })
                     )
                 }
             ])

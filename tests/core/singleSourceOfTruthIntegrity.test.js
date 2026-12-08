@@ -13,6 +13,7 @@ import {
     CALENDAR_SETTINGS_DEFAULTS,
     STAR_BONUS_2X_DEFAULTS,
     STORAGE_KEYS,
+    MAX_TOWN_HALL,
     MAX_SAVED_PLAYERS,
     UNRANKED_LEAGUE_ID,
     LEGENDS_LEAGUE_ID,
@@ -22,13 +23,14 @@ import {
 import { CLAN_WAR_DEFAULTS, calculateClanWarIncome } from '../../js/domain/income/clanWarIncome.js';
 import { CWL_DEFAULTS, calculateCwlIncome } from '../../js/domain/income/cwlIncome.js';
 import { WAR_ORE_MAX_LIMITS, warOreTownHallValues, getWarOreValue } from '../../js/data/incomeSources/warOres.js';
-import { raidMedalTraderData, gemTraderData, eventTraderData, craftPassTraderData } from '../../js/data/incomeSources/traders.js';
+import { raidMedalTraderData, gemTraderData, eventTraderData } from '../../js/data/incomeSources/traders.js';
 import { shopOfferData } from '../../js/data/incomeSources/shopOffers.js';
 import { eventPassData } from '../../js/data/incomeSources/eventPass.js';
 import { townHallStarBonusData } from '../../js/data/incomeSources/starBonus.js';
 import { supercellEventsData } from '../../js/data/incomeSources/supercellEvents.js';
 import { conversionRates, oreMaxValues, storageCapacities } from '../../js/data/oreConversionData.js';
-import { EQUIPMENT_MAX_LEVELS, getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
+import { EQUIPMENT_MAX_LEVELS, getEquipmentMaxLevel, getTownHallCaps, getRequiredTownHall, heroUnlockTownHallMap } from '../../js/data/equipmentCommonData.js';
+import { CRAFT_PASS_PRELEVEL } from '../../js/data/incomeSources/craftPass.js';
 import { heroData } from '../../js/data/heroData.js';
 import { leagueTiers } from '../../js/data/leagueTiers.js';
 import { currencyData, priceTierRegistry } from '../../js/data/pricingData.js';
@@ -291,6 +293,85 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             assert.equal(getEquipmentMaxLevel(), 18);
         });
 
+        test('getTownHallCaps enforces monotonic Blacksmith progression caps across TH 1-19 and reaches EQUIPMENT_MAX_LEVELS', () => {
+            const expectedCapsByTH = {
+                8: { commonMax: 9, epicMax: 12, legendaryMax: 15 },
+                9: { commonMax: 9, epicMax: 12, legendaryMax: 15 },
+                10: { commonMax: 12, epicMax: 15, legendaryMax: 18 },
+                11: { commonMax: 12, epicMax: 15, legendaryMax: 18 },
+                12: { commonMax: 15, epicMax: 18, legendaryMax: 21 },
+                13: { commonMax: 15, epicMax: 18, legendaryMax: 21 },
+                14: { commonMax: 18, epicMax: 21, legendaryMax: 24 },
+                15: { commonMax: 18, epicMax: 24, legendaryMax: 27 },
+                16: { commonMax: 18, epicMax: 27, legendaryMax: 30 },
+                17: { commonMax: 18, epicMax: 27, legendaryMax: 30 },
+                18: { commonMax: 18, epicMax: 27, legendaryMax: 33 },
+                19: { commonMax: 18, epicMax: 27, legendaryMax: 33 }
+            };
+
+            let prev = { commonMax: 0, epicMax: 0, legendaryMax: 0 };
+            for (let th = 8; th <= MAX_TOWN_HALL; th++) {
+                const caps = getTownHallCaps(th);
+                assert.ok(Object.isFrozen(caps), `TH ${th} caps should be frozen`);
+                assert.equal(caps.commonMax, expectedCapsByTH[th].commonMax, `TH ${th} commonMax`);
+                assert.equal(caps.epicMax, expectedCapsByTH[th].epicMax, `TH ${th} epicMax`);
+                assert.equal(caps.legendaryMax, expectedCapsByTH[th].legendaryMax, `TH ${th} legendaryMax`);
+                assert.ok(caps.commonMax >= prev.commonMax, `TH ${th} commonMax monotonic`);
+                assert.ok(caps.epicMax >= prev.epicMax, `TH ${th} epicMax monotonic`);
+                assert.ok(caps.legendaryMax >= prev.legendaryMax, `TH ${th} legendaryMax monotonic`);
+                prev = caps;
+            }
+
+            assert.deepEqual(getTownHallCaps(7), getTownHallCaps(8));
+            assert.deepEqual(getTownHallCaps(1), getTownHallCaps(8));
+            assert.deepEqual(getTownHallCaps(MAX_TOWN_HALL + 1), getTownHallCaps(MAX_TOWN_HALL));
+
+            const maxCaps = getTownHallCaps(MAX_TOWN_HALL);
+            assert.equal(maxCaps.commonMax, EQUIPMENT_MAX_LEVELS.common);
+            assert.equal(maxCaps.epicMax, EQUIPMENT_MAX_LEVELS.epic);
+            assert.equal(maxCaps.legendaryMax, EQUIPMENT_MAX_LEVELS.legendary);
+            assert.ok(CRAFT_PASS_PRELEVEL <= getTownHallCaps(8).legendaryMax);
+        });
+
+        test('getRequiredTownHall derives consistently from getTownHallCaps across all rarities, levels, and hero unlock gates', () => {
+            const rarityCapKeys = [
+                { rarity: 'common', capKey: 'commonMax' },
+                { rarity: 'epic', capKey: 'epicMax' },
+                { rarity: 'legendary', capKey: 'legendaryMax' }
+            ];
+
+            for (const { rarity, capKey } of rarityCapKeys) {
+                const maxLvl = getEquipmentMaxLevel(rarity);
+                for (let lvl = 1; lvl <= maxLvl; lvl++) {
+                    const reqTH = getRequiredTownHall(lvl, rarity);
+                    assert.ok(getTownHallCaps(reqTH)[capKey] >= lvl, `${rarity} Lv ${lvl} requires TH ${reqTH}`);
+                    if (reqTH > 8) {
+                        assert.ok(
+                            getTownHallCaps(reqTH - 1)[capKey] < lvl,
+                            `${rarity} Lv ${lvl} should not be reachable at TH ${reqTH - 1}`
+                        );
+                    }
+                }
+            }
+
+            assert.equal(getRequiredTownHall(15, 'legendary', 'barbarianKing'), 8);
+            assert.equal(getRequiredTownHall(16, 'legendary', 'barbarianKing'), 10);
+            assert.equal(getRequiredTownHall(27, 'legendary', 'barbarianKing'), 15);
+            assert.equal(getRequiredTownHall(28, 'legendary', 'barbarianKing'), 16);
+            assert.equal(getRequiredTownHall(30, 'legendary', 'barbarianKing'), 16);
+            assert.equal(getRequiredTownHall(31, 'legendary', 'barbarianKing'), 18);
+            assert.equal(getRequiredTownHall(33, 'legendary', 'barbarianKing'), 18);
+
+            for (const [heroKey, unlockTH] of Object.entries(heroUnlockTownHallMap)) {
+                assert.equal(getRequiredTownHall(1, 'common', heroKey), Math.max(8, unlockTH), heroKey);
+                assert.equal(
+                    getRequiredTownHall(20, 'legendary', heroKey),
+                    Math.max(unlockTH, getRequiredTownHall(20, 'legendary')),
+                    heroKey
+                );
+            }
+        });
+
         test('All 45 equipment JSON definition files match rarity level caps', () => {
             const equipmentDir = path.join(projectRoot, 'js', 'data', 'equipment');
             const files = fs.readdirSync(equipmentDir).filter(f => f.endsWith('.json'));
@@ -315,7 +396,7 @@ describe('Single Source of Truth Integrity Test Suite', () => {
             }
         });
 
-        test('All hero equipment definitions in heroData.js have valid rarities and matching JSON definitions', () => {
+        test('All hero equipment definitions in heroData.js have valid rarities, release months, and matching JSON definitions', () => {
             const equipmentDir = path.join(projectRoot, 'js', 'data', 'equipment');
             const files = fs.readdirSync(equipmentDir).filter(f => f.endsWith('.json'));
             const jsonIds = new Set();
@@ -323,11 +404,18 @@ describe('Single Source of Truth Integrity Test Suite', () => {
                 const data = JSON.parse(fs.readFileSync(path.join(equipmentDir, file), 'utf8'));
                 jsonIds.add(data.id);
             }
+            const yearMonthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 
             for (const [heroKey, hero] of Object.entries(heroData)) {
                 assert.ok(Array.isArray(hero.equipment), heroKey);
                 for (const eq of hero.equipment) {
                     assert.ok(['common', 'epic', 'legendary'].includes(eq.type), `${heroKey}.${eq.key}: ${eq.type}`);
+                    if (eq.type === 'legendary') {
+                        assert.equal(typeof eq.releaseMonth, 'string', `${heroKey}.${eq.key} missing releaseMonth`);
+                        assert.match(eq.releaseMonth, yearMonthPattern, `${heroKey}.${eq.key}: invalid releaseMonth "${eq.releaseMonth}"`);
+                    } else if (eq.releaseMonth !== undefined) {
+                        assert.match(String(eq.releaseMonth), yearMonthPattern, `${heroKey}.${eq.key}: invalid releaseMonth "${eq.releaseMonth}"`);
+                    }
                     const snakeCaseId = eq.key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
                     assert.ok(jsonIds.has(snakeCaseId), `${heroKey}.${eq.key} (${snakeCaseId})`);
                 }
@@ -479,7 +567,6 @@ describe('Single Source of Truth Integrity Test Suite', () => {
                 'eventPass',
                 'eventTrader',
                 'craftPass',
-                'craftPassTrader',
                 'clanWar',
                 'cwl',
                 'supercellEvents',
@@ -676,7 +763,7 @@ describe('Single Source of Truth Integrity Test Suite', () => {
                 assert.ok(Object.isFrozen(offer), offer.id);
             }
 
-            assert.ok(Object.isFrozen(craftPassTraderData));
+            assert.ok(Object.isFrozen(eventTraderData));
 
             assert.throws(() => {
                 raidMedalTraderData[0].cost = 0;

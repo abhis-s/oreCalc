@@ -15,7 +15,7 @@ export const heroData = deepFreeze({
             { key: "spikyBall", name: "Spiky Ball", type: "epic", image: "assets/equipment/barbarian_king/BK_spiky_ball.png", heroJourneyNode: 180, inHeroJourneyPool: true },
             { key: "snakeBracelet", name: "Snake Bracelet", type: "epic", image: "assets/equipment/barbarian_king/BK_snake_bracelet.png", heroJourneyNode: 452, inHeroJourneyPool: true },
             { key: "stickHorse", name: "Stick Horse", type: "epic", image: "assets/equipment/barbarian_king/BK_stick_horse.png", inHeroJourneyPool: true },
-            { key: "blizzardAxe", name: "Blizzard Axe", type: "legendary", costSchedule: "modern", image: "assets/equipment/barbarian_king/BK_blizzard_axe.png", isUnreleased: true },
+            { key: "blizzardAxe", name: "Blizzard Axe", type: "legendary", costSchedule: "modern", releaseMonth: "2027-01", image: "assets/equipment/barbarian_king/BK_blizzard_axe.png", isUnreleased: true },
         ],
     },
     archerQueen: {

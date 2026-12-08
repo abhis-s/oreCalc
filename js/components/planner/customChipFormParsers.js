@@ -132,8 +132,7 @@ export async function parseCustomChipFormData(selectedType, state, customChips) 
             break;
         case 'eventPass':
         case 'eventTrader':
-        case 'craftPass':
-        case 'craftPassTrader': {
+        case 'craftPass': {
             const prefix = toKebabCase(selectedType);
             chipData.shiny = getNum(`custom-chip-${prefix}-shiny`, 0);
             chipData.glowy = getNum(`custom-chip-${prefix}-glowy`, 0);
