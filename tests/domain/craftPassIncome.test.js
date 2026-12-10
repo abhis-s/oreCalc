@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { calculateCraftPassIncome } from '../../js/domain/income/craftPassIncome.js';
-import { craftPassData } from '../../js/data/incomeSources/craftPass.js';
+import { CRAFT_PASS_CHEST_SCALE, craftPassData } from '../../js/data/incomeSources/craftPass.js';
 import { oreChestRewardsNormal } from '../../js/data/heroJourneyData.js';
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import { currencyData } from '../../js/data/pricingData.js';
@@ -13,9 +13,9 @@ describe('Craft Pass Income Domain Suite', () => {
         const result = calculateCraftPassIncome({ craftPass: false }, 8);
         const thRow = oreChestRewardsNormal[8];
         const expectedChest = {
-            shiny: Math.round(thRow.shiny.avg * craftPassData.free.chests.shiny),
-            glowy: Math.round(thRow.glowy.avg * craftPassData.free.chests.glowy),
-            starry: Math.round(thRow.starry.avg * craftPassData.free.chests.starry)
+            shiny: Math.round(thRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.shiny),
+            glowy: Math.round(thRow.glowy.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.glowy),
+            starry: Math.round(thRow.starry.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.starry)
         };
 
         assert.equal(result.type, 'free');
@@ -37,9 +37,9 @@ describe('Craft Pass Income Domain Suite', () => {
         const result = calculateCraftPassIncome({ craftPass: true }, 13);
         const thRow = oreChestRewardsNormal[13];
         const expectedChest = {
-            shiny: Math.round(thRow.shiny.avg * craftPassData.paid.chests.shiny),
-            glowy: Math.round(thRow.glowy.avg * craftPassData.paid.chests.glowy),
-            starry: Math.round(thRow.starry.avg * craftPassData.paid.chests.starry)
+            shiny: Math.round(thRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.shiny),
+            glowy: Math.round(thRow.glowy.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.glowy),
+            starry: Math.round(thRow.starry.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.starry)
         };
 
         assert.equal(result.type, 'paid');
@@ -63,7 +63,7 @@ describe('Craft Pass Income Domain Suite', () => {
     test('calculateCraftPassIncome safely handles undefined or null state input using MAX_TOWN_HALL', () => {
         const result = calculateCraftPassIncome(null);
         const maxRow = oreChestRewardsNormal[MAX_TOWN_HALL];
-        const expectedShiny = craftPassData.free.shiny + Math.round(maxRow.shiny.avg * craftPassData.free.chests.shiny);
+        const expectedShiny = craftPassData.free.shiny + Math.round(maxRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.shiny);
 
         assert.equal(result.type, 'free');
         assert.equal(result.craftPass, false);

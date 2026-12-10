@@ -2,6 +2,9 @@ import { deepFreeze } from '../../utils/objectUtils.js';
 
 export const CRAFT_PASS_PRELEVEL = 15;
 
+// Craft Pass ore chests pay half of the equivalent Hero Journey chests.
+export const CRAFT_PASS_CHEST_SCALE = 0.5;
+
 export const craftPassData = deepFreeze({
     free: {
         shiny: 4000,

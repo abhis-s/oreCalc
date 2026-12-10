@@ -99,7 +99,7 @@
     "tests/domain/clanWarIncome.test.js": "74bae99802c5d63dfea5cdafe739881463fc4b42011cabc7b4ff5ab28785317d",
     "tests/domain/comboPartitioning.test.js": "ecc451307c9bdb6271ea1be5976baaae2cb33d9dc3c7a9ce7d3b08e851650004",
     "tests/domain/comingSoonEquipmentDomain.test.js": "0cea352d23810a4c3089ad44a7a905b112f2253dd48d4dfe5fa0754bbba30499",
-    "tests/domain/craftPassIncome.test.js": "b6fa05ed1cd573cbf3f666276c74106f4d930658b7248bc6affcc0a1d5da3d0f",
+    "tests/domain/craftPassIncome.test.js": "81a643d649f190fb6596d3c249f0a2ea4a848ed58ff5c3ea0228f9e62fd1570b",
     "tests/domain/craftPassPrelevelDomain.test.js": "370b3bf9fb9ba9016b384f1106607e8d9992ad48c6f87cd894aa1e47f6d34769",
     "tests/domain/cwlIncome.test.js": "a41c937379b97bbde681ca5aa667bc43b4d2be92884e93311beaf9b873c044a4",
     "tests/domain/damageEngine.test.js": "3cc24e63c3ee0aa6e1560cc67b6ca1a4d2b5eefce235b5256ad9453cbb1c507e",

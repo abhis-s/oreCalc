@@ -1,7 +1,7 @@
 import { calculateBimonthlyIncome, getPriceForTier } from '../../utils/incomeUtils.js';
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { oreChestRewardsNormal } from '../../data/heroJourneyData.js';
-import { craftPassData } from '../../data/incomeSources/craftPass.js';
+import { CRAFT_PASS_CHEST_SCALE, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { currencyData } from '../../data/pricingData.js';
 import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
@@ -25,9 +25,9 @@ function resolveCraftPassChestOres(chestCounts, townHallLevel = MAX_TOWN_HALL) {
     return {
         townHallLevel: thClamped,
         chestOres: {
-            shiny: Math.round((tableRow?.shiny?.avg || 0) * (chestCounts?.shiny || 0)),
-            glowy: Math.round((tableRow?.glowy?.avg || 0) * (chestCounts?.glowy || 0)),
-            starry: Math.round((tableRow?.starry?.avg || 0) * (chestCounts?.starry || 0))
+            shiny: Math.round((tableRow?.shiny?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.shiny || 0)),
+            glowy: Math.round((tableRow?.glowy?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.glowy || 0)),
+            starry: Math.round((tableRow?.starry?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.starry || 0))
         }
     };
 }
