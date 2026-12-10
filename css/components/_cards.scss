@@ -807,14 +807,22 @@
             }
         }
 
+        .input-group-flex + .card-info-row {
+            margin-top: $spacing-md;
+        }
+
         .card-info-row {
             display: flex;
             align-items: center;
             gap: $spacing-sm;
             margin-bottom: $spacing-sm;
 
-            &:last-of-type {
+            &:last-of-type:not(:last-child) {
                 margin-bottom: $spacing-md;
+            }
+
+            &:last-child {
+                margin-bottom: 0;
             }
 
             .card-info-icon {

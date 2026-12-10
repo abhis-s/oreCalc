@@ -1,6 +1,6 @@
 import { MAX_TOWN_HALL } from '../core/constants.js';
 
-export const EQUIPMENT_STATS_LAST_UPDATED = "2026-12-08";
+export const EQUIPMENT_STATS_LAST_UPDATED = "2026-12-10";
 export const EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED = "2026-10-31";
 
 const CLASSIC_UPGRADE_COSTS = Object.freeze({

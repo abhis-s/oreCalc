@@ -8,12 +8,12 @@ import { incomeData } from '../../js/data/incomeSourceRegistry.js';
 import { getBimonthlyOccurrences, getScheduleDates } from '../../js/utils/dateUtils.js';
 
 describe('Event Pass & Craft Pass Schedule Architecture', () => {
-    test('craftPass schedule is configured with matching dates and active in January 2027', () => {
+    test('craftPass schedule is configured with matching dates and active in December 2026', () => {
         assert.equal(craftPassScheduleData.type, 'bimonthly');
         assert.equal(craftPassScheduleData.dateStart, 9);
         assert.equal(craftPassScheduleData.dateEnd, 23);
-        assert.deepEqual(craftPassScheduleData.availableMonths[2026], []);
-        assert.deepEqual(craftPassScheduleData.availableMonths[2027], [1]);
+        assert.deepEqual(craftPassScheduleData.availableMonths[2026], [12]);
+        assert.deepEqual(craftPassScheduleData.availableMonths[2027], []);
     });
 
     test('resolveEventPassAvailableMonths filters out any month containing Craft Pass', () => {
@@ -21,9 +21,9 @@ describe('Event Pass & Craft Pass Schedule Architecture', () => {
         assert.equal(eventPassBaseScheduleData.dateEnd, 28);
         const resolved = resolveEventPassAvailableMonths(eventPassBaseScheduleData.availableMonths, craftPassScheduleData.availableMonths);
 
-        // December 2026 is restored to Event Pass while Craft Pass schedules January 2027 only
-        assert.deepEqual(resolved[2026], [4, 6, 8, 10, 12]);
-        // 2027 remains every 2nd month (Craft Pass falls on odd month 1)
+        // December 2026 is excluded because Craft Pass runs in December 2026
+        assert.deepEqual(resolved[2026], [4, 6, 8, 10]);
+        // 2027 remains every 2nd month
         assert.deepEqual(resolved[2027], [2, 4, 6, 8, 10, 12]);
     });
 
@@ -44,10 +44,10 @@ describe('Event Pass & Craft Pass Schedule Architecture', () => {
         const eventTraderSchedule = incomeData.eventTrader.schedule;
         const craftPassSchedule = incomeData.craftPass.schedule;
 
-        assert.equal(craftPassSchedule.availableMonths[2026].includes(12), false);
-        assert.equal(craftPassSchedule.availableMonths[2027].includes(1), true);
-        assert.equal(eventPassSchedule.availableMonths[2026].includes(12), true);
-        assert.equal(eventTraderSchedule.availableMonths[2026].includes(12), true);
+        assert.equal(craftPassSchedule.availableMonths[2026].includes(12), true);
+        assert.equal(craftPassSchedule.availableMonths[2027].includes(1), false);
+        assert.equal(eventPassSchedule.availableMonths[2026].includes(12), false);
+        assert.equal(eventTraderSchedule.availableMonths[2026].includes(12), false);
 
         // Event pass occurs in October 2026 and February 2027
         assert.equal(eventPassSchedule.availableMonths[2026].includes(10), true);
@@ -58,10 +58,10 @@ describe('Event Pass & Craft Pass Schedule Architecture', () => {
         const craftMonths = incomeData.craftPass.schedule.availableMonths;
         const eventMonths = incomeData.eventPass.schedule.availableMonths;
 
-        // Month 0 is 0-indexed January (2027), Month 11 is 0-indexed December (2026)
-        assert.equal(getBimonthlyOccurrences(2026, 11, craftMonths), 0);
-        assert.equal(getBimonthlyOccurrences(2026, 11, eventMonths), 1);
-        assert.equal(getBimonthlyOccurrences(2027, 0, craftMonths), 1);
+        // Month 11 is 0-indexed December (2026), Month 0 is 0-indexed January (2027)
+        assert.equal(getBimonthlyOccurrences(2026, 11, craftMonths), 1);
+        assert.equal(getBimonthlyOccurrences(2026, 11, eventMonths), 0);
+        assert.equal(getBimonthlyOccurrences(2027, 0, craftMonths), 0);
         assert.equal(getBimonthlyOccurrences(2027, 0, eventMonths), 0);
 
         // Month 9 is 0-indexed October
@@ -73,13 +73,13 @@ describe('Event Pass & Craft Pass Schedule Architecture', () => {
         assert.equal(getBimonthlyOccurrences(2027, 1, eventMonths), 1);
     });
 
-    test('getScheduleDates returns valid date range for Craft Pass in January 2027', () => {
-        const dates = getScheduleDates(2027, 0, incomeData.craftPass.schedule);
+    test('getScheduleDates returns valid date range for Craft Pass in December 2026', () => {
+        const dates = getScheduleDates(2026, 11, incomeData.craftPass.schedule);
         assert.ok(dates.length > 0);
-        // Start date is January 9, 2027 (ends January 23, 2027)
+        // Start date is December 9, 2026 (ends December 23, 2026)
         assert.equal(dates[0].getUTCDate(), 9);
-        assert.equal(dates[0].getUTCMonth(), 0);
-        assert.equal(dates[0].getUTCFullYear(), 2027);
+        assert.equal(dates[0].getUTCMonth(), 11);
+        assert.equal(dates[0].getUTCFullYear(), 2026);
         assert.equal(dates.at(-1).getUTCDate(), 23);
     });
 });

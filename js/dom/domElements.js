@@ -40,15 +40,15 @@ export function initializeDOMElements() {
 
     populateTimeframeGrid('orecalc-income-star-bonus-card', ['daily', 'monthly'], 'star-bonus');
     populateTimeframeGrid('orecalc-income-shop-offers-card', ['monthly'], 'shop-offers');
+    populateTimeframeGrid('orecalc-income-clan-war-card', ['perWar', 'monthly'], 'clan-war');
+    populateTimeframeGrid('orecalc-income-cwl-card', ['perHit', 'monthly'], 'cwl');
     populateTimeframeGrid('orecalc-income-raid-medal-card', ['weekly', 'monthly'], 'raid-medal');
     populateTimeframeGrid('orecalc-income-gem-card', ['weekly', 'monthly'], 'gem');
     populateTimeframeGrid('orecalc-income-event-pass-card', ['bimonthly', 'monthly'], 'event-pass');
     populateTimeframeGrid('orecalc-income-event-trader-card', ['bimonthly', 'monthly'], 'event-trader');
     populateTimeframeGrid('orecalc-income-craft-pass-card', ['bimonthly', 'monthly'], 'craft-pass');
-    populateTimeframeGrid('orecalc-income-clan-war-card', ['perWar', 'monthly'], 'clan-war');
-    populateTimeframeGrid('orecalc-income-cwl-card', ['perHit', 'monthly'], 'cwl');
-    populateTimeframeGrid('orecalc-income-supercell-events-card', ['perEvent', 'monthly'], 'supercell-events');
     populateTimeframeGrid('orecalc-income-prospector-card', ['daily', 'monthly'], 'prospector');
+    populateTimeframeGrid('orecalc-income-supercell-events-card', ['perEvent', 'monthly'], 'supercell-events');
 
     const { drawer, tabs, fab } = getNavigationDOMElements();
 

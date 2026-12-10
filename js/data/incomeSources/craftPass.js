@@ -24,8 +24,8 @@ export const craftPassScheduleData = deepFreeze({
     dateStart: 9,
     dateEnd: 23,
     availableMonths: {
-        2026: [],
-        2027: [1],
+        2026: [12],
+        2027: [],
         2028: [],
         2029: [],
         2030: []

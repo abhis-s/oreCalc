@@ -10,24 +10,23 @@ import { getDefaultEquipmentUnlockLevel } from '../../js/domain/income/heroJourn
 
 describe('Craft Pass Pre-Level Domain Suite', () => {
     describe('isEligibleForCraftPassPrelevel', () => {
-        test('qualifies unowned Blizzard Axe while unreleased (2026-12 and 2027-01+) and enforces 2027-01 releaseMonth cutoff once released', () => {
+        test('qualifies unowned Blizzard Axe through its 2026-12 releaseMonth cutoff and enforces future releaseMonth/isUnreleased rules', () => {
             const state = { playerProfile: null };
-            const janStart = new Date(Date.UTC(2027, 0, 9, 0, 0, 0));
-            const janEnd = new Date(Date.UTC(2027, 0, 31, 23, 59, 59));
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2026-12'), true);
-            assert.equal(isEligibleForCraftPassPrelevel('Blizzard Axe', 'legendary', state, janStart), true);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, janEnd), true);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-05'), true);
+            const decStart = new Date(Date.UTC(2026, 11, 9, 0, 0, 0));
+            const decEnd = new Date(Date.UTC(2026, 11, 31, 23, 59, 59));
+            const janFirst = new Date(Date.UTC(2027, 0, 1, 0, 0, 0));
+            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, decStart), true);
+            assert.equal(isEligibleForCraftPassPrelevel('Blizzard Axe', 'legendary', state, '2026-12'), true);
+            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, decEnd), true);
+            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, janFirst), false);
+            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-01'), false);
 
-            const releasedRegistry = {
-                royalChampion: {
-                    equipment: [{ key: 'blizzardAxe', name: 'Blizzard Axe', type: 'Legendary', releaseMonth: '2027-01', isUnreleased: false }]
+            const unreleasedRegistry = {
+                barbarianKing: {
+                    equipment: [{ key: 'blizzardAxe', name: 'Blizzard Axe', type: 'Legendary', releaseMonth: '2027-01', isUnreleased: true }]
                 }
             };
-            const febFirst = new Date(Date.UTC(2027, 1, 1, 0, 0, 0));
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, janEnd, releasedRegistry), true);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, febFirst, releasedRegistry), false);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-02', releasedRegistry), false);
+            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-05', unreleasedRegistry), true);
         });
 
         test('disqualifies Blizzard Axe when already owned by the player', () => {
