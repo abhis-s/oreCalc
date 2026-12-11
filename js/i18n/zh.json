@@ -995,14 +995,14 @@
             "detailsAttribution": "页面布局设计参考了 <a href=\"https://www.clash.ninja/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">Clash Ninja<svg class=\"open-in-new-icon\"><use href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\"></use></svg></a>。",
             "detailsNotAvailableDesc": "暂无该装备的详细等级属性与升级数据明细。",
             "economyNotice": {
-                "point1": "传奇稀有度与暴雪战斧：已随铸造活动正式上线（8 级大本营免费解锁）。满级为 33 级（共需 79,760 闪亮、5,100 璀璨、705 星辉矿石）。",
-                "point2": "更低的升级消耗：新增及后续史诗与传奇装备升至 27 级所需的璀璨矿石减少 170、星辉矿石减少 50。",
+                "point1": "传奇稀有度与暴雪战斧：将于 12 月通过铸造活动登场（8 级大本营免费解锁）。满级为 33 级（共需 79,760 闪亮、5,100 璀璨、705 星辉矿石）。",
+                "point2": "降低升级消耗：后续史诗与传奇装备升至 27 级所需璀璨矿石减少 170、星辉矿石减少 50。",
                 "point3": "追赶折扣：在未来更新中，较早推出的史诗装备将随阶段调整逐步降低升级费用。",
                 "readArticle": "阅读官方公告",
-                "reopenDesc": "查看矿石经济调整与升级费用降低详情。",
+                "reopenDesc": "查看官方公布的矿石经济调整与升级降价详情。",
                 "reopenLabel": "矿石经济调整",
-                "summary": "Supercell 已伴随全新传奇装备稀有度推出矿石经济调整方案。",
-                "title": "矿石经济与升级费用调整"
+                "summary": "Supercell 已公布矿石经济调整方案以及全新“传奇装备”稀有度的相关规划。",
+                "title": "即将推出的矿石经济与升级费用调整"
             },
             "emptyState": {
                 "maxedDesc": "你已将所有装备升级至当前最高等级。",
@@ -1241,18 +1241,9 @@
                 "warsPerMonth": "每月部落对战次数"
             },
             "craftPass": {
-                "chestsAlt": "矿石宝箱",
-                "chestsAvgLabel": "宝箱矿石总均值（大本营 {th} 级）",
-                "chestsInfo": "包含随大本营 {th} 级缩放的 {shiny} 闪亮、{glowy} 璀璨和 {starry} 星辉矿石宝箱。",
-                "chestsPopoverBody": "免费和付费路线均包含 {shiny} 闪亮、{glowy} 璀璨和 {starry} 星辉矿石宝箱。掉落数量随大本营等级缩放，并按均值计入收益计算。",
-                "chestsPopoverTitle": "铸造活动矿石宝箱",
-                "help": "铸造令牌是一个季节性活动令牌，推出首发传奇装备。免费路线包含 4,000 闪亮、150 璀璨和 32 星辉矿石，以及随大本营等级缩放的矿石宝箱（3 闪亮、3 璀璨、2 星辉）。购买令牌可额外获得 +14,500 闪亮、+750 璀璨和 +145 星辉矿石，并自动将符合条件的未拥有传奇装备解锁并预升至 15 级。",
-                "perChestRangeLabel": "单个宝箱（按大本营缩放）",
-                "prelevelBadge": "{level} 级",
-                "prelevelInfo": "购买后会以 {level} 级解锁符合条件的未拥有传奇装备。",
-                "prelevelOreValueLabel": "节省矿石（{level} 级）",
-                "prelevelPopoverBody": "购买铸造令牌会将首发传奇装备直接解锁至 {level} 级，节省下方所示的升级矿石。若此前已对其升级，至多 {level} 级所消耗的矿石都会全额返还（即使超出仓库上限）。",
-                "prelevelPopoverTitle": "传奇装备预升级",
+                "chestsAlt": "Ore Chest",
+                "help": "铸造令牌是一个季节性活动令牌，推出首发传奇装备。购买该令牌可自动解锁符合条件的未拥有传奇装备并直接升至 15 级。",
+                "prelevelBadge": "Level {level}",
                 "title": "铸造令牌"
             },
             "cwl": {
