@@ -995,14 +995,14 @@
             "detailsAttribution": "Düzen tasarımı <a href=\"https://www.clash.ninja/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">Clash Ninja<svg class=\"open-in-new-icon\"><use href=\"#icon-open-in-new\" xlink:href=\"#icon-open-in-new\"></use></svg></a> adresinden esinlenilmiştir.",
             "detailsNotAvailableDesc": "Bu ekipman için detaylı seviye istatistikleri ve yükseltme bilgileri henüz mevcut değil.",
             "economyNotice": {
-                "point1": "Efsanevi Nadirlik & Fırtına Baltası: Üretim Etkinliği ile yayınlandı (BB 8'de ücretsiz açılır). Maksimum seviye 33 (toplam 79.760 Parlak, 5.100 Işıltılı, 705 Yıldız Cevher).",
-                "point2": "Daha Düşük Yükseltme Maliyetleri: Yeni ve gelecek Destansı ile Efsanevi ekipmanların 27. seviyeye ulaşması için gereken Işıltılı (-170) ve Yıldız (-50) cevher maliyeti daha düşüktür.",
+                "point1": "Efsanevi Nadirlik & Fırtına Baltası: Aralık ayında Üretim Etkinliği ile geliyor (BB 8'de ücretsiz açılır). Maksimum seviye 33 (toplam 79.760 Parlak, 5.100 Işıltılı, 705 Yıldız Cevher).",
+                "point2": "Daha Düşük Yükseltme Maliyetleri: Gelecekteki Destansı ve Efsanevi ekipmanların 27. seviyeye ulaşması için gereken Işıltılı (-170) ve Yıldız (-50) cevher maliyeti azalacak.",
                 "point3": "Yakalama İndirimleri: Gelecek güncellemelerde eski Destansı ekipmanların yükseltme maliyetleri aşamalı indirimlerle zamanla ucuzlayacak.",
                 "readArticle": "Resmi Blog Yazısını Oku",
-                "reopenDesc": "Cevher ekonomisi değişikliklerini ve maliyet indirimlerini inceleyin.",
+                "reopenDesc": "Duyurulan cevher ekonomisi değişikliklerini ve maliyet indirimlerini inceleyin.",
                 "reopenLabel": "Cevher Ekonomisi Değişiklikleri",
-                "summary": "Supercell, yeni Efsanevi Ekipman nadirliği ile birlikte cevher ekonomisinde düzenlemeler getirdi.",
-                "title": "Cevher Ekonomisi ve Yükseltme Maliyeti Değişiklikleri"
+                "summary": "Supercell, yeni Efsanevi Ekipman nadirliği ile birlikte cevher ekonomisinde yapılacak düzenlemeleri duyurdu.",
+                "title": "Yaklaşan Cevher Ekonomisi ve Yükseltme Maliyeti Değişiklikleri"
             },
             "emptyState": {
                 "maxedDesc": "Tüm ekipmanları maksimum seviyesine yükselttiniz.",
@@ -1241,18 +1241,9 @@
                 "warsPerMonth": "Aylık Savaşlar"
             },
             "craftPass": {
-                "chestsAlt": "Cevher Sandığı",
-                "chestsAvgLabel": "Toplam Sandık Ortalaması (BB {th})",
-                "chestsInfo": "BB {th} seviyesine göre ölçeklenen {shiny} Parlak, {glowy} Işıltılı ve {starry} Yıldız Cevher Sandığı içerir.",
-                "chestsPopoverBody": "Hem ücretsiz hem de ücretli yollar {shiny} Parlak, {glowy} Işıltılı ve {starry} Yıldız Cevher Sandığı verir. Miktarlar Belediye Binası seviyenize göre ölçeklenir ve hesaplamalarda ortalama değerler kullanılır.",
-                "chestsPopoverTitle": "Üretim Etkinliği Cevher Sandıkları",
-                "help": "Üretim Bileti, ilk Efsanevi ekipmanları sunan sezonluk bir etkinlik biletidir. Ücretsiz aşamalar 4.000 Parlak, 150 Işıltılı ve 32 Yıldız Cevher ile Belediye Binası seviyesine göre ölçeklenen Cevher Sandıkları (3 Parlak, 3 Işıltılı, 2 Yıldız) içerir. Bileti satın almak +14.500 Parlak, +750 Işıltılı ve +145 Yıldız Cevher ekler ve uygun henüz sahip olunmayan Efsanevi ekipmanların kilidini otomatik olarak açıp Seviye 15'e yükseltir.",
-                "perChestRangeLabel": "Sandık Başına BB Ölçekli Aralık",
-                "prelevelBadge": "Seviye {level}",
-                "prelevelInfo": "Satın alındığında uygun olan sahip olunmayan Efsanevi ekipmanlar Seviye {level} olarak açılır.",
-                "prelevelOreValueLabel": "Tasarruf Edilen Cevher (Seviye {level})",
-                "prelevelPopoverBody": "Üretim Bileti satın almak, yeni Efsanevi ekipmanı Seviye {level} olarak açar ve aşağıdaki yükseltme cevherlerinden tasarruf sağlar. Yükseltmeye zaten başladıysanız, Seviye {level}’a kadar harcanan cevherler depo kapasitesini aşsa bile iade edilir.",
-                "prelevelPopoverTitle": "Efsanevi Ön Seviye",
+                "chestsAlt": "Ore Chest",
+                "help": "Üretim Bileti, ilk Efsanevi ekipmanları sunan sezonluk bir etkinlik biletidir. Bileti satın almak, uygun olan henüz sahip olunmayan Efsanevi ekipmanların kilidini otomatik olarak açar ve Seviye 15'e yükseltir.",
+                "prelevelBadge": "Level {level}",
                 "title": "Üretim Bileti"
             },
             "cwl": {
