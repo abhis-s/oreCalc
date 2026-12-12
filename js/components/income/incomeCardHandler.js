@@ -1,5 +1,5 @@
 import { EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED, getEquipmentUpgradeCost } from '../../data/equipmentCommonData.js';
-import { CRAFT_PASS_CHEST_SCALE, CRAFT_PASS_PRELEVEL, craftPassData } from '../../data/incomeSources/craftPass.js';
+import { CRAFT_PASS_PRELEVEL, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { townHallStarBonusData } from '../../data/incomeSources/starBonus.js';
 import { getSupercellEventUrl } from '../../data/languagesData.js';
 import { currencyData } from '../../data/pricingData.js';
@@ -7,7 +7,7 @@ import { translate } from '../../i18n/translator.js';
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { state } from '../../core/state.js';
-import { getQuestChestReward } from '../../domain/income/heroJourneyIncome.js';
+import { getCraftPassChestReward } from '../../domain/income/craftPassIncome.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 
 import { getAddPlayerHelpContent, hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
@@ -131,16 +131,9 @@ function renderPopoverChestBreakdown(label, entries) {
     `;
 }
 
-function scaleCraftPassChestReward(reward) {
-    return Object.fromEntries(Object.entries(reward).map(([key, value]) => [
-        key,
-        typeof value === 'number' ? Math.round(value * CRAFT_PASS_CHEST_SCALE) : value
-    ]));
-}
-
 function getCraftPassChestsPopoverContent() {
     const currentTH = resolveActiveTownHall(8);
-    const reward = scaleCraftPassChestReward(getQuestChestReward(currentTH, 'normal'));
+    const reward = getCraftPassChestReward(currentTH);
     const chests = state.income?.craftPass?.craftPass ? craftPassData.paid.chests : craftPassData.free.chests;
     const shinyCount = chests?.shiny || 0;
     const glowyCount = chests?.glowy || 0;

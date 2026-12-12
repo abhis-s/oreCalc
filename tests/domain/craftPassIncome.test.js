@@ -1,21 +1,55 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { calculateCraftPassIncome } from '../../js/domain/income/craftPassIncome.js';
-import { CRAFT_PASS_CHEST_SCALE, craftPassData } from '../../js/data/incomeSources/craftPass.js';
-import { oreChestRewardsNormal } from '../../js/data/heroJourneyData.js';
+import { calculateCraftPassIncome, getCraftPassChestReward } from '../../js/domain/income/craftPassIncome.js';
+import { craftPassChestRewards, craftPassData } from '../../js/data/incomeSources/craftPass.js';
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import { currencyData } from '../../js/data/pricingData.js';
 import { getPriceForTier } from '../../js/utils/incomeUtils.js';
 
 describe('Craft Pass Income Domain Suite', () => {
+    test('getCraftPassChestReward matches registry, satisfies min <= avg <= max, and is monotonic across Town Halls', () => {
+        const thLevels = Object.keys(craftPassChestRewards).map(Number).sort((a, b) => a - b);
+        let prevShiny = 0;
+        let prevGlowy = 0;
+        let prevStarry = 0;
+
+        for (const th of thLevels) {
+            const expected = craftPassChestRewards[th];
+            const reward = getCraftPassChestReward(th);
+
+            assert.equal(reward.townHallLevel, th);
+            assert.equal(reward.shiny, expected.shiny.avg);
+            assert.equal(reward.minShiny, expected.shiny.min);
+            assert.equal(reward.maxShiny, expected.shiny.max);
+            assert.equal(reward.glowy, expected.glowy.avg);
+            assert.equal(reward.minGlowy, expected.glowy.min);
+            assert.equal(reward.maxGlowy, expected.glowy.max);
+            assert.equal(reward.starry, expected.starry.avg);
+            assert.equal(reward.minStarry, expected.starry.min);
+            assert.equal(reward.maxStarry, expected.starry.max);
+
+            assert.equal((reward.minShiny + reward.maxShiny) / 2, reward.shiny);
+            assert.equal((reward.minGlowy + reward.maxGlowy) / 2, reward.glowy);
+            assert.equal((reward.minStarry + reward.maxStarry) / 2, reward.starry);
+
+            assert.ok(reward.shiny >= prevShiny);
+            assert.ok(reward.glowy >= prevGlowy);
+            assert.ok(reward.starry >= prevStarry);
+
+            prevShiny = reward.shiny;
+            prevGlowy = reward.glowy;
+            prevStarry = reward.starry;
+        }
+    });
+
     test('calculateCraftPassIncome returns free fixed + TH-scaled chest rewards and zero costs when craft pass is inactive', () => {
         const result = calculateCraftPassIncome({ craftPass: false }, 8);
-        const thRow = oreChestRewardsNormal[8];
+        const thRow = craftPassChestRewards[8];
         const expectedChest = {
-            shiny: Math.round(thRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.shiny),
-            glowy: Math.round(thRow.glowy.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.glowy),
-            starry: Math.round(thRow.starry.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.starry)
+            shiny: Math.round(thRow.shiny.avg * craftPassData.free.chests.shiny),
+            glowy: Math.round(thRow.glowy.avg * craftPassData.free.chests.glowy),
+            starry: Math.round(thRow.starry.avg * craftPassData.free.chests.starry)
         };
 
         assert.equal(result.type, 'free');
@@ -35,11 +69,11 @@ describe('Craft Pass Income Domain Suite', () => {
 
     test('calculateCraftPassIncome calculates paid fixed + TH-scaled chest rewards and tier costs when active', () => {
         const result = calculateCraftPassIncome({ craftPass: true }, 13);
-        const thRow = oreChestRewardsNormal[13];
+        const thRow = craftPassChestRewards[13];
         const expectedChest = {
-            shiny: Math.round(thRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.shiny),
-            glowy: Math.round(thRow.glowy.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.glowy),
-            starry: Math.round(thRow.starry.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.paid.chests.starry)
+            shiny: Math.round(thRow.shiny.avg * craftPassData.paid.chests.shiny),
+            glowy: Math.round(thRow.glowy.avg * craftPassData.paid.chests.glowy),
+            starry: Math.round(thRow.starry.avg * craftPassData.paid.chests.starry)
         };
 
         assert.equal(result.type, 'paid');
@@ -62,8 +96,8 @@ describe('Craft Pass Income Domain Suite', () => {
 
     test('calculateCraftPassIncome safely handles undefined or null state input using MAX_TOWN_HALL', () => {
         const result = calculateCraftPassIncome(null);
-        const maxRow = oreChestRewardsNormal[MAX_TOWN_HALL];
-        const expectedShiny = craftPassData.free.shiny + Math.round(maxRow.shiny.avg * CRAFT_PASS_CHEST_SCALE * craftPassData.free.chests.shiny);
+        const maxRow = craftPassChestRewards[MAX_TOWN_HALL];
+        const expectedShiny = craftPassData.free.shiny + Math.round(maxRow.shiny.avg * craftPassData.free.chests.shiny);
 
         assert.equal(result.type, 'free');
         assert.equal(result.craftPass, false);

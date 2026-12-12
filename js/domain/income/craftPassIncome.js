@@ -1,13 +1,40 @@
 import { calculateBimonthlyIncome, getPriceForTier } from '../../utils/incomeUtils.js';
 import { MAX_TOWN_HALL } from '../../core/constants.js';
-import { oreChestRewardsNormal } from '../../data/heroJourneyData.js';
-import { CRAFT_PASS_CHEST_SCALE, craftPassData } from '../../data/incomeSources/craftPass.js';
+import { craftPassChestRewards, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { currencyData } from '../../data/pricingData.js';
 import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 
-const MAX_CRAFT_CHEST_TH = Math.max(
-    ...Object.keys(oreChestRewardsNormal).map(Number).filter(n => Number.isFinite(n) && n > 0)
-);
+const CRAFT_CHEST_TH_LEVELS = Object.keys(craftPassChestRewards)
+    .map(Number)
+    .filter(n => Number.isFinite(n) && n > 0);
+const MIN_CRAFT_CHEST_TH = Math.min(...CRAFT_CHEST_TH_LEVELS);
+const MAX_CRAFT_CHEST_TH = Math.max(...CRAFT_CHEST_TH_LEVELS);
+
+/**
+ * Evaluates per-chest ore rewards for Craft Event Ore Chests at a given Town Hall level.
+ *
+ * @param {number} [townHallLevel=MAX_TOWN_HALL] - Player Town Hall level.
+ * @returns {import('../../core/types.js').OreQuantity & Record<string, number>} Average, min/max ore rewards, and clamped Town Hall level.
+ */
+export function getCraftPassChestReward(townHallLevel = MAX_TOWN_HALL) {
+    const rawTh = Number(townHallLevel);
+    const thVal = Number.isFinite(rawTh) && rawTh > 0 ? rawTh : MAX_TOWN_HALL;
+    const thClamped = Math.min(Math.max(thVal, MIN_CRAFT_CHEST_TH), MAX_CRAFT_CHEST_TH);
+    const rewards = craftPassChestRewards[thClamped] || craftPassChestRewards[MAX_CRAFT_CHEST_TH];
+
+    return {
+        townHallLevel: thClamped,
+        shiny: Math.round(rewards.shiny.avg),
+        glowy: Math.round(rewards.glowy.avg),
+        starry: Math.round(rewards.starry.avg),
+        minShiny: rewards.shiny.min,
+        maxShiny: rewards.shiny.max,
+        minGlowy: rewards.glowy.min,
+        maxGlowy: rewards.glowy.max,
+        minStarry: rewards.starry.min,
+        maxStarry: rewards.starry.max
+    };
+}
 
 /**
  * Resolves TH-scaled average ore rewards from Craft Pass ore chests.
@@ -17,17 +44,14 @@ const MAX_CRAFT_CHEST_TH = Math.max(
  * @returns {{ chestOres: import('../../core/types.js').OreQuantity, townHallLevel: number }}
  */
 function resolveCraftPassChestOres(chestCounts, townHallLevel = MAX_TOWN_HALL) {
-    const rawTh = Number(townHallLevel);
-    const thVal = Number.isFinite(rawTh) && rawTh > 0 ? rawTh : MAX_TOWN_HALL;
-    const thClamped = Math.max(8, Math.min(MAX_CRAFT_CHEST_TH, thVal));
-    const tableRow = oreChestRewardsNormal[thClamped] || oreChestRewardsNormal[MAX_CRAFT_CHEST_TH];
+    const reward = getCraftPassChestReward(townHallLevel);
 
     return {
-        townHallLevel: thClamped,
+        townHallLevel: reward.townHallLevel,
         chestOres: {
-            shiny: Math.round((tableRow?.shiny?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.shiny || 0)),
-            glowy: Math.round((tableRow?.glowy?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.glowy || 0)),
-            starry: Math.round((tableRow?.starry?.avg || 0) * CRAFT_PASS_CHEST_SCALE * (chestCounts?.starry || 0))
+            shiny: Math.round(reward.shiny * (chestCounts?.shiny || 0)),
+            glowy: Math.round(reward.glowy * (chestCounts?.glowy || 0)),
+            starry: Math.round(reward.starry * (chestCounts?.starry || 0))
         }
     };
 }
