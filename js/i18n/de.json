@@ -696,6 +696,7 @@
         "success": "Erfolg",
         "unsupported": "(Auf diesem Gerät nicht unterstützt)",
         "updateAvailable": "Update Verfügbar",
+        "updateDownloading": "Update verfügbar. Wird im Hintergrund heruntergeladen...",
         "updateForcedIn": "Empfohlenes Update wird in {time} automatisch installiert.",
         "updatePrompt": "Eine neue Version der Anwendung ist verfügbar. Lade die Seite neu, um die neuesten Funktionen und Korrekturen zu erhalten.",
         "upToDate": "App ist auf dem neuesten Stand"

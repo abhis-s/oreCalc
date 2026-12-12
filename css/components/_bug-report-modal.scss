@@ -235,6 +235,19 @@
                 border-top: 1px solid color-mix(in srgb, $accent-primary 25%, $border-primary);
             }
         }
+
+        &.is-downloading {
+            border-color: color-mix(in srgb, $color-info 40%, $border-primary);
+            background: color-mix(in srgb, $color-info 8%, $bg-surface-primary);
+
+            .sw-troubleshoot-title {
+                color: $color-info;
+            }
+
+            .sw-troubleshoot-footer {
+                border-top: 1px solid color-mix(in srgb, $color-info 25%, $border-primary);
+            }
+        }
     }
 
     .support-sw-btn {

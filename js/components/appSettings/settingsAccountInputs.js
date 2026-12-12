@@ -209,7 +209,8 @@ export function initializeSettingsAccount(options = {}) {
         toggleAccountPopover(false);
     });
 
-    const handleUpdateClick = () => {
+    const handleUpdateClick = (e) => {
+        if (/** @type {HTMLButtonElement|null} */ (e.currentTarget)?.disabled) return;
         toggleAccountPopover(false);
         showUpdateModal(typeof window !== 'undefined' ? window.__WB__ : null);
     };

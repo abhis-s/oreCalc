@@ -437,6 +437,21 @@
             }
         }
 
+        &--update-downloading {
+            border-color: color-mix(in srgb, $color-info 40%, $border-primary);
+            background-color: color-mix(in srgb, $color-info 8%, $bg-surface-secondary);
+            cursor: default;
+
+            .account-popover-nav-icon {
+                color: $color-info;
+            }
+
+            &:hover {
+                background-color: color-mix(in srgb, $color-info 8%, $bg-surface-secondary);
+                border-color: color-mix(in srgb, $color-info 40%, $border-primary);
+            }
+        }
+
         .account-popover-update-badge {
             display: inline-flex;
             align-items: center;

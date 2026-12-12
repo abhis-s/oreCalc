@@ -24,7 +24,9 @@ import {
 import {
     isRunningStandalone,
     isPwaInstallSupported,
-    promptPwaInstall
+    promptPwaInstall,
+    getPwaUpdateState,
+    checkForPwaUpdate
 } from '../../services/pwaService.js';
 import {
     renderStorageUsage,
@@ -36,9 +38,20 @@ import {
 } from './appManagementDisplay.js';
 
 let hasAttachedAppManagementListeners = false;
-let hasAttachedSwRegistrationListener = false;
-/** @type {((state: string) => void)|null} */
+/** @type {((state: import('./appManagementDisplay.js').UpdateLifecycleState) => void)|null} */
 let activeUpdateStateSetter = null;
+
+/**
+ * Maps centralized PWA update lifecycle states to App Management view states.
+ * @param {import('../../services/pwaService.js').PwaUpdateState | undefined} pwaState
+ * @returns {import('./appManagementDisplay.js').UpdateLifecycleState}
+ */
+function mapPwaStateToLifecycle(pwaState) {
+    if (pwaState === 'waiting') return 'installed';
+    if (pwaState === 'downloading') return 'downloading';
+    if (pwaState === 'installing') return 'installing';
+    return 'idle';
+}
 
 function updateDisplayModePresentation() {
     const isStandalone = isRunningStandalone();
@@ -95,6 +108,10 @@ export function initAppManagementInputs() {
                         activeUpdateStateSetter('installed');
                     }
                 }
+            });
+            document.addEventListener('app:pwa-update-state', (e) => {
+                const state = /** @type {CustomEvent} */ (e).detail?.state;
+                activeUpdateStateSetter?.(mapPwaStateToLifecycle(state));
             });
         }
         if (typeof window !== 'undefined') {
@@ -173,47 +190,7 @@ export function initAppManagementInputs() {
     };
     activeUpdateStateSetter = setUpdateState;
 
-    const hasPending = typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt'));
-    setUpdateState(hasPending ? 'installed' : 'idle');
-
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistration().then(reg => {
-            if (!reg) return;
-            if (reg.waiting) {
-                setUpdateState('installed');
-            } else if (reg.installing) {
-                setUpdateState('downloading');
-                reg.installing.addEventListener('statechange', (e) => {
-                    const target = /** @type {ServiceWorker} */ (e.target);
-                    if (target.state === 'installing') {
-                        activeUpdateStateSetter?.('installing');
-                    } else if (target.state === 'installed') {
-                        activeUpdateStateSetter?.('installed');
-                    } else if (target.state === 'redundant' || target.state === 'activated') {
-                        activeUpdateStateSetter?.('idle');
-                    }
-                });
-            }
-
-            if (!hasAttachedSwRegistrationListener) {
-                hasAttachedSwRegistrationListener = true;
-                reg.addEventListener('updatefound', () => {
-                    const newWorker = reg.installing;
-                    if (!newWorker) return;
-                    activeUpdateStateSetter?.('downloading');
-                    newWorker.addEventListener('statechange', () => {
-                        if (newWorker.state === 'installing') {
-                            activeUpdateStateSetter?.('installing');
-                        } else if (newWorker.state === 'installed') {
-                            activeUpdateStateSetter?.('installed');
-                        } else if (newWorker.state === 'redundant' || newWorker.state === 'activated') {
-                            activeUpdateStateSetter?.('idle');
-                        }
-                    });
-                });
-            }
-        }).catch(() => {});
-    }
+    setUpdateState(mapPwaStateToLifecycle(getPwaUpdateState()));
 
     if (checkUpdateBtn) {
         checkUpdateBtn.addEventListener('click', async () => {
@@ -255,15 +232,10 @@ export function initAppManagementInputs() {
 
             setUpdateState('checking');
             try {
-                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-                    const reg = await navigator.serviceWorker.getRegistration();
-                    if (reg) {
-                        if (reg.waiting) {
-                            setUpdateState('installed');
-                            return;
-                        }
-                        await reg.update();
-                    }
+                const nextState = await checkForPwaUpdate();
+                if (nextState !== 'idle') {
+                    setUpdateState(mapPwaStateToLifecycle(nextState));
+                    return;
                 }
                 setTimeout(() => {
                     if (currentUpdateState === 'checking') {

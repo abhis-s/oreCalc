@@ -9,41 +9,59 @@ import { getAppLastUpdatedDateFormatted } from '../../utils/dateUtils.js';
 
 import { openPrivacyModal } from './settingsLegalModals.js';
 import { submitBugReport } from '../../services/apiService.js';
+import { forceHardCacheBypassReload, getPwaUpdateState } from '../../services/pwaService.js';
 import { showAlert } from '../../ui/noticeModal.js';
 
 /**
- * Synchronizes the Service Worker troubleshoot box state with whether an update is pending.
+ * Assigns an i18n key and its translated text to an element.
+ * @param {HTMLElement} el
+ * @param {string} key
+ */
+function applyLocalizedText(el, key) {
+    el.setAttribute('data-i18n', key);
+    el.textContent = translate(key);
+}
+
+/**
+ * Synchronizes the Service Worker troubleshoot box state with the centralized PWA update lifecycle.
  *
  * @param {HTMLElement | null} [modal=document.getElementById('bug-report-modal')]
  */
 function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? document.getElementById('bug-report-modal') : null)) {
     if (!modal || typeof document === 'undefined') return;
-    const hasPending = typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt'));
+    const pwaState = getPwaUpdateState();
+    const hasPending = pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt')));
+    const isInProgress = !hasPending && (pwaState === 'downloading' || pwaState === 'installing');
     const box = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-box'));
     const titleEl = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-title'));
     const descEl = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-desc'));
     const iconEl = /** @type {HTMLElement | null} */ (document.getElementById('support-reset-sw-icon'));
     const labelEl = /** @type {HTMLElement | null} */ (document.getElementById('support-reset-sw-label'));
+    const resetSWBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('support-reset-sw-btn') || document.getElementById('bug-report-reset-sw-btn'));
 
     if (!box || !titleEl || !descEl || !iconEl || !labelEl) return;
 
     box.classList.toggle('has-update', hasPending);
+    box.classList.toggle('is-downloading', isInProgress);
+
     if (hasPending) {
-        titleEl.setAttribute('data-i18n', 'views.settings.bugReport.updateAvailableTitle');
-        titleEl.textContent = translate('views.settings.bugReport.updateAvailableTitle');
-        descEl.setAttribute('data-i18n', 'views.settings.bugReport.updateAvailableDesc');
-        descEl.textContent = translate('views.settings.bugReport.updateAvailableDesc');
+        applyLocalizedText(titleEl, 'views.settings.bugReport.updateAvailableTitle');
+        applyLocalizedText(descEl, 'views.settings.bugReport.updateAvailableDesc');
         iconEl.setAttribute('name', 'update');
-        labelEl.setAttribute('data-i18n', 'views.settings.bugReport.updateNowLabel');
-        labelEl.textContent = translate('views.settings.bugReport.updateNowLabel');
+        applyLocalizedText(labelEl, 'views.settings.bugReport.updateNowLabel');
+        if (resetSWBtn) resetSWBtn.disabled = false;
+    } else if (isInProgress) {
+        applyLocalizedText(titleEl, 'status.updateAvailable');
+        applyLocalizedText(descEl, 'status.updateDownloading');
+        iconEl.setAttribute('name', 'update');
+        applyLocalizedText(labelEl, pwaState === 'installing' ? 'status.installing' : 'status.downloading');
+        if (resetSWBtn) resetSWBtn.disabled = true;
     } else {
-        titleEl.setAttribute('data-i18n', 'views.settings.bugReport.appNotUpdatingTitle');
-        titleEl.textContent = translate('views.settings.bugReport.appNotUpdatingTitle');
-        descEl.setAttribute('data-i18n', 'views.settings.bugReport.swDesc');
-        descEl.textContent = translate('views.settings.bugReport.swDesc');
+        applyLocalizedText(titleEl, 'views.settings.bugReport.appNotUpdatingTitle');
+        applyLocalizedText(descEl, 'views.settings.bugReport.swDesc');
         iconEl.setAttribute('name', 'sync');
-        labelEl.setAttribute('data-i18n', 'views.settings.bugReport.forceUpdateLabel');
-        labelEl.textContent = translate('views.settings.bugReport.forceUpdateLabel');
+        applyLocalizedText(labelEl, 'views.settings.bugReport.forceUpdateLabel');
+        if (resetSWBtn) resetSWBtn.disabled = false;
     }
 }
 
@@ -221,52 +239,49 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
     if (resetSWBtn) {
         resetSWBtn.onclick = async (e) => {
             e.preventDefault();
-            resetSWBtn.disabled = true;
-            resetSWBtn.style.opacity = '0.7';
+            if (resetSWBtn.disabled) return;
 
-            const hasPending = typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt'));
+            const pwaState = getPwaUpdateState();
+            if (pwaState === 'downloading' || pwaState === 'installing') return;
+
+            resetSWBtn.disabled = true;
+
+            const hasPending = pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt')));
 
             if (hasPending) {
-                if ('serviceWorker' in navigator) {
+                let didTriggerSkipWaiting = false;
+                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+                    const controllerChanged = new Promise((resolve) => {
+                        const timer = setTimeout(resolve, 1500);
+                        navigator.serviceWorker.addEventListener('controllerchange', () => {
+                            clearTimeout(timer);
+                            resolve(undefined);
+                        }, { once: true });
+                    });
                     try {
                         const reg = await navigator.serviceWorker.getRegistration();
                         if (reg?.waiting) {
                             reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                            didTriggerSkipWaiting = true;
+                        } else if (typeof window !== 'undefined' && window.__WB__) {
+                            window.__WB__.messageSkipWaiting();
+                            didTriggerSkipWaiting = true;
                         }
                     } catch (err) {
                         logger.error('Failed to notify waiting service worker:', err);
                     }
+                    if (didTriggerSkipWaiting) {
+                        await controllerChanged;
+                    }
                 }
-                sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+                try {
+                    sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+                } catch (_) {}
                 window.location.reload();
                 return;
             }
 
-            if ('serviceWorker' in navigator) {
-                try {
-                    const registrations = await navigator.serviceWorker.getRegistrations();
-                    for (const registration of registrations) {
-                        await registration.unregister();
-                    }
-                } catch (err) {
-                    logger.error('Failed to unregister service workers:', err);
-                }
-            }
-
-            if ('caches' in window) {
-                try {
-                    const cacheNames = await caches.keys();
-                    await Promise.all(cacheNames.map(name => caches.delete(name)));
-                } catch (err) {
-                    logger.error('Failed to clear caches:', err);
-                }
-            }
-
-            try {
-                sessionStorage.removeItem('clashCalc_lastSwReload');
-                sessionStorage.removeItem('oreCalcUpdateDetectedAt');
-            } catch (_) {}
-            window.location.reload();
+            await forceHardCacheBypassReload();
         };
     }
 
@@ -441,6 +456,13 @@ function bindPrivacyLinks(modal) {
 
 if (typeof document !== 'undefined') {
     document.addEventListener('app:update-pending', () => {
+        const modal = /** @type {HTMLDialogElement | null} */ (document.getElementById('bug-report-modal'));
+        if (modal && 'open' in modal && modal.open) {
+            syncTroubleshootUpdateState(modal);
+        }
+    });
+
+    document.addEventListener('app:pwa-update-state', () => {
         const modal = /** @type {HTMLDialogElement | null} */ (document.getElementById('bug-report-modal'));
         if (modal && 'open' in modal && modal.open) {
             syncTroubleshootUpdateState(modal);

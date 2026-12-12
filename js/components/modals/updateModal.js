@@ -1,8 +1,11 @@
 import { translate } from '../../i18n/translator.js';
+import { getPwaUpdateState } from '../../services/pwaService.js';
+import { showToast } from '../../ui/toast.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 
 let countdownInterval = null;
 let hasAddedGrace = false;
+let hasShownDownloadingToast = false;
 
 function applyTimerColor(element, timeLeft) {
     if (!element) return;
@@ -22,7 +25,11 @@ function applyTimerColor(element, timeLeft) {
  * Synchronizes update-pending badge indicator classes across all Settings navigation buttons.
  */
 export function updateNavigationBadges() {
-    const hasPending = !!sessionStorage.getItem('oreCalcUpdateDetectedAt');
+    const pwaState = getPwaUpdateState();
+    const detectedAtRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('oreCalcUpdateDetectedAt') : null;
+    const hasPending = pwaState === 'waiting' || Boolean(detectedAtRaw);
+    const isInProgress = !hasPending && (pwaState === 'downloading' || pwaState === 'installing');
+    const showPopoverRow = hasPending || isInProgress;
 
     const headerAccountBtn = document.getElementById('header-account-btn');
     if (headerAccountBtn) {
@@ -35,14 +42,36 @@ export function updateNavigationBadges() {
         headerAccountDot.hidden = !hasPending;
     }
 
-    const updateBtns = [
-        document.getElementById('account-popover-update-btn'),
-        document.getElementById('account-popover-guest-update-btn')
+    const updateEntries = [
+        {
+            btn: /** @type {HTMLButtonElement|null} */ (document.getElementById('account-popover-update-btn')),
+            badge: document.getElementById('account-popover-update-badge')
+        },
+        {
+            btn: /** @type {HTMLButtonElement|null} */ (document.getElementById('account-popover-guest-update-btn')),
+            badge: document.getElementById('account-popover-guest-update-badge')
+        }
     ];
-    updateBtns.forEach(btn => {
+    const i18nKey = hasPending
+        ? 'status.updateAvailable'
+        : (pwaState === 'installing' ? 'status.installing' : 'status.downloading');
+
+    updateEntries.forEach(({ btn, badge }) => {
         if (btn) {
-            btn.classList.toggle('is-hidden', !hasPending);
-            btn.hidden = !hasPending;
+            btn.classList.toggle('is-hidden', !showPopoverRow);
+            btn.hidden = !showPopoverRow;
+            btn.disabled = isInProgress;
+            btn.classList.toggle('account-popover-nav-item--update-downloading', isInProgress);
+
+            const textEl = btn.querySelector('.account-popover-nav-text');
+            if (textEl) {
+                textEl.setAttribute('data-i18n', i18nKey);
+                textEl.textContent = translate(i18nKey);
+            }
+        }
+        if (badge) {
+            badge.classList.toggle('is-hidden', !hasPending);
+            badge.hidden = !hasPending;
         }
     });
 
@@ -50,30 +79,27 @@ export function updateNavigationBadges() {
         document.dispatchEvent(new CustomEvent('app:update-pending', { detail: { hasPending } }));
     }
 
-    if (hasPending) {
-        const detectedAtStr = sessionStorage.getItem('oreCalcUpdateDetectedAt');
-        if (detectedAtStr) {
-            let detectedAt = parseInt(detectedAtStr, 10);
-            if (isNaN(detectedAt) || detectedAt <= 0 || detectedAt > Date.now()) {
-                detectedAt = Date.now();
-            }
-            const limitMs = 48 * 60 * 60 * 1000;
-            const timeLeft = Math.max(0, limitMs - (Date.now() - detectedAt));
-            const hours = Math.floor(timeLeft / (60 * 60 * 1000));
-            const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
-            const timerText = hours > 0 ? `${hours}h` : `${minutes}m`;
-
-            const timerEls = [
-                document.getElementById('account-popover-update-timer'),
-                document.getElementById('account-popover-guest-update-timer')
-            ];
-            timerEls.forEach(el => {
-                if (el) {
-                    el.textContent = timerText;
-                    applyTimerColor(el, timeLeft);
-                }
-            });
+    if (hasPending && detectedAtRaw) {
+        let detectedAt = parseInt(detectedAtRaw, 10);
+        if (isNaN(detectedAt) || detectedAt <= 0 || detectedAt > Date.now()) {
+            detectedAt = Date.now();
         }
+        const limitMs = 48 * 60 * 60 * 1000;
+        const timeLeft = Math.max(0, limitMs - (Date.now() - detectedAt));
+        const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+        const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+        const timerText = hours > 0 ? `${hours}h` : `${minutes}m`;
+
+        const timerEls = [
+            document.getElementById('account-popover-update-timer'),
+            document.getElementById('account-popover-guest-update-timer')
+        ];
+        timerEls.forEach(el => {
+            if (el) {
+                el.textContent = timerText;
+                applyTimerColor(el, timeLeft);
+            }
+        });
     }
 }
 
@@ -112,6 +138,7 @@ export function showUpdateModal(wb) {
             return;
         }
 
+        hasShownDownloadingToast = false;
         sessionStorage.removeItem('oreCalcUpdateDetectedAt');
         updateNavigationBadges();
 
@@ -254,6 +281,17 @@ if (typeof document !== 'undefined') {
     });
 
     document.addEventListener('app:pwa-update-cleared', () => {
+        updateNavigationBadges();
+    });
+
+    document.addEventListener('app:pwa-update-state', (e) => {
+        const state = /** @type {CustomEvent} */ (e).detail?.state;
+        if (state === 'idle') {
+            hasShownDownloadingToast = false;
+        } else if (state === 'downloading' && !hasShownDownloadingToast) {
+            hasShownDownloadingToast = true;
+            showToast(translate('status.updateDownloading'), 'info');
+        }
         updateNavigationBadges();
     });
 }

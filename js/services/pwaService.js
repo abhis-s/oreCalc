@@ -155,11 +155,211 @@ function safeSessionRemove(key) {
     } catch (_) {}
 }
 
+/** @typedef {'idle' | 'downloading' | 'installing' | 'waiting'} PwaUpdateState */
+
+/** @type {PwaUpdateState} */
+let currentPwaUpdateState = 'idle';
+const trackedWorkers = new WeakSet();
+const waitingWorkers = new WeakSet();
+/** @type {((worker: any) => void) | null} */
+let activeWaitingHandler = null;
+let hasActiveController = typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+    ? Boolean(navigator.serviceWorker?.controller)
+    : false;
+
+/**
+ * Updates the centralized PWA update lifecycle state and notifies listeners.
+ * @param {PwaUpdateState} nextState
+ * @param {Record<string, any>} [detail]
+ */
+function setPwaUpdateState(nextState, detail = {}) {
+    if (currentPwaUpdateState === nextState) return;
+    currentPwaUpdateState = nextState;
+    if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
+        document.dispatchEvent(new CustomEvent('app:pwa-update-state', {
+            detail: { state: nextState, ...detail }
+        }));
+    }
+}
+
+/**
+ * Returns the current Service Worker update lifecycle state.
+ * @returns {PwaUpdateState}
+ */
+export function getPwaUpdateState() {
+    if (currentPwaUpdateState !== 'idle') {
+        return currentPwaUpdateState;
+    }
+    return safeSessionGet('oreCalcUpdateDetectedAt') ? 'waiting' : 'idle';
+}
+
+/**
+ * Attaches statechange listeners to an installing Service Worker update.
+ * Ignores initial Service Worker installations where no active controller exists yet.
+ * @param {ServiceWorker | null | undefined} worker
+ */
+function trackInstallingWorker(worker) {
+    if (!worker || typeof worker !== 'object' || trackedWorkers.has(worker)) return;
+    const isUpdate = hasActiveController || (typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller));
+    if (!isUpdate) return;
+
+    trackedWorkers.add(worker);
+    setPwaUpdateState('downloading');
+
+    worker.addEventListener('statechange', () => {
+        const hasCtrl = hasActiveController || (typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller));
+        if (worker.state === 'installing') {
+            setPwaUpdateState('installing');
+        } else if (worker.state === 'installed') {
+            if (hasCtrl) {
+                if (activeWaitingHandler) {
+                    activeWaitingHandler(worker);
+                } else {
+                    setPwaUpdateState('waiting', { registration: worker });
+                }
+            }
+        } else if (worker.state === 'redundant' || worker.state === 'activated') {
+            setPwaUpdateState('idle');
+        }
+    });
+}
+
+/**
+ * Triggers a Service Worker update check and returns the resulting lifecycle state.
+ * @returns {Promise<PwaUpdateState>}
+ */
+export async function checkForPwaUpdate() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+        return getPwaUpdateState();
+    }
+
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+        return getPwaUpdateState();
+    }
+
+    if (reg.waiting) {
+        if (activeWaitingHandler) {
+            activeWaitingHandler(reg.waiting);
+        } else {
+            setPwaUpdateState('waiting');
+        }
+        return 'waiting';
+    }
+
+    if (reg.installing && navigator.serviceWorker.controller) {
+        trackInstallingWorker(reg.installing);
+        return getPwaUpdateState();
+    }
+
+    await reg.update();
+
+    if (reg.waiting) {
+        if (activeWaitingHandler) {
+            activeWaitingHandler(reg.waiting);
+        } else {
+            setPwaUpdateState('waiting');
+        }
+        return 'waiting';
+    }
+
+    if (reg.installing && navigator.serviceWorker.controller) {
+        trackInstallingWorker(reg.installing);
+    }
+
+    return getPwaUpdateState();
+}
+
+/**
+ * Strips any transient cache-busting reload query parameter from the current URL.
+ */
+function cleanupTransientReloadParam() {
+    try {
+        if (typeof window === 'undefined' || !window.location || !window.history?.replaceState) return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('reload')) {
+            url.searchParams.delete('reload');
+            window.history.replaceState(window.history.state, '', url.toString());
+        }
+    } catch (_) {}
+}
+
+/**
+ * Unregisters all Service Workers, drops Cache Storage, actively revalidates
+ * same-origin page/assets to overwrite HTTP disk cache, and performs a cache-busted reload.
+ * @returns {Promise<void>}
+ */
+export async function forceHardCacheBypassReload() {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        try {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.allSettled(registrations.map(reg => reg.unregister()));
+        } catch (err) {
+            logger.error('Failed to unregister service workers:', err);
+        }
+    }
+
+    if (typeof window !== 'undefined' && 'caches' in window) {
+        try {
+            const cacheNames = await window.caches.keys();
+            await Promise.allSettled(cacheNames.map(name => window.caches.delete(name)));
+        } catch (err) {
+            logger.error('Failed to clear caches:', err);
+        }
+    }
+
+    safeSessionRemove('clashCalc_lastSwReload');
+    safeSessionRemove('oreCalcUpdateDetectedAt');
+    setPwaUpdateState('idle');
+
+    if (typeof window !== 'undefined' && window.location && typeof fetch === 'function') {
+        try {
+            const origin = window.location.origin;
+            const urlsToRevalidate = new Set([
+                `${origin}${window.location.pathname}${window.location.search}`,
+                new URL('/service-worker.js', origin).href
+            ]);
+
+            if (typeof document !== 'undefined') {
+                document.querySelectorAll('link[rel="stylesheet"][href], script[src]').forEach(el => {
+                    const rawAttr = el.getAttribute('href') || el.getAttribute('src');
+                    if (!rawAttr) return;
+                    try {
+                        const parsed = new URL(rawAttr, window.location.href);
+                        if (parsed.origin === origin) {
+                            urlsToRevalidate.add(parsed.href);
+                        }
+                    } catch (_) {}
+                });
+            }
+
+            await Promise.race([
+                Promise.allSettled(
+                    [...urlsToRevalidate].map(u => fetch(u, { cache: 'reload', credentials: 'same-origin' }))
+                ),
+                new Promise(resolve => setTimeout(resolve, 4000))
+            ]);
+        } catch (_) {}
+    }
+
+    if (typeof window !== 'undefined' && window.location) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('reload', String(Date.now()));
+        if (typeof window.location.replace === 'function') {
+            window.location.replace(url.toString());
+        } else if (typeof window.location.reload === 'function') {
+            window.location.reload();
+        }
+    }
+}
+
 /**
  * Service Worker & PWA Lifecycle Manager
  * Implements user-controlled update prompt with safe background auto-activation on tab hide.
  */
 export function initializePwaService() {
+    cleanupTransientReloadParam();
+
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || typeof window === 'undefined' || !('workbox' in window)) {
         return;
     }
@@ -172,6 +372,7 @@ export function initializePwaService() {
 
     let refreshing = false;
     let hasController = Boolean(navigator.serviceWorker?.controller);
+    hasActiveController = hasController;
     let activeVisibilityHandler = null;
 
     const markSWUpdated = () => {
@@ -189,10 +390,19 @@ export function initializePwaService() {
     };
 
     const handleSWWaiting = (reg) => {
+        if (reg && typeof reg === 'object') {
+            if (waitingWorkers.has(reg)) {
+                setPwaUpdateState('waiting', { wb, registration: reg });
+                return;
+            }
+            waitingWorkers.add(reg);
+        }
+
         logger.log('A new version of OreCalc is available and waiting.');
         if (!safeSessionGet('oreCalcUpdateDetectedAt')) {
             safeSessionSet('oreCalcUpdateDetectedAt', Date.now().toString());
         }
+        setPwaUpdateState('waiting', { wb, registration: reg });
         if (typeof document !== 'undefined') {
             document.dispatchEvent(new CustomEvent('app:pwa-update-waiting', { detail: { wb, registration: reg } }));
         }
@@ -212,11 +422,13 @@ export function initializePwaService() {
             document.addEventListener('visibilitychange', activeVisibilityHandler);
         }
     };
+    activeWaitingHandler = handleSWWaiting;
 
     // Reload cleanly ONLY when replacing an active controller to avoid aborting first-visit loads
     wb.addEventListener('controlling', () => {
         if (!hasController) {
             hasController = true;
+            hasActiveController = true;
             markSWUpdated();
             return;
         }
@@ -248,6 +460,7 @@ export function initializePwaService() {
                 return;
             }
             safeSessionRemove('oreCalcUpdateDetectedAt');
+            setPwaUpdateState('idle');
 
             wb.register().then(reg => {
                 if (reg && reg.waiting) {
@@ -269,8 +482,11 @@ export function initializePwaService() {
             }
             if (reg.waiting) {
                 handleSWWaiting(reg.waiting);
+            } else if (reg.installing) {
+                trackInstallingWorker(reg.installing);
             } else {
                 safeSessionRemove('oreCalcUpdateDetectedAt');
+                setPwaUpdateState('idle');
                 if (typeof document !== 'undefined') {
                     document.dispatchEvent(new CustomEvent('app:pwa-update-cleared'));
                 }
@@ -278,6 +494,9 @@ export function initializePwaService() {
 
             reg.addEventListener('updatefound', () => {
                 markSWUpdated();
+                if (reg.installing) {
+                    trackInstallingWorker(reg.installing);
+                }
             });
 
             // Check for updates periodically (every 6 hours) when online
