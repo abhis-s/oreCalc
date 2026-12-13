@@ -623,10 +623,9 @@ export async function fetchClashApiStatus(timeoutMs = 4000) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
-        const response = await fetch(`${BASE_URL}/api/status`, {
-            cache: 'no-store',
-            ...(controller ? { signal: controller.signal } : {})
-        });
+        const response = controller
+            ? await fetch(`${BASE_URL}/api/status`, { signal: controller.signal })
+            : await fetch(`${BASE_URL}/api/status`);
         if (!response.ok) return fallback;
         const data = await response.json();
         return {

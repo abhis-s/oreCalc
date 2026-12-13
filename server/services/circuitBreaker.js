@@ -115,6 +115,7 @@ async function syncCircuitBreakerFromFirestore({ db: explicitDb = null, forceRef
                 }
             }
         } catch (err) {
+            firestoreSyncState.fetchedAt = Date.now();
             console.warn('[Circuit Breaker] Failed to sync status from Firestore:', err?.message || err);
         } finally {
             if (!explicitDb) {

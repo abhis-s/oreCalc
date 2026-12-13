@@ -690,6 +690,7 @@
     },
     "status": {
         "checking": "Denetleniyor...",
+        "clashServerIssuesBanner": "Clash of Clans sunucuları şu anda bakım veya bağlantı sorunları yaşıyor olabilir. Önbelleğe alınmış köy verileri kullanılabilir durumda kalır.",
         "copied": "Kopyalandı!",
         "downloading": "İndiriliyor...",
         "error": "Hata",

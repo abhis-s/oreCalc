@@ -690,6 +690,7 @@
     },
     "status": {
         "checking": "正在检查……",
+        "clashServerIssuesBanner": "《部落冲突》服务器目前可能正在维护或出现连接问题。已缓存的村庄数据仍可正常使用。",
         "copied": "已复制！",
         "downloading": "正在下载……",
         "error": "错误",

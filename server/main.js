@@ -75,7 +75,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/status', async (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'public, max-age=15');
     try {
         const status = await getClashApiBannerStatus();
         return res.status(200).json(status);

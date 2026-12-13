@@ -27,7 +27,7 @@ steps:
   - 'clashcalc-webapp'
   - '--platform=managed'
   - '--image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-webapp:$COMMIT_SHA'
-  - '--labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID'
+  - '--labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID,gcb-trigger-id=$TRIGGER_ID'
   - '--region=europe-west1'
   - '--quiet'
   id: Deploy
@@ -36,5 +36,6 @@ images:
 - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-webapp:$COMMIT_SHA'
 
 options:
+  machineType: 'E2_STANDARD_2'
   logging: CLOUD_LOGGING_ONLY
   substitutionOption: ALLOW_LOOSE
