@@ -86,6 +86,17 @@ export function hasAnyTranslations() {
 }
 
 /**
+ * Returns whether a normalized locale dictionary is already loaded in memory.
+ * @param {string} [language='en'] - Locale code or 'auto'.
+ * @returns {boolean} True when that locale dictionary is loaded and non-empty.
+ */
+export function isLanguageLoaded(language = 'en') {
+    const targetLanguage = (!language || language === 'auto') ? 'en' : language;
+    const dict = Object.hasOwn(translations, targetLanguage) ? translations[targetLanguage] : null;
+    return Boolean(dict && typeof dict === 'object' && Object.keys(dict).length > 0);
+}
+
+/**
  * Loads a JSON translation dictionary for a specified locale and caches it.
  * @param {string} language - 2-letter language code (e.g. 'en', 'de').
  * @returns {Promise<void>}

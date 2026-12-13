@@ -2,6 +2,7 @@ import { getDefaultPlayerState as initializeDefaultPlayerState, state } from './
 import { cleanupOrphanedPlayerPartitions, migrateHeroesToKeys } from './stateCleanup.js';
 import { extractDeviceLocalUiSettings, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
+import { stripVersionBuildMetadata } from '../utils/versionUtils.js';
 
 import {
     isClashCalcHost,
@@ -214,7 +215,14 @@ export function saveState(state, immediate = false) {
                 }
             }
 
-            const preservedDeviceLocal = extractDeviceLocalUiSettings(loadStoredAppSettings());
+            const prevStoredSettings = loadStoredAppSettings();
+            const preservedDeviceLocal = extractDeviceLocalUiSettings(prevStoredSettings);
+            if (prevStoredSettings.appVersion && !preservedDeviceLocal.lastSeenReleaseVersion) {
+                preservedDeviceLocal.lastSeenReleaseVersion = stripVersionBuildMetadata(prevStoredSettings.appVersion);
+                if (!preservedDeviceLocal.lastSeenBuildVersion) {
+                    preservedDeviceLocal.lastSeenBuildVersion = prevStoredSettings.appVersion;
+                }
+            }
             const cleanUiTimestamps = state.uiSettings?.uiTimestamps ? {
                 tour: state.uiSettings.uiTimestamps.tour ?? null
             } : { tour: null };

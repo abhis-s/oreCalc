@@ -99,10 +99,16 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 
 4. **Start the development servers:**
 
-   - **Frontend & Watchers** (runs live dev server, SCSS compilation, and JS bundler on `http://localhost:8080`):
+   - **Frontend & Watchers** (runs live dev server, SCSS compilation, and JS syntax watcher on `http://localhost:8080`):
 
      ```bash
      pnpm dev
+     ```
+
+     On headless Linux, SSH, or WSL environments without a GUI browser, pass `--no-browser`:
+
+     ```bash
+     pnpm dev -- --no-browser
      ```
 
    - **Backend API Server** (runs Express proxy on `http://localhost:3000`):

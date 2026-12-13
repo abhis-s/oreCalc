@@ -334,7 +334,7 @@ export async function applyAppLanguage(targetLang, replaceUrl = false) {
         settingsLangSelect.value = targetLang;
     }
 
-    updateUIWithTranslations();
+    updateUIWithTranslations(false, { dispatchLanguageChanged: false });
     document.dispatchEvent(new CustomEvent('app:translate', { detail: { language: targetLang } }));
     document.dispatchEvent(new CustomEvent('languageChanged', { detail: { language: targetLang } }));
 }

@@ -6,6 +6,7 @@
  */
 
 import { isModalHistoryPopping, dismissModalsForNavigation } from '../utils/modalHistoryManager.js';
+import { getRunningAppVersion } from '../utils/versionUtils.js';
 import { APP_ROUTES } from '../data/appRoutesData.js';
 import { findRouteByPath, registerLanguageUrlSyncHandler } from './languageRouter.js';
 import {
@@ -342,7 +343,7 @@ async function navigateTo(targetUrl, options = {}) {
             } else {
                 const scriptPath = ROUTE_SCRIPT_MAP[targetRoute];
                 if (scriptPath) {
-                    const appVersion = typeof window !== 'undefined' ? window.__ENV__?.APP_VERSION : null;
+                    const appVersion = getRunningAppVersion('');
                     const versionedPath = appVersion ? `${scriptPath}?v=${encodeURIComponent(appVersion)}` : scriptPath;
                     const mod = await import(versionedPath);
                     const handler = routeHandlers.get(targetRoute);

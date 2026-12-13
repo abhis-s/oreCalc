@@ -825,7 +825,8 @@
             "type": {
                 "chore": "Chore",
                 "feature": "Feature",
-                "fix": "Fix"
+                "fix": "Fix",
+                "security": "Security"
             }
         },
         "commits": {

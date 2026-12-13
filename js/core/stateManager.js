@@ -2,6 +2,7 @@ import { MAX_SAVED_PLAYERS, STORAGE_KEY_MAP } from './constants.js';
 import { getResettingState, saveState } from './localStorageManager.js';
 import { normalizePlayerTag, getPlayerStorageKey, getStorageItem } from './storageKeys.js';
 import { getDefaultPlayerState, state } from './state.js';
+import { getRunningAppVersion } from '../utils/versionUtils.js';
 import { snapshotActivePlayerSlices, stampModifiedPlayerSlices } from './stateSliceSync.js';
 import { getApiBaseUrl } from '../services/apiService.js';
 import {
@@ -283,7 +284,7 @@ function flushPendingSavesOnUnload() {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'x-app-version': (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || state.appVersion || '3.2.0'
+                'x-app-version': getRunningAppVersion(state.appVersion || '3.2.0')
             };
             const token = typeof localStorage !== 'undefined' ? localStorage.getItem('clashCalc_authToken') : null;
             if (token) {

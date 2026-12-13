@@ -6,6 +6,7 @@ import { getActiveUserId } from '../../core/storageKeys.js';
 import { logger } from '../../utils/logger.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 import { getAppLastUpdatedDateFormatted } from '../../utils/dateUtils.js';
+import { getRunningAppVersion } from '../../utils/versionUtils.js';
 
 import { openPrivacyModal } from './settingsLegalModals.js';
 import { submitBugReport } from '../../services/apiService.js';
@@ -334,7 +335,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
 
     const versionEl = document.getElementById('support-sw-version-text');
     if (versionEl) {
-        const rawVersion = (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || state.appVersion || '3.2.0';
+        const rawVersion = getRunningAppVersion(state.appVersion || '3.2.0');
         versionEl.textContent = 'v' + String(rawVersion).replace(/^v/, '');
     }
 

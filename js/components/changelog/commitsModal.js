@@ -1,7 +1,23 @@
 import { setTranslatedText, translate } from '../../i18n/translator.js';
+import { extractMilestoneCommits } from '../../services/changelogService.js';
 
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
+
+const COMMIT_TYPE_STYLE_MAP = Object.freeze({
+    feat: 'type-feat',
+    fix: 'type-fix',
+    security: 'type-security',
+    revert: 'type-fix',
+    perf: 'type-perf',
+    chore: 'type-chore',
+    docs: 'type-docs',
+    refactor: 'type-refactor',
+    style: 'type-style',
+    test: 'type-test',
+    milestone: 'type-milestone',
+    announcement: 'type-milestone'
+});
 
 /**
  * Initializes close button event listeners for the Git Commits / Release History modal.
@@ -56,29 +72,10 @@ export function showCommitsModal(commits) {
     const overlay = typeof document !== 'undefined' ? (document.getElementById('overlay') || document.querySelector('.overlay')) : null;
 
     if (modal && modalBody) {
-        const conventionalCommitRegex = /^([a-z-]+)(?:\(([^)]+)\))?:\s*(.*)$/i;
+        const conventionalCommitRegex = /^([a-z-]+)(?:\(([^)]+)\))?(?:!)?:\s*(.*)$/i;
         const milestoneRegex = /^milestone(?:\(([^)]+)\))?:\s*(.*)$/i;
 
-        const milestones = [];
-
-        commits.forEach(commit => {
-            const milestoneMatch = commit.subject.match(milestoneRegex);
-            const convMatch = commit.subject.match(conventionalCommitRegex);
-
-            if (milestoneMatch) {
-                milestones.push({
-                    hash: commit.hash,
-                    scope: milestoneMatch[1] || '',
-                    text: milestoneMatch[2]
-                });
-            } else if (convMatch && (convMatch[1].toLowerCase() === 'milestone' || convMatch[1].toLowerCase() === 'announcement')) {
-                milestones.push({
-                    hash: commit.hash,
-                    scope: convMatch[2] || '',
-                    text: convMatch[3]
-                });
-            }
-        });
+        const milestones = extractMilestoneCommits(commits);
 
         // Dynamically update modal header title based on content type
         const modalTitle = modal.querySelector('.modal-header h2');
@@ -93,13 +90,13 @@ export function showCommitsModal(commits) {
                 <div class="milestones-section">
                     <div class="milestones-title-group">
                         <clashcalc-assets-svg name="star-shine" class="milestones-icon" height="20" width="20"></clashcalc-assets-svg>
-                        <span data-i18n="views.commits.highlightsTitle">${translate('views.commits.highlightsTitle')}</span>
+                        <span data-i18n="views.commits.highlightsTitle">${escapeHTML(translate('views.commits.highlightsTitle'))}</span>
                     </div>
                     <ul class="milestones-list">
             `;
             milestones.forEach(m => {
                 const scopeHtml = m.scope ? `<span class="commit-scope">${escapeHTML(m.scope.toUpperCase())}:</span> ` : '';
-                html += `<li class="milestone-item">${scopeHtml}${escapeHTML(m.text)}</li>`;
+                html += `<li class="milestone-item">${scopeHtml}<span class="milestone-text">${escapeHTML(m.text)}</span></li>`;
             });
             html += '</ul></div>';
         }
@@ -110,19 +107,20 @@ export function showCommitsModal(commits) {
                 html += `
                     <details class="other-updates-details">
                         <summary class="other-updates-summary">
-                            <span data-i18n="views.commits.otherUpdatesTitle">${translate('views.commits.otherUpdatesTitle')}</span>
+                            <span data-i18n="views.commits.otherUpdatesTitle">${escapeHTML(translate('views.commits.otherUpdatesTitle'))}</span>
                             <clashcalc-assets-svg name="dropdown" class="summary-toggle-icon"></clashcalc-assets-svg>
                         </summary>
                         <div class="other-updates-content">
                 `;
             } else {
-                html += `<h3 class="other-updates-heading" data-i18n="views.commits.otherUpdatesTitle">${translate('views.commits.otherUpdatesTitle')}</h3>`;
+                html += `<h3 class="other-updates-heading" data-i18n="views.commits.otherUpdatesTitle">${escapeHTML(translate('views.commits.otherUpdatesTitle'))}</h3>`;
             }
 
             html += '<ul class="commits-list">';
             commits.forEach(commit => {
-                const match = commit.subject.match(conventionalCommitRegex);
-                const milestoneMatch = commit.subject.match(milestoneRegex);
+                const rawSubject = typeof commit?.subject === 'string' ? commit.subject : '';
+                const match = rawSubject.match(conventionalCommitRegex);
+                const milestoneMatch = rawSubject.match(milestoneRegex);
                 let subjectHtml = '';
                 let typeHtml = '';
 
@@ -134,14 +132,12 @@ export function showCommitsModal(commits) {
                     const type = match[1].toLowerCase();
                     const scope = match[2] ? `<span class="commit-scope">${escapeHTML(match[2])}:</span> ` : '';
                     const message = match[3];
-                    if (type === 'milestone' || type === 'announcement') {
-                        typeHtml = `<span class="commit-type type-milestone">milestone</span>`;
-                    } else {
-                        typeHtml = `<span class="commit-type type-${escapeHTML(type)}">${escapeHTML(type)}</span>`;
-                    }
+                    const badgeTypeClass = COMMIT_TYPE_STYLE_MAP[type] || 'type-chore';
+                    const displayType = (type === 'milestone' || type === 'announcement') ? 'milestone' : type;
+                    typeHtml = `<span class="commit-type ${badgeTypeClass}">${escapeHTML(displayType)}</span>`;
                     subjectHtml = `${scope}<span class="commit-msg-text">${escapeHTML(message)}</span>`;
                 } else {
-                    subjectHtml = `<span class="commit-msg-text">${escapeHTML(commit.subject)}</span>`;
+                    subjectHtml = `<span class="commit-msg-text">${escapeHTML(rawSubject)}</span>`;
                 }
 
                 html += `

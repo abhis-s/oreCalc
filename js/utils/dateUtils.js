@@ -529,9 +529,11 @@ export function getAppLastUpdatedDateFormatted(locale = defaultDateLocale) {
         dateObj = new Date(swUpdateTime);
     }
     if (!dateObj || isNaN(dateObj.getTime())) {
-        const buildTime = typeof window !== 'undefined'
-            ? window.__ENV__?.BUILD_TIME
-            : (typeof __ENV__ !== 'undefined' ? __ENV__.BUILD_TIME : null);
+        const bundledBuildTime = typeof globalThis !== 'undefined' ? globalThis.__APP_BUNDLE_TIME__ : undefined;
+        const buildTime = (typeof bundledBuildTime === 'string' && bundledBuildTime)
+            || (typeof window !== 'undefined'
+                ? window.__ENV__?.BUILD_TIME
+                : (typeof __ENV__ !== 'undefined' ? __ENV__.BUILD_TIME : null));
         if (buildTime) {
             dateObj = new Date(buildTime);
         }

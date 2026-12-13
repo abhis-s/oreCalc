@@ -1,101 +1,87 @@
+// Auto-generated from CHANGELOG.md. Edit CHANGELOG.md directly.
+
 export const changelogData = [
     {
         version: "v3.2.0",
         date: "2026-11-28",
         changes: [
-            { type: "feature", text: "<strong>Town Hall 19, Craft Pass &amp; Legendary Equipment</strong>: Added full Town Hall 19 Hero Journey milestones, TH-scaled Star Bonus rewards breakdown, Craft Pass income modeling, custom equipment support, post-max storage goals, and updated Frost Flake statistics." },
-            { type: "feature", text: "<strong>Animated Emotes, Prestige Milestones &amp; Slice-Level Cloud Sync</strong>: Added animated emote avatars, prestige account badges, supporter code redemption, refined QR pairing, 90-day sliding sessions, and per-slice Last-Write-Wins cloud conflict merging." },
-            { type: "fix", text: "<strong>Mobile Touch, WebKit &amp; Offline PWA Reliability</strong>: Hardened offline pre-hydration and locale recovery, resolved iOS keyboard popover offsets and touch ghost-clicks, and stabilized SPA route navigation." },
-            { type: "chore", text: "<strong>Security Hardening &amp; Pipeline Acceleration</strong>: Hardened session, webhook, DOM sanitization, and edge IP verification, universalized frozen test suites, and upgraded frontend build compute and multi-core asset optimization." }
+            { type: "feature", text: "<strong>Town Hall 19 &amp; Hero's Journey Expansion</strong>: Added Town Hall 19 support across equipment caps, Hero's Journey milestone tracks, hero level caps, and town-hall-scaled Star Bonus ore rewards with an interactive breakdown popover." },
+            { type: "feature", text: "<strong>Legendary Rarity, Craft Pass &amp; Custom Equipment</strong>: Added Legendary rarity support, Craft Pass and Craft Pass Trader income modeling, custom equipment items, post-max ore storage goals, and confirmed Frost Flake equipment statistics." },
+            { type: "feature", text: "<strong>Animated Emote Avatars, Prestige &amp; Supporter Fulfillment</strong>: Added animated WebP emote avatars, prestige progression milestones, and automated Buy Me a Coffee supporter code redemption in Account Center." },
+            { type: "feature", text: "<strong>Hybrid Offline Pre-Hydration &amp; Localized Formatting</strong>: Implemented static structural skeletons, hybrid PWA offline asset caching, locale-aware decimal and thousands delimiters, and modularized header partials across all portals." },
+            { type: "chore", text: "<strong>Slice-Level Last-Write-Wins Cloud Sync</strong>: Upgraded cloud synchronization with deterministic per-slice LWW merge conflict resolution, focus sync lifecycle management, QR device pairing improvements, and 90-day sliding session lifetimes." },
+            { type: "chore", text: "<strong>Frontend Cloud Build &amp; Pipeline Acceleration</strong>: Upgraded frontend Cloud Build compute (<code>E2_HIGHCPU_8</code>), scaled <code>UV_THREADPOOL_SIZE</code> and image optimizer concurrency to host CPUs, added a local SHA-256 image cache (<code>--no-cache</code> / <code>build:no-cache</code> opt-out, disabled in container builds), eliminated redundant screenshot/OG/APNG transcoding while keeping AVIF <code>effort: 6</code>, consolidated Dart Sass into a single multi-entry invocation, and updated <code>.dockerignore</code>." },
+            { type: "chore", text: "<strong>Test Universalization &amp; Freeze Gate</strong>: Replaced synthetic DOM mock engines with universal domain and contract tests (<code>1,145</code> tests across <code>181</code> suites) backed by a mechanical freeze manifest." },
+            { type: "fix", text: "<strong>Mobile, Touch &amp; Navigation Stability</strong>: Resolved iOS virtual keyboard popover displacement, touch ghost-click triggers, WebKit transition flicker, SPA route mount listener lifecycles, and offline locale recovery." },
+            { type: "fix", text: "<strong>State Persistence &amp; Sync Integrity</strong>: Hardened transactional <code>handleStateUpdate()</code> mutations, prevented optimistic avatar swaps on failure, and fixed startup timestamp corruption across devices." },
+            { type: "security", text: "<strong>Authentication, Webhook &amp; Edge Hardening</strong>: Enforced strict JWT secrets and algorithm pinning, fail-closed Turnstile verification, Buy Me a Coffee webhook validation, revoked-session checks on cloud sync routes, DOM XSS escaping, and shared Cloudflare origin secret (<code>x-origin-secret</code>) proxy IP verification." }
         ]
     },
     {
         version: "v3.1.0",
         date: "2026-11-05",
         changes: [
-            { type: "feature", text: "<strong>Dedicated Account Management Center</strong>: Introduced a centralized Account Center (<code>/account/</code>) featuring hero avatar selection, dual-mode credential management (passwords and biometric WebAuthn passkeys), active session tracking with remote device revocation, profile data export, and self-service account deletion." },
-            { type: "feature", text: "<strong>Standalone App Management Portal</strong>: Added a dedicated diagnostics portal (<code>/app-management/</code>) providing live network telemetry, PWA installation status and platform guidance, service worker cache diagnostics, storage partition inspections, and client-side update controls." },
-            { type: "feature", text: "<strong>Universal App Shell & Brand Navigation</strong>: Implemented persistent client-side application chrome across all tools with seamless view transitions, stationary chrome, an accessible brand tool switcher dropdown, and hysteresis-buffered mobile brand pill compaction." },
-            { type: "fix", text: "<strong>UI State Standardization & Lifecycle Hardening</strong>: Standardized <code>.is-active</code> state classes across navigation tabs, retired the legacy settings tab in favor of reactive troubleshooting, hardened modal history lifecycles, and unified Town Hall badges." },
-            { type: "chore", text: "<strong>Google Cloud CI/CD Optimization & Free-Tier Maximization</strong>: Configured path-isolated Cloud Build triggers (<code>server/**</code> for API vs frontend ignore rules), upgraded compute to <code>E2_STANDARD_2</code> within Google Cloud's free tier, and modernized pipelines to Google Artifact Registry." },
-            { type: "chore", text: "<strong>Cloudflare Pages Staging Deployment</strong>: Added automated direct staging deployments to <code>beta.clashcalc.com</code> via Cloudflare Wrangler with zero-downtime edge caching." },
-            { type: "chore", text: "<strong>Repository Branch Migration & Localization Sync</strong>: Transitioned primary branch to <code>main</code> with an isolated <code>orecalc-legacy</code> branch, upgraded Crowdin CLI to v5.6.0, and expanded automated test coverage to 1,640 passing unit tests." }
+            { type: "feature", text: "<strong>Dedicated Account Management Center</strong>: Introduced a standalone Account Center (<code>/account/</code>) featuring hero avatar customization, dual-mode credential management (passwords and biometric WebAuthn passkeys), active session tracking with remote device revocation, full profile data export, and self-service account deletion." },
+            { type: "feature", text: "<strong>App Management &amp; Device Diagnostics</strong>: Added a dedicated diagnostics portal (<code>/app-management/</code>) providing live network telemetry, PWA installation status and platform guidance, service worker cache control, storage partition inspection, and client-side update controls." },
+            { type: "feature", text: "<strong>Persistent App Shell &amp; Brand Switcher</strong>: Built a persistent client-side application shell across all tools (Hub, Ore Calculator, Hero's Journey, Damage Calculator, Account, App Management) with seamless view transitions, stationary header and drawer chrome, an accessible brand tool switcher dropdown, and responsive brand pill compaction." },
+            { type: "feature", text: "<strong>Cloudflare Pages Staging Deployment</strong>: Configured direct automated staging deployments to <code>beta.clashcalc.com</code> via Cloudflare Wrangler with zero-downtime edge caching." },
+            { type: "chore", text: "<strong>Default Branch Migration</strong>: Transitioned repository default branch to <code>main</code>, establishing <code>orecalc-legacy</code> for legacy OreCalc maintenance." },
+            { type: "chore", text: "<strong>Google Cloud CI/CD Optimization</strong>: Configured path-isolated Cloud Build triggers (<code>server/**</code> for API vs frontend ignore rules), upgraded build compute to <code>E2_STANDARD_2</code> (2 vCPUs, 8 GB RAM) within Google Cloud's free tier, and modernized pipeline definitions to Google Artifact Registry." },
+            { type: "chore", text: "<strong>UI State Standardization</strong>: Standardized <code>.is-active</code> state classes across component switches and navigation elements, retired legacy settings tab in favor of reactive troubleshooting, and unified Town Hall badges." },
+            { type: "chore", text: "<strong>Package Manager Pinning</strong>: Pinned <code>pnpm@11.3.0</code> across workspace packages and container Dockerfiles to ensure deterministic reproducibility." },
+            { type: "chore", text: "<strong>Crowdin Localization</strong>: Upgraded <code>@crowdin/cli</code> to <code>v5.6.0</code> and aligned multi-branch translation synchronization across English, German, Turkish, and Chinese." },
+            { type: "fix", text: "<strong>Mobile Brand Compaction</strong>: Eliminated viewport boundary oscillation with a hysteresis buffer and preserved header element dimensions on small screens down to 350px." },
+            { type: "fix", text: "<strong>Service Worker Lifecycle</strong>: Enforced root-absolute favicon and asset paths to prevent subroute 404 errors during progressive web app updates." },
+            { type: "fix", text: "<strong>Test Suite Contracts</strong>: Pruned brittle regex tests, replaced synthetic DOM mocks with strict business logic and accessibility contract assertions, expanding test suite to 1,640 passing unit tests." }
         ]
     },
     {
         version: "v3.0.0",
         date: "2026-10-05",
         changes: [
-            { type: "feature", text: "<strong>ClashCalc Domain Launch & Brand Evolution</strong>: Migrated to ClashCalc with primary rollout on <code>clashcalc.com</code> and <code>beta.clashcalc.com</code>, powered by a dual-brand storage layer that seamlessly preserves, reads, and migrates existing player profiles from <code>orecalc.tech</code>." },
-            { type: "feature", text: "<strong>Equipment Damage & ZapQuake Calculator</strong>: Introduced an all-new dedicated calculator suite (<code>/damage-calculator/</code>) featuring offensive gear synergy models, ability multipliers, defense progression tables, and a mathematical ZapQuake spell optimization solver." },
-            { type: "feature", text: "<strong>User Accounts & Passkey Authentication</strong>: Built a full user account management system featuring native biometric passkeys (WebAuthn), passwordless login, cross-device sync, and custom avatar profiles." },
-            { type: "feature", text: "<strong>Guided Setup Onboarding Wizard</strong>: Replaced the legacy welcome dialog with an interactive 6-step guided setup wizard for village identity, stored ores, war participation, and income preferences." },
-            { type: "feature", text: "<strong>Landing Portal Dashboard</strong>: Built a modern home landing portal (<code>/</code>) displaying live player progress summaries, quick stat cards, and fast launchers across all tools." },
-            { type: "feature", text: "<strong>Unified Navigation & Profile Switching</strong>: Integrated a synchronized header, navigation drawer, and player profile switcher across Landing, Ore Calculator, Hero Journey, and Damage Calculator." },
-            { type: "feature", text: "<strong>Cloudflare Turnstile Bot Protection</strong>: Integrated privacy-preserving Turnstile CAPTCHA verification across authentication and account creation endpoints." },
-            { type: "fix", text: "<strong>Dual-Namespace Storage & Multi-Tab Synchronization</strong>: Implemented host-aware storage adapters with cross-tab event broadcasting, preventing state collisions between <code>clashCalc_*</code> and <code>oreCalc_*</code> partitions." },
-            { type: "fix", text: "<strong>Responsive Mobile Layout & Popover Optimization</strong>: Enhanced header account popovers, modal backdrops, and toolbar controls for seamless operation on mobile screens down to 360px." },
-            { type: "chore", text: "<strong>Backend Distributed Challenges & Inactivity Lifecycles</strong>: Added Firestore-backed WebAuthn challenge persistence with TTL expiry, 90-day inactivity pruning, and dynamic CORS origin negotiation for all production and staging subdomains." },
-            { type: "chore", text: "<strong>100% Verification Suite & Architectural Consolidation</strong>: Expanded automated test suite to 1312 passing tests across 192 suites with zero circular dependencies, complete TypeScript type checking, and canonical i18n parity." }
+            { type: "feature", text: "<strong>ClashCalc Rebranding &amp; Domain Transition</strong>: Established <code>clashcalc.com</code> as the canonical domain with dual-brand backward compatibility and automated state migration from <code>orecalc.tech</code>." },
+            { type: "feature", text: "<strong>Multi-Tool Landing Portal</strong>: Added central landing portal (<code>/</code>) featuring active village overview, multi-account village switcher, and live progress indicators across all tools." },
+            { type: "feature", text: "<strong>ZapQuake &amp; Hero Equipment Damage Calculator</strong>: Added tactical damage calculator (<code>/damage-calculator/</code>) with combinatorial and tactical building destruction solver, Pareto-optimal superset pruning, building HP and supercharge modeling, and the multi-defense Cluster Planner." },
+            { type: "feature", text: "<strong>Hero's Journey Progression Tracker</strong>: Added standalone Hero's Journey tracker (<code>/hero-journey/</code>) with interactive milestone track, quest chest ore yield models, and deterministic equipment unlock level resolution." },
+            { type: "feature", text: "<strong>Passkeys &amp; WebAuthn</strong>: Integrated passwordless authentication using FIDO2/WebAuthn passkeys alongside existing Firestore cloud synchronization and Cloudflare Turnstile bot protection." },
+            { type: "feature", text: "<strong>Multi-Tenant Partitioned Persistence</strong>: Re-architected client storage into tag-partitioned storage keys for instantaneous zero-clone village switching." },
+            { type: "feature", text: "<strong>Expanded Localization</strong>: Added Turkish (<code>tr</code>) and Simplified Chinese (<code>zh</code>) localization alongside English and German." },
+            { type: "chore", text: "<strong>Backend Distributed Challenges &amp; Verification Suite</strong>: Added Firestore-backed WebAuthn challenge persistence with TTL expiry, 90-day inactivity pruning, dynamic CORS origin negotiation, and expanded automated test coverage to 1,312 passing tests." },
+            { type: "fix", text: "<strong>Dual-Namespace Storage &amp; Responsive Mobile Layout</strong>: Prevented state collisions between <code>clashCalc_*</code> and <code>oreCalc_*</code> partitions with cross-tab event broadcasting, and enhanced header account popovers, modal backdrops, and toolbar controls down to 360px." }
         ]
     },
     {
         version: "v2.2.0",
         date: "2026-08-22",
         changes: [
-            { type: "feature", text: "<strong>4-Tier Unidirectional Architecture & Pure Domain Engine</strong>: Restructured the entire client into a strict 4-tier dependency architecture (Data &rarr; Domain &rarr; Core &rarr; UI), refactoring all domain calculators into 100% referentially transparent pure functions with zero side effects." },
-            { type: "feature", text: "<strong>Display vs Input Controller Modularization</strong>: Decoupled UI components across all domains into pure DOM renderers (<code>*Display.js</code>) and interactive transactional controllers (<code>*Inputs.js</code>) to prevent layout thrashing and memory leaks." },
-            { type: "feature", text: "<strong>Atomic Transactional State Mutations</strong>: Enforced atomic state updates via centralized <code>handleStateUpdate</code> callbacks with subscriber notifications, backward-compatible schema migrations, and defensive null guards." },
-            { type: "feature", text: "<strong>Profile Onboarding & Setup Wizard</strong>: Introduced an interactive multi-step onboarding wizard for new and returning users, featuring synthetic Guest Mode player profile initialization and tour integration." },
-            { type: "feature", text: "<strong>High-Signal Error Alerting & Throttling</strong>: Implemented an intelligent error telemetry engine with 10-minute cooldown deduplication for network drops, chunk reloads, 413s, and client exceptions, while suppressing noise and anonymous bot traffic." },
-            { type: "feature", text: "<strong>Supercell Outage Lifecycle & Auto-Recovery</strong>: Integrated circuit breaker state tracking to dispatch automated 503 Outage alert emails and automatic RESOLVED recovery notifications when Supercell Clash API proxying resumes." },
-            { type: "feature", text: "<strong>Compliance Tombstones & Inactivity Audit Logs</strong>: Added immutable Firestore server timestamps to account deletion records (<code>deletedUuids</code>) and automated execution audit logs (<code>pruneAuditLogs</code>) for database inactivity pruning." },
-            { type: "feature", text: "<strong>Multi-Currency Pricing Engine</strong>: Added real-time multi-currency pricing calculation with custom tier support and live currency conversion across in-game resource packages." },
-            { type: "feature", text: "<strong>Standalone Legal Pages & Dedicated Stylesheet</strong>: Generated standalone pre-rendered legal routes (<code>/privacy</code>, <code>/terms</code>, <code>/licenses</code>) compiled via a dedicated Sass pipeline with verified routing and German translations." },
-            { type: "feature", text: "<strong>New Epic Equipment & August Content</strong>: Added full data models and icon assets for Dragon Duke's new epic equipment, <em>Revenge Deck</em>, launched in August 2026." },
-            { type: "feature", text: "<strong>Browser Compatibility & Storage Notice</strong>: Built a non-intrusive warning banner alerting users if their browser engine is outdated or local storage permissions are restricted." },
-            { type: "fix", text: "<strong>Overall Equipment Progress Percentage</strong>: Fixed the overall equipment progress bar calculation to compute the balanced arithmetic mean across Shiny, Glowy, and Starry ore tiers instead of being weighted by raw Shiny ore counts." },
-            { type: "fix", text: "<strong>Planner Timeline Exhaustion & Priority List Memoization</strong>: Resolved prediction calculator simulation crashes by decoupling step inversions from timeline exhaustion, and added key-based hydration memoization to priority list scheduling." },
-            { type: "fix", text: "<strong>Card Reordering Layout Repack</strong>: Resolved an undefined reference error during compact card drag-and-drop reordering, ensuring smooth layout packing." },
-            { type: "chore", text: "<strong>Static Inline Script AST Validator</strong>: Integrated ESLint-powered static AST verification into the test and build pipeline to validate all inline <code>&lt;script&gt;</code> blocks across HTML templates." },
-            { type: "chore", text: "<strong>100% Type Safety & Repository Invariant Suite</strong>: Achieved 100% repository-wide JSDoc contract coverage verified compile-time with TypeScript (<code>tsc --noEmit</code>), expanded automated test suite to 563+ tests across 135 suites, and synced latest community translations from Crowdin." }
+            { type: "feature", text: "<strong>4-Tier Unidirectional Architecture &amp; Pure Domain Engine</strong>: Restructured the client into a strict 4-tier dependency architecture (<code>Data</code> -&gt; <code>Domain</code> -&gt; <code>Core</code> -&gt; <code>UI</code>), refactoring domain calculators into pure functions with zero side effects." },
+            { type: "feature", text: "<strong>Display vs Input Controller Modularization</strong>: Decoupled UI components into pure DOM renderers (<code>*Display.js</code>) and interactive transactional controllers (<code>*Inputs.js</code>) with atomic <code>handleStateUpdate()</code> state mutations." },
+            { type: "feature", text: "<strong>Profile Onboarding, Multi-Currency Pricing &amp; Legal Routes</strong>: Introduced an interactive setup wizard with Guest Mode, real-time multi-currency pricing across 11 currencies, and standalone pre-rendered <code>/privacy</code>, <code>/terms</code>, and <code>/licenses</code> routes." },
+            { type: "feature", text: "<strong>New Epic Equipment &amp; Reliability Telemetry</strong>: Added Dragon Duke's epic equipment <em>Revenge Deck</em>, browser compatibility/storage notices, error alert throttling, Supercell outage recovery alerts, and compliance audit tombstones." },
+            { type: "chore", text: "<strong>Static AST Verification &amp; Type Safety</strong>: Integrated ESLint-powered inline <code>&lt;script&gt;</code> AST validation, 100% JSDoc compile-time type checking (<code>tsc --noEmit</code>), and expanded automated testing to 563+ tests across 135 suites." },
+            { type: "fix", text: "<strong>Equipment Progress, Planner &amp; Layout Repack</strong>: Fixed overall equipment progress percentage to use balanced arithmetic mean across ore tiers, resolved prediction timeline exhaustion crashes with memoized scheduling, and fixed compact card drag-and-drop reordering." }
         ]
     },
     {
         version: "v2.1.0",
         date: "2026-08-10",
         changes: [
-            { type: "feature", text: "<strong>Hero Journey Track & Ore Deductions</strong>: Introduced the Hero Journey milestone progression track, featuring automatic calculation engine deductions from net upgrade costs." },
-            { type: "feature", text: "<strong>Interactive Equipment Details Modal</strong>: Built a comprehensive equipment details modal displaying complete stat scaling, rarity indicators, recommendation badges (Must-Have, Recommended, Niche)." },
-            { type: "feature", text: "<strong>Per-Profile Split Cloud Sync</strong>: Implemented granular per-profile cloud synchronization, enabling player accounts to be synced, restored, and updated independently in cloud storage." },
-            { type: "feature", text: "<strong>Language Routing & Simplified Chinese Localization</strong>: Added localized URL-based routing (e.g., <code>/de/</code>, <code>/zh/</code>, <code>/tr/</code>), static pre-rendering (SSG), and complete Simplified Chinese (<code>zh-CN</code>) language support." },
-            { type: "feature", text: "<strong>Stored Ores Badges & Tooltips</strong>: Added green indicator badges to stored ore fields with custom popover breakdowns for pending upcoming ores." },
-            { type: "feature", text: "<strong>Gem Trader Input Fields</strong>: Replaced Gem Trader offer checkboxes with validated numeric input fields supporting up to 10 packs per type." },
-            { type: "feature", text: "<strong>Security & Privacy Hardening</strong>: Enforced strict origin security headers, Content Security Policy (CSP), anti-clickjacking protection, automated client error telemetry, and updated privacy policy." },
-            { type: "feature", text: "<strong>UI Physics & Gesture Animations</strong>: Upgraded tab navigation swipe gestures, layout physics, modal transition animations, and converted design tokens to unified Sass variables." },
-            { type: "feature", text: "<strong>Data Model & Key-Based Lookups</strong>: Refactored hero and equipment lookups to a key-based data architecture for seamless internationalization and future content expansion." },
-            { type: "feature", text: "<strong>Sync Version Compatibility & Auto-Update</strong>: Enforced version compatibility checks during cloud sync with automated client update flows on version mismatch." },
-            { type: "feature", text: "<strong>New Content & Equipment Data</strong>: Added Dragon Duke epic equipment placeholders, updated Gem Trader ore costs, and updated default Supercell Event reward tables." },
-            { type: "fix", text: "<strong>Mobile Popovers & Touch Optimization</strong>: Resolved touch event collisions, unified popover state handling, and optimized popover placement with screen boundary clamping." },
-            { type: "fix", text: "<strong>Performance & Asset Optimization</strong>: Implemented conditional tab rendering, memoized priority list calculations, normalized asset canvases to 1:1 square aspect ratios, and added WebKit auto-healing for dynamic import failures." }
+            { type: "feature", text: "<strong>Hero Journey Track &amp; Equipment Details Modal</strong>: Introduced the Hero Journey progression track with automatic calculation engine deductions and an equipment details modal with stat scaling and recommendation badges." },
+            { type: "feature", text: "<strong>Language Routing, Split Cloud Sync &amp; Security</strong>: Added localized URL routing (<code>/de/</code>, <code>/zh/</code>, <code>/tr/</code>), per-profile split cloud synchronization with sync version auto-updates, CSP/anti-clickjacking headers, key-based data lookups, and updated trader/event tables." },
+            { type: "feature", text: "<strong>Stored Ores Badges &amp; UI Physics</strong>: Added pending ore popover badges, numeric Gem Trader pack inputs, swipe gesture physics, and Sass variable tokens." },
+            { type: "fix", text: "<strong>Mobile Popovers &amp; Asset Optimization</strong>: Unified popover touch handling with boundary clamping, added conditional tab rendering, normalized asset canvases to 1:1 square aspect ratios, and added WebKit dynamic import recovery." }
         ]
     },
     {
         version: "v2.0.0",
         date: "2026-07-02",
         changes: [
-            { type: "feature", text: "<strong>Core Architecture Overhaul</strong>: Modularized the 1,200-line <code>index.html</code> into 27 partial templates, introduced an SVG sprite system, and implemented automatic state migration (<code>stateCleanup.js</code>) with decoupled localStorage partitioning." },
-            { type: "feature", text: "<strong>Custom Chip System</strong>: Added a highly flexible custom chip creation module supporting 11 distinct chip types with advanced scheduling, assisted conversion, and dynamic placement rules." },
-            { type: "feature", text: "<strong>Navigation & Layout Overhaul</strong>: Redesigned the navigation drawer and responsive layout with dynamic bottom nav rendering, customizable card layouts (Cozy, Cozy-Compact, and Compact Quilt), and layout drag-and-drop card reordering across tabs." },
-            { type: "feature", text: "<strong>Priority Planner Enhancements</strong>: Integrated upgrade resource and bottleneck ore tooltips, suggested Town Hall-specific max levels, and added a toggle to hide or show suggestion messages." },
-            { type: "feature", text: "<strong>Supercell Events & Income</strong>: Added a dynamic scheduler for Supercell Events (formerly Championship) with live-watch tracking, automated CWL background scraping, and dynamic war log recommendations." },
-            { type: "feature", text: "<strong>Aesthetic & UI Personalization</strong>: Introduced an accent color picker (5 presets plus random generation), global pricing modals for per-currency customization, and monospace fonts for notice logs." },
-            { type: "feature", text: "<strong>Security & GDPR Compliance</strong>: Implemented player tag protection and API token verification, backend hardening (CORS, Helmet, rate-limiting), and a GDPR-compliant global data erasure flow." },
-            { type: "feature", text: "<strong>Transparency & Help Centers</strong>: Added a Google Cloud running costs transparency modal, open-source licenses page, onboarding welcome wizard with app tour, and a state-attaching bug report tool." },
-            { type: "fix", text: "<strong>Calculations & UI Tuning</strong>: Resolved calculations lag by batching state changes, fixed timezone offset logic on Star Bonus events, corrected Prospector rounding drift, and fixed calendar lock/key bugs." },
-            { type: "fix", text: "<strong>Accessibility & SEO</strong>: Cleaned up Lighthouse audit accessibility warnings (contrast, labels, touch targets) and unified meta tags, clean URLs, and canonical links." },
-            { type: "chore", text: "<strong>Build & Deployment Pipeline</strong>: Migrated build system to a <code>pnpm</code> workspace with Docker and Google Cloud Build integration, and pruned 19 obsolete dead files." },
-            { type: "chore", text: "<strong>PWA Indicator & Auto-Update</strong>: Enabled forced service worker updates with client-facing update-available indicators to prevent local caching issues." }
+            { type: "feature", text: "<strong>Core Architecture Overhaul</strong>: Modularized <code>index.html</code> into 27 partial templates, introduced an SVG sprite system, decoupled <code>localStorage</code> partitions with automatic state migration (<code>stateCleanup.js</code>), and split UI components into pure <code>*Display.js</code> and <code>*Inputs.js</code> modules." },
+            { type: "feature", text: "<strong>Custom Chip System &amp; Priority Planner</strong>: Added custom planner chips (11 types with scheduling and assisted conversion), upgrade resource/bottleneck tooltips, and Town Hall-specific max level suggestions." },
+            { type: "feature", text: "<strong>Supercell Events, Navigation &amp; Personalization</strong>: Added dynamic Supercell Event scheduling with CWL background fetching, customizable Cozy/Compact card layouts, drag-and-drop card reordering, and an accent color picker." },
+            { type: "feature", text: "<strong>Security, GDPR &amp; Help Centers</strong>: Implemented player tag protection, API token verification, backend rate-limiting, GDPR data erasure, running costs transparency, open-source licenses, onboarding tour, and bug reporting." },
+            { type: "chore", text: "<strong>Build &amp; Deployment Pipeline</strong>: Migrated to a <code>pnpm</code> workspace with Docker and Google Cloud Build integration, enabled PWA service worker update prompts, and pruned 19 obsolete files." },
+            { type: "fix", text: "<strong>Calculations, Accessibility &amp; SEO</strong>: Batched state updates to eliminate calculation lag, fixed timezone offsets on Star Bonus events, resolved Prospector rounding drift, cleaned up Lighthouse accessibility warnings, and unified canonical URLs." }
         ]
     },
     {
@@ -111,7 +97,7 @@ export const changelogData = [
         version: "v1.2.0",
         date: "2025-08-02",
         changes: [
-            { type: "fix", text: "<strong>Fetching & Data Safety</strong>: Resolved data corruption issue following tag fetches, and unified player state deep cloning." }
+            { type: "fix", text: "<strong>Fetching &amp; Data Safety</strong>: Resolved data corruption issue following tag fetches, and unified player state deep cloning." }
         ]
     },
     {
@@ -129,9 +115,9 @@ export const changelogData = [
         changes: [
             { type: "feature", text: "<strong>PWA Stale-While-Revalidate</strong>: Configured service worker to use standard stale-while-revalidate caching and support force update reload loops." },
             { type: "feature", text: "<strong>Gem Trader Glowy Ores</strong>: Integrated the 10 free weekly Glowy Ores from the Gem Trader in calculations." },
-            { type: "fix", text: "<strong>Calculations & Equipment Tuning</strong>: Corrected the base values for <code>equipmentCost</code> in the main database, and removed redundant shop offer calls." },
-            { type: "fix", text: "<strong>Data Isolation</strong>: Resolved tag data leakage when switching between multiple active accounts." },
-            { type: "chore", text: "<strong>Cloud Build Injection</strong>: Injected client environment API endpoints dynamically during compile-time." }
+            { type: "chore", text: "<strong>Cloud Build Injection</strong>: Injected client environment API endpoints dynamically during compile-time." },
+            { type: "fix", text: "<strong>Calculations &amp; Equipment Tuning</strong>: Corrected the base values for <code>equipmentCost</code> in the main database, and removed redundant shop offer calls." },
+            { type: "fix", text: "<strong>Data Isolation</strong>: Resolved tag data leakage when switching between multiple active accounts." }
         ]
     },
     {

@@ -9,6 +9,7 @@ import {
 import { populateDropdowns } from '../../js/components/appSettings/appSettingsDisplay.js';
 import { state } from '../../js/core/state.js';
 import { STORAGE_KEY_MAP } from '../../js/core/constants.js';
+import { loadTranslations } from '../../js/i18n/translator.js';
 
 function mockGlobal(prop, value) {
     const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, prop);
@@ -298,5 +299,25 @@ describe('App Settings Language Synchronization Suite', () => {
         globalThis.document.dispatchEvent(new CustomEvent('app:translate', { detail: { language: 'de' } }));
 
         assert.equal(appSelect.value, 'de');
+    });
+
+    test('applyAppLanguage dispatches languageChanged and app:translate once when locale dictionaries are loaded', async () => {
+        globalThis.fetch = async () => ({
+            ok: true,
+            json: async () => ({
+                actions: { save: 'Save' },
+                entities: { ores: { shiny: 'Shiny' } }
+            })
+        });
+
+        await loadTranslations('en');
+        await loadTranslations('de');
+        state.uiSettings = { language: 'en' };
+        dispatchedEvents.length = 0;
+
+        await applyAppLanguage('de', false);
+
+        assert.equal(dispatchedEvents.filter(type => type === 'languageChanged').length, 1);
+        assert.equal(dispatchedEvents.filter(type => type === 'app:translate').length, 1);
     });
 });

@@ -79,21 +79,24 @@
     .changelog-item {
         display: flex;
         align-items: flex-start;
-        gap: 0.75rem;
+        gap: $spacing-md;
         line-height: 1.5;
 
         .change-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 60px;
-            padding: 0.25rem 0.5rem;
+            flex-shrink: 0;
+            white-space: nowrap;
+            box-sizing: border-box;
+            min-width: 5.5rem;
+            padding: $spacing-xs $spacing-sm;
             border-radius: $shape-corner-compact;
             font-size: $font-size-xs;
             font-weight: $font-weight-bold;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-top: 0.125rem;
+            letter-spacing: $letter-spacing-caps;
+            margin-top: $spacing-2xs;
         }
 
         &.change-feature .change-badge {
@@ -114,6 +117,12 @@
             border: 1px solid color-mix(in srgb, #{$color-info} 30%, transparent);
         }
 
+        &.change-security .change-badge {
+            background-color: color-mix(in srgb, #{$color-danger} 15%, transparent);
+            color: $color-danger;
+            border: 1px solid color-mix(in srgb, #{$color-danger} 30%, transparent);
+        }
+
         &.change-default .change-badge {
             background-color: $bg-surface-secondary;
             color: $text-secondary;
@@ -121,6 +130,9 @@
         }
 
         .change-text {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
             color: $text-primary;
             font-size: $font-size-base;
         }
@@ -169,16 +181,20 @@
         .changelog-item {
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.25rem;
-            margin-bottom: 0.25rem;
+            gap: $spacing-xs;
+            margin-bottom: $spacing-xs;
 
             .change-badge {
                 min-width: unset;
-                padding: 0.15rem 0.35rem;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                padding: $spacing-2xs 0.35rem;
                 font-size: 0.7rem;
             }
 
             .change-text {
+                width: 100%;
                 font-size: 0.8rem;
             }
         }

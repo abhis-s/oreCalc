@@ -4,7 +4,6 @@ import { updateUIWithTranslations } from './i18n/uiTranslator.js';
 import { bootstrapUIComponents, handlePreloaderTeardown } from './core/appBootstrapper.js';
 import {
     initializeGlobalInterceptors,
-    isInterruptionRestricted,
     registerGlobalErrorBoundaries,
     triggerPendingModals
 } from './core/appEventInterceptors.js';
@@ -19,7 +18,7 @@ import { initializeState, state } from './core/state.js';
 import { cleanupOrphanedPlayerPartitions } from './core/stateCleanup.js';
 import { autoPlaceIncomeChipsForRange } from './utils/autoPlaceChips.js';
 import { getMaxDate, getMinDate } from './utils/dateUtils.js';
-import { compareVersions } from './utils/versionUtils.js';
+import { compareVersions, getRunningAppVersion, stripVersionBuildMetadata } from './utils/versionUtils.js';
 import { hasPendingCloudSave, registerStateUpdateCallback, switchActivePlayer } from './core/stateManager.js';
 import { loadAndProcessPlayerData } from './services/serverResponseHandler.js';
 import {
@@ -43,10 +42,8 @@ import './utils/imageManager.js';
 import './utils/svgManager.js';
 import './ui/savingIndicator.js';
 
-import { showChangelogModal } from './components/changelog/changelogModal.js';
-import { showCommitsModal } from './components/changelog/commitsModal.js';
+import { cancelStartupReleaseModal, scheduleStartupReleaseModal } from './components/changelog/changelogModal.js';
 import { dom, initializeDOMElements } from './dom/domElements.js';
-import { fetchCommits, getChangelogHtml } from './services/changelogService.js';
 import { initializePwaService } from './services/pwaService.js';
 import { setJustSyncedFromQr, importUserData, initializeAppData, isJustSyncedFromQr } from './services/cloudSaveService.js';
 import { showAddPlayerModal } from './components/player/playerModalInputs.js';
@@ -68,8 +65,6 @@ let appLifecycleScope = null;
 let activeMountPromise = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let appDataInitTimeout = null;
-/** @type {ReturnType<typeof setTimeout> | null} */
-let startupModalTimeout = null;
 /** @type {number | null} */
 let renderFrameId = null;
 let pendingRecalculate = false;
@@ -149,7 +144,14 @@ export async function mount(options = {}) {
                 if (appSettingsStr) {
                     const settings = safeJsonParse(appSettingsStr, {}) || {};
                     if (!settings.appVersion || compareVersions(settings.appVersion, '2.0.0') < 0) {
-                        settings.appVersion = window.__ENV__?.APP_VERSION || '3.2.0';
+                        const priorVersion = settings.appVersion || '1.0.0';
+                        if (!settings.lastSeenReleaseVersion) {
+                            settings.lastSeenReleaseVersion = stripVersionBuildMetadata(priorVersion);
+                        }
+                        if (!settings.lastSeenBuildVersion) {
+                            settings.lastSeenBuildVersion = priorVersion;
+                        }
+                        settings.appVersion = getRunningAppVersion('3.2.0');
                         const targetKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
                         try {
                             localStorage.setItem(targetKey, JSON.stringify(settings));
@@ -175,6 +177,12 @@ export async function mount(options = {}) {
 
                 const fallbackSettingsStr = getStorageItem('clashCalc_appSettings', 'oreCalc_appSettings');
                 const cleanAppSettings = (fallbackSettingsStr ? safeJsonParse(fallbackSettingsStr, {}) : {}) || {};
+                if (!cleanAppSettings.lastSeenReleaseVersion) {
+                    cleanAppSettings.lastSeenReleaseVersion = stripVersionBuildMetadata(cleanAppSettings.appVersion || '1.0.0');
+                }
+                if (!cleanAppSettings.lastSeenBuildVersion) {
+                    cleanAppSettings.lastSeenBuildVersion = cleanAppSettings.appVersion || '1.0.0';
+                }
                 cleanAppSettings.appVersion = '3.2.0';
                 const targetSettingsKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
                 localStorage.setItem(targetSettingsKey, JSON.stringify(cleanAppSettings));
@@ -211,47 +219,8 @@ export async function mount(options = {}) {
         if (savedState && state.appVersion !== originalVersion) {
             logger.log(`Upgraded localStorage state version from ${originalVersion} to ${state.appVersion}`);
             saveState(state, true);
-            if (startupModalTimeout) {
-                clearTimeout(startupModalTimeout);
-                startupModalTimeout = null;
-            }
-            if (compareVersions(originalVersion, state.appVersion) < 0) {
-                startupModalTimeout = setTimeout(async () => {
-                    startupModalTimeout = null;
-                    if (!isMounted) return;
-                    const currentLang = state.uiSettings?.language || 'en';
-                    await loadTranslations('en');
-                    if (currentLang !== 'en') {
-                        await loadTranslations(currentLang);
-                    }
-                    if (!isMounted) return;
-                    const content = getChangelogHtml();
-                    if (isInterruptionRestricted()) {
-                        window.pendingChangelogContent = content;
-                    } else {
-                        showChangelogModal(content);
-                    }
-                }, 1200);
-            } else {
-                startupModalTimeout = setTimeout(async () => {
-                    startupModalTimeout = null;
-                    if (!isMounted) return;
-                    const commits = await fetchCommits();
-                    if (!isMounted || !Array.isArray(commits) || commits.length === 0) return;
-                    const currentLang = state.uiSettings?.language || 'en';
-                    await loadTranslations('en');
-                    if (currentLang !== 'en') {
-                        await loadTranslations(currentLang);
-                    }
-                    if (!isMounted) return;
-                    if (isInterruptionRestricted()) {
-                        window.pendingCommits = commits;
-                    } else {
-                        showCommitsModal(commits);
-                    }
-                }, 1200);
-            }
         }
+        scheduleStartupReleaseModal({ hasSavedState: Boolean(savedState), delayMs: 1200 });
 
         const pathName = window.location.pathname;
         if (!isValidRoute(pathName)) {
@@ -417,7 +386,7 @@ export async function mount(options = {}) {
         });
 
         lifecycleScope.listen(document, 'app:translate', () => {
-            updateUIWithTranslations();
+            updateUIWithTranslations(false, { dispatchLanguageChanged: false });
             renderApp(state);
         });
 
@@ -613,10 +582,7 @@ export function destroy() {
         clearTimeout(appDataInitTimeout);
         appDataInitTimeout = null;
     }
-    if (startupModalTimeout) {
-        clearTimeout(startupModalTimeout);
-        startupModalTimeout = null;
-    }
+    cancelStartupReleaseModal();
     if (renderFrameId) {
         cancelAnimationFrame(renderFrameId);
         renderFrameId = null;

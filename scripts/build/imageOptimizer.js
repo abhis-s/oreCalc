@@ -212,7 +212,10 @@ async function optimizeImages(distDir, verbose = false, options = {}) {
     let convertedCount = 0;
     let cacheHitCount = 0;
 
-    const concurrencyLimit = Math.max(1, Math.min(16, os.cpus().length || 4));
+    const cpuParallelism = typeof os.availableParallelism === 'function'
+        ? os.availableParallelism()
+        : (os.cpus().length || 4);
+    const concurrencyLimit = Math.max(1, Math.min(16, cpuParallelism));
     const workerCount = Math.min(concurrencyLimit, validPngFiles.length);
 
     let cursor = 0;

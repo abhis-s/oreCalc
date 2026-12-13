@@ -1,6 +1,5 @@
-const { spawn } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const path = require('path');
-const { execSync } = require('child_process');
 
 const args = process.argv.slice(2);
 const noBrowser = args.includes('--no-browser') ||
@@ -10,17 +9,21 @@ const noBrowser = args.includes('--no-browser') ||
 
 // Run prerequisite tasks synchronously
 try {
-    execSync('node scripts/fetch-billing-costs.js', { stdio: 'inherit' });
+    execFileSync(process.execPath, [path.join(__dirname, '../fetch-billing-costs.js')], { stdio: 'inherit' });
 } catch (error) {
     console.error('[Dev Runner] Failed to initialize dev prerequisites:', error.message);
     process.exit(1);
 }
 
-// Launch concurrently for live watch and dev server
-const concurrentlyBin = path.join(process.cwd(), 'node_modules/.bin/concurrently');
+// Launch concurrently via Node so dev startup works identically on macOS, Linux, and Windows
+const concurrentlyPkgPath = require.resolve('concurrently/package.json');
+const concurrentlyBin = path.resolve(
+    path.dirname(concurrentlyPkgPath),
+    require(concurrentlyPkgPath).bin.concurrently
+);
 
 const devServerCmd = noBrowser
-    ? 'node -r dotenv/config scripts/dev/start-dev-server.js --no-browser'
+    ? `"${process.execPath}" -r dotenv/config scripts/dev/start-dev-server.js --no-browser`
     : 'pnpm:dev:server';
 
 const concurrentlyArgs = [
@@ -30,7 +33,7 @@ const concurrentlyArgs = [
     devServerCmd
 ];
 
-const child = spawn(concurrentlyBin, concurrentlyArgs, {
+const child = spawn(process.execPath, [concurrentlyBin, ...concurrentlyArgs], {
     stdio: 'inherit',
     env: process.env
 });

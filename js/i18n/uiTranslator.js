@@ -11,8 +11,10 @@ import { sanitizeHTML } from '../utils/stringUtils.js';
 /**
  * Traverses DOM data-i18n attributes and updates element text/attributes with translated strings.
  * @param {boolean} [isInitialLoad=false]
+ * @param {{ dispatchLanguageChanged?: boolean }} [options={}]
  */
-export function updateUIWithTranslations(isInitialLoad = false) {
+export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
+    const { dispatchLanguageChanged = !isInitialLoad } = options;
     const rawLang = state.uiSettings?.language;
     const currentLang = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
     setDefaultDateLocale(currentLang);
@@ -130,7 +132,7 @@ export function updateUIWithTranslations(isInitialLoad = false) {
     }
 
     document.documentElement.lang = currentLang;
-    if (!isInitialLoad) {
+    if (!isInitialLoad && dispatchLanguageChanged) {
         document.dispatchEvent(new CustomEvent('languageChanged'));
     }
 }

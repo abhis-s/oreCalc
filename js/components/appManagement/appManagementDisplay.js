@@ -6,6 +6,7 @@
 
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
+import { getRunningAppVersion } from '../../utils/versionUtils.js';
 import { STARTUP_ROUTE_OPTIONS } from '../../services/appManagementService.js';
 import { state } from '../../core/state.js';
 
@@ -162,9 +163,9 @@ export function formatDiagnosticsReport(diagnostics, version) {
  * @returns {string}
  */
 export function getAppVersionString() {
-    const envVersion = typeof window !== 'undefined' ? (window.__ENV__?.APP_VERSION || window.__BUILD_VERSION__) : null;
+    const buildVersion = typeof window !== 'undefined' ? window.__BUILD_VERSION__ : null;
     const metaBuild = typeof document !== 'undefined' ? document.querySelector('meta[name="build-version"]')?.getAttribute('content') : null;
-    const version = envVersion || metaBuild || state.appVersion || '3.2.0';
+    const version = getRunningAppVersion(buildVersion || metaBuild || state.appVersion || '3.2.0');
     return 'v' + String(version).replace(/^v/, '');
 }
 

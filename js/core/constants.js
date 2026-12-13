@@ -90,7 +90,10 @@ export const DEVICE_LOCAL_UI_KEYS = Object.freeze([
     'hapticsEnabled',
     'startupRoute',
     'hideProfileStats',
-    'cardLayout'
+    'cardLayout',
+    'lastSeenReleaseVersion',
+    'lastSeenBuildVersion',
+    'lastSeenMilestoneHash'
 ]);
 
 export const STORAGE_KEY_MAP = Object.freeze({

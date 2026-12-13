@@ -15,7 +15,7 @@ import { initializeViewportHandler } from '../utils/viewportHandler.js';
 
 import { initializeSettingsAccount } from '../components/appSettings/settingsAccountInputs.js';
 import { initializeAuthModal } from '../components/auth/authModalInputs.js';
-import { initializeChangelogModal } from '../components/changelog/changelogModal.js';
+import { initializeChangelogModal, scheduleStartupReleaseModal } from '../components/changelog/changelogModal.js';
 import { initializeCommitsModal } from '../components/changelog/commitsModal.js';
 import { initAppFooter } from '../components/common/appFooter.js';
 import { initAppHeader } from '../components/common/appHeader.js';
@@ -205,6 +205,7 @@ export function finalizeRouteMount(routeKey, { mount, destroy, isStandalone = tr
             window.__APP_LOADED__();
         }
         window.isAppStartingUp = false;
+        scheduleStartupReleaseModal({ delayMs: 600 });
     }
 }
 

@@ -228,4 +228,34 @@ describe('Device-Local Settings Isolation & Multi-Extension Backup Support', () 
         assert.equal(parseBackupPayload('plain text notes', 'notes.txt'), null);
         assert.equal(parseBackupPayload('{"unrelated": true}', 'other.json'), null);
     });
+
+    test('saveState preserves pre-metadata stored appVersion into lastSeenReleaseVersion without fabricating missing prior versions', () => {
+        // First visit with no existing settings leaves lastSeenReleaseVersion unset
+        saveState(state, true);
+        assert.equal(loadStoredAppSettings().lastSeenReleaseVersion, undefined);
+
+        // Pre-metadata upgrade preserves prior semver & build metadata across saveState
+        store.set('clashCalc_appSettings', JSON.stringify({
+            appVersion: '3.1.0+oldbeef',
+            theme: 'dark',
+            language: 'en'
+        }));
+        saveState(state, true);
+
+        const upgraded = loadStoredAppSettings();
+        assert.equal(upgraded.lastSeenReleaseVersion, '3.1.0');
+        assert.equal(upgraded.lastSeenBuildVersion, '3.1.0+oldbeef');
+
+        // Existing lastSeenReleaseVersion is never overwritten on subsequent saves
+        store.set('clashCalc_appSettings', JSON.stringify({
+            appVersion: '3.1.0+oldbeef',
+            lastSeenReleaseVersion: '3.1.5',
+            lastSeenBuildVersion: '3.1.5+dead001'
+        }));
+        saveState(state, true);
+
+        const preserved = loadStoredAppSettings();
+        assert.equal(preserved.lastSeenReleaseVersion, '3.1.5');
+        assert.equal(preserved.lastSeenBuildVersion, '3.1.5+dead001');
+    });
 });

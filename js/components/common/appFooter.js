@@ -9,6 +9,7 @@ import { openRunningCostsModal } from '../appSettings/settingsRunningCostsModal.
 import { openBugReportModal, openContactModal } from '../appSettings/settingsSupportModals.js';
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
+import { getRunningAppVersion } from '../../utils/versionUtils.js';
 import {
     getLanguageFromPath,
     normalizeRoutePath,
@@ -242,7 +243,7 @@ class AppFooterController {
      * @param {{ version?: string }} [options={}]
      */
     init(options = {}) {
-        const rawVersion = (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || options.version || '3.2.0';
+        const rawVersion = getRunningAppVersion(options.version || '3.2.0');
         const formattedVersion = 'v' + String(rawVersion).replace(/^v/, '');
 
         const versionDisplays = document.querySelectorAll('#app-version-display, .navigation-drawer__app-version, #support-sw-version-text');

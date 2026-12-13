@@ -57,7 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
-## [3.0.0] - 2026-10-07
+## [3.0.0] - 2026-10-05
 
 ### Added
 
@@ -65,22 +65,69 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Multi-Tool Landing Portal**: Added central landing portal (`/`) featuring active village overview, multi-account village switcher, and live progress indicators across all tools.
 - **ZapQuake & Hero Equipment Damage Calculator**: Added tactical damage calculator (`/damage-calculator/`) with combinatorial and tactical building destruction solver, Pareto-optimal superset pruning, building HP and supercharge modeling, and the multi-defense Cluster Planner.
 - **Hero's Journey Progression Tracker**: Added standalone Hero's Journey tracker (`/hero-journey/`) with interactive milestone track, quest chest ore yield models, and deterministic equipment unlock level resolution.
-- **Passkeys & WebAuthn**: Integrated passwordless authentication using FIDO2/WebAuthn passkeys alongside existing Firestore cloud synchronization.
+- **Passkeys & WebAuthn**: Integrated passwordless authentication using FIDO2/WebAuthn passkeys alongside existing Firestore cloud synchronization and Cloudflare Turnstile bot protection.
 - **Multi-Tenant Partitioned Persistence**: Re-architected client storage into tag-partitioned storage keys for instantaneous zero-clone village switching.
 - **Expanded Localization**: Added Turkish (`tr`) and Simplified Chinese (`zh`) localization alongside English and German.
 
+### Changed
+
+- **Backend Distributed Challenges & Verification Suite**: Added Firestore-backed WebAuthn challenge persistence with TTL expiry, 90-day inactivity pruning, dynamic CORS origin negotiation, and expanded automated test coverage to 1,312 passing tests.
+
+### Fixed
+
+- **Dual-Namespace Storage & Responsive Mobile Layout**: Prevented state collisions between `clashCalc_*` and `oreCalc_*` partitions with cross-tab event broadcasting, and enhanced header account popovers, modal backdrops, and toolbar controls down to 360px.
+
 ---
 
-## [2.0.0] - 2026-08-15
+## [2.2.0] - 2026-08-22
 
 ### Added
 
-- **Four-Tier Unidirectional Architecture**: Restructured codebase into strict unidirectional architecture (`Data` -> `Domain` -> `Core` -> `UI`).
-- **Component Display/Input Decoupling**: Decoupled all UI components into pure DOM display renderers (`*Display.js`) and isolated input controllers (`*Inputs.js`).
-- **Transactional State Engine**: Implemented atomic transactional state mutations via `handleStateUpdate()` with subscriber notifications.
-- **Multi-Currency Pricing Engine**: Added multi-currency cost calculations across 11 currencies with regional pricing overrides.
-- **Continuous Deployment Pipeline**: Configured Google Cloud Run automated commit-based continuous deployment using Cloud Build triggers.
-- **Automated Verification Infrastructure**: Deployed static AST scope checkers, unused export analyzers, TypeScript compile-time verification, and expanded test suite to 1,300+ permanent tests.
+- **4-Tier Unidirectional Architecture & Pure Domain Engine**: Restructured the client into a strict 4-tier dependency architecture (`Data` -> `Domain` -> `Core` -> `UI`), refactoring domain calculators into pure functions with zero side effects.
+- **Display vs Input Controller Modularization**: Decoupled UI components into pure DOM renderers (`*Display.js`) and interactive transactional controllers (`*Inputs.js`) with atomic `handleStateUpdate()` state mutations.
+- **Profile Onboarding, Multi-Currency Pricing & Legal Routes**: Introduced an interactive setup wizard with Guest Mode, real-time multi-currency pricing across 11 currencies, and standalone pre-rendered `/privacy`, `/terms`, and `/licenses` routes.
+- **New Epic Equipment & Reliability Telemetry**: Added Dragon Duke's epic equipment *Revenge Deck*, browser compatibility/storage notices, error alert throttling, Supercell outage recovery alerts, and compliance audit tombstones.
+
+### Changed
+
+- **Static AST Verification & Type Safety**: Integrated ESLint-powered inline `<script>` AST validation, 100% JSDoc compile-time type checking (`tsc --noEmit`), and expanded automated testing to 563+ tests across 135 suites.
+
+### Fixed
+
+- **Equipment Progress, Planner & Layout Repack**: Fixed overall equipment progress percentage to use balanced arithmetic mean across ore tiers, resolved prediction timeline exhaustion crashes with memoized scheduling, and fixed compact card drag-and-drop reordering.
+
+---
+
+## [2.1.0] - 2026-08-10
+
+### Added
+
+- **Hero Journey Track & Equipment Details Modal**: Introduced the Hero Journey progression track with automatic calculation engine deductions and an equipment details modal with stat scaling and recommendation badges.
+- **Language Routing, Split Cloud Sync & Security**: Added localized URL routing (`/de/`, `/zh/`, `/tr/`), per-profile split cloud synchronization with sync version auto-updates, CSP/anti-clickjacking headers, key-based data lookups, and updated trader/event tables.
+- **Stored Ores Badges & UI Physics**: Added pending ore popover badges, numeric Gem Trader pack inputs, swipe gesture physics, and Sass variable tokens.
+
+### Fixed
+
+- **Mobile Popovers & Asset Optimization**: Unified popover touch handling with boundary clamping, added conditional tab rendering, normalized asset canvases to 1:1 square aspect ratios, and added WebKit dynamic import recovery.
+
+---
+
+## [2.0.0] - 2026-07-02
+
+### Added
+
+- **Core Architecture Overhaul**: Modularized `index.html` into 27 partial templates, introduced an SVG sprite system, decoupled `localStorage` partitions with automatic state migration (`stateCleanup.js`), and split UI components into pure `*Display.js` and `*Inputs.js` modules.
+- **Custom Chip System & Priority Planner**: Added custom planner chips (11 types with scheduling and assisted conversion), upgrade resource/bottleneck tooltips, and Town Hall-specific max level suggestions.
+- **Supercell Events, Navigation & Personalization**: Added dynamic Supercell Event scheduling with CWL background fetching, customizable Cozy/Compact card layouts, drag-and-drop card reordering, and an accent color picker.
+- **Security, GDPR & Help Centers**: Implemented player tag protection, API token verification, backend rate-limiting, GDPR data erasure, running costs transparency, open-source licenses, onboarding tour, and bug reporting.
+
+### Changed
+
+- **Build & Deployment Pipeline**: Migrated to a `pnpm` workspace with Docker and Google Cloud Build integration, enabled PWA service worker update prompts, and pruned 19 obsolete files.
+
+### Fixed
+
+- **Calculations, Accessibility & SEO**: Batched state updates to eliminate calculation lag, fixed timezone offsets on Star Bonus events, resolved Prospector rounding drift, cleaned up Lighthouse accessibility warnings, and unified canonical URLs.
 
 ---
 
@@ -125,17 +172,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **PWA Stale-While-Revalidate**: Configured service worker to use standard stale-while-revalidate caching and support force update reload loops.
 - **Gem Trader Glowy Ores**: Integrated the 10 free weekly Glowy Ores from the Gem Trader in calculations.
 
+### Changed
+
+- **Cloud Build Injection**: Injected client environment API endpoints dynamically during compile-time.
+
 ### Fixed
 
 - **Calculations & Equipment Tuning**: Corrected the base values for `equipmentCost` in the main database, and removed redundant shop offer calls.
 - **Data Isolation**: Resolved tag data leakage when switching between multiple active accounts.
-- **Cloud Build Injection**: Injected client environment API endpoints dynamically during compile-time.
 
 ---
 
 ## [0.2.0] - 2025-07-26
 
-### Added
+### Changed
 
 - **Core Project Setup**: Configured workspace files and CI/CD pipelines.
 
@@ -143,6 +193,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [0.1.0] - 2025-07-25
 
-### Added
+### Changed
 
 - **Initial Commit**: Structured initial repository setup.

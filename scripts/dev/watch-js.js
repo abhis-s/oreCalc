@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 
 const jsDir = path.join(process.cwd(), 'js');
 const verbose = process.env.VERBOSE === 'true';
@@ -14,7 +14,7 @@ console.log('[JS Watcher] Monitoring javascript files for syntax errors...');
  * @param {string} filePath - Absolute path to the JavaScript file to validate.
  */
 function checkSyntax(filePath) {
-    exec(`node --check "${filePath}"`, (error, stdout, stderr) => {
+    execFile(process.execPath, ['--check', filePath], (error, stdout, stderr) => {
         const relativePath = path.relative(process.cwd(), filePath);
         if (error) {
             console.error(`\x1b[31m[JS Error] Syntax check failed for ${relativePath}:\x1b[0m`);

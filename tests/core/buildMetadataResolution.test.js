@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { resolveBuildMetadata } = require('../../scripts/build.js');
+const { resolveApiBaseUrl, resolveBuildMetadata } = require('../../scripts/build.js');
 const { generateLocalizedHtml } = require('../../scripts/build/htmlLocalizer.js');
 
 describe('Build Metadata Resolution Feature Suite', () => {
@@ -192,5 +192,23 @@ describe('Build Metadata Resolution Feature Suite', () => {
         assert.ok(localized.includes('<link rel="canonical" href="https://clashcalc.com/de/app-management/">'));
         assert.ok(!localized.includes('Old description'));
         assert.ok(!localized.includes('<title data-i18n="views.appManagement.meta.title">[EN]'));
+    });
+
+    test('resolveApiBaseUrl honors dev option and PUBLIC_API_BASE_URL override cleanly', () => {
+        const previousOverride = process.env.PUBLIC_API_BASE_URL;
+        try {
+            delete process.env.PUBLIC_API_BASE_URL;
+            assert.equal(resolveApiBaseUrl({ dev: true }), 'http://localhost:3000');
+            assert.equal(resolveApiBaseUrl({ dev: false }), 'https://api.clashcalc.com');
+
+            process.env.PUBLIC_API_BASE_URL = ' https://staging.clashcalc.com ';
+            assert.equal(resolveApiBaseUrl({ dev: true }), 'https://staging.clashcalc.com');
+        } finally {
+            if (previousOverride === undefined) {
+                delete process.env.PUBLIC_API_BASE_URL;
+            } else {
+                process.env.PUBLIC_API_BASE_URL = previousOverride;
+            }
+        }
     });
 });

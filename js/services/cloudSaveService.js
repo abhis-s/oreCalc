@@ -8,7 +8,7 @@ import { mergeAppStatesLWW, stripDeviceLocalUiSettings } from '../core/stateSlic
 import { logger } from '../utils/logger.js';
 import { escapeHTML } from '../utils/stringUtils.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
-import { compareVersions } from '../utils/versionUtils.js';
+import { compareVersions, getRunningAppVersion } from '../utils/versionUtils.js';
 import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from '../core/playerStorageSanitizer.js';
 import { normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
 
@@ -284,7 +284,7 @@ export async function initializeAppData() {
 
     if (cloudData) {
         // Version Check: Prevent syncing if cloud data was saved by a newer version than current running client
-        const runningAppVersion = window.__ENV__?.APP_VERSION || '3.2.0';
+        const runningAppVersion = getRunningAppVersion('3.2.0');
         const cloudAppVersion = cloudData.appVersion || '1.0.0';
 
         if (compareVersions(cloudAppVersion, runningAppVersion) > 0) {
@@ -440,7 +440,7 @@ export async function importUserData(importId) {
             const importedData = await loadUserData(importId);
             if (importedData) {
                 // Version Check: Prevent importing if data was saved by a newer version than current running client
-                const runningAppVersion = window.__ENV__?.APP_VERSION || '3.2.0';
+                const runningAppVersion = getRunningAppVersion('3.2.0');
                 const importedVersion = importedData.appVersion || '1.0.0';
                 if (compareVersions(importedVersion, runningAppVersion) > 0) {
                     await showAlert(translate('alerts.importNewerVersionRequired'));
@@ -538,7 +538,7 @@ export function flushPendingPreferencesSave({ keepalive = false } = {}) {
         const payload = JSON.stringify({ userId: currentUserId, preferences });
         const headers = {
             'Content-Type': 'application/json',
-            'x-app-version': (typeof window !== 'undefined' && window.__ENV__?.APP_VERSION) || state.appVersion || '3.2.0'
+            'x-app-version': getRunningAppVersion(state.appVersion || '3.2.0')
         };
         const token = localStorage.getItem('clashCalc_authToken');
         if (token) {

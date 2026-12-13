@@ -385,8 +385,10 @@ dialog.modal,
             padding: $spacing-2xs 6px;
             border-radius: $shape-corner-xs;
             font-size: 0.9em;
+            max-width: 100%;
+            box-sizing: border-box;
             word-break: normal;
-            overflow-wrap: break-word;
+            overflow-wrap: anywhere;
             display: inline-block;
             margin: $spacing-2xs 0;
             color: $accent-primary;

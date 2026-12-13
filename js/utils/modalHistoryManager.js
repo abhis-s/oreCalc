@@ -151,6 +151,35 @@ export function closeModal(modalOrId, callback) {
 }
 
 /**
+ * Defers modal transition callbacks until any pending history.back() popstate settles so
+ * opening a successor modal does not have its state popped by the closing modal's async popstate.
+ * @param {(() => void) | undefined} callback
+ */
+function invokeCallbackAfterHistorySettle(callback) {
+    if (typeof callback !== 'function') return;
+    if (isPoppingForClose && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        let settled = false;
+        let fallbackTimer = null;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (fallbackTimer) {
+                clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+            if (typeof window.removeEventListener === 'function') {
+                window.removeEventListener('popstate', finish);
+            }
+            callback();
+        };
+        window.addEventListener('popstate', finish);
+        fallbackTimer = setTimeout(finish, 80);
+        return;
+    }
+    callback();
+}
+
+/**
  * Animates modal dialog closure with smooth scale/fade exit transitions before removing DOM state.
  * @param {HTMLElement|HTMLDialogElement|string|any} modalOrId - Target modal element or ID string.
  * @param {() => void} [callback] - Optional completion callback executed after exit animation finishes.
@@ -174,7 +203,7 @@ export function closeModalAnimated(modalOrId, callback) {
             });
         }
         handleModalStateChange(modal, false);
-        if (callback) callback();
+        invokeCallbackAfterHistorySettle(callback);
         return;
     }
     if (modal.classList.contains('closing')) return;
@@ -226,7 +255,7 @@ export function closeModalAnimated(modalOrId, callback) {
         if (typeof modal.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
             modal.dispatchEvent(new CustomEvent('modalClosed', { bubbles: true }));
         }
-        if (callback) callback();
+        invokeCallbackAfterHistorySettle(callback);
     }, MOTION_DURATION_EXIT_MS);
 }
 

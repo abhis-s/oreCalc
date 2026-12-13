@@ -102,6 +102,37 @@ describe('Changelog Modal & Commits Button Visibility Domain Suite', () => {
         assert.equal(commitsBtn.hidden, true);
     });
 
+    test('commits button stays hidden if modal closes before async commit fetch resolves', async () => {
+        const originalFetch = globalThis.fetch;
+        let resolveFetch;
+        globalThis.fetch = async (url) => {
+            if (String(url).includes('/commits.json')) {
+                return new Promise((resolve) => {
+                    resolveFetch = () => resolve({
+                        ok: true,
+                        json: async () => [{ hash: 'abc1234', subject: 'feat: visible update' }]
+                    });
+                });
+            }
+            return { ok: false, status: 404 };
+        };
+
+        try {
+            _setCachedCommitsForTesting(null);
+            mockElements['changelog-commits-btn'].hidden = true;
+            showChangelogModal('<div class="changelog-container"><h3>v2.2.0</h3></div>');
+            assert.equal(mockElements['changelog-modal'].classList.contains('show'), true);
+
+            mockElements['changelog-modal'].classList.remove('show');
+            resolveFetch();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            assert.equal(mockElements['changelog-commits-btn'].hidden, true);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    });
+
     test('commits button is hidden when changelog content is empty', async () => {
         showChangelogModal('');
         await Promise.resolve();

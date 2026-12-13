@@ -106,6 +106,8 @@ import('../../js/data/languagesData.js').then(mod => {
 });
 
 const { generateLocalizedHtml } = require('../build/htmlLocalizer.js');
+const { filterUserFacingCommits } = require('../build.js');
+const { formatChangelogModule, loadAndSyncChangelog } = require('../build/changelogParser.js');
 
 function getDevEnvironmentData() {
     const packageJson = require(path.join(process.cwd(), 'package.json'));
@@ -120,13 +122,19 @@ function getDevEnvironmentData() {
     try {
         const { execSync } = require('child_process');
         let lastTag = '';
+        let isTagged = false;
         try {
-            lastTag = execSync('git describe --tags --abbrev=0').toString().trim();
+            execSync('git describe --tags --exact-match HEAD', { stdio: 'ignore' });
+            isTagged = true;
+        } catch (e) {}
+        try {
+            const describeTarget = isTagged ? 'HEAD~1' : 'HEAD';
+            lastTag = execSync(`git describe --tags --abbrev=0 ${describeTarget}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
         } catch (e) {}
 
         const range = lastTag ? `${lastTag}..HEAD` : '';
         const logCmd = range
-            ? `git log ${range} --pretty=format:"%h|%at|%s"`
+            ? `git log ${range} -n 50 --pretty=format:"%h|%at|%s"`
             : `git log -n 50 --pretty=format:"%h|%at|%s"`;
         const logOutput = execSync(logCmd).toString().trim();
 
@@ -140,16 +148,21 @@ function getDevEnvironmentData() {
                 return { hash, timestamp, subject };
             });
 
-            const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-            const commitsInLastWeek = commits.filter(c => c.timestamp >= oneWeekAgo);
-
             let selectedCommits = [];
-            if (commitsInLastWeek.length >= 3) {
-                selectedCommits = commitsInLastWeek;
+            if (lastTag) {
+                selectedCommits = commits;
             } else {
-                selectedCommits = commits.slice(0, Math.min(3, commits.length));
+                const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+                const commitsInLastWeek = commits.filter(c => c.timestamp >= oneWeekAgo);
+                if (commitsInLastWeek.length >= 3) {
+                    selectedCommits = commitsInLastWeek;
+                } else {
+                    selectedCommits = commits.slice(0, Math.min(3, commits.length));
+                }
             }
-            commitsSinceTag = selectedCommits.map(c => ({ hash: c.hash, subject: c.subject }));
+            commitsSinceTag = filterUserFacingCommits(
+                selectedCommits.map(c => ({ hash: c.hash, subject: c.subject }))
+            );
         }
     } catch (error) {}
 
@@ -311,6 +324,17 @@ function createDevServerParams(overrides = {}) {
                     'Cache-Control': 'no-cache'
                 });
                 return res.end(JSON.stringify(commitsSinceTag, null, 2) + '\n');
+            }
+
+            if (pathname === '/js/data/changelogData.js') {
+                const releases = loadAndSyncChangelog(process.cwd(), { writeModule: false });
+                if (releases.length > 0) {
+                    res.writeHead(200, {
+                        'Content-Type': 'application/javascript; charset=utf-8',
+                        'Cache-Control': 'no-cache'
+                    });
+                    return res.end(formatChangelogModule(releases));
+                }
             }
 
             if (pathname.endsWith('.html') && pathname !== '/index.html' && pathname !== '/404.html') {

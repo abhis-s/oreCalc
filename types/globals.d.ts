@@ -38,6 +38,10 @@ declare global {
     }
 
     const QRCodeStyling: any;
+    var __APP_BUNDLE_VERSION__: string | undefined;
+    var __APP_BUNDLE_TIME__: string | undefined;
+    var __APP_BUNDLE_COMMITS__: Array<{ hash: string; subject: string }> | undefined;
+    var __APP_CHANGELOG_DATA__: Array<{ version: string; date: string; changes: Array<{ type: string; text: string }> }> | undefined;
     const __ENV__: {
         APP_VERSION?: string;
         API_BASE_URL?: string;

@@ -1,12 +1,85 @@
+const os = require('os');
+
+/**
+ * Resolves effective CPU concurrency, preferring os.availableParallelism() for container quotas.
+ *
+ * @returns {number}
+ */
+function resolveAvailableParallelism() {
+    if (typeof os.availableParallelism === 'function') {
+        return os.availableParallelism() || 4;
+    }
+    return os.cpus().length || 4;
+}
+
+if (require.main === module && !process.env.UV_THREADPOOL_SIZE) {
+    const targetThreads = Math.max(4, Math.min(16, resolveAvailableParallelism()));
+    process.env.UV_THREADPOOL_SIZE = String(targetThreads);
+}
+
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const esbuild = require('esbuild');
 const { replaceInFile } = require('replace-in-file');
 
 const { optimizeImages } = require('./build/imageOptimizer.js');
 const { generateLocalizedHtml } = require('./build/htmlLocalizer.js');
 const { generateSitemapXml } = require('./build/sitemapGenerator.js');
+const { loadAndSyncChangelog } = require('./build/changelogParser.js');
+
+const USER_FACING_COMMIT_TYPES = new Set([
+    'milestone',
+    'announcement',
+    'feat',
+    'fix',
+    'perf',
+    'security',
+    'revert'
+]);
+
+const CONVENTIONAL_COMMIT_REGEX = /^([a-z-]+)(?:\(([^)]+)\))?(!)?:\s*(.*)$/i;
+
+/**
+ * Filters raw git commits down to user-facing entries for the in-app Minor Updates modal.
+ * Drops CI, chore, refactor, test, docs, build, style, i18n sync, release, and merge noise.
+ *
+ * @param {Array<{ hash: string, subject: string }>} commits
+ * @param {number} [limit=25]
+ * @returns {Array<{ hash: string, subject: string }>}
+ */
+function filterUserFacingCommits(commits, limit = 25) {
+    if (!Array.isArray(commits) || commits.length === 0) {
+        return [];
+    }
+
+    const filtered = [];
+    for (const commit of commits) {
+        const subject = typeof commit?.subject === 'string' ? commit.subject.trim() : '';
+        const hash = typeof commit?.hash === 'string' ? commit.hash.trim() : '';
+        if (!subject || !hash) continue;
+
+        if (/^(?:Merge (?:pull request|branch)\b|Revert "Merge |Initial commit\b|i18n:\s|chore\(release\):|chore\(changelog\):)/i.test(subject)) {
+            continue;
+        }
+
+        const match = subject.match(CONVENTIONAL_COMMIT_REGEX);
+        if (!match) continue;
+
+        const commitType = match[1].toLowerCase();
+        const messageBody = (match[4] || '').trim();
+        if (!messageBody || !USER_FACING_COMMIT_TYPES.has(commitType)) {
+            continue;
+        }
+
+        filtered.push({ hash, subject });
+        if (filtered.length >= limit) {
+            break;
+        }
+    }
+
+    return filtered;
+}
 
 const projectRoot = process.cwd();
 const distDir = path.join(projectRoot, 'dist');
@@ -53,7 +126,8 @@ function processHtmlIncludes(htmlContent, visited = new Set()) {
  * @returns {Promise<{ appVersion: string, commitsSinceTag: Array<{ hash: string, subject: string }> }>}
  */
 async function resolveBuildMetadata(packageJson) {
-    let gitHash = 'dev';
+    const explicitCommitSha = typeof process.env.COMMIT_SHA === 'string' ? process.env.COMMIT_SHA.trim() : '';
+    let gitHash = explicitCommitSha ? explicitCommitSha.slice(0, 7) : 'dev';
     let isTagged = false;
     let commitsSinceTag = [];
     let gitSuccess = false;
@@ -81,7 +155,7 @@ async function resolveBuildMetadata(packageJson) {
 
         const range = lastTag ? `${lastTag}..HEAD` : '';
         const logCmd = range
-            ? `git log ${range} --pretty=format:"%h|%at|%s"`
+            ? `git log ${range} -n 50 --pretty=format:"%h|%at|%s"`
             : `git log -n 10 --pretty=format:"%h|%at|%s"`;
         const logOutput = execSync(logCmd).toString().trim();
 
@@ -95,14 +169,17 @@ async function resolveBuildMetadata(packageJson) {
                 return { hash, timestamp, subject };
             });
 
-            const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-            const commitsInLastWeek = commits.filter(c => c.timestamp >= oneWeekAgo);
-
             let selectedCommits = [];
-            if (commitsInLastWeek.length >= 3) {
-                selectedCommits = commitsInLastWeek;
+            if (lastTag) {
+                selectedCommits = commits;
             } else {
-                selectedCommits = commits.slice(0, Math.min(3, commits.length));
+                const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+                const commitsInLastWeek = commits.filter(c => c.timestamp >= oneWeekAgo);
+                if (commitsInLastWeek.length >= 3) {
+                    selectedCommits = commitsInLastWeek;
+                } else {
+                    selectedCommits = commits.slice(0, Math.min(3, commits.length));
+                }
             }
             commitsSinceTag = selectedCommits.map(c => ({ hash: c.hash, subject: c.subject }));
         }
@@ -117,52 +194,78 @@ async function resolveBuildMetadata(packageJson) {
             const headers = { 'User-Agent': 'oreCalc-build-script' };
 
             let ghCommits = null;
-            const primaryResponse = await fetch(`${commitsEndpoint}?sha=main&per_page=10`, { headers });
-            if (primaryResponse.ok) {
-                const data = await primaryResponse.json().catch(() => null);
-                if (Array.isArray(data) && data.length > 0) {
-                    ghCommits = data;
-                }
-            }
-
-            if (!ghCommits) {
-                console.log(`[INFO] Branch 'main' not found on remote (status: ${primaryResponse.status}), falling back to 'orecalc-legacy'...`);
-                const fallbackResponse = await fetch(`${commitsEndpoint}?sha=orecalc-legacy&per_page=10`, { headers });
-                if (fallbackResponse.ok) {
-                    const data = await fallbackResponse.json().catch(() => null);
+            if (explicitCommitSha) {
+                const shaResponse = await fetch(`${commitsEndpoint}?sha=${encodeURIComponent(explicitCommitSha)}&per_page=30`, { headers });
+                if (shaResponse.ok) {
+                    const data = await shaResponse.json().catch(() => null);
                     if (Array.isArray(data) && data.length > 0) {
                         ghCommits = data;
                     }
                 } else {
-                    console.warn(`[WARN] GitHub API fallback request for 'orecalc-legacy' failed with status: ${fallbackResponse.status}`);
+                    console.warn(`[WARN] GitHub API request for COMMIT_SHA '${explicitCommitSha}' failed with status: ${shaResponse.status}`);
+                }
+            }
+
+            if (!explicitCommitSha && !ghCommits) {
+                const primaryResponse = await fetch(`${commitsEndpoint}?sha=main&per_page=30`, { headers });
+                if (primaryResponse.ok) {
+                    const data = await primaryResponse.json().catch(() => null);
+                    if (Array.isArray(data) && data.length > 0) {
+                        ghCommits = data;
+                    }
+                }
+
+                if (!ghCommits) {
+                    console.log(`[INFO] Branch 'main' not found on remote (status: ${primaryResponse.status}), falling back to 'orecalc-legacy'...`);
+                    const fallbackResponse = await fetch(`${commitsEndpoint}?sha=orecalc-legacy&per_page=30`, { headers });
+                    if (fallbackResponse.ok) {
+                        const data = await fallbackResponse.json().catch(() => null);
+                        if (Array.isArray(data) && data.length > 0) {
+                            ghCommits = data;
+                        }
+                    } else {
+                        console.warn(`[WARN] GitHub API fallback request for 'orecalc-legacy' failed with status: ${fallbackResponse.status}`);
+                    }
                 }
             }
 
             if (ghCommits && ghCommits.length > 0) {
-                gitHash = ghCommits[0].sha.substring(0, 7);
+                gitHash = explicitCommitSha
+                    ? explicitCommitSha.slice(0, 7)
+                    : ghCommits[0].sha.substring(0, 7);
 
                 const parsedCommits = ghCommits.map(c => ({
+                    fullSha: String(c.sha || '').toLowerCase(),
                     hash: c.sha.substring(0, 7),
                     timestamp: new Date(c.commit.committer.date).getTime(),
                     subject: c.commit.message.split('\n')[0]
                 }));
 
                 let latestTagSha = '';
+                let prevTagSha = '';
                 try {
-                    const tagsResponse = await fetch('https://api.github.com/repos/abhis-s/oreCalc/tags', { headers });
+                    const tagsResponse = await fetch('https://api.github.com/repos/abhis-s/oreCalc/tags?per_page=100', { headers });
                     if (tagsResponse.ok) {
                         const tags = await tagsResponse.json();
-                        if (tags && tags.length > 0) {
-                            latestTagSha = tags[0].commit.sha;
+                        if (Array.isArray(tags) && tags.length > 0) {
+                            latestTagSha = tags[0]?.commit?.sha || '';
+                            prevTagSha = tags[1]?.commit?.sha || '';
                         }
                     }
                 } catch (tagError) {
                     console.warn('[WARN] Failed to fetch tags from GitHub API:', tagError);
                 }
 
+                if (latestTagSha && ghCommits[0]?.sha && latestTagSha.toLowerCase() === ghCommits[0].sha.toLowerCase()) {
+                    isTagged = true;
+                }
+
+                const targetTagSha = (isTagged ? prevTagSha : latestTagSha).toLowerCase();
                 let selectedCommits = [];
-                if (latestTagSha) {
-                    const tagIndex = parsedCommits.findIndex(c => c.hash === latestTagSha.substring(0, 7));
+                if (targetTagSha) {
+                    const tagIndex = parsedCommits.findIndex(
+                        c => c.fullSha === targetTagSha || c.hash === targetTagSha.substring(0, 7)
+                    );
                     if (tagIndex !== -1) {
                         selectedCommits = parsedCommits.slice(0, tagIndex);
                     }
@@ -193,10 +296,27 @@ async function resolveBuildMetadata(packageJson) {
 }
 
 /**
+ * Resolves the target backend API base URL from environment overrides or CLI build mode.
+ *
+ * @param {{ dev?: boolean }} [options={}]
+ * @returns {string}
+ */
+function resolveApiBaseUrl(options = {}) {
+    const explicitUrl = typeof process.env.PUBLIC_API_BASE_URL === 'string'
+        ? process.env.PUBLIC_API_BASE_URL.trim()
+        : '';
+    if (explicitUrl) {
+        return explicitUrl;
+    }
+    return options.dev ? 'http://localhost:3000' : 'https://api.clashcalc.com';
+}
+
+/**
  * Orchestrates the production build pipeline.
  *
  * @param {Object} [options={}] - Build execution options.
  * @param {boolean} [options.noCache=false] - Skip reading/writing the local image optimizer disk cache.
+ * @param {boolean} [options.dev=false] - Target local development API base URL when PUBLIC_API_BASE_URL is unset.
  * @returns {Promise<void>}
  */
 async function build(options = {}) {
@@ -211,14 +331,29 @@ async function build(options = {}) {
         console.log('\n--- Copying and compiling files ---');
 
         const packageJson = require('../package.json');
+        const parsedChangelog = loadAndSyncChangelog(projectRoot, {
+            writeModule: true,
+            onWarning: ({ line, heading, release }) => {
+                console.warn(`[WARN] Unrecognized CHANGELOG.md heading "### ${heading}" (${release} line ${line}); falling back to "chore".`);
+            }
+        });
+        console.log(`[OK] Parsed CHANGELOG.md (${parsedChangelog.length} releases).`);
         const { appVersion, commitsSinceTag } = await resolveBuildMetadata(packageJson);
-        const baseUrl = process.env.PUBLIC_API_BASE_URL || 'https://api.clashcalc.com';
+        const userFacingCommits = filterUserFacingCommits(commitsSinceTag);
+        const baseUrl = resolveApiBaseUrl(options);
         const turnstileSiteKey = process.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         const buildTime = process.env.BUILD_TIME || new Date().toISOString();
-        const envScript = `<meta charset="UTF-8">\n    <meta name="build-version" content="${appVersion}">\n    <script>window.__ENV__ = { PUBLIC_API_BASE_URL: "${baseUrl}", PUBLIC_TURNSTILE_SITE_KEY: "${turnstileSiteKey}", APP_VERSION: "${appVersion}", BUILD_TIME: "${buildTime}" };</script>`;
+        const escapedVersionAttr = String(appVersion).replace(/"/g, '&quot;');
+        const serializedEnv = JSON.stringify({
+            PUBLIC_API_BASE_URL: baseUrl,
+            PUBLIC_TURNSTILE_SITE_KEY: turnstileSiteKey,
+            APP_VERSION: appVersion,
+            BUILD_TIME: buildTime
+        }).replace(/</g, '\\u003c');
+        const envScript = `<meta charset="UTF-8">\n    <meta name="build-version" content="${escapedVersionAttr}">\n    <script>window.__ENV__ = ${serializedEnv};</script>`;
 
-        fs.writeFileSync(path.join(distDir, 'commits.json'), JSON.stringify(commitsSinceTag, null, 2) + '\n', 'utf8');
-        console.log(`[OK] Generated commits.json (${commitsSinceTag.length} commits) in dist/.`);
+        fs.writeFileSync(path.join(distDir, 'commits.json'), JSON.stringify(userFacingCommits, null, 2) + '\n', 'utf8');
+        console.log(`[OK] Generated commits.json (${userFacingCommits.length} user-facing commits from ${commitsSinceTag.length}) in dist/.`);
 
         const landingHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8'))
             .replace('<meta charset="UTF-8">', envScript)
@@ -303,6 +438,12 @@ async function build(options = {}) {
         }
 
         console.log('--- Bundling JS with esbuild ---');
+        const bundleDefine = {
+            'globalThis.__APP_BUNDLE_VERSION__': JSON.stringify(appVersion),
+            'globalThis.__APP_BUNDLE_TIME__': JSON.stringify(buildTime),
+            'globalThis.__APP_BUNDLE_COMMITS__': JSON.stringify(userFacingCommits),
+            'globalThis.__APP_CHANGELOG_DATA__': JSON.stringify(parsedChangelog)
+        };
         await esbuild.build({
             entryPoints: [
                 path.join(projectRoot, 'js/app.js'),
@@ -317,6 +458,7 @@ async function build(options = {}) {
             format: 'esm',
             splitting: true,
             minify: true,
+            define: bundleDefine,
             logLevel: verbose ? 'info' : 'warning'
         });
 
@@ -537,26 +679,21 @@ async function build(options = {}) {
 }
 
 /**
- * CLI entrypoint configuring libuv threadpool sizing, cache flags, and optional full pipeline steps.
+ * CLI entrypoint parsing cache/mode flags and orchestrating optional full pipeline steps.
  *
  * @returns {Promise<void>}
  */
 async function runBuildCli() {
-    const os = require('os');
-    if (!process.env.UV_THREADPOOL_SIZE) {
-        const targetThreads = Math.max(4, Math.min(16, os.cpus().length || 4));
-        process.env.UV_THREADPOOL_SIZE = String(targetThreads);
-    }
-
     const noCache = process.argv.includes('--no-cache') || process.env.IMAGE_OPTIMIZER_CACHE === 'false';
     const runPipeline = process.argv.includes('--pipeline');
+    const runDev = process.argv.includes('--dev');
 
     if (runPipeline) {
-        execSync('node scripts/fetch-billing-costs.js', { stdio: 'inherit' });
-        execSync('node scripts/validate-i18n.js', { stdio: 'inherit' });
+        execFileSync(process.execPath, [path.join(projectRoot, 'scripts/fetch-billing-costs.js')], { stdio: 'inherit' });
+        execFileSync(process.execPath, [path.join(projectRoot, 'scripts/validate-i18n.js')], { stdio: 'inherit' });
     }
 
-    await build({ noCache });
+    await build({ noCache, dev: runDev });
 
     if (runPipeline) {
         execSync('pnpm run build:css', { stdio: 'inherit' });
@@ -573,6 +710,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+    resolveApiBaseUrl,
+    resolveAvailableParallelism,
     resolveBuildMetadata,
+    filterUserFacingCommits,
     build
 };

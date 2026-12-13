@@ -98,13 +98,14 @@ export function configureAccountPopover(options = {}) {
         customPanels: Array.isArray(options.customPanels) ? [...options.customPanels] : []
     };
 
-    applyPopoverConfiguration();
+    applyPopoverConfiguration({ applyInitialExpansion: true });
 }
 
 /**
  * Applies the current popover configuration to the DOM.
+ * @param {{ applyInitialExpansion?: boolean }} [options={}]
  */
-function applyPopoverConfiguration() {
+function applyPopoverConfiguration({ applyInitialExpansion = true } = {}) {
     const popover = document.getElementById('app-account-popover');
     if (!popover) return;
 
@@ -257,6 +258,8 @@ function applyPopoverConfiguration() {
         });
     }
 
+    const newlyCreatedCustomPanelIds = new Set();
+
     if (panelsContainer && currentPopoverOptions.customPanels.length > 0) {
         for (const customDef of currentPopoverOptions.customPanels) {
             const escapedDefId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -292,6 +295,7 @@ function applyPopoverConfiguration() {
                 `;
                 panelsContainer.appendChild(customPanel);
                 renderedCustomPanels.add(/** @type {HTMLElement} */ (customPanel));
+                newlyCreatedCustomPanelIds.add(customDef.id);
 
                 if (typeof customDef.onRender === 'function') {
                     const bodyInner = customPanel.querySelector('.account-popover-panel-inner');
@@ -307,7 +311,7 @@ function applyPopoverConfiguration() {
         const pId = p.getAttribute('data-popover-panel');
         const isHidden = p.classList.contains('is-hidden') || p.hasAttribute('hidden');
         if (!isHidden) hasVisiblePanels = true;
-        if (pId) {
+        if (pId && (applyInitialExpansion || newlyCreatedCustomPanelIds.has(pId))) {
             const shouldExpand = currentPopoverOptions.expandedPanels.includes(pId);
             togglePopoverPanel(pId, shouldExpand);
         }
@@ -415,5 +419,5 @@ export function updateAccountUI(authUser) {
         headerIconWrapper?.classList.remove('is-hidden');
     }
 
-    applyPopoverConfiguration();
+    applyPopoverConfiguration({ applyInitialExpansion: false });
 }

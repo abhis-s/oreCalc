@@ -48,21 +48,22 @@
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.25rem;
+            gap: $spacing-xs;
             flex-shrink: 0;
-            min-width: 65px;
+            min-width: 4.75rem;
 
             .commit-type {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 width: 100%;
-                padding: 0.15rem 0.4rem;
+                padding: 0.15rem $spacing-xs;
                 border-radius: $shape-corner-compact;
                 font-size: $font-size-xs;
                 font-weight: $font-weight-bold;
                 text-transform: uppercase;
-                letter-spacing: 0.5px;
+                letter-spacing: $letter-spacing-caps;
+                white-space: nowrap;
                 box-sizing: border-box;
 
                 &.type-feat {
@@ -75,6 +76,12 @@
                     background-color: color-mix(in srgb, #{$color-warning} 15%, transparent);
                     color: $color-warning;
                     border: 1px solid color-mix(in srgb, #{$color-warning} 30%, transparent);
+                }
+
+                &.type-security {
+                    background-color: color-mix(in srgb, #{$color-danger} 15%, transparent);
+                    color: $color-danger;
+                    border: 1px solid color-mix(in srgb, #{$color-danger} 30%, transparent);
                 }
 
                 &.type-chore, &.type-perf, &.type-docs, &.type-style, &.type-refactor, &.type-test {
@@ -108,6 +115,8 @@
             color: $text-primary;
             font-size: 0.95rem;
             flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
             align-self: center;
 
             .commit-scope {
@@ -175,6 +184,7 @@
             line-height: 1.45;
 
             .commit-scope {
+                flex-shrink: 0;
                 background: color-mix(in srgb, #{$accent-primary} 12%, transparent);
                 color: $accent-primary;
                 padding: $spacing-2xs 5px;
@@ -190,6 +200,12 @@
                 border: 1px solid color-mix(in srgb, #{$accent-primary} 18%, transparent);
                 height: fit-content;
                 line-height: 1;
+            }
+
+            .milestone-text {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: break-word;
             }
         }
     }
@@ -221,7 +237,6 @@
 
         .other-updates-summary {
             list-style: none;
-            outline: none;
             cursor: pointer;
             padding: 0.75rem 1rem;
             display: flex;
@@ -234,6 +249,15 @@
             color: $text-secondary;
             user-select: none;
             transition: background-color $duration-fast $ease-smooth;
+
+            &:focus:not(:focus-visible) {
+                outline: none;
+            }
+
+            &:focus-visible {
+                outline: 2px solid $outline-focus;
+                outline-offset: -2px;
+            }
 
             &::-webkit-details-marker {
                 display: none;
@@ -292,7 +316,7 @@
             padding: 0.4rem 0;
 
             .commit-meta {
-                min-width: 55px;
+                min-width: 4rem;
                 gap: 0.15rem;
 
                 .commit-type {

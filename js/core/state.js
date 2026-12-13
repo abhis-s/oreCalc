@@ -7,7 +7,7 @@ import {
     STORAGE_LIMITS
 } from './constants.js';
 
-import { compareVersions } from '../utils/versionUtils.js';
+import { compareVersions, getRunningAppVersion } from '../utils/versionUtils.js';
 
 import { getCraftPassPrelevelUpdates } from '../domain/equipment/craftPassPrelevelDomain.js';
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack } from '../domain/income/heroJourneyResolution.js';
@@ -42,7 +42,7 @@ export const DEFAULT_CUSTOM_CHIP_SETTINGS = Object.freeze({
  */
 export function getDefaultState() {
     return {
-        appVersion: (typeof window !== 'undefined' ? window.__ENV__?.APP_VERSION : null) || '3.2.0',
+        appVersion: getRunningAppVersion('3.2.0'),
         timestamp: new Date(0).toISOString(),
         activeTab: 'home-tab',
         savedPlayerTags: [],

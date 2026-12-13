@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { parseChangelogMarkdown } = require('./build/changelogParser.js');
+
 const projectRoot = path.resolve(__dirname, '..');
 const i18nDir = path.join(projectRoot, 'js/i18n');
 const enFilePath = path.join(i18nDir, 'en.json');
@@ -671,6 +673,42 @@ function runValidatorCli() {
     if (dictErrors) {
         hasErrors = true;
         validationErrors.forEach(err => console.error(err));
+    }
+
+    const changelogMdPath = path.join(projectRoot, 'CHANGELOG.md');
+    if (fs.existsSync(changelogMdPath)) {
+        const changelogRaw = fs.readFileSync(changelogMdPath, 'utf8');
+        const headingWarnings = [];
+        const releases = parseChangelogMarkdown(changelogRaw, {
+            onWarning: (warning) => headingWarnings.push(warning)
+        });
+
+        headingWarnings.forEach(({ line, heading, release }) => {
+            hasErrors = true;
+            console.error(`[ERROR] Unrecognized CHANGELOG.md section heading "### ${heading}" in ${release} at line ${line}.`);
+        });
+
+        const deFilePath = path.join(i18nDir, 'de.json');
+        let deKeysMap = {};
+        if (fs.existsSync(deFilePath)) {
+            try {
+                deKeysMap = getAllKeys(JSON.parse(fs.readFileSync(deFilePath, 'utf8')));
+            } catch (_) {
+                // Invalid de.json syntax is already reported cleanly by validateDictionaries() above
+            }
+        }
+        const usedTypes = new Set(releases.flatMap(r => r.changes.map(c => c.type)));
+        for (const changeType of usedTypes) {
+            const typeKey = `views.changelog.type.${changeType}`;
+            if (!(typeKey in enKeysMap)) {
+                hasErrors = true;
+                console.error(`[ERROR] CHANGELOG.md badge key missing in en.json: ${typeKey}`);
+            }
+            if (!(typeKey in deKeysMap)) {
+                hasErrors = true;
+                console.error(`[ERROR] CHANGELOG.md badge key missing in de.json: ${typeKey}`);
+            }
+        }
     }
 
     console.log(`\n[i18n] Translation Quality Report (${report.length} locales, ${totalEnKeys} keys):`);
