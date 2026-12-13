@@ -62,10 +62,6 @@ export function formatOffenseModalValue(type, id, level, options = {}) {
         const diff = level - effectiveLevel;
         const effectiveAnnotation = isDowngraded ? ` (${lvlShort} ${effectiveLevel} · -${diff})` : '';
 
-        if (eqData.damageType === 'percentage') {
-            const pct = Math.round((eqData.buildingDamagePctByLevel?.[effectiveLevel] || 0) * 100);
-            return `${lvlShort} ${level}${effectiveAnnotation} (${pct}%)`;
-        }
         const dmg = eqData.damageByLevel?.[effectiveLevel] || 0;
         return `${lvlShort} ${level}${effectiveAnnotation} (${formatNumber(dmg)} ${hpUnit})`;
     }

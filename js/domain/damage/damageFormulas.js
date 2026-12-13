@@ -150,7 +150,7 @@ export function calculateEquipmentTargetDamage(equipmentId, effectiveLevel, defe
     const validLevel = Math.min(Math.max(1, Math.floor(Number(effectiveLevel) || 1)), maxEquipLevel);
     const def = getDefensesData()[defenseKey];
 
-    if (equip.damageType === 'percentage' || !equip.damageByLevel) {
+    if (!equip.damageByLevel) {
         return 0;
     }
 

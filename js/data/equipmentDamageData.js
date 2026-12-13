@@ -79,25 +79,6 @@ export const equipmentDamageData = Object.freeze({
             13: 2000, 14: 2000, 15: 2250, 16: 2250, 17: 2250, 18: 2500
         })
     }),
-    earthquake_boots: Object.freeze({
-        id: 'earthquake_boots',
-        name: 'Earthquake Boots',
-        hero: 'barbarianKing',
-        rarity: 'common',
-        icon: 'assets/equipment/barbarian_king/BK_earthquake_boots.png',
-        maxLevel: 18,
-        damageType: 'percentage',
-        radius: 8.0,
-        wallDamagePct: 1.0,
-        troopHeroDamagePct: 0.10,
-        targetsAllBuildings: true,
-        advancesEarthquakeCounter: true,
-        buildingDamagePctByLevel: Object.freeze({
-            1: 0.10, 2: 0.10, 3: 0.20, 4: 0.20, 5: 0.20, 6: 0.30,
-            7: 0.30, 8: 0.30, 9: 0.34, 10: 0.34, 11: 0.34, 12: 0.36,
-            13: 0.36, 14: 0.36, 15: 0.38, 16: 0.38, 17: 0.38, 18: 0.40
-        })
-    }),
     flame_blower: Object.freeze({
         id: 'flame_blower',
         name: 'Flame Blower',

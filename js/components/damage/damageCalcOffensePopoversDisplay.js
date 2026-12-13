@@ -67,10 +67,7 @@ export function getEquipmentStatsPopoverContent(equipmentId, level, options = {}
     const targets = equip.targetsByLevel?.[safeLvl] || equip.numberOfTargets;
     const isMultiTarget = typeof targets === 'number' && targets > 1;
 
-    if (equip.damageType === 'percentage') {
-        const pct = Math.round((equip.buildingDamagePctByLevel?.[safeLvl] || 0) * 100);
-        bullets.push(`<li><strong>${escapeHTML(damageLabel)}:</strong> ${pct}%</li>`);
-    } else if (equip.damageByLevel) {
+    if (equip.damageByLevel) {
         const dmg = equip.damageByLevel[safeLvl] || 0;
         const dmgLabel = isMultiTarget ? damagePerHitLabel : damageLabel;
         bullets.push(`<li><strong>${escapeHTML(dmgLabel)}:</strong> ${formatNumber(dmg)} ${hpUnit}</li>`);

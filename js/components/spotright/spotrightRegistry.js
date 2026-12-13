@@ -117,7 +117,6 @@ export const DAMAGE_EQUIPMENT_MAP = Object.freeze({
     fireball: 'fireball',
     spikyBall: 'spiky_ball',
     seekingShield: 'seeking_shield',
-    earthquakeBoots: 'earthquake_boots',
     flameBlower: 'flame_blower',
     rocketBackpack: 'rocket_backpack'
 });

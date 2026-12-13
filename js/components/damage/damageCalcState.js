@@ -185,8 +185,21 @@ export function loadPersistedState() {
         if (parsed.offense) {
             if (parsed.offense.spells) Object.assign(damageCalcState.offense.spells, parsed.offense.spells);
             if (parsed.offense.ccSpells) Object.assign(damageCalcState.offense.ccSpells, parsed.offense.ccSpells);
-            if (parsed.offense.equipment) Object.assign(damageCalcState.offense.equipment, parsed.offense.equipment);
-            if (parsed.offense.enabledSources) Object.assign(damageCalcState.offense.enabledSources, parsed.offense.enabledSources);
+            if (parsed.offense.equipment && typeof parsed.offense.equipment === 'object') {
+                for (const [k, v] of Object.entries(parsed.offense.equipment)) {
+                    if (Object.hasOwn(equipmentDamageData, k)) {
+                        damageCalcState.offense.equipment[k] = v;
+                    }
+                }
+            }
+            if (parsed.offense.enabledSources && typeof parsed.offense.enabledSources === 'object') {
+                const validSpellSources = new Set(['lightning', 'earthquake', 'cc_lightning', 'cc_earthquake']);
+                for (const [k, v] of Object.entries(parsed.offense.enabledSources)) {
+                    if (validSpellSources.has(k) || Object.hasOwn(equipmentDamageData, k)) {
+                        damageCalcState.offense.enabledSources[k] = v;
+                    }
+                }
+            }
         }
 
         if (parsed.zapQuake) {
@@ -212,9 +225,19 @@ export function loadPersistedState() {
             }
             if (!Array.isArray(damageCalcState.zapQuake.clusterEquipment)) {
                 damageCalcState.zapQuake.clusterEquipment = [];
+            } else {
+                damageCalcState.zapQuake.clusterEquipment = damageCalcState.zapQuake.clusterEquipment.filter(
+                    k => Object.hasOwn(equipmentDamageData, k)
+                );
             }
-            if (!damageCalcState.zapQuake.clusterEquipmentSharing || typeof damageCalcState.zapQuake.clusterEquipmentSharing !== 'object') {
+            if (!damageCalcState.zapQuake.clusterEquipmentSharing || typeof damageCalcState.zapQuake.clusterEquipmentSharing !== 'object' || Array.isArray(damageCalcState.zapQuake.clusterEquipmentSharing)) {
                 damageCalcState.zapQuake.clusterEquipmentSharing = {};
+            } else {
+                for (const k of Object.keys(damageCalcState.zapQuake.clusterEquipmentSharing)) {
+                    if (!Object.hasOwn(equipmentDamageData, k)) {
+                        delete damageCalcState.zapQuake.clusterEquipmentSharing[k];
+                    }
+                }
             }
         }
         syncStateSpellCaps(damageCalcState, false);
@@ -229,7 +252,10 @@ export function loadPersistedState() {
             }
             if (Array.isArray(damageCalcState.simulator.steps)) {
                 damageCalcState.simulator.steps = damageCalcState.simulator.steps.filter(
-                    s => s && s.type !== 'delay' && s.type !== 'builder_repair'
+                    s => s
+                        && s.type !== 'delay'
+                        && s.type !== 'builder_repair'
+                        && !(s.type === 'equipment' && !Object.hasOwn(equipmentDamageData, s.id))
                 );
             }
         }
