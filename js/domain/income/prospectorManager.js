@@ -306,7 +306,7 @@ export function getProspectorConversions(state) {
     const baseMonthly = { shiny: 0, glowy: 0, starry: 0 };
     if (state.derived && state.derived.incomeSources) {
         for (const key in state.derived.incomeSources) {
-            if (key === 'prospector') continue;
+            if (key === 'prospector' || state.derived.incomeSources[key]?.recurrence === 'oneTime') continue;
             const monthly = state.derived.incomeSources[key]?.monthly;
             if (monthly) {
                 baseMonthly.shiny += monthly.shiny || 0;
@@ -400,7 +400,7 @@ export function getProspectorIncomeForDate(date, state) {
     let baseMonthlyStarry = 0;
     if (state.derived?.incomeSources) {
         for (const key in state.derived.incomeSources) {
-            if (key === 'prospector') continue;
+            if (key === 'prospector' || state.derived.incomeSources[key]?.recurrence === 'oneTime') continue;
             const monthly = state.derived.incomeSources[key]?.monthly;
             if (monthly) {
                 baseMonthlyShiny += monthly.shiny || 0;
@@ -576,7 +576,7 @@ export function getBaseIncome(appState) {
     const incomeSources = appState?.derived?.incomeSources || {};
     const baseMonthlyIncome = { shiny: 0, glowy: 0, starry: 0 };
     for (const source in incomeSources) {
-        if (source === 'prospector') continue;
+        if (source === 'prospector' || incomeSources[source]?.recurrence === 'oneTime') continue;
         const monthly = incomeSources[source]?.monthly || ZERO_ORES;
         baseMonthlyIncome.shiny += monthly.shiny || 0;
         baseMonthlyIncome.glowy += monthly.glowy || 0;

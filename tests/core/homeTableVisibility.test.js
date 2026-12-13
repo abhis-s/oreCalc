@@ -18,7 +18,7 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         assert.equal(isHomeTableRowVisible('unknownSource', state), false);
     });
 
-    test('guest users (DEFAULT0) always see all 11 rows even when all disabling conditions are met', () => {
+    test('guest users (DEFAULT0) always see all recurring rows even when all disabling conditions are met', () => {
         state.savedPlayerTags = ['DEFAULT0'];
         state.income.shopOffers = { selectedSet: '0' };
         state.income.gems = { packs: { shiny: 0, glowy: 0, starry: 0 } };
@@ -27,8 +27,10 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         state.income.clanWar = { warsPerMonth: 0 };
         state.income.cwl = { hitsPerSeason: 0 };
 
-        const homeTableSources = Object.keys(incomeData).filter(key => incomeData[key].showInHomeTable);
-        assert.equal(homeTableSources.length, 11);
+        const homeTableSources = Object.keys(incomeData).filter(
+            key => incomeData[key].showInHomeTable && incomeData[key].recurrence !== 'oneTime'
+        );
+        assert.equal(homeTableSources.length, 10);
 
         for (const src of homeTableSources) {
             assert.equal(isHomeTableRowVisible(src, state), true, src);
@@ -116,11 +118,20 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         assert.equal(isHomeTableRowVisible('cwl', state), false);
     });
 
-    test('starBonus, raidMedalTrader, eventPass, eventTrader, craftPass are never hidden', () => {
+    test('starBonus, raidMedalTrader, eventPass, eventTrader are never hidden', () => {
         state.savedPlayerTags = ['8PJYGUJC'];
-        const invariantSources = ['starBonus', 'raidMedalTrader', 'eventPass', 'eventTrader', 'craftPass'];
+        const invariantSources = ['starBonus', 'raidMedalTrader', 'eventPass', 'eventTrader'];
         for (const src of invariantSources) {
             assert.equal(isHomeTableRowVisible(src, state), true);
         }
+    });
+
+    test('one-time sources (craftPass) are excluded from the recurring Home table for guest and tagged players', () => {
+        state.savedPlayerTags = ['DEFAULT0'];
+        assert.equal(isHomeTableRowVisible('craftPass', state), false);
+
+        state.savedPlayerTags = ['8PJYGUJC'];
+        state.income.craftPass = { craftPass: true };
+        assert.equal(isHomeTableRowVisible('craftPass', state), false);
     });
 });

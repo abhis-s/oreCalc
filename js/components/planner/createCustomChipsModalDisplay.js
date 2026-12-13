@@ -348,7 +348,7 @@ export function prefillModalInputs(type) {
         case 'eventTrader':
         case 'craftPass': {
             const prefix = toKebabCase(type);
-            const sourceOres = state.derived?.incomeSources?.[type]?.bimonthly || {};
+            const sourceOres = state.derived?.incomeSources?.[type]?.perEvent || state.derived?.incomeSources?.[type]?.bimonthly || {};
             setVal(`custom-chip-${prefix}-shiny`, sourceOres.shiny || settings.shiny || 0);
             setVal(`custom-chip-${prefix}-glowy`, sourceOres.glowy || settings.glowy || 0);
             setVal(`custom-chip-${prefix}-starry`, sourceOres.starry || settings.starry || 0);

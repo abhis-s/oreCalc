@@ -1,8 +1,7 @@
-import { calculateBimonthlyIncome, getPriceForTier } from '../../utils/incomeUtils.js';
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { craftPassChestRewards, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { currencyData } from '../../data/pricingData.js';
-import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
+import { getPriceForTier } from '../../utils/incomeUtils.js';
 
 const CRAFT_CHEST_TH_LEVELS = Object.keys(craftPassChestRewards)
     .map(Number)
@@ -57,8 +56,8 @@ function resolveCraftPassChestOres(chestCounts, townHallLevel = MAX_TOWN_HALL) {
 }
 
 /**
- * Calculates ore income and costs for seasonal Craft Pass, combining fixed track rewards
- * with Town Hall scaled Ore Chest averages.
+ * Calculates ore income and costs for a one-time seasonal Craft Pass, combining fixed track rewards
+ * with Town Hall scaled Ore Chest averages. Recurring rate timeframes remain zeroed.
  *
  * @param {import('../../core/types.js').CraftPassIncomeState} [craftPassState={}]
  * @param {number} [townHallLevel=MAX_TOWN_HALL] - Player Town Hall level for Ore Chest scaling.
@@ -69,34 +68,31 @@ export function calculateCraftPassIncome(craftPassState = {}, townHallLevel = MA
     const passConfig = isBought ? craftPassData.paid : craftPassData.free;
     const fixedOres = { shiny: passConfig.shiny, glowy: passConfig.glowy, starry: passConfig.starry };
     const { chestOres, townHallLevel: resolvedTH } = resolveCraftPassChestOres(passConfig.chests, townHallLevel);
-    const bimonthlyOres = {
+    const perEventOres = {
         shiny: fixedOres.shiny + chestOres.shiny,
         glowy: fixedOres.glowy + chestOres.glowy,
         starry: fixedOres.starry + chestOres.starry
     };
 
-    const bimonthlyCosts = {};
-    const monthlyCosts = {};
-    const weeklyCosts = {};
-    const dailyCosts = {};
+    const perEventCosts = {};
+    const zeroRates = { shiny: 0, glowy: 0, starry: 0 };
 
     for (const currencyCode in currencyData) {
-        const fullCost = passConfig.priceTier ? getPriceForTier(passConfig.priceTier, currencyCode) : 0;
-        bimonthlyCosts[currencyCode] = fullCost;
-        monthlyCosts[currencyCode] = Math.round(fullCost / MONTHS_IN_BIMONTH);
-        dailyCosts[currencyCode] = (fullCost / MONTHS_IN_BIMONTH) / DAYS_IN_MONTH;
-        weeklyCosts[currencyCode] = dailyCosts[currencyCode] * DAYS_IN_WEEK;
+        perEventCosts[currencyCode] = passConfig.priceTier ? getPriceForTier(passConfig.priceTier, currencyCode) : 0;
+        zeroRates[currencyCode] = 0;
     }
 
-    const income = calculateBimonthlyIncome(bimonthlyOres);
-    income.bimonthly = { ...income.bimonthly, ...bimonthlyCosts };
-    income.monthly = { ...income.monthly, ...monthlyCosts };
-    income.weekly = { ...income.weekly, ...weeklyCosts };
-    income.daily = { ...income.daily, ...dailyCosts };
-    income.type = isBought ? 'paid' : 'free';
-    income.craftPass = isBought;
-    income.fixedOres = fixedOres;
-    income.chestOres = chestOres;
-    income.townHallLevel = resolvedTH;
-    return income;
+    return {
+        perEvent: { ...perEventOres, ...perEventCosts },
+        daily: { ...zeroRates },
+        weekly: { ...zeroRates },
+        monthly: { ...zeroRates },
+        bimonthly: { ...zeroRates },
+        recurrence: 'oneTime',
+        type: isBought ? 'paid' : 'free',
+        craftPass: isBought,
+        fixedOres,
+        chestOres,
+        townHallLevel: resolvedTH
+    };
 }

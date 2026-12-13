@@ -142,10 +142,10 @@ export function getIncomeDOMElements() {
             bonusTrackMedals: document.getElementById('inc-bonus-track-medals-input'),
             purchasedMedals: document.getElementById('inc-event-purchased-medals-input'),
             display: {
-                bimonthly: {
-                    shiny: document.getElementById('inc-event-pass-shiny-bimonthly-value'),
-                    glowy: document.getElementById('inc-event-pass-glowy-bimonthly-value'),
-                    starry: document.getElementById('inc-event-pass-starry-bimonthly-value'),
+                perEvent: {
+                    shiny: document.getElementById('inc-event-pass-shiny-per-event-value'),
+                    glowy: document.getElementById('inc-event-pass-glowy-per-event-value'),
+                    starry: document.getElementById('inc-event-pass-starry-per-event-value'),
                 },
                 monthly: {
                     shiny: document.getElementById('inc-event-pass-shiny-monthly-value'),
@@ -159,15 +159,10 @@ export function getIncomeDOMElements() {
             chestsInfoText: document.getElementById('inc-craft-pass-chests-info-text'),
             prelevelInfoText: document.getElementById('inc-craft-pass-prelevel-info-text'),
             display: {
-                bimonthly: {
-                    shiny: document.getElementById('inc-craft-pass-shiny-bimonthly-value'),
-                    glowy: document.getElementById('inc-craft-pass-glowy-bimonthly-value'),
-                    starry: document.getElementById('inc-craft-pass-starry-bimonthly-value'),
-                },
-                monthly: {
-                    shiny: document.getElementById('inc-craft-pass-shiny-monthly-value'),
-                    glowy: document.getElementById('inc-craft-pass-glowy-monthly-value'),
-                    starry: document.getElementById('inc-craft-pass-starry-monthly-value'),
+                perEvent: {
+                    shiny: document.getElementById('inc-craft-pass-shiny-per-event-value'),
+                    glowy: document.getElementById('inc-craft-pass-glowy-per-event-value'),
+                    starry: document.getElementById('inc-craft-pass-starry-per-event-value'),
                 },
             },
         },
@@ -181,10 +176,10 @@ export function getIncomeDOMElements() {
                 starry: document.getElementById('inc-event-starry-packs-input'),
             },
             display: {
-                 bimonthly: {
-                    shiny: document.getElementById('inc-event-trader-shiny-bimonthly-value'),
-                    glowy: document.getElementById('inc-event-trader-glowy-bimonthly-value'),
-                    starry: document.getElementById('inc-event-trader-starry-bimonthly-value'),
+                perEvent: {
+                    shiny: document.getElementById('inc-event-trader-shiny-per-event-value'),
+                    glowy: document.getElementById('inc-event-trader-glowy-per-event-value'),
+                    starry: document.getElementById('inc-event-trader-starry-per-event-value'),
                 },
                 monthly: {
                     shiny: document.getElementById('inc-event-trader-shiny-monthly-value'),

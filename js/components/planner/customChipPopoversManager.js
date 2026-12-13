@@ -230,7 +230,13 @@ export function registerCustomChipsPopovers() {
     for (const sourceType of ['eventPass', 'eventTrader', 'craftPass']) {
         const prefix = toKebabCase(sourceType);
         for (const oreType of ORE_TYPES) {
-            registerResetPopover(`custom-chip-${prefix}-${oreType}`, oreType, () => state.derived?.incomeSources?.[sourceType]?.bimonthly?.[oreType] || 0);
+            registerResetPopover(
+                `custom-chip-${prefix}-${oreType}`,
+                oreType,
+                () => state.derived?.incomeSources?.[sourceType]?.perEvent?.[oreType]
+                    ?? state.derived?.incomeSources?.[sourceType]?.bimonthly?.[oreType]
+                    ?? 0
+            );
         }
     }
 

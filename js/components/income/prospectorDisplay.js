@@ -11,6 +11,7 @@ import { toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 import { getGlobalPriorityList, getStepOrderErrors } from '../planner/priorityListScheduler.js';
+import { setTimeframeRowLabel } from '../common/timeframeGridFactory.js';
 import { dom } from '../../dom/domElements.js';
 
 // Session-only toggle for when the planner list is empty. Never persisted to state,
@@ -39,6 +40,9 @@ export function renderProspectorIncomeDisplay(prospectorIncome) {
     updateCalculatedValue(dom.income.prospector.display.monthly.shiny, monthlyValues.shiny);
     updateCalculatedValue(dom.income.prospector.display.monthly.glowy, monthlyValues.glowy);
     updateCalculatedValue(dom.income.prospector.display.monthly.starry, monthlyValues.starry);
+
+    const isAssisted = state.income?.prospector?.assistedConversion !== false;
+    setTimeframeRowLabel('orecalc-income-prospector-card', 'daily', isAssisted ? 'time.dailyAvg' : 'time.daily');
 
     updateProspectorTip();
 }

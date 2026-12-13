@@ -436,6 +436,7 @@ export function getScheduleDates(year, month, schedule) {
                 }
             }
             break;
+        case 'oneTime':
         case 'bimonthly':
             if (schedule.availableMonths && schedule.availableMonths[year] && schedule.availableMonths[year].includes(month + 1)) {
                 if (schedule.dateStart) {

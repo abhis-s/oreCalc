@@ -6,6 +6,7 @@ import { getPlannerDOMElements } from './plannerDom.js';
 import { getPlayerDOMElements } from './playerDom.js';
 import { populateOreContainer } from '../components/common/oreDisplayFactory.js';
 import { populateTimeframeGrid } from '../components/common/timeframeGridFactory.js';
+import { incomeData } from '../data/incomeSourceRegistry.js';
 
 /**
  * Global cached DOM elements map.
@@ -38,17 +39,11 @@ export function initializeDOMElements() {
         idFormat: (oreType) => `eq-${oreType}-ore-storage`
     });
 
-    populateTimeframeGrid('orecalc-income-star-bonus-card', ['daily', 'monthly'], 'star-bonus');
-    populateTimeframeGrid('orecalc-income-shop-offers-card', ['monthly'], 'shop-offers');
-    populateTimeframeGrid('orecalc-income-clan-war-card', ['perWar', 'monthly'], 'clan-war');
-    populateTimeframeGrid('orecalc-income-cwl-card', ['perHit', 'monthly'], 'cwl');
-    populateTimeframeGrid('orecalc-income-raid-medal-card', ['weekly', 'monthly'], 'raid-medal');
-    populateTimeframeGrid('orecalc-income-gem-card', ['weekly', 'monthly'], 'gem');
-    populateTimeframeGrid('orecalc-income-event-pass-card', ['bimonthly', 'monthly'], 'event-pass');
-    populateTimeframeGrid('orecalc-income-event-trader-card', ['bimonthly', 'monthly'], 'event-trader');
-    populateTimeframeGrid('orecalc-income-craft-pass-card', ['bimonthly', 'monthly'], 'craft-pass');
-    populateTimeframeGrid('orecalc-income-prospector-card', ['daily', 'monthly'], 'prospector');
-    populateTimeframeGrid('orecalc-income-supercell-events-card', ['perEvent', 'monthly'], 'supercell-events');
+    for (const source of Object.values(incomeData)) {
+        if (source.cardConfig) {
+            populateTimeframeGrid(source.cardConfig.containerId, source.cardConfig.timeframes, source.cardConfig.idPrefix);
+        }
+    }
 
     const { drawer, tabs, fab } = getNavigationDOMElements();
 

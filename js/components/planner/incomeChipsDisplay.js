@@ -52,6 +52,7 @@ function calculateIncomeChips(year, month) {
                 case 'monthly':
                     count = getMonthlyOccurrences();
                     break;
+                case 'oneTime':
                 case 'bimonthly':
                     count = getBimonthlyOccurrences(year, month, incomeSource.schedule.availableMonths);
                     break;

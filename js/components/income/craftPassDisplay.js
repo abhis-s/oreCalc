@@ -31,13 +31,9 @@ export function renderCraftPassIncomeTabDisplay(craftPassIncome = {}, playerData
     const display = craftPassDom?.display;
 
     if (display) {
-        updateCalculatedValue(display.monthly?.shiny, craftPassIncome.monthly?.shiny || 0);
-        updateCalculatedValue(display.monthly?.glowy, craftPassIncome.monthly?.glowy || 0);
-        updateCalculatedValue(display.monthly?.starry, craftPassIncome.monthly?.starry || 0);
-
-        updateCalculatedValue(display.bimonthly?.shiny, craftPassIncome.bimonthly?.shiny || 0);
-        updateCalculatedValue(display.bimonthly?.glowy, craftPassIncome.bimonthly?.glowy || 0);
-        updateCalculatedValue(display.bimonthly?.starry, craftPassIncome.bimonthly?.starry || 0);
+        updateCalculatedValue(display.perEvent?.shiny, craftPassIncome.perEvent?.shiny || 0);
+        updateCalculatedValue(display.perEvent?.glowy, craftPassIncome.perEvent?.glowy || 0);
+        updateCalculatedValue(display.perEvent?.starry, craftPassIncome.perEvent?.starry || 0);
     }
 
     const rawTH = craftPassIncome.townHallLevel || playerData?.townHallLevel || /** @type {any} */ (playerData)?.playerProfile?.townHallLevel;

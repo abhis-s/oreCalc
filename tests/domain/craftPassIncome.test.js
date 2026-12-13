@@ -54,20 +54,30 @@ describe('Craft Pass Income Domain Suite', () => {
 
         assert.equal(result.type, 'free');
         assert.equal(result.craftPass, false);
+        assert.equal(result.recurrence, 'oneTime');
         assert.equal(result.townHallLevel, 8);
         assert.deepEqual(result.fixedOres, { shiny: craftPassData.free.shiny, glowy: craftPassData.free.glowy, starry: craftPassData.free.starry });
         assert.deepEqual(result.chestOres, expectedChest);
-        assert.equal(result.monthly.shiny, (craftPassData.free.shiny + expectedChest.shiny) / 2);
-        assert.equal(result.monthly.glowy, (craftPassData.free.glowy + expectedChest.glowy) / 2);
-        assert.equal(result.monthly.starry, (craftPassData.free.starry + expectedChest.starry) / 2);
+        assert.equal(result.perEvent.shiny, craftPassData.free.shiny + expectedChest.shiny);
+        assert.equal(result.perEvent.glowy, craftPassData.free.glowy + expectedChest.glowy);
+        assert.equal(result.perEvent.starry, craftPassData.free.starry + expectedChest.starry);
+
+        for (const tf of ['daily', 'weekly', 'monthly', 'bimonthly']) {
+            assert.equal(result[tf].shiny, 0);
+            assert.equal(result[tf].glowy, 0);
+            assert.equal(result[tf].starry, 0);
+        }
 
         for (const code in currencyData) {
+            assert.equal(result.perEvent[code], 0);
+            assert.equal(result.daily[code], 0);
+            assert.equal(result.weekly[code], 0);
             assert.equal(result.monthly[code], 0);
             assert.equal(result.bimonthly[code], 0);
         }
     });
 
-    test('calculateCraftPassIncome calculates paid fixed + TH-scaled chest rewards and tier costs when active', () => {
+    test('calculateCraftPassIncome calculates paid fixed + TH-scaled chest rewards and per-event costs while zeroing recurring rates', () => {
         const result = calculateCraftPassIncome({ craftPass: true }, 13);
         const thRow = craftPassChestRewards[13];
         const expectedChest = {
@@ -78,19 +88,27 @@ describe('Craft Pass Income Domain Suite', () => {
 
         assert.equal(result.type, 'paid');
         assert.equal(result.craftPass, true);
+        assert.equal(result.recurrence, 'oneTime');
         assert.equal(result.townHallLevel, 13);
         assert.deepEqual(result.fixedOres, { shiny: craftPassData.paid.shiny, glowy: craftPassData.paid.glowy, starry: craftPassData.paid.starry });
         assert.deepEqual(result.chestOres, expectedChest);
-        assert.equal(result.monthly.shiny, (craftPassData.paid.shiny + expectedChest.shiny) / 2);
-        assert.equal(result.monthly.glowy, (craftPassData.paid.glowy + expectedChest.glowy) / 2);
-        assert.equal(result.monthly.starry, (craftPassData.paid.starry + expectedChest.starry) / 2);
+        assert.equal(result.perEvent.shiny, craftPassData.paid.shiny + expectedChest.shiny);
+        assert.equal(result.perEvent.glowy, craftPassData.paid.glowy + expectedChest.glowy);
+        assert.equal(result.perEvent.starry, craftPassData.paid.starry + expectedChest.starry);
+
+        for (const tf of ['daily', 'weekly', 'monthly', 'bimonthly']) {
+            assert.equal(result[tf].shiny, 0);
+            assert.equal(result[tf].glowy, 0);
+            assert.equal(result[tf].starry, 0);
+        }
 
         for (const code in currencyData) {
-            const expectedBimonthly = getPriceForTier(craftPassData.paid.priceTier, code);
-            assert.equal(result.bimonthly[code], expectedBimonthly);
-            assert.equal(result.monthly[code], Math.round(expectedBimonthly / 2));
-            assert.ok(result.daily[code] > 0);
-            assert.ok(result.weekly[code] > 0);
+            const expectedPerEvent = getPriceForTier(craftPassData.paid.priceTier, code);
+            assert.equal(result.perEvent[code], expectedPerEvent);
+            assert.equal(result.daily[code], 0);
+            assert.equal(result.weekly[code], 0);
+            assert.equal(result.monthly[code], 0);
+            assert.equal(result.bimonthly[code], 0);
         }
     });
 
@@ -101,8 +119,10 @@ describe('Craft Pass Income Domain Suite', () => {
 
         assert.equal(result.type, 'free');
         assert.equal(result.craftPass, false);
+        assert.equal(result.recurrence, 'oneTime');
         assert.equal(result.townHallLevel, MAX_TOWN_HALL);
-        assert.equal(result.monthly.shiny, expectedShiny / 2);
+        assert.equal(result.perEvent.shiny, expectedShiny);
+        assert.equal(result.monthly.shiny, 0);
     });
 
     test('calculateCraftPassIncome clamps out-of-range Town Hall levels to chest table bounds', () => {

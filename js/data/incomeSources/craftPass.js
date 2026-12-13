@@ -35,7 +35,7 @@ export const craftPassData = deepFreeze({
 });
 
 export const craftPassScheduleData = deepFreeze({
-    type: 'bimonthly',
+    type: 'oneTime',
     dateStart: 9,
     dateEnd: 23,
     availableMonths: {

@@ -1,3 +1,4 @@
+import { incomeData } from '../data/incomeSourceRegistry.js';
 import { currencyData } from '../data/pricingData.js';
 import { DAYS_IN_MONTH_AVERAGE } from '../data/timeConstants.js';
 
@@ -99,7 +100,9 @@ export function recalculateAll(state) {
         prospectorIncome = calculateProspectorIncome(state.income?.prospector);
     } else {
         const baseMonthly = { shiny: 0, glowy: 0, starry: 0 };
-        for (const src of Object.values(baseIncomeSources)) {
+        for (const [key, src] of Object.entries(baseIncomeSources)) {
+            const srcResult = /** @type {import('./types.js').IncomeResult} */ (src);
+            if (incomeData[key]?.recurrence === 'oneTime' || srcResult?.recurrence === 'oneTime') continue;
             baseMonthly.shiny += src?.monthly?.shiny || 0;
             baseMonthly.glowy += src?.monthly?.glowy || 0;
             baseMonthly.starry += src?.monthly?.starry || 0;
@@ -126,6 +129,7 @@ export function recalculateAll(state) {
 
     const timeframe = state.uiSettings.summaryTimeframe || 'monthly';
     for (const source in incomeSources) {
+        if (incomeData[source]?.recurrence === 'oneTime' || incomeSources[source]?.recurrence === 'oneTime') continue;
         const timeframeIncome = incomeSources[source]?.[timeframe];
         const monthlyIncome = incomeSources[source]?.['monthly'];
         if (timeframeIncome) {
@@ -152,12 +156,11 @@ export function recalculateAll(state) {
 
     const shopOfferMonthly = incomeSources.shopOffers?.monthly || {};
     const eventPassMonthly = incomeSources.eventPass?.monthly || {};
-    const craftPassMonthly = incomeSources.craftPass?.monthly || {};
     const prospectorMonthly = incomeSources.prospector?.monthly || {};
 
     const totalMoneyCost = {};
     for (const currencyCode of Object.keys(currencyData)) {
-        totalMoneyCost[currencyCode] = (shopOfferMonthly[currencyCode] || 0) + (eventPassMonthly[currencyCode] || 0) + (craftPassMonthly[currencyCode] || 0) + (prospectorMonthly[currencyCode] || 0);
+        totalMoneyCost[currencyCode] = (shopOfferMonthly[currencyCode] || 0) + (eventPassMonthly[currencyCode] || 0) + (prospectorMonthly[currencyCode] || 0);
     }
     state.derived.totalMoneyCost = totalMoneyCost;
 }

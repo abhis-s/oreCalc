@@ -13,7 +13,7 @@ export function renderEventPassIncomeTabDisplay(eventPassIncome) {
     updateCalculatedValue(incomeTabDisplayElements.monthly?.glowy, eventPassIncome.monthly?.glowy || 0);
     updateCalculatedValue(incomeTabDisplayElements.monthly?.starry, eventPassIncome.monthly?.starry || 0);
 
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.shiny, eventPassIncome.bimonthly?.shiny || 0);
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.glowy, eventPassIncome.bimonthly?.glowy || 0);
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.starry, eventPassIncome.bimonthly?.starry || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.shiny, eventPassIncome.perEvent?.shiny || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.glowy, eventPassIncome.perEvent?.glowy || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.starry, eventPassIncome.perEvent?.starry || 0);
 }

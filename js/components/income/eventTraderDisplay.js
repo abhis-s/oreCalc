@@ -133,9 +133,9 @@ export function renderEventTraderIncomeTabDisplay(eventTraderIncome) {
     updateCalculatedValue(incomeTabDisplayElements.monthly?.glowy, eventTraderIncome.monthly?.glowy || 0);
     updateCalculatedValue(incomeTabDisplayElements.monthly?.starry, eventTraderIncome.monthly?.starry || 0);
 
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.shiny, eventTraderIncome.bimonthly?.shiny || 0);
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.glowy, eventTraderIncome.bimonthly?.glowy || 0);
-    updateCalculatedValue(incomeTabDisplayElements.bimonthly?.starry, eventTraderIncome.bimonthly?.starry || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.shiny, eventTraderIncome.perEvent?.shiny || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.glowy, eventTraderIncome.perEvent?.glowy || 0);
+    updateCalculatedValue(incomeTabDisplayElements.perEvent?.starry, eventTraderIncome.perEvent?.starry || 0);
 
     if (incomeTabSummaryElements.total) {
         updateCalculatedValue(incomeTabSummaryElements.total, eventTraderIncome.totalMedalsEarned || 0);

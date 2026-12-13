@@ -332,6 +332,7 @@
  * @property {IncomeTimeframeRates} monthly - Monthly income rate breakdown
  * @property {IncomeTimeframeRates} bimonthly - Bimonthly income rate breakdown
  * @property {IncomeTimeframeRates} [perEvent] - Optional per-event rate breakdown
+ * @property {'recurring' | 'oneTime'} [recurrence] - Whether income recurs long-term or represents a one-time event
  * @property {number} [cost] - Currency or medal cost incurred
  * @property {number} [remaining] - Remaining currency or medals after purchases
  * @property {number} [availableMedals] - Total medals available before purchases

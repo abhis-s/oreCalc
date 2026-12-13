@@ -18,7 +18,7 @@ import { dom } from '../../dom/domElements.js';
 export function isHomeTableRowVisible(sourceKey, state) {
     if (!state) return false;
     const sourceConfig = incomeData[sourceKey];
-    if (!sourceConfig?.showInHomeTable) return false;
+    if (!sourceConfig?.showInHomeTable || sourceConfig?.recurrence === 'oneTime') return false;
 
     const rawTag = selectActivePlayerTag(state);
     const cleanTag = rawTag ? String(rawTag).replace(/^#/, '').trim() : '';

@@ -71,7 +71,7 @@ const multiplyOres = (ores, factor) => ({
 
 /**
  * Formats the localized purchase-cycle cost for a pass income source in the active currency.
- * Bimonthly passes report their full event price while monthly passes report their monthly price.
+ * Per-event and bimonthly passes report their full event price while recurring monthly passes report their monthly price.
  * @param {import('../core/types.js').AppState} state
  * @param {string} sourceId
  * @returns {string}
@@ -79,8 +79,11 @@ const multiplyOres = (ores, factor) => ({
 function getCostString(state, sourceId) {
     const code = state.uiSettings?.currency?.code || 'USD';
     const upperCode = code.toUpperCase();
-    const timeframe = incomeData[sourceId]?.schedule?.type === 'bimonthly' ? 'bimonthly' : 'monthly';
-    const rates = state.derived?.incomeSources?.[sourceId]?.[timeframe];
+    const scheduleType = incomeData[sourceId]?.schedule?.type;
+    const isPerEvent = scheduleType === 'bimonthly' || scheduleType === 'oneTime';
+    const rates = isPerEvent
+        ? (state.derived?.incomeSources?.[sourceId]?.perEvent ?? state.derived?.incomeSources?.[sourceId]?.bimonthly)
+        : state.derived?.incomeSources?.[sourceId]?.monthly;
     const cost = rates?.[upperCode] ?? rates?.USD ?? 0;
     return (currencyData[upperCode]?.symbol || '') + formatCurrency(toMajorUnits(cost, upperCode), upperCode);
 }
@@ -112,6 +115,11 @@ export const incomeData = Object.freeze({
             type: 'daily',
             dateStart: 1,
             availableTillEndOfMonth: true,
+        },
+        cardConfig: {
+            containerId: 'orecalc-income-star-bonus-card',
+            idPrefix: 'star-bonus',
+            timeframes: ['daily', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
         },
         getIncome: (state) => getDerivedSourceIncome(state, 'starBonus', 'daily'),
         getBaseIncome: (state) => getDerivedSourceIncome(state, 'starBonus', 'baseDaily'),
@@ -191,6 +199,11 @@ export const incomeData = Object.freeze({
             dateStart: 26,
             dateEnd: 28,
         },
+        cardConfig: {
+            containerId: 'orecalc-income-shop-offers-card',
+            idPrefix: 'shop-offers',
+            timeframes: [{ key: 'monthly', labelKey: 'time.monthly' }],
+        },
         getIncome: (state) => getDerivedSourceIncome(state, 'shopOffers', 'monthly'),
         getResourceString: (state) => {
             const selected = state.income?.shopOffers?.selectedSet;
@@ -225,6 +238,11 @@ export const incomeData = Object.freeze({
             dateStart: 2,
             dateEnd: 1,
         },
+        cardConfig: {
+            containerId: 'orecalc-income-raid-medal-card',
+            idPrefix: 'raid-medal',
+            timeframes: ['weekly', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
         getIncome: (state) => getDerivedSourceIncome(state, 'raidMedalTrader', 'weekly'),
         getResourceString: (state) => formatNumber(state.derived?.incomeSources?.raidMedalTrader?.cost || 0),
         getResourceMeta: (state) => ({
@@ -245,6 +263,11 @@ export const incomeData = Object.freeze({
             type: 'weekly',
             dateStart: 2,
             dateEnd: 1,
+        },
+        cardConfig: {
+            containerId: 'orecalc-income-gem-card',
+            idPrefix: 'gem',
+            timeframes: ['weekly', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
         },
         getIncome: (state) => getDerivedSourceIncome(state, 'gemTrader', 'weekly'),
         getResourceString: (state) => formatNumber(state.derived?.incomeSources?.gemTrader?.cost || 0),
@@ -268,7 +291,12 @@ export const incomeData = Object.freeze({
             dateEnd: 28,
             availableMonths: resolvedEventPassAvailableMonths,
         },
-        getIncome: (state) => getDerivedSourceIncome(state, 'eventPass', 'bimonthly'),
+        cardConfig: {
+            containerId: 'orecalc-income-event-pass-card',
+            idPrefix: 'event-pass',
+            timeframes: [{ key: 'perEvent', labelKey: 'time.perEvent' }, { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
+        getIncome: (state) => getDerivedSourceIncome(state, 'eventPass', 'perEvent'),
         getResourceString: (state) => (
             state.income?.eventPass?.eventPass
                 ? getCostString(state, 'eventPass')
@@ -299,7 +327,12 @@ export const incomeData = Object.freeze({
             dateEnd: 28,
             availableMonths: resolvedEventPassAvailableMonths,
         },
-        getIncome: (state) => getDerivedSourceIncome(state, 'eventTrader', 'bimonthly'),
+        cardConfig: {
+            containerId: 'orecalc-income-event-trader-card',
+            idPrefix: 'event-trader',
+            timeframes: [{ key: 'perEvent', labelKey: 'time.perEvent' }, { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
+        getIncome: (state) => getDerivedSourceIncome(state, 'eventTrader', 'perEvent'),
         getResourceString: (state) => formatNumber(state.derived?.incomeSources?.eventTrader?.cost || 0),
         getResourceMeta: (state) => ({
             icon: 'assets/resources/eventMedal.png',
@@ -309,14 +342,20 @@ export const incomeData = Object.freeze({
     craftPass: {
         id: 'craftPass',
         nameI18nKey: 'views.income.craftPass.title',
-        showInHomeTable: true,
+        showInHomeTable: false,
+        recurrence: 'oneTime',
         name: 'Craft Pass',
         type: 'craftPass',
         className: 'craft-pass',
         iconUrl: 'assets/resources/eventPass.png',
         isSingleEvent: true,
         schedule: craftPassScheduleData,
-        getIncome: (state) => getDerivedSourceIncome(state, 'craftPass', 'bimonthly'),
+        cardConfig: {
+            containerId: 'orecalc-income-craft-pass-card',
+            idPrefix: 'craft-pass',
+            timeframes: [{ key: 'perEvent', labelKey: 'time.perEvent' }],
+        },
+        getIncome: (state) => getDerivedSourceIncome(state, 'craftPass', 'perEvent'),
         getResourceString: (state) => (
             state.income?.craftPass?.craftPass
                 ? getCostString(state, 'craftPass')
@@ -345,6 +384,11 @@ export const incomeData = Object.freeze({
             dateStart: 4,
             availableTillEndOfMonth: true,
         },
+        cardConfig: {
+            containerId: 'orecalc-income-clan-war-card',
+            idPrefix: 'clan-war',
+            timeframes: ['perWar', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
         getIncome: (state) => getDerivedSourceIncome(state, 'clanWar', 'perEvent'),
         getCount: (state) => state.income.clanWar?.warsPerMonth || 0,
         minReoccurrenceDays: 2,
@@ -368,6 +412,11 @@ export const incomeData = Object.freeze({
             dateStart: 3,
             dateEnd: 11,
         },
+        cardConfig: {
+            containerId: 'orecalc-income-cwl-card',
+            idPrefix: 'cwl',
+            timeframes: ['perHit', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
         getIncome: (state) => getDerivedSourceIncome(state, 'cwl', 'perEvent'),
         getCount: (state) => state.income.cwl?.hitsPerSeason || 0,
         getResourceString: (state) => formatWarResource(state.income.cwl?.hitsPerSeason || 0, state.income.cwl?.winRate, 'views.income.cwl.resource'),
@@ -386,6 +435,11 @@ export const incomeData = Object.freeze({
         type: 'supercellEvents',
         className: 'supercell-events',
         iconUrl: 'assets/resources/supercellEvents.png',
+        cardConfig: {
+            containerId: 'orecalc-income-supercell-events-card',
+            idPrefix: 'supercell-events',
+            timeframes: [{ key: 'perEvent', labelKey: 'time.perEvent' }, { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+        },
         getResourceString: () => translate('views.income.supercellEvents.worldChampionship'),
         getResourceMeta: () => ({
             icon: 'assets/resources/supercellEvents.png',
@@ -432,6 +486,11 @@ export const incomeData = Object.freeze({
             type: 'daily',
             dateStart: 1,
             availableTillEndOfMonth: true,
+        },
+        cardConfig: {
+            containerId: 'orecalc-income-prospector-card',
+            idPrefix: 'prospector',
+            timeframes: ['daily', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
         },
         getIncome: (state) => getDerivedSourceIncome(state, 'prospector', 'daily'),
         getResourceString: (state) => (

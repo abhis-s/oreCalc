@@ -150,7 +150,7 @@ export function calculateBimonthlyIncome(bimonthlyOres) {
         glowy: bimonthlyOres.glowy / MONTHS_IN_BIMONTH,
         starry: bimonthlyOres.starry / MONTHS_IN_BIMONTH,
     };
-    return calculateTimeframeBreakdown(monthlyOres, { bimonthly: bimonthlyOres });
+    return calculateTimeframeBreakdown(monthlyOres, { bimonthly: bimonthlyOres, perEvent: bimonthlyOres });
 }
 
 /**

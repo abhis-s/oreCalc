@@ -38,6 +38,7 @@ export function calculateEventPassIncome(eventPassState = {}) {
     const income = calculateBimonthlyIncome(bimonthlyOres);
     income.availableMedals = bimonthlyEventMedals;
     income.bimonthly = { ...income.bimonthly, ...bimonthlyCosts };
+    income.perEvent = { ...income.perEvent, ...bimonthlyCosts };
     income.monthly = { ...income.monthly, ...monthlyCosts };
     income.weekly = { ...income.weekly, ...weeklyCosts };
     income.daily = { ...income.daily, ...dailyCosts };

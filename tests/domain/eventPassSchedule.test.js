@@ -9,7 +9,7 @@ import { getBimonthlyOccurrences, getScheduleDates } from '../../js/utils/dateUt
 
 describe('Event Pass & Craft Pass Schedule Architecture', () => {
     test('craftPass schedule is configured with matching dates and active in December 2026', () => {
-        assert.equal(craftPassScheduleData.type, 'bimonthly');
+        assert.equal(craftPassScheduleData.type, 'oneTime');
         assert.equal(craftPassScheduleData.dateStart, 9);
         assert.equal(craftPassScheduleData.dateEnd, 23);
         assert.deepEqual(craftPassScheduleData.availableMonths[2026], [12]);
