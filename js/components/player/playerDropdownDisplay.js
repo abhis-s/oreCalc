@@ -152,7 +152,7 @@ export function renderPlayerDropdown(activeTagOrOptions = '', options = {}) {
     }
 
     if (dropdownButton) {
-        dropdownButton.setAttribute('aria-label', selectedPlayerName.textContent);
+        dropdownButton.removeAttribute?.('aria-label');
     }
 
     const currentLang = state?.uiSettings?.language || 'en';

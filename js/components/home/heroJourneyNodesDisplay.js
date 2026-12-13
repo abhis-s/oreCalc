@@ -153,14 +153,10 @@ export function renderNodesTrack(state, cumulativeLevel, thLevel) {
                 const isOwnedEq = isUserSynced && Boolean(resolvedNode.isOwned);
                 const showOwnedPill = !isFallbackStarry && isOwnedEq && !isClaimed;
                 const displayIcon = resolvedNode.resolvedIcon || resolvedNode.bestGuess?.icon || '';
-                const eqKey = resolvedNode.key || resolvedNode.bestGuess?.key || node.equipmentKey;
-                const eqName = isFallbackStarry
-                    ? translate('entities.ores.starry')
-                    : (eqKey ? getTranslatedEquipmentName(eqKey) : (resolvedNode.resolvedName || resolvedNode.bestGuess?.name || ''));
                 const primaryImg = iconWrapper.querySelector('.node-icon');
                 if (primaryImg) {
                     primaryImg.setAttribute('src', displayIcon);
-                    primaryImg.setAttribute('alt', eqName);
+                    primaryImg.setAttribute('alt', '');
                     primaryImg.className = 'node-icon node-icon-primary';
                 }
 
@@ -232,10 +228,21 @@ export function renderNodesTrack(state, cumulativeLevel, thLevel) {
             const hasSub = updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, isClaimed, state, mode);
             chip.classList.toggle('has-sub', hasSub);
 
-            const levelLabel = translate('views.heroJourney.nodes.nodeLevel', { level: node.level });
-            const statusLabel = isClaimed ? ` (${translate('views.heroJourney.nodes.owned')})` : '';
-            const visibleTitle = (titleElem?.textContent || '').trim();
-            chip.setAttribute('aria-label', visibleTitle ? `${levelLabel} ${visibleTitle}${statusLabel}` : `${levelLabel}${statusLabel}`);
+            chip.removeAttribute('aria-label');
+            const existingSr = chip.querySelector(':scope > .sr-only');
+            if (isClaimed) {
+                const ownedText = ` (${translate('views.heroJourney.nodes.owned')})`;
+                if (existingSr) {
+                    if (existingSr.textContent !== ownedText) existingSr.textContent = ownedText;
+                } else {
+                    const statusSr = document.createElement('span');
+                    statusSr.className = 'sr-only';
+                    statusSr.textContent = ownedText;
+                    chip.appendChild(statusSr);
+                }
+            } else if (existingSr) {
+                existingSr.remove();
+            }
         });
 
         const startDivider = track.querySelector('.th-start-initial-divider');

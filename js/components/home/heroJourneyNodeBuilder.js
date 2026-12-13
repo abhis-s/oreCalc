@@ -72,32 +72,10 @@ export function createNodeChipElement(node, ctx) {
     const iconWrapper = document.createElement('div');
     iconWrapper.className = 'node-icon-wrapper';
 
-    let nodeAltText = '';
-    if (node.type === 'quest') {
-        const questTargetName = node.equipmentKey
-            ? translate(`entities.equipment.${node.equipmentKey}`)
-            : (node.hero ? translate(`entities.heroes.${node.hero}`) : translate('app.alts.hero'));
-        nodeAltText = translate('views.heroJourney.nodes.questTitleFormat', { name: questTargetName });
-    } else if (node.type === 'equipment') {
-        nodeAltText = resolvedNode.isFallbackStarry
-            ? `${resolvedNode.fallbackStarry || 50} ${translate('entities.ores.starry')}`
-            : getTranslatedEquipmentName(resolvedNode.resolvedKey || resolvedNode.resolvedName);
-    } else if (node.type === 'magicItem') {
-        const itemKey = node.itemKey;
-        nodeAltText = translate(`entities.magicItems.${itemKey}`);
-    } else if (node.type === 'skin') {
-        const skinKey = node.skinKey;
-        nodeAltText = translate(`entities.skins.${skinKey}`);
-    } else if (node.type === 'resource') {
-        nodeAltText = translate(`entities.resources.${getResourceKey(node.resourceType)}`);
-    } else if (node.type === 'ore') {
-        nodeAltText = translate(`entities.ores.${node.resourceType}`);
-    }
-
     const isEquipment = node.type === 'equipment';
     const mainImg = document.createElement('clashcalc-assets-image');
     mainImg.setAttribute('src', displayIcon);
-    mainImg.setAttribute('alt', nodeAltText);
+    mainImg.setAttribute('alt', '');
     mainImg.setAttribute('width', '48');
     mainImg.setAttribute('height', '48');
     mainImg.className = isEquipment ? 'node-icon node-icon-primary' : 'node-icon';
@@ -184,11 +162,6 @@ export function createNodeChipElement(node, ctx) {
 
     const hasSub = updateNodeTitleAndSub(titleElem, subElem, node, resolvedNode, isClaimed, state, mode);
 
-    const levelLabel = translate('views.heroJourney.nodes.nodeLevel', { level: node.level });
-    const statusLabel = isClaimed ? ` (${translate('views.heroJourney.nodes.owned')})` : '';
-    const visibleTitle = (titleElem.textContent || nodeAltText || '').trim();
-    chip.setAttribute('aria-label', visibleTitle ? `${levelLabel} ${visibleTitle}${statusLabel}` : `${levelLabel}${statusLabel}`);
-
     chip.appendChild(levelPill);
     chip.appendChild(iconWrapper);
     chip.appendChild(titleElem);
@@ -198,6 +171,12 @@ export function createNodeChipElement(node, ctx) {
     if (hasSub) {
         chip.classList.add('has-sub');
         chip.appendChild(subElem);
+    }
+    if (isClaimed) {
+        const statusSr = document.createElement('span');
+        statusSr.className = 'sr-only';
+        statusSr.textContent = ` (${translate('views.heroJourney.nodes.owned')})`;
+        chip.appendChild(statusSr);
     }
 
     return chip;

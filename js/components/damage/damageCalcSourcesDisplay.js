@@ -71,9 +71,6 @@ export function getDamageSourcesGridHtml(state) {
         const isEnabled = enabledSources[src.key] !== false;
         const isDowngraded = src.rawLevel != null && src.level < src.rawLevel;
         const downgradeDiff = isDowngraded ? (src.rawLevel - src.level) : 0;
-        const ariaLabel = isDowngraded
-            ? `${escapeHTML(src.name)} (${lvlShort} ${src.level} · -${downgradeDiff})`
-            : `${escapeHTML(src.name)} (${lvlShort} ${src.level})`;
 
         const infoAriaLabel = `${escapeHTML(src.name)} (${escapeHTML(translate('actions.showInfo') || 'Show Information')})`;
 
@@ -86,7 +83,6 @@ export function getDamageSourcesGridHtml(state) {
                     data-source-type="${src.type}"
                     data-source-level="${src.level}"
                     data-source-raw-level="${src.rawLevel || src.level}"
-                    aria-label="${ariaLabel}"
                     aria-pressed="${isEnabled}">
                     <clashcalc-assets-image
                         src="${src.icon}"
@@ -94,7 +90,7 @@ export function getDamageSourcesGridHtml(state) {
                         size="thumbnail"
                         class="calc-source-toggle-btn__icon">
                     </clashcalc-assets-image>
-                    <span class="calc-source-toggle-btn__lvl ${isDowngraded ? 'calc-source-toggle-btn__lvl--downgraded' : ''}">${src.level}</span>
+                    <span class="calc-source-toggle-btn__lvl ${isDowngraded ? 'calc-source-toggle-btn__lvl--downgraded' : ''}"><span class="sr-only">${lvlShort} </span>${src.level}${isDowngraded ? `<span class="sr-only"> (-${downgradeDiff})</span>` : ''}</span>
                 </button>
                 <button type="button"
                     class="info-btn calc-source-item__info-btn"
@@ -143,7 +139,6 @@ export function getDamageSourcesGridHtml(state) {
                     data-source-info="cc_lightning"
                     data-source-type="cc_spell"
                     data-source-level="${ccZapLvl}"
-                    aria-label="${escapeHTML(ccZapName)} (${lvlShort} ${ccZapLvl})"
                     aria-pressed="${isCcZapEnabled}">
                     <clashcalc-assets-image
                         src="/assets/spells/lightning.png"
@@ -151,7 +146,7 @@ export function getDamageSourcesGridHtml(state) {
                         size="thumbnail"
                         class="calc-source-toggle-btn__icon">
                     </clashcalc-assets-image>
-                    <span class="calc-source-toggle-btn__lvl">${ccZapLvl}</span>
+                    <span class="calc-source-toggle-btn__lvl"><span class="sr-only">${lvlShort} </span>${ccZapLvl}</span>
                 </button>
                 <button type="button"
                     class="info-btn calc-source-item__info-btn"
@@ -169,7 +164,6 @@ export function getDamageSourcesGridHtml(state) {
                     data-source-info="cc_earthquake"
                     data-source-type="cc_spell"
                     data-source-level="${ccEqLvl}"
-                    aria-label="${escapeHTML(ccEqName)} (${lvlShort} ${ccEqLvl})"
                     aria-pressed="${isCcEqEnabled}">
                     <clashcalc-assets-image
                         src="/assets/spells/earthquake.png"
@@ -177,7 +171,7 @@ export function getDamageSourcesGridHtml(state) {
                         size="thumbnail"
                         class="calc-source-toggle-btn__icon">
                     </clashcalc-assets-image>
-                    <span class="calc-source-toggle-btn__lvl">${ccEqLvl}</span>
+                    <span class="calc-source-toggle-btn__lvl"><span class="sr-only">${lvlShort} </span>${ccEqLvl}</span>
                 </button>
                 <button type="button"
                     class="info-btn calc-source-item__info-btn"
