@@ -16,6 +16,17 @@ import { escapeHTML } from '../../utils/stringUtils.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 
 /**
+ * Builds an accessible info trigger button for a table category super header.
+ *
+ * @param {string} infoKey
+ * @returns {string}
+ */
+function buildCategoryInfoButton(infoKey) {
+    const showInfoLabel = escapeHTML(translate('actions.showInfo'));
+    return `<button type="button" class="info-btn category-info-btn" data-info="${infoKey}" aria-label="${showInfoLabel}" data-i18n-aria-label="actions.showInfo"><clashcalc-assets-svg name="info" class="info-icon" width="13" height="13"></clashcalc-assets-svg></button>`;
+}
+
+/**
  * Renders level table headers, rows, town hall icons, step rows, delta tags, and totals row.
  *
  * @param {HTMLElement | null} tableHead
@@ -57,14 +68,17 @@ export function renderLevelTable(tableHead, tableBody, data, levelsArray, curren
         const hasModifiableHeroBoost = group.category === 'heroBoost' &&
             (data?.statsMeta || []).some(meta => (meta.category || 'ability') === 'heroBoost' && isStatModifiable(meta));
         const infoBtnHTML = hasModifiableHeroBoost
-            ? `<button type="button" class="info-btn category-info-btn" data-info="views.equipment.heroBoostHelp" aria-label="${escapeHTML(translate('actions.showInfo'))}" data-i18n-aria-label="actions.showInfo"><clashcalc-assets-svg name="info" class="info-icon" width="13" height="13"></clashcalc-assets-svg></button>`
+            ? buildCategoryInfoButton('views.equipment.heroBoostHelp')
             : '';
         return `<th colspan="${group.count}" class="category-header category-${group.category}"><span class="category-header-content"><span data-i18n="views.equipment.${group.category}">${title}</span>${infoBtnHTML}</span></th>`;
     }).join('');
 
     const oreCostCount = isStarry ? 3 : 2;
     const costTitle = translate('views.equipment.cost');
-    const costSuperHeaderHTML = `<th colspan="${oreCostCount}" class="category-header category-cost" data-i18n="views.equipment.cost">${costTitle}</th>`;
+    const costInfoBtnHTML = data?.costSchedule === 'modern'
+        ? buildCategoryInfoButton('views.equipment.modernCostHelp')
+        : '';
+    const costSuperHeaderHTML = `<th colspan="${oreCostCount}" class="category-header category-cost"><span class="category-header-content"><span data-i18n="views.equipment.cost">${costTitle}</span>${costInfoBtnHTML}</span></th>`;
 
     const subHeadersStatHTML = (data?.statsMeta || []).map(meta => `<th><span class="stat-name" data-i18n="entities.stats.${meta.key}">${translate(`entities.stats.${meta.key}`)}</span></th>`).join('');
     const safeShinyText = escapeHTML(shinyText);

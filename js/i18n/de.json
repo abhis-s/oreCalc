@@ -518,6 +518,7 @@
         "stats": {
             "abilityDamage": "Fähigkeitsschaden",
             "abilityDuration": "Fähigkeitsdauer",
+            "abilityUses": "Fähigkeitsnutzungen",
             "attackRange": "Angriffsreichweite",
             "attackSpeedIncrease": "Angriffstempo-Erh.",
             "auraAttackSpeed": "Aura-Angriffstempo",
@@ -1042,6 +1043,7 @@
             "legendary": "Legendär",
             "lvl": "Lvl",
             "maxLevel": "Max. Level",
+            "modernCostHelp": "Diese Ausrüstung folgt dem modernen Erz-Upgrade-Kostenplan. Weitere Details findest du im Hinweis zu den Erz-Wirtschaftsänderungen im Ausrüstungs-Tab.",
             "modifiers": {
                 "effectiveLevel": "Effektives Level",
                 "effectiveMaxLevel": "Effektives maximales Level",

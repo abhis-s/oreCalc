@@ -518,6 +518,7 @@
         "stats": {
             "abilityDamage": "Ability Damage",
             "abilityDuration": "Ability Duration",
+            "abilityUses": "Ability Uses",
             "attackRange": "Attack Range",
             "attackSpeedIncrease": "Attack Speed Increase",
             "auraAttackSpeed": "Aura Attack Speed",
@@ -1042,6 +1043,7 @@
             "legendary": "Legendary",
             "lvl": "Lvl",
             "maxLevel": "Max Level",
+            "modernCostHelp": "This equipment follows the modern ore upgrade cost schedule. See the Ore Economy Changes notice on the Equipment tab for more details.",
             "modifiers": {
                 "effectiveLevel": "Effective Level",
                 "effectiveMaxLevel": "Effective Max Level",
