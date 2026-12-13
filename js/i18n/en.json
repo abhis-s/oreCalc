@@ -1350,6 +1350,8 @@
             "remaining": "Remaining",
             "resource": "Resource",
             "shopOffers": {
+                "costOptional": "Cost (Optional)",
+                "custom": "Custom",
                 "help": "Ore offers can appear in the shop, which can be bought with real money. Toggle which packages you plan to purchase to include their ores in your projections.",
                 "monthEndLabel": "Month-End Shop Offer",
                 "newSet": "New Set",

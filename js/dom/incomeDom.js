@@ -86,6 +86,14 @@ export function getIncomeDOMElements() {
         shopOffers: {
             dropdown: document.getElementById('inc-shop-offers-select'),
             checkboxes: document.getElementById('inc-shop-offers-checkboxes'),
+            customCostRow: document.getElementById('inc-shop-offers-custom-cost-row'),
+            customCostDropdown: document.getElementById('inc-shop-offers-custom-cost-select'),
+            customPanel: document.getElementById('inc-shop-offers-custom-panel'),
+            customInputs: {
+                shiny: document.getElementById('inc-shop-offers-custom-shiny-input'),
+                glowy: document.getElementById('inc-shop-offers-custom-glowy-input'),
+                starry: document.getElementById('inc-shop-offers-custom-starry-input'),
+            },
             display: {
                 eur: document.getElementById('inc-shop-offers-eur-monthly-value'),
                 usd: document.getElementById('inc-shop-offers-usd-monthly-value'),

@@ -1,5 +1,6 @@
+import { ORE_TYPES } from '../../core/constants.js';
 import { shopOfferData, SHOP_OFFER_ORDER } from '../../data/incomeSources/shopOffers.js';
-import { currencyData } from '../../data/pricingData.js';
+import { currencyData, priceTierRegistry } from '../../data/pricingData.js';
 import { translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
@@ -9,6 +10,51 @@ import { formatCurrency, formatNumber, updateCalculatedValue } from '../../utils
 
 import { renderOfferGrid } from '../common/offerGrid.js';
 import { dom } from '../../dom/domElements.js';
+
+function getActivePricingContext() {
+    const currencyCode = state.uiSettings?.currency?.code || 'USD';
+    const activeTag = state.savedPlayerTags?.[0] || 'DEFAULT0';
+    const customPricing = state.allPlayersData?.[activeTag]?.currency?.globalPricing?.[currencyCode] || null;
+    return { currencyCode, customPricing };
+}
+
+function resolveSelectedShopOfferSet(shopOfferState) {
+    let selected = shopOfferState?.selectedSet;
+    if (selected === undefined || selected === null) {
+        const firstKey = Object.keys(shopOfferState || {}).find(
+            k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && k !== 'custom' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
+        );
+        selected = firstKey || '0';
+    }
+    return String(selected);
+}
+
+function renderShopOfferCustomCostOptions(selectedTier = '') {
+    const costSelect = dom.income?.shopOffers?.customCostDropdown;
+    if (!costSelect) return;
+
+    const { currencyCode, customPricing } = getActivePricingContext();
+    const currencySymbol = getCurrencySymbol(currencyCode);
+    const targetValue = typeof selectedTier === 'string' && Object.hasOwn(priceTierRegistry, selectedTier) ? selectedTier : '';
+
+    costSelect.replaceChildren();
+
+    const noneOption = document.createElement('option');
+    noneOption.value = '';
+    noneOption.dataset.i18n = 'app.none';
+    noneOption.textContent = translate('app.none');
+    costSelect.appendChild(noneOption);
+
+    for (const tierKey of Object.keys(priceTierRegistry)) {
+        const currencyValue = getPriceForTier(tierKey, currencyCode, customPricing);
+        const option = document.createElement('option');
+        option.value = tierKey;
+        option.textContent = `${currencySymbol} ${formatCurrency(toMajorUnits(currencyValue, currencyCode), currencyCode)}`;
+        costSelect.appendChild(option);
+    }
+
+    costSelect.value = targetValue;
+}
 
 /**
  * Renders the options inside the Shop Offer set selection dropdown.
@@ -40,7 +86,19 @@ export function renderShopOfferSelectorContent() {
         }
         selector.appendChild(option);
     }
+
+    const customOption = document.createElement('option');
+    customOption.value = 'custom';
+    customOption.dataset.i18n = 'views.income.shopOffers.custom';
+    customOption.textContent = translate('views.income.shopOffers.custom');
+    selector.appendChild(customOption);
+
     selector.value = selectedValue;
+
+    if (dom.income?.shopOffers?.customCostDropdown) {
+        const currentTier = state.income?.shopOffers?.custom?.priceTier ?? dom.income.shopOffers.customCostDropdown.value ?? '';
+        renderShopOfferCustomCostOptions(currentTier);
+    }
 }
 
 /**
@@ -55,9 +113,7 @@ export function renderShopOfferRow(offer, offerState) {
 
     const costDisplay = document.createElement('div');
     costDisplay.className = 'offer-cost-display';
-    const currencyCode = state.uiSettings?.currency?.code || 'USD';
-    const activeTag = state.savedPlayerTags?.[0];
-    const customPricing = state.allPlayersData?.[activeTag]?.currency?.globalPricing?.[currencyCode];
+    const { currencyCode, customPricing } = getActivePricingContext();
     const currencyValue = getPriceForTier(offer.priceTier, currencyCode, customPricing);
     const currencySymbol = getCurrencySymbol(currencyCode);
 
@@ -139,33 +195,50 @@ export function renderShopOfferRow(offer, offerState) {
 export function renderShopOfferSelector(shopOfferState) {
     const selector = dom.income?.shopOffers?.dropdown;
     if (selector) {
-        let selected = shopOfferState.selectedSet;
-        if (selected === undefined || selected === null) {
-            const firstKey = Object.keys(shopOfferState).find(
-                k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
-            );
-            selected = firstKey || '0';
-        }
-        selector.value = String(selected);
+        selector.value = resolveSelectedShopOfferSet(shopOfferState);
     }
 }
 
 /**
- * Renders the Shop Offers grid based on active set selection and purchase states.
+ * Renders the Shop Offers grid (or custom monthly ore panel) based on active set selection and purchase states.
  * @param {import('../../core/types.js').ShopOffersIncomeState} shopOfferState - Active Shop Offers state object.
  */
 export function renderShopOfferGrid(shopOfferState) {
     const container = dom.income?.shopOffers?.checkboxes;
     if (!container) return;
 
-    let selected = shopOfferState.selectedSet;
-    if (selected === undefined || selected === null) {
-        const firstKey = Object.keys(shopOfferState).find(
-            k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
-        );
-        selected = firstKey || '0';
+    const setKey = resolveSelectedShopOfferSet(shopOfferState);
+    const isCustom = setKey === 'custom';
+
+    const customCostRow = dom.income?.shopOffers?.customCostRow;
+    const customPanel = dom.income?.shopOffers?.customPanel;
+    if (customCostRow) customCostRow.hidden = !isCustom;
+    if (customPanel) customPanel.hidden = !isCustom;
+    container.hidden = isCustom;
+
+    if (isCustom) {
+        if (container.dataset.renderedSet !== 'custom') {
+            container.replaceChildren();
+            container.dataset.renderedSet = 'custom';
+        }
+        const custom = shopOfferState?.custom || {};
+        renderShopOfferCustomCostOptions(custom.priceTier || '');
+
+        const customInputs = dom.income?.shopOffers?.customInputs;
+        if (customInputs) {
+            const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+            for (const ore of ORE_TYPES) {
+                const input = customInputs[ore];
+                if (!input) continue;
+                const nextVal = String(Number(custom[ore]) || 0);
+                if (activeEl !== input) {
+                    input.value = nextVal;
+                }
+                input.dataset.lastValidValue = nextVal;
+            }
+        }
+        return;
     }
-    const setKey = String(selected);
 
     const offersForSet = (setKey !== '0' && shopOfferData[setKey] && !shopOfferData[setKey].disabled) ?
         Object.entries(shopOfferData[setKey])
@@ -193,6 +266,9 @@ export function renderShopOfferGrid(shopOfferState) {
             renderRow: renderShopOfferRow
         });
     } else {
+        const { currencyCode, customPricing } = getActivePricingContext();
+        const currencySymbol = getCurrencySymbol(currencyCode);
+
         offersForSet.forEach((offer, index) => {
             const currentSetPurchases = shopOfferState[setKey] || {};
             const offerState = currentSetPurchases[offer.id] || 0;
@@ -201,11 +277,7 @@ export function renderShopOfferGrid(shopOfferState) {
             if (row) {
                 const costDisplay = row.querySelector('.offer-cost-display');
                 if (costDisplay) {
-                    const currencyCode = state.uiSettings?.currency?.code || 'USD';
-                    const activeTag = state.savedPlayerTags?.[0];
-                    const customPricing = state.allPlayersData?.[activeTag]?.currency?.globalPricing?.[currencyCode];
                     const currencyValue = getPriceForTier(offer.priceTier, currencyCode, customPricing);
-                    const currencySymbol = getCurrencySymbol(currencyCode);
                     costDisplay.innerHTML = `<span>${currencySymbol} ${formatCurrency(toMajorUnits(currencyValue, currencyCode), currencyCode)}</span>`;
                 }
             }

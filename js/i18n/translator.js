@@ -210,6 +210,24 @@ export function translate(key, ...args) {
 }
 
 /**
+ * Binds a translation key (and optional interpolation args) to an element and updates its text content.
+ * @param {Element | null | undefined} el
+ * @param {string} key
+ * @param {Record<string, any>} [args]
+ */
+export function setTranslatedText(el, key, args) {
+    if (!el || !key) return;
+    el.setAttribute('data-i18n', key);
+    if (args && typeof args === 'object') {
+        el.setAttribute('data-i18n-args', JSON.stringify(args));
+        el.textContent = translate(key, args);
+    } else {
+        el.removeAttribute('data-i18n-args');
+        el.textContent = translate(key);
+    }
+}
+
+/**
  * Returns the currently active language translation dictionary object.
  * @returns {object} Dictionary mapping translation keys to strings.
  */

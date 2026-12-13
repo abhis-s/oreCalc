@@ -58,6 +58,12 @@ export const CUSTOM_CHIP_LIMITS = Object.freeze({
     starry: { max: 500, maxlength: 3 }
 });
 
+export const CUSTOM_SHOP_OFFER_LIMITS = Object.freeze({
+    shiny: Object.freeze({ max: STORAGE_LIMITS.shiny / 2, step: 1000, maxlength: 5 }),
+    glowy: Object.freeze({ max: STORAGE_LIMITS.glowy / 2, step: 50, maxlength: 4 }),
+    starry: Object.freeze({ max: STORAGE_LIMITS.starry / 2, step: 10, maxlength: 3 })
+});
+
 export const CALENDAR_SETTINGS_DEFAULTS = Object.freeze({
     firstDayOfWeek: 'auto',
     autoPlaceScope: 'month',

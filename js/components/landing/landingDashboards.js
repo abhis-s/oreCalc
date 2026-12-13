@@ -2,7 +2,7 @@ import { ORE_TYPES } from '../../core/constants.js';
 import { calculateMaxedEquipmentCount, getOverallGradient } from '../../domain/equipment/equipmentProgressDomain.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 import { heroJourneyNodes } from '../../data/heroJourneyData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { animateValue, cancelAnimation } from '../../utils/numberFormatter.js';
 
 /** @type {ResizeObserver | null} */
@@ -228,9 +228,7 @@ export function renderLiveDashboards(oreProgress, hjProgress, thLevel = 18) {
             landingDamageProgress.hidden = false;
             const titleEl = landingDamageProgress.querySelector('[data-live-damage-val="title"]');
             if (titleEl) {
-                titleEl.textContent = translate('views.landing.combatProfilesTitle', { th: thLevel });
-                titleEl.setAttribute('data-i18n', 'views.landing.combatProfilesTitle');
-                titleEl.setAttribute('data-i18n-args', JSON.stringify({ th: thLevel }));
+                setTranslatedText(titleEl, 'views.landing.combatProfilesTitle', { th: thLevel });
             }
         }
     } else {
@@ -438,15 +436,13 @@ export function renderGuestTeasers() {
     if (oreBadge) {
         cancelAnimation(oreBadge);
         oreBadge.hidden = false;
-        oreBadge.setAttribute('data-i18n', 'views.landing.badgeCalculator');
-        oreBadge.textContent = translate('views.landing.badgeCalculator');
+        setTranslatedText(oreBadge, 'views.landing.badgeCalculator');
         oreBadge.style.display = 'inline-flex';
     }
     if (hjBadge) {
         cancelAnimation(hjBadge);
         hjBadge.hidden = false;
-        hjBadge.setAttribute('data-i18n', 'views.landing.badgeTracker');
-        hjBadge.textContent = translate('views.landing.badgeTracker');
+        setTranslatedText(hjBadge, 'views.landing.badgeTracker');
         hjBadge.style.display = 'inline-flex';
     }
 

@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
@@ -83,13 +83,7 @@ export function showCommitsModal(commits) {
         // Dynamically update modal header title based on content type
         const modalTitle = modal.querySelector('.modal-header h2');
         if (modalTitle) {
-            if (milestones.length > 0) {
-                modalTitle.textContent = translate('views.commits.milestoneTitle');
-                modalTitle.setAttribute('data-i18n', 'views.commits.milestoneTitle');
-            } else {
-                modalTitle.textContent = translate('views.commits.title');
-                modalTitle.setAttribute('data-i18n', 'views.commits.title');
-            }
+            setTranslatedText(modalTitle, milestones.length > 0 ? 'views.commits.milestoneTitle' : 'views.commits.title');
         }
 
         let html = '<div class="commits-container">';

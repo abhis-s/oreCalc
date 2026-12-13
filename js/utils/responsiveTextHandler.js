@@ -1,4 +1,4 @@
-import { translate } from '../i18n/translator.js';
+import { setTranslatedText } from '../i18n/translator.js';
 
 const RESPONSIVE_TITLE_CONFIGS = [
     { id: 'results-title-text', containerSelector: 'h2', fullKey: 'views.income.ores.requiredTitle', shortKey: 'views.income.ores.requiredShort' },
@@ -36,8 +36,7 @@ export function updateResponsiveText() {
 
     // Reset to canonical full titles
     for (const item of items) {
-        item.el.setAttribute('data-i18n', item.fullKey);
-        item.el.textContent = translate(item.fullKey);
+        setTranslatedText(item.el, item.fullKey);
     }
 
     // Measure container overflow
@@ -48,8 +47,7 @@ export function updateResponsiveText() {
     // Apply short titles to overflowing elements
     for (const item of items) {
         if (item.isOverflowing) {
-            item.el.setAttribute('data-i18n', item.shortKey);
-            item.el.textContent = translate(item.shortKey);
+            setTranslatedText(item.el, item.shortKey);
         }
     }
 }

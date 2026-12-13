@@ -108,6 +108,7 @@
 
             label[for="inc-star-bonus-league-select"],
             label[for="inc-shop-offers-select"],
+            label[for="inc-shop-offers-custom-cost-select"],
             #cwl-per-attack-label,
             #clan-war-per-attack-label {
                 text-align: center !important;
@@ -610,6 +611,72 @@
         img.event-medal-icon {
             padding: 0;
             transform: none;
+        }
+    }
+}
+
+.input-group-flex:has(+ #inc-shop-offers-custom-cost-row[hidden]) {
+    margin-bottom: 0 !important;
+}
+
+#inc-shop-offers-custom-cost-row {
+    margin-top: $spacing-sm;
+}
+
+.shop-offers-custom-tiles {
+    display: grid;
+    gap: $spacing-md;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    &[hidden] {
+        display: none;
+    }
+
+    @container (max-width: #{$breakpoint-micro}) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.shop-offers-custom-tile {
+    align-items: center;
+    background-color: $bg-app;
+    border: $spacing-hairline solid $border-primary;
+    border-radius: $shape-corner-medium;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding: $spacing-md $spacing-sm;
+
+    &__head {
+        align-items: center;
+        color: $text-secondary;
+        cursor: pointer;
+        display: flex;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-semibold;
+        gap: $spacing-xs;
+
+        .ore-image {
+            height: $icon-size-base;
+            width: auto;
+        }
+    }
+
+    &__input-wrap {
+        width: 100%;
+
+        input[type="number"] {
+            background-color: $bg-surface-primary;
+            border: $spacing-hairline solid $border-primary;
+            border-radius: $shape-corner-small;
+            box-sizing: border-box;
+            color: $text-primary;
+            font-size: $font-size-base;
+            font-weight: $font-weight-semibold;
+            padding: $spacing-sm;
+            text-align: center;
+            width: 100%;
+            @include input-focus-ring;
         }
     }
 }

@@ -5,7 +5,7 @@
  */
 
 import { escapeHTML } from '../../utils/stringUtils.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import {
     renderOffenseEditModal
 } from './damageCalcOffenseModalDisplay.js';
@@ -31,8 +31,7 @@ export function renderEditLevelsModal(state, modalContainer) {
 
     const titleEl = typeof document !== 'undefined' ? document.getElementById('calc-offense-modal-title') : null;
     if (titleEl) {
-        titleEl.textContent = translate('views.damageCalc.offense.editLevels');
-        titleEl.setAttribute('data-i18n', 'views.damageCalc.offense.editLevels');
+        setTranslatedText(titleEl, 'views.damageCalc.offense.editLevels');
     }
 
     modalBody.innerHTML = `

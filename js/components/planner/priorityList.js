@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { selectIsEquipmentMaxed } from '../../core/selectors.js';
 import { state } from '../../core/state.js';
@@ -122,8 +122,7 @@ export function initializePriorityList(options = {}) {
 
         const placeholder = document.createElement('p');
         placeholder.classList.add('placeholder-text');
-        placeholder.setAttribute('data-i18n', 'views.planner.noPriorityItems');
-        placeholder.textContent = translate('views.planner.noPriorityItems');
+        setTranslatedText(placeholder, 'views.planner.noPriorityItems');
         priorityListContainer.appendChild(placeholder);
         return;
     }

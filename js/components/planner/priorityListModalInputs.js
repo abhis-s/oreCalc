@@ -8,7 +8,7 @@ import {
     COMING_SOON_KEY
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { heroData } from '../../data/heroData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
@@ -304,8 +304,7 @@ export function openPriorityListModal() {
     const title = document.getElementById('priority-list-modal-title');
 
     if (modal && title) {
-        title.setAttribute('data-i18n', 'views.planner.editPriorityList');
-        title.textContent = translate('views.planner.editPriorityList');
+        setTranslatedText(title, 'views.planner.editPriorityList');
         if (state.planner?.calendar?.isDirty !== false) {
             autoPlaceChipsForDateRange();
         }

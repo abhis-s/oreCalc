@@ -1,5 +1,5 @@
 import { incomeData } from '../../data/incomeSourceRegistry.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { selectActivePlayerTag } from '../../core/selectors.js';
 
 import { updateCalculatedValue } from '../../utils/numberFormatter.js';
@@ -82,9 +82,7 @@ function ensureTableRows(tableBody, state) {
 
         const nameCell = document.createElement('div');
         nameCell.className = 'income-table-cell';
-        nameCell.dataset.i18n = sourceConfig.nameI18nKey;
-        nameCell.setAttribute('data-i18n', sourceConfig.nameI18nKey);
-        nameCell.textContent = translate(sourceConfig.nameI18nKey);
+        setTranslatedText(nameCell, sourceConfig.nameI18nKey);
 
         const shinyCell = document.createElement('div');
         shinyCell.className = 'income-table-cell income-table-value calculated';

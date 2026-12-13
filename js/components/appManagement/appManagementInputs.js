@@ -4,7 +4,7 @@
  * Tier 4: Inputs Controller Module.
  */
 
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import {
     setStartupRoutePreference,
     clearTemporaryAssetCaches,
@@ -57,8 +57,7 @@ function updateDisplayModePresentation() {
     const isStandalone = isRunningStandalone();
     const heroDesc = document.getElementById('app-hero-desc');
     if (heroDesc) {
-        heroDesc.setAttribute('data-i18n', isStandalone ? 'views.appManagement.subtitle' : 'views.appManagement.hero.browserSubtitle');
-        heroDesc.textContent = translate(isStandalone ? 'views.appManagement.subtitle' : 'views.appManagement.hero.browserSubtitle');
+        setTranslatedText(heroDesc, isStandalone ? 'views.appManagement.subtitle' : 'views.appManagement.hero.browserSubtitle');
     }
     const startupRow = document.getElementById('app-setting-startup');
     if (startupRow) {

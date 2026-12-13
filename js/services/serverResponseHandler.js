@@ -320,7 +320,7 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
     attachHeroStateAliases(newPlayerState.heroes);
 
     const selected = newPlayerState.income.shopOffers?.selectedSet;
-    if (selected !== 0 && selected !== '0' && playerData.townHallLevel) {
+    if (selected !== 0 && selected !== '0' && selected !== 'custom' && playerData.townHallLevel) {
         const thLevel = playerData.townHallLevel;
         const bestMatchSet = resolveBestMatchShopOfferSet(thLevel);
         if (!newPlayerState.income.shopOffers) newPlayerState.income.shopOffers = {};
@@ -331,13 +331,15 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
     }
 
     const defaultIncome = getDefaultPlayerState().income;
+    const existingCustomShopOffers = newPlayerState.income?.shopOffers?.custom;
     newPlayerState.income = {
         ...defaultIncome,
         ...(newPlayerState.income || {}),
         shopOffers: {
             ...defaultIncome.shopOffers,
             ...(newPlayerState.income?.shopOffers || {}),
-            purchases: { ...(newPlayerState.income?.shopOffers?.purchases || {}) }
+            purchases: { ...(newPlayerState.income?.shopOffers?.purchases || {}) },
+            ...(existingCustomShopOffers ? { custom: { ...existingCustomShopOffers } } : {})
         },
         raidMedals: {
             ...defaultIncome.raidMedals,

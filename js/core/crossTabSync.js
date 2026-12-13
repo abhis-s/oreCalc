@@ -2,7 +2,7 @@ import { state } from './state.js';
 import { handleStateUpdate, switchActivePlayer } from './stateManager.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { applyThemeSettings } from './themeManager.js';
-import { loadTranslations, translate } from '../i18n/translator.js';
+import { loadTranslations, setTranslatedText } from '../i18n/translator.js';
 import { syncLanguageUrl } from './languageRouter.js';
 import { getStorageItem, normalizePlayerTag } from './storageKeys.js';
 import { loadPlayerData } from './playerStorage.js';
@@ -258,15 +258,13 @@ export function initMainAppCrossTabSync() {
 
                 const isLight = (themeToApply === 'light');
                 const labelKey = isLight ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
-                const translated = translate(labelKey);
 
                 const themeToggle = /** @type {HTMLInputElement|null} */ (document.getElementById('settings-theme-switch'));
                 if (themeToggle) {
                     themeToggle.checked = isLight;
                     const themeLabel = document.querySelector('label[for="settings-theme-switch"]');
                     if (themeLabel) {
-                        themeLabel.textContent = translated;
-                        themeLabel.setAttribute('data-i18n', labelKey);
+                        setTranslatedText(themeLabel, labelKey);
                     }
                 }
 
@@ -275,8 +273,7 @@ export function initMainAppCrossTabSync() {
                     appThemeToggle.checked = isLight;
                     const appThemeLabel = document.getElementById('app-theme-label');
                     if (appThemeLabel) {
-                        appThemeLabel.textContent = translated;
-                        appThemeLabel.setAttribute('data-i18n', labelKey);
+                        setTranslatedText(appThemeLabel, labelKey);
                     }
                 }
 

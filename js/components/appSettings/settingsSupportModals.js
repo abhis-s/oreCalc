@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 import { getActiveUserId } from '../../core/storageKeys.js';
@@ -11,16 +11,6 @@ import { openPrivacyModal } from './settingsLegalModals.js';
 import { submitBugReport } from '../../services/apiService.js';
 import { forceHardCacheBypassReload, getPwaUpdateState } from '../../services/pwaService.js';
 import { showAlert } from '../../ui/noticeModal.js';
-
-/**
- * Assigns an i18n key and its translated text to an element.
- * @param {HTMLElement} el
- * @param {string} key
- */
-function applyLocalizedText(el, key) {
-    el.setAttribute('data-i18n', key);
-    el.textContent = translate(key);
-}
 
 /**
  * Synchronizes the Service Worker troubleshoot box state with the centralized PWA update lifecycle.
@@ -45,22 +35,22 @@ function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? 
     box.classList.toggle('is-downloading', isInProgress);
 
     if (hasPending) {
-        applyLocalizedText(titleEl, 'views.settings.bugReport.updateAvailableTitle');
-        applyLocalizedText(descEl, 'views.settings.bugReport.updateAvailableDesc');
+        setTranslatedText(titleEl, 'views.settings.bugReport.updateAvailableTitle');
+        setTranslatedText(descEl, 'views.settings.bugReport.updateAvailableDesc');
         iconEl.setAttribute('name', 'update');
-        applyLocalizedText(labelEl, 'views.settings.bugReport.updateNowLabel');
+        setTranslatedText(labelEl, 'views.settings.bugReport.updateNowLabel');
         if (resetSWBtn) resetSWBtn.disabled = false;
     } else if (isInProgress) {
-        applyLocalizedText(titleEl, 'status.updateAvailable');
-        applyLocalizedText(descEl, 'status.updateDownloading');
+        setTranslatedText(titleEl, 'status.updateAvailable');
+        setTranslatedText(descEl, 'status.updateDownloading');
         iconEl.setAttribute('name', 'update');
-        applyLocalizedText(labelEl, pwaState === 'installing' ? 'status.installing' : 'status.downloading');
+        setTranslatedText(labelEl, pwaState === 'installing' ? 'status.installing' : 'status.downloading');
         if (resetSWBtn) resetSWBtn.disabled = true;
     } else {
-        applyLocalizedText(titleEl, 'views.settings.bugReport.appNotUpdatingTitle');
-        applyLocalizedText(descEl, 'views.settings.bugReport.swDesc');
+        setTranslatedText(titleEl, 'views.settings.bugReport.appNotUpdatingTitle');
+        setTranslatedText(descEl, 'views.settings.bugReport.swDesc');
         iconEl.setAttribute('name', 'sync');
-        applyLocalizedText(labelEl, 'views.settings.bugReport.forceUpdateLabel');
+        setTranslatedText(labelEl, 'views.settings.bugReport.forceUpdateLabel');
         if (resetSWBtn) resetSWBtn.disabled = false;
     }
 }
@@ -120,20 +110,14 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
         }
 
         if (modalTitle) {
-            modalTitle.textContent = isBug
-                ? translate('views.settings.bugReport.title')
-                : translate('views.settings.feedback.title');
-            modalTitle.setAttribute('data-i18n', isBug ? 'views.settings.bugReport.title' : 'views.settings.feedback.title');
+            setTranslatedText(modalTitle, isBug ? 'views.settings.bugReport.title' : 'views.settings.feedback.title');
         }
 
         if (infoBug) infoBug.hidden = !isBug;
         if (infoFeedback) infoFeedback.hidden = isBug;
 
         if (descLabel) {
-            descLabel.textContent = isBug
-                ? translate('views.settings.options.bugDescription')
-                : translate('views.settings.feedback.descLabel');
-            descLabel.setAttribute('data-i18n', isBug ? 'views.settings.options.bugDescription' : 'views.settings.feedback.descLabel');
+            setTranslatedText(descLabel, isBug ? 'views.settings.options.bugDescription' : 'views.settings.feedback.descLabel');
         }
 
         if (descTextarea) {
@@ -379,10 +363,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
     if (lastUpdatedEl) {
         const currentLang = state.uiSettings?.language || 'en';
         const formattedDate = getAppLastUpdatedDateFormatted(currentLang);
-        if (lastUpdatedEl.dataset) {
-            lastUpdatedEl.dataset.i18nArgs = JSON.stringify({ date: formattedDate });
-        }
-        lastUpdatedEl.textContent = translate('views.settings.bugReport.desc', { date: formattedDate });
+        setTranslatedText(lastUpdatedEl, 'views.settings.bugReport.desc', { date: formattedDate });
     }
 
     syncTroubleshootUpdateState(modal);
@@ -478,10 +459,7 @@ if (typeof document !== 'undefined') {
             if (lastUpdatedEl) {
                 const currentLang = state.uiSettings?.language || 'en';
                 const formattedDate = getAppLastUpdatedDateFormatted(currentLang);
-                if (lastUpdatedEl.dataset) {
-                    lastUpdatedEl.dataset.i18nArgs = JSON.stringify({ date: formattedDate });
-                }
-                lastUpdatedEl.textContent = translate('views.settings.bugReport.desc', { date: formattedDate });
+                setTranslatedText(lastUpdatedEl, 'views.settings.bugReport.desc', { date: formattedDate });
             }
         }
     });

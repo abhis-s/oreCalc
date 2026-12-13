@@ -7,7 +7,7 @@ import { ORE_TYPES, STORAGE_LIMITS, STORAGE_OVERFLOW_LIMITS } from '../../core/c
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import { getActiveCustomComingSoon } from '../../domain/equipment/comingSoonEquipmentDomain.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 /**
@@ -256,11 +256,7 @@ export function syncPostMaxGoalBanner(container, activeGoal, isEquipmentMaxed, a
         if (labelKey) {
             const span = btn.querySelector('span');
             if (span) {
-                span.setAttribute('data-i18n', labelKey);
-                const label = translate(labelKey);
-                if (span.textContent !== label) {
-                    span.textContent = label;
-                }
+                setTranslatedText(span, labelKey);
             }
         }
     });
@@ -278,13 +274,11 @@ export function syncPostMaxGoalBanner(container, activeGoal, isEquipmentMaxed, a
         } else {
             const warningSpan = warningEl.querySelector('.post-max-goal-overflow-text') || warningEl.querySelector('span:not(.post-max-goal-overflow-lead)');
             if (warningSpan) {
-                warningSpan.setAttribute('data-i18n', 'views.equipment.goals.requiresOverflowHint');
-                warningSpan.textContent = translate('views.equipment.goals.requiresOverflowHint');
+                setTranslatedText(warningSpan, 'views.equipment.goals.requiresOverflowHint');
             }
             const warningBtn = warningEl.querySelector('.btn-enable-overflow-inline');
             if (warningBtn) {
-                warningBtn.setAttribute('data-i18n', 'views.equipment.goals.enableOverflow');
-                warningBtn.textContent = translate('views.equipment.goals.enableOverflow');
+                setTranslatedText(warningBtn, 'views.equipment.goals.enableOverflow');
             }
         }
     } else if (warningEl) {

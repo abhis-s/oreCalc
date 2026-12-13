@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
@@ -21,8 +21,7 @@ export function initializeSettingsAppearance() {
         const updateThemeLabel = () => {
             if (themeLabel) {
                 const labelKey = themeToggle.checked ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
-                themeLabel.textContent = translate(labelKey);
-                themeLabel.setAttribute('data-i18n', labelKey);
+                setTranslatedText(themeLabel, labelKey);
             }
         };
         themeToggle.checked = state.uiSettings.theme === 'light';

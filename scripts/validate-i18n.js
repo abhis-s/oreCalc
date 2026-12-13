@@ -273,8 +273,8 @@ function scanCodebaseKeys(files, enKeysMap) {
             const trimmed = line.trim();
             if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
 
-            // A. Match translate('static.key') or translate("static.key")
-            const staticMatches = line.matchAll(/translate\(\s*['"]([a-zA-Z0-9_.-]+)['"]/g);
+            // A. Match translate('static.key') or setTranslatedText(el, 'static.key')
+            const staticMatches = line.matchAll(/(?:\btranslate\(|\bsetTranslatedText\(\s*(?:[^(),;]+|\([^()]*\))+,)\s*['"]([a-zA-Z0-9_.-]+)['"]/g);
             for (const match of staticMatches) {
                 const k = match[1];
                 if (k !== 'key.name' && !k.endsWith('.')) {
@@ -291,8 +291,8 @@ function scanCodebaseKeys(files, enKeysMap) {
                 }
             }
 
-            // C. Match template literals: translate(`...`) or inside translate expressions
-            const templateMatches = line.matchAll(/translate\(\s*(?:[^`()]*\|\|\s*)?`([^`]+)`/g);
+            // C. Match template literals: translate(`...`) or setTranslatedText(el, `...`)
+            const templateMatches = line.matchAll(/(?:\btranslate\(|\bsetTranslatedText\(\s*(?:[^(),;]+|\([^()]*\))+,)\s*(?:[^`()]*\|\|\s*)?`([^`]+)`/g);
             for (const match of templateMatches) {
                 const rawTemplate = match[1];
                 if (!rawTemplate.includes('${')) {
@@ -308,8 +308,8 @@ function scanCodebaseKeys(files, enKeysMap) {
                 }
             }
 
-            // D. Match string concatenations: translate('entities.equipment.' + ...)
-            const concatMatches = line.matchAll(/translate\(\s*['"]([a-zA-Z0-9_.-]+\.)['"]\s*\+\s*([^),]+)/g);
+            // D. Match string concatenations: translate('entities.equipment.' + ...) or setTranslatedText(el, 'prefix.' + ...)
+            const concatMatches = line.matchAll(/(?:\btranslate\(|\bsetTranslatedText\(\s*(?:[^(),;]+|\([^()]*\))+,)\s*['"]([a-zA-Z0-9_.-]+\.)['"]\s*\+\s*([^),]+)/g);
             for (const match of concatMatches) {
                 const synthesized = `${match[1]}\${${match[2].trim()}}`;
                 dynamicPatterns.push({ pattern: synthesized, file: filePath, line: lineNum });

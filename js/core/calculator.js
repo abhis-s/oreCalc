@@ -66,6 +66,8 @@ export function recalculateAll(state) {
     const eventTraderIncome = calculateEventTraderIncome(state.income?.eventTrader, eventPassIncome?.availableMedals);
 
     const supercellEventsState = state.income?.supercellEvents || { worldChampionship: false };
+    const activeTag = state.savedPlayerTags?.[0] || 'DEFAULT0';
+    const globalPricing = state.allPlayersData?.[activeTag]?.currency?.globalPricing || null;
 
     // Compute all non-prospector sources first so they are available
     // for the assisted-conversion context when calculating prospector income.
@@ -88,7 +90,7 @@ export function recalculateAll(state) {
             state.income?.craftPass,
             Number(state.playerProfile?.townHallLevel) || MAX_TOWN_HALL
         ),
-        shopOffers: calculateShopOfferIncome(state.income?.shopOffers),
+        shopOffers: calculateShopOfferIncome(state.income?.shopOffers, globalPricing),
     };
 
     // Compute prospector income, optionally driven by the assisted-conversion schedule

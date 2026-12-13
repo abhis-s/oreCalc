@@ -507,15 +507,24 @@ function ensureStateDefaults(s) {
 
                 const currentSet = ps.income.shopOffers.selectedSet;
                 const currentSetKey = currentSet !== undefined && currentSet !== null ? String(currentSet) : null;
-                if (currentSetKey && currentSetKey !== '0' && (shopOfferData[currentSetKey]?.disabled || !shopOfferData[currentSetKey])) {
+                if (currentSetKey && currentSetKey !== '0' && currentSetKey !== 'custom' && (shopOfferData[currentSetKey]?.disabled || !shopOfferData[currentSetKey])) {
                     const thLevel = ps.playerProfile?.townHallLevel;
                     const resolvedSet = resolveBestMatchShopOfferSet(thLevel);
                     ps.income.shopOffers.selectedSet = resolvedSet;
                     if (!ps.income.shopOffers[resolvedSet]) {
                         ps.income.shopOffers[resolvedSet] = {};
                     }
-                } else if (currentSetKey && !ps.income.shopOffers[currentSetKey]) {
+                } else if (currentSetKey && currentSetKey !== 'custom' && !ps.income.shopOffers[currentSetKey]) {
                     ps.income.shopOffers[currentSetKey] = {};
+                }
+                if (currentSetKey === 'custom' || ps.income.shopOffers.custom) {
+                    const c = ps.income.shopOffers.custom || {};
+                    ps.income.shopOffers.custom = {
+                        shiny: Number(c.shiny) || 0,
+                        glowy: Number(c.glowy) || 0,
+                        starry: Number(c.starry) || 0,
+                        priceTier: typeof c.priceTier === 'string' ? c.priceTier : ''
+                    };
                 }
 
                 if (!ps.income.raidMedals) ps.income.raidMedals = { enabled: false, earned: 1200, packs: { shiny: 0, glowy: 0, starry: 0 } };

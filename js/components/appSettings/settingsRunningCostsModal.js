@@ -1,5 +1,5 @@
 import { runningCostsData } from '../../data/runningCostsData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 
@@ -183,8 +183,7 @@ function renderRunningCostsData(modal, data, totalValue, historyContainer, updat
 
                         const btnText = document.createElement('span');
                         btnText.className = 'btn-text';
-                        btnText.setAttribute('data-i18n', 'actions.showMore');
-                        btnText.textContent = translate('actions.showMore');
+                        setTranslatedText(btnText, 'actions.showMore');
                         toggleBtn.appendChild(btnText);
 
                         const icon = document.createElement('clashcalc-assets-svg');
@@ -196,8 +195,7 @@ function renderRunningCostsData(modal, data, totalValue, historyContainer, updat
                             e.preventDefault();
                             const isExpanded = card.classList.toggle('expanded');
                             const key = isExpanded ? 'actions.showLess' : 'actions.showMore';
-                            btnText.textContent = translate(key);
-                            btnText.setAttribute('data-i18n', key);
+                            setTranslatedText(btnText, key);
                         };
                     }
                 }

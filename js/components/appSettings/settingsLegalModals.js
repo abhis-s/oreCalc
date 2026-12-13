@@ -1,5 +1,5 @@
 import { licensesData } from '../../data/licensesData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 import { getAppSettings, toggleAppTheme } from '../common/appSettingsManager.js';
@@ -319,8 +319,7 @@ function openPolicyModal({
 
     if (closeBtn) {
         closeBtn.className = 'btn btn--secondary';
-        closeBtn.textContent = translate('actions.close');
-        closeBtn.setAttribute('data-i18n', 'actions.close');
+        setTranslatedText(closeBtn, 'actions.close');
         closeBtn.onclick = (e) => {
             e.preventDefault();
             closeModal();

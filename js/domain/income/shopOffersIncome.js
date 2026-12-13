@@ -1,5 +1,6 @@
+import { CUSTOM_SHOP_OFFER_LIMITS } from '../../core/constants.js';
 import { shopOfferData } from '../../data/incomeSources/shopOffers.js';
-import { currencyData } from '../../data/pricingData.js';
+import { currencyData, priceTierRegistry } from '../../data/pricingData.js';
 import { getPriceForTier } from '../../utils/incomeUtils.js';
 
 /**
@@ -7,25 +8,39 @@ import { getPriceForTier } from '../../utils/incomeUtils.js';
  *
  * @param {string} priceTier - Price tier registry identifier (e.g. 'tier1').
  * @param {number} purchasedCount - Number of offer packs purchased.
+ * @param {Record<string, Record<string, number>> | null} [globalPricing=null] - Optional custom pricing overrides keyed by currency code.
  * @returns {Record<string, number>} Currency costs keyed by ISO currency code.
  */
-function calculateOfferCosts(priceTier, purchasedCount) {
+function calculateOfferCosts(priceTier, purchasedCount, globalPricing = null) {
     const costs = {};
 
     for (const currencyCode in currencyData) {
-        costs[currencyCode] = getPriceForTier(priceTier, currencyCode) * purchasedCount;
+        const customForCurrency = globalPricing?.[currencyCode] || null;
+        costs[currencyCode] = getPriceForTier(priceTier, currencyCode, customForCurrency) * purchasedCount;
     }
 
     return costs;
 }
 
 /**
- * Calculates ore income and multi-currency costs for Town Hall specific shop offer bundles.
+ * Clamps a custom shop offer ore value to an integer within [0, max].
+ *
+ * @param {unknown} value - Raw ore value.
+ * @param {number} max - Upper cap for the ore type.
+ * @returns {number} Clamped integer ore amount.
+ */
+function clampCustomOfferOre(value, max) {
+    return Math.min(Math.max(Math.trunc(Number(value) || 0), 0), max);
+}
+
+/**
+ * Calculates ore income and multi-currency costs for Town Hall specific shop offer bundles or custom monthly shop offers.
  *
  * @param {import('../../core/types.js').ShopOffersIncomeState | Record<string, any>} [shopOfferState={ selectedSet: 0, '0': {} }] - Shop offers state.
+ * @param {Record<string, Record<string, number>> | null} [globalPricing=null] - Optional custom pricing overrides keyed by currency code.
  * @returns {{ daily: import('../../core/types.js').IncomeTimeframeRates, weekly: import('../../core/types.js').IncomeTimeframeRates, monthly: import('../../core/types.js').IncomeTimeframeRates, bimonthly: import('../../core/types.js').IncomeTimeframeRates }} Breakdown of rates across timeframes.
  */
-export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0': {} }) {
+export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0': {} }, globalPricing = null) {
     let totalShiny = 0;
     let totalGlowy = 0;
     let totalStarry = 0;
@@ -43,7 +58,20 @@ export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0':
     }
     const setKey = String(selected);
 
-    if (setKey && setKey !== '0' && shopOfferData[setKey]) {
+    if (setKey === 'custom') {
+        const custom = shopOfferState.custom || {};
+        totalShiny = clampCustomOfferOre(custom.shiny, CUSTOM_SHOP_OFFER_LIMITS.shiny.max);
+        totalGlowy = clampCustomOfferOre(custom.glowy, CUSTOM_SHOP_OFFER_LIMITS.glowy.max);
+        totalStarry = clampCustomOfferOre(custom.starry, CUSTOM_SHOP_OFFER_LIMITS.starry.max);
+
+        const priceTier = typeof custom.priceTier === 'string' ? custom.priceTier : '';
+        if (priceTier && Object.hasOwn(priceTierRegistry, priceTier)) {
+            const offerCosts = calculateOfferCosts(priceTier, 1, globalPricing);
+            for (const currencyCode in offerCosts) {
+                totalCosts[currencyCode] = (totalCosts[currencyCode] || 0) + offerCosts[currencyCode];
+            }
+        }
+    } else if (setKey && setKey !== '0' && shopOfferData[setKey]) {
         const currentSetData = shopOfferData[setKey];
         const currentSetPurchases = shopOfferState[setKey] || {};
 
@@ -56,7 +84,7 @@ export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0':
                 totalStarry += (offer.starry || 0) * purchasedCount;
 
                 if (offer.priceTier) {
-                    const offerCosts = calculateOfferCosts(offer.priceTier, purchasedCount);
+                    const offerCosts = calculateOfferCosts(offer.priceTier, purchasedCount, globalPricing);
                     for (const currencyCode in offerCosts) {
                         totalCosts[currencyCode] = (totalCosts[currencyCode] || 0) + offerCosts[currencyCode];
                     }

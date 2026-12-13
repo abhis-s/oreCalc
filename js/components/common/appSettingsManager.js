@@ -1,6 +1,6 @@
 import { enabledLanguages, SUPPORTED_LANGUAGES } from '../../data/languagesData.js';
 import { getLanguageFromPath, syncLanguageUrl } from '../../core/languageRouter.js';
-import { loadTranslations, translate } from '../../i18n/translator.js';
+import { loadTranslations, setTranslatedText } from '../../i18n/translator.js';
 import { updateUIWithTranslations } from '../../i18n/uiTranslator.js';
 import { applyThemeSettings } from '../../core/themeManager.js';
 import { initMainAppCrossTabSync } from '../../core/crossTabSync.js';
@@ -149,8 +149,7 @@ class AppSettingsController {
                     const labelKey = isLight ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
                     const appThemeLabelEl = document.getElementById('app-theme-label');
                     if (appThemeLabelEl) {
-                        appThemeLabelEl.textContent = translate(labelKey);
-                        appThemeLabelEl.setAttribute('data-i18n', labelKey);
+                        setTranslatedText(appThemeLabelEl, labelKey);
                     }
                 }
             });
@@ -161,8 +160,7 @@ class AppSettingsController {
                 const labelKey = isLight ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
                 const appThemeLabelEl = document.getElementById('app-theme-label');
                 if (appThemeLabelEl) {
-                    appThemeLabelEl.textContent = translate(labelKey);
-                    appThemeLabelEl.setAttribute('data-i18n', labelKey);
+                    setTranslatedText(appThemeLabelEl, labelKey);
                 }
                 const langSelectEl = /** @type {HTMLSelectElement | null} */ (document.getElementById('app-language-select'));
                 if (langSelectEl) {
@@ -265,16 +263,13 @@ function applyAppTheme(theme, accentColor, isInteraction = false, isSwatchClick 
     }
 
     const labelKey = isLight ? 'views.settings.options.themeDark' : 'views.settings.options.themeLight';
-    const translatedText = translate(labelKey);
     const appThemeLabel = document.getElementById('app-theme-label');
     if (appThemeLabel) {
-        appThemeLabel.textContent = translatedText;
-        appThemeLabel.setAttribute('data-i18n', labelKey);
+        setTranslatedText(appThemeLabel, labelKey);
     }
     const settingsThemeLabel = document.querySelector('label[for="settings-theme-switch"]');
     if (settingsThemeLabel) {
-        settingsThemeLabel.textContent = translatedText;
-        settingsThemeLabel.setAttribute('data-i18n', labelKey);
+        setTranslatedText(settingsThemeLabel, labelKey);
     }
 
     document.querySelectorAll('#app-accent-picker .accent-swatch').forEach(swatch => {

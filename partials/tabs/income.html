@@ -78,9 +78,42 @@
                                     <option value="0" data-i18n="app.none"></option>
                                 </select>
                             </div>
+                            <div id="inc-shop-offers-custom-cost-row" class="input-group-flex" hidden>
+                                <label for="inc-shop-offers-custom-cost-select" data-i18n="views.income.shopOffers.costOptional"></label>
+                                <select id="inc-shop-offers-custom-cost-select" class="dropdown-style updatable"></select>
+                            </div>
                         </div>
                         <div id="inc-shop-offers-checkboxes" class="offer-grid">
                             <!-- DYNAMIC INSERTION: Shop offer checkboxes -->
+                        </div>
+                        <div id="inc-shop-offers-custom-panel" class="shop-offers-custom-tiles" hidden>
+                            <div class="shop-offers-custom-tile">
+                                <label for="inc-shop-offers-custom-shiny-input" class="shop-offers-custom-tile__head">
+                                    <clashcalc-assets-image src="/assets/shiny_ore.png" data-i18n-alt="entities.ores.shiny" class="ore-image"></clashcalc-assets-image>
+                                    <span data-i18n="entities.ores.shinyShort"></span>
+                                </label>
+                                <div class="popover-wrapper shop-offers-custom-tile__input-wrap">
+                                    <input type="number" class="updatable" id="inc-shop-offers-custom-shiny-input" value="0" min="0" max="25000" step="1000" maxlength="5" data-i18n-aria-label="entities.ores.shiny" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false">
+                                </div>
+                            </div>
+                            <div class="shop-offers-custom-tile">
+                                <label for="inc-shop-offers-custom-glowy-input" class="shop-offers-custom-tile__head">
+                                    <clashcalc-assets-image src="/assets/glowy_ore.png" data-i18n-alt="entities.ores.glowy" class="ore-image"></clashcalc-assets-image>
+                                    <span data-i18n="entities.ores.glowyShort"></span>
+                                </label>
+                                <div class="popover-wrapper shop-offers-custom-tile__input-wrap">
+                                    <input type="number" class="updatable" id="inc-shop-offers-custom-glowy-input" value="0" min="0" max="2500" step="50" maxlength="4" data-i18n-aria-label="entities.ores.glowy" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false">
+                                </div>
+                            </div>
+                            <div class="shop-offers-custom-tile">
+                                <label for="inc-shop-offers-custom-starry-input" class="shop-offers-custom-tile__head">
+                                    <clashcalc-assets-image src="/assets/starry_ore.png" data-i18n-alt="entities.ores.starry" class="ore-image"></clashcalc-assets-image>
+                                    <span data-i18n="entities.ores.starryShort"></span>
+                                </label>
+                                <div class="popover-wrapper shop-offers-custom-tile__input-wrap">
+                                    <input type="number" class="updatable" id="inc-shop-offers-custom-starry-input" value="0" min="0" max="500" step="10" maxlength="3" data-i18n-aria-label="entities.ores.starry" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false">
+                                </div>
+                            </div>
                         </div>
                         <div class="timeframe-income">
                             <div class="four-col-grid">

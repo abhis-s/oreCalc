@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { getPwaUpdateState } from '../../services/pwaService.js';
 import { showToast } from '../../ui/toast.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
@@ -65,8 +65,7 @@ export function updateNavigationBadges() {
 
             const textEl = btn.querySelector('.account-popover-nav-text');
             if (textEl) {
-                textEl.setAttribute('data-i18n', i18nKey);
-                textEl.textContent = translate(i18nKey);
+                setTranslatedText(textEl, i18nKey);
             }
         }
         if (badge) {

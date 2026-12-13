@@ -1350,6 +1350,8 @@
             "remaining": "Verbleibend",
             "resource": "Ressource",
             "shopOffers": {
+                "costOptional": "Kosten (Optional)",
+                "custom": "Benutzerdefiniert",
                 "help": "Erz-Angebote können im Shop erscheinen, die mit echtem Geld gekauft werden können. Wähle aus, welche Pakete du kaufen möchtest, um deren Erze in deine Berechnungen einzubeziehen.",
                 "monthEndLabel": "Monatsende-Angebot",
                 "newSet": "Neues Set",

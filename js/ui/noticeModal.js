@@ -1,4 +1,4 @@
-import { translate } from '../i18n/translator.js';
+import { setTranslatedText } from '../i18n/translator.js';
 import { sanitizeHTML } from '../utils/stringUtils.js';
 
 let modal, titleElem, messageElem, cancelBtn, okBtn, overlay;
@@ -35,8 +35,7 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
             return;
         }
 
-        titleElem.textContent = translate(titleKey);
-        titleElem.setAttribute('data-i18n', titleKey);
+        setTranslatedText(titleElem, titleKey);
         messageElem.innerHTML = sanitizeHTML(message);
 
         cancelBtn.hidden = !showCancel;
@@ -44,11 +43,9 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
 
         const defaultOkKey = showCancel ? 'actions.confirm' : 'actions.ok';
         const okKey = okBtnKey || defaultOkKey;
-        okBtn.textContent = translate(okKey);
-        okBtn.setAttribute('data-i18n', okKey);
+        setTranslatedText(okBtn, okKey);
 
-        cancelBtn.textContent = translate(cancelBtnKey);
-        cancelBtn.setAttribute('data-i18n', cancelBtnKey);
+        setTranslatedText(cancelBtn, cancelBtnKey);
 
         const handleOk = () => {
             cleanup();

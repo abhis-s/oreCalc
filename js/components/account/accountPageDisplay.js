@@ -8,7 +8,7 @@ import { getLanguageFromPath } from '../../core/languageRouter.js';
 import { getSavedProfiles } from '../../core/playerStorage.js';
 import { state } from '../../core/state.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { formatDate, getDefaultDateLocale } from '../../utils/dateUtils.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getAvatarSrc, stopAvatarAnimation, syncSupporterIconState } from '../../utils/avatarUtils.js';
@@ -85,8 +85,7 @@ export function toggleSupporterCodeDrawer(forceState) {
     if (toggleBtn) {
         toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         const labelKey = isOpen ? 'actions.close' : 'auth.supporter.redeemBtn';
-        toggleBtn.textContent = translate(labelKey);
-        toggleBtn.setAttribute('data-i18n', labelKey);
+        setTranslatedText(toggleBtn, labelKey);
     }
 
     return isOpen;
@@ -137,15 +136,13 @@ export function renderSupporterStatus(isSupporter) {
     const panelTitle = document.getElementById('account-supporter-panel-title');
     if (panelTitle) {
         const titleKey = active ? 'auth.supporter.activeTitle' : 'auth.supporter.title';
-        panelTitle.textContent = translate(titleKey);
-        panelTitle.setAttribute('data-i18n', titleKey);
+        setTranslatedText(panelTitle, titleKey);
     }
 
     const panelDesc = document.getElementById('account-supporter-panel-desc');
     if (panelDesc) {
         const descKey = active ? 'auth.supporter.activeDesc' : 'auth.supporter.description';
-        panelDesc.textContent = translate(descKey);
-        panelDesc.setAttribute('data-i18n', descKey);
+        setTranslatedText(panelDesc, descKey);
     }
 
     const redeemToggleBtn = document.getElementById('account-btn-toggle-supporter-code');
