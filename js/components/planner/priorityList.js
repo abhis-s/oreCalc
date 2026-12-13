@@ -179,7 +179,9 @@ export function initializePriorityList(options = {}) {
         let completionDateText;
         if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = `${translate('views.planner.completeByColon')} ${formatDate(item.completionDate, { month: 'short', day: 'numeric' }, currentLang)}`;
+            completionDateText = translate('views.planner.completeBy', {
+                date: formatDate(item.completionDate, { month: 'short', day: 'numeric' }, currentLang)
+            });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }

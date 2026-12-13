@@ -140,7 +140,7 @@ export function renderShopOfferRow(offer, offerState) {
 
     const oreName = translate('entities.ores.' + oreType);
     const offerName = `${formatNumber(Math.round(oreValue))} ${oreName}`;
-    select.setAttribute('aria-label', translate('views.income.supercellEvents.packInput', { name: offerName }));
+    select.setAttribute('aria-label', translate('views.income.ores.packInput', { name: offerName }));
 
     const maxPacks = typeof offer.maxPacks === 'number' ? offer.maxPacks : 2;
     for (let i = 0; i <= maxPacks; i++) {
@@ -167,7 +167,7 @@ export function renderShopOfferRow(offer, offerState) {
 
             const oreName = translate('entities.ores.' + oreType);
             const offerName = `${formatNumber(Math.round(oreValue))} ${oreName}`;
-            checkbox.setAttribute('aria-label', translate('views.income.shopOffers.packCheckbox', {
+            checkbox.setAttribute('aria-label', translate('views.income.ores.packCheckbox', {
                 num: i,
                 name: offerName
             }));

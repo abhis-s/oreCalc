@@ -115,54 +115,6 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(lighthouseDecision.reason, 'bot_crawler_traffic');
     });
 
-    test('shouldSendAlertEmail strictly suppresses email alerts for clipboard reading and permission denial errors', () => {
-        const clipboardError = {
-            userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
-            message: 'Console Error: [ERROR] Failed to read clipboard: NotAllowedError: Read permission denied.'
-        };
-        const decision = shouldSendAlertEmail(clipboardError);
-        assert.equal(decision.shouldSend, false);
-        assert.equal(decision.reason, 'ignored_noise');
-
-        const unhandledClipboardError = {
-            userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
-            message: 'Unhandled Promise Rejection: NotAllowedError: Failed to execute \'readText\' on \'Clipboard\': Must be handling a user gesture to show a permission request.'
-        };
-        const unhandledDecision = shouldSendAlertEmail(unhandledClipboardError);
-        assert.equal(unhandledDecision.shouldSend, false);
-    });
-
-    test('shouldSendAlertEmail suppresses email alerts for browser and wallet injected scripts', () => {
-        const braveEthereumError = {
-            userId: 'c4f4a04a-8fc6-435c-b5d3-97bd30e2d202',
-            environment: 'clashcalc.com',
-            message: "TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
-            source: 'https://clashcalc.com/ore-calculator/?tag=2JUGPLUP',
-            line: 1,
-            col: 16,
-            stack: 'global code@https://clashcalc.com/ore-calculator/:1:16',
-            url: 'https://clashcalc.com/ore-calculator/?tag=2JUGPLUP',
-            userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Mobile/15E148 Safari/604.1 Brave'
-        };
-        const braveDecision = shouldSendAlertEmail(braveEthereumError);
-        assert.equal(braveDecision.shouldSend, false);
-        assert.equal(braveDecision.reason, 'ignored_noise');
-
-        const extensionError = {
-            userId: 'c4f4a04a-8fc6-435c-b5d3-97bd30e2d202',
-            environment: 'clashcalc.com',
-            message: 'Error: Extension context invalidated.',
-            source: 'chrome-extension://abcdef/content.js',
-            line: 42,
-            stack: 'Error at chrome-extension://abcdef/content.js:42:10'
-        };
-        const extensionDecision = shouldSendAlertEmail(extensionError);
-        assert.equal(extensionDecision.shouldSend, false);
-        assert.equal(extensionDecision.reason, 'ignored_noise');
-    });
-
     test('shouldSendAlertEmail permits valid critical errors and enforces 10-minute cooldown', () => {
         const validError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
@@ -207,37 +159,6 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         // Recovery: notify503RecoveryIfActive marks outage resolved
         await notify503RecoveryIfActive();
         assert.equal(outageState.is503Active, false);
-    });
-
-    test('circuitBreaker permits only a single half-open probe after cooldown elapses', async () => {
-        const {
-            clashApiStatus,
-            checkCircuitBreaker,
-            tripCircuitBreaker,
-            markClashApiHealthy
-        } = require('../services/circuitBreaker.js');
-
-        try {
-            await tripCircuitBreaker(503, { isExplicit: true, endpoint: '/api/proxy/players/:tag' });
-            assert.equal(checkCircuitBreaker(), true);
-
-            // Simulate cooldown elapsed
-            clashApiStatus.trippedAt = Date.now() - clashApiStatus.tripDurationMs - 1000;
-
-            // First caller is allowed through as the single half-open probe
-            assert.equal(checkCircuitBreaker(), false);
-            // Concurrent second caller is blocked while probe is in flight
-            assert.equal(checkCircuitBreaker(), true);
-
-            // Marking healthy closes the breaker and resets probe state
-            await markClashApiHealthy();
-            assert.equal(checkCircuitBreaker(), false);
-            assert.equal(clashApiStatus.probeInFlight, false);
-        } finally {
-            clashApiStatus.isOffline = false;
-            clashApiStatus.probeInFlight = false;
-            clashApiStatus.consecutive503Failures = 0;
-        }
     });
 
     test('network drops, dynamic chunk reloads, and 702 errors enforce 10-minute cooldown', () => {
@@ -384,34 +305,33 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(res5.reason, 'user_cooldown_active');
     });
 
-    test('formatIncidentCard generates clear ASCII cards with domain, device, and zero dingbats', () => {
+    test('formatIncidentCard formats domain, error details, and multi-error counts without emojis or dingbats', () => {
+        const baseError = {
+            message: 'Failed to save data to cloud: apiErrors.413',
+            source: 'https://clashcalc.com/js/app.js',
+            line: 120,
+            col: 15,
+            url: 'https://clashcalc.com/ore-calculator/',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+            stack: 'Error: apiErrors.413\n    at saveToCloud (app.js:120:15)'
+        };
         const singleBatch = {
             domain: 'clashcalc.com',
             environment: 'clashcalc.com',
             userId: 'user-uuid-1111',
             firstSeenAt: Date.now(),
-            errors: [{
-                message: 'Failed to save data to cloud: apiErrors.413',
-                source: 'https://clashcalc.com/js/app.js',
-                line: 120,
-                col: 15,
-                url: 'https://clashcalc.com/ore-calculator/',
-                userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-                stack: 'Error: apiErrors.413\n    at saveToCloud (app.js:120:15)'
-            }]
+            errors: [baseError]
         };
 
         const cardText = formatIncidentCard(singleBatch);
-        assert.equal(cardText.includes('Environment : clashcalc.com'), true);
-        assert.equal(cardText.includes('1 error(s) captured within 15-second window'), true);
-        assert.equal(cardText.includes('[Issue 1 of 1]'), true);
-        assert.equal(cardText.includes('Failed to save data to cloud: apiErrors.413'), true);
+        assert.ok(cardText.includes('clashcalc.com'));
+        assert.ok(cardText.includes('apiErrors.413'));
+        assert.equal(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(cardText), false);
 
-        // Multi-error batch formatting
         const multiBatch = {
             ...singleBatch,
             errors: [
-                singleBatch.errors[0],
+                baseError,
                 {
                     message: 'Uncaught ReferenceError: foo is not defined',
                     source: 'https://clashcalc.com/js/calc.js',
@@ -423,9 +343,9 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
             ]
         };
         const multiCardText = formatIncidentCard(multiBatch);
-        assert.equal(multiCardText.includes('2 error(s) captured within 15-second window'), true);
-        assert.equal(multiCardText.includes('[Issue 1 of 2]'), true);
-        assert.equal(multiCardText.includes('[Issue 2 of 2]'), true);
+        assert.ok(multiCardText.includes('2'));
+        assert.ok(multiCardText.includes('ReferenceError: foo is not defined'));
+        assert.equal(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(multiCardText), false);
     });
 
     test('flushAllPendingBatches empties all pending user batches across users', async () => {

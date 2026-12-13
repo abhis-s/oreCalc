@@ -434,6 +434,7 @@
  * @property {string} [errorType] - Error classification key
  * @property {string} [cleanTag] - Normalized canonical player tag from Supercell
  * @property {Record<string, any>} [playerData] - Raw remote player payload
+ * @property {boolean} [isMaintenanceFallback] - Whether cached proxy fallback data was served during upstream 503 maintenance
  * @property {boolean} [skipped] - Whether operation was skipped due to fresh cache
  */
 

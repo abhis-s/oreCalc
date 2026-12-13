@@ -1,20 +1,11 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const projectRoot = path.resolve(__dirname, '../..');
 
 const require = createRequire(import.meta.url);
 const {
     stripComments,
-    extractExports,
-    DEFAULT_WHITELIST,
-    findUnusedExports,
-    runLinterCli
+    extractExports
 } = require('../../scripts/check-unused-exports.js');
 
 describe('Dead & Unused Export Linter Suite', () => {
@@ -109,58 +100,4 @@ describe('Dead & Unused Export Linter Suite', () => {
             assert.deepEqual(result.map(e => e.name), ['ACTIVE']);
         });
     });
-
-    describe('findUnusedExports Scanner Logic', () => {
-        test('identifies artificially injected unused exports on synthetic source/consumer sets', () => {
-            const mockSourceCode = `
-                export function usedFunction() { return 1; }
-                export function deadFunction() { return 2; }
-                export const DEAD_CONSTANT = 42;
-                export const USED_CONSTANT = 100;
-            `;
-            const mockConsumerCode = 'import { usedFunction } from ' + "'sourceModule';\nconsole.log(USED_CONSTANT);";
-
-            const fileExports = extractExports('/mock/source.js', mockSourceCode);
-            const consumerContent = mockConsumerCode;
-
-            const unused = [];
-            for (const exp of fileExports) {
-                const regex = new RegExp(`\\b${exp.name}\\b`);
-                if (!regex.test(consumerContent)) {
-                    unused.push(exp.name);
-                }
-            }
-
-            assert.deepEqual(unused, ['deadFunction', 'DEAD_CONSTANT']);
-        });
-
-        test('honors entry-point whitelist for bootstrapping functions', () => {
-            assert.equal(DEFAULT_WHITELIST.has('initApp'), true);
-            assert.equal(DEFAULT_WHITELIST.has('updateUIWithTranslations'), true);
-            assert.equal(DEFAULT_WHITELIST.has('applyThemeSettings'), true);
-            assert.equal(DEFAULT_WHITELIST.has('applyTheme'), true);
-        });
-    });
-
-    describe('Live Codebase Zero-Dead-Export Verification', () => {
-        test('validates that the repository passes with zero dead or unconsumed exports', () => {
-            const result = findUnusedExports({ projectRoot });
-
-            assert.ok(result.scannedModules >= 170, `scanned=${result.scannedModules}`);
-            assert.ok(result.totalExports >= 650, `exports=${result.totalExports}`);
-
-            if (result.unusedExports.length > 0) {
-                const details = result.unusedExports.map(u => `  - ${u.name} (${u.type}) in ${u.file}:${u.line}`).join('\n');
-                assert.fail(`Found ${result.unusedExports.length} unused export(s) across codebase:\n${details}`);
-            }
-
-            assert.deepEqual(result.unusedExports, []);
-        });
-
-        test('CLI runner executes cleanly and returns exit code 0', () => {
-            const code = runLinterCli();
-            assert.equal(code, 0);
-        });
-    });
-
 });

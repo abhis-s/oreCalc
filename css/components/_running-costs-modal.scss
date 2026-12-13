@@ -269,11 +269,6 @@
         display: flex;
         gap: $spacing-xs;
         align-items: center;
-
-        #running-costs-update-date {
-            font-weight: $font-weight-semibold;
-            color: $text-primary;
-        }
     }
 
     &.is-mock {

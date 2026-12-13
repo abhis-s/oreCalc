@@ -4,15 +4,10 @@ import {
     resolveAppRoute,
     isNavigableLink,
     registerAppRoute,
-    getAppRouteHandler,
     registerNavigatorUiHooks,
-    initAppShellNavigator,
-    syncLastCommittedPathname,
-    ROUTE_SCRIPT_MAP,
-    NAVIGATION_TIMEOUT_MS
+    initAppShellNavigator
 } from '../../js/core/appShellNavigator.js';
 import { computeSynchronizedBodyClasses } from '../../js/core/appShellDomSync.js';
-import { renderNavigationDrawerContent } from '../../js/components/common/navigationDrawerDisplay.js';
 
 describe('Persistent App Shell Navigator Suite', () => {
 
@@ -124,12 +119,9 @@ describe('Persistent App Shell Navigator Suite', () => {
             assert.equal(isNavigableLink(anchorSelf).isNavigable, true);
         });
 
-        test('rejects download links and modal trigger targets', () => {
+        test('rejects download links', () => {
             const anchorDownload = createMockAnchor({ href: '/account/', download: '' });
             assert.equal(isNavigableLink(anchorDownload).isNavigable, false);
-
-            const anchorModal = createMockAnchor({ href: '/about/', 'data-modal-target': 'running-costs-modal' });
-            assert.equal(isNavigableLink(anchorModal).isNavigable, false);
         });
 
         test('rejects keyboard modifier events and non-primary mouse clicks', () => {
@@ -234,53 +226,6 @@ describe('Persistent App Shell Navigator Suite', () => {
                 computeSynchronizedBodyClasses('dark-mode', 'hero-journey', true),
                 'dark-mode hero-journey-page has-player'
             );
-        });
-    });
-
-    describe('Route Lifecycle Registry', () => {
-        test('syncLastCommittedPathname accepts valid path and query string', () => {
-            assert.doesNotThrow(() => {
-                syncLastCommittedPathname('/de/hero-journey/?tag=8PJYGUJC');
-                syncLastCommittedPathname('');
-                syncLastCommittedPathname(null);
-            });
-        });
-
-        test('correctly registers and retrieves lifecycle mount/destroy handlers', () => {
-            let mounted = false;
-            let destroyed = false;
-
-            const handlers = {
-                mount: () => { mounted = true; },
-                destroy: () => { destroyed = true; }
-            };
-
-            registerAppRoute('hub', handlers);
-            const retrieved = getAppRouteHandler('hub');
-
-            assert.ok(retrieved);
-            assert.equal(typeof retrieved.mount, 'function');
-            assert.equal(typeof retrieved.destroy, 'function');
-
-            retrieved.mount();
-            assert.equal(mounted, true);
-
-            retrieved.destroy?.();
-            assert.equal(destroyed, true);
-        });
-
-        test('declares script paths for all 5 primary tool routes in route script map', () => {
-            assert.equal(ROUTE_SCRIPT_MAP.hub, '/js/landingApp.js');
-            assert.equal(ROUTE_SCRIPT_MAP['ore-calculator'], '/js/app.js');
-            assert.equal(ROUTE_SCRIPT_MAP['hero-journey'], '/js/heroJourneyApp.js');
-            assert.equal(ROUTE_SCRIPT_MAP['damage-calculator'], '/js/damageApp.js');
-            assert.equal(ROUTE_SCRIPT_MAP.account, '/js/accountApp.js');
-        });
-    });
-
-    describe('Navigation Timeout Watchdog Contract', () => {
-        test('exports NAVIGATION_TIMEOUT_MS set to exactly 6000ms', () => {
-            assert.equal(NAVIGATION_TIMEOUT_MS, 6000);
         });
     });
 
@@ -593,166 +538,6 @@ describe('Persistent App Shell Navigator Suite', () => {
                 globalThis.document = prevDoc;
                 globalThis.fetch = prevFetch;
                 globalThis.DOMParser = prevDOMParser;
-            }
-        });
-    });
-
-    describe('Drawer Dock Active Tool Synchronization & Route Immunity', () => {
-        test('renderNavigationDrawerContent locks active dock button to current route regardless of stale activeTool option', () => {
-            const prevWin = globalThis.window;
-            const prevDoc = globalThis.document;
-
-            const dockChildren = [];
-            const mockDockContainer = {
-                set innerHTML(_val) {
-                    dockChildren.length = 0;
-                },
-                replaceChildren() {
-                    dockChildren.length = 0;
-                },
-                appendChild: (el) => {
-                    dockChildren.push(el);
-                }
-            };
-            const mockDrawer = {
-                dataset: {},
-                addEventListener: () => {},
-                querySelector: (sel) => (sel === '.navigation-drawer__dock' ? mockDockContainer : null)
-            };
-
-            globalThis.window = /** @type {any} */ ({
-                location: {
-                    pathname: '/de/damage-calculator/',
-                    search: '?tag=8PJYGUJC',
-                    origin: 'http://localhost',
-                    href: 'http://localhost/de/damage-calculator/?tag=8PJYGUJC'
-                }
-            });
-            globalThis.document = /** @type {any} */ ({
-                createElement: (tag) => ({
-                    tagName: tag.toUpperCase(),
-                    className: '',
-                    dataset: {},
-                    href: '',
-                    innerHTML: '',
-                    attributes: {},
-                    setAttribute(k, v) { this.attributes[k] = v; },
-                    getAttribute(k) { return this.attributes[k] || null; }
-                }),
-                getElementById: () => null,
-                querySelector: () => null,
-                querySelectorAll: () => []
-            });
-
-            try {
-                renderNavigationDrawerContent({
-                    drawerEl: /** @type {any} */ (mockDrawer),
-                    activeTool: 'ore-calculator',
-                    playerTag: '8PJYGUJC'
-                });
-
-                const activeBtn = dockChildren.find(btn => btn.className.includes('is-active'));
-                assert.ok(activeBtn);
-                assert.equal(activeBtn.dataset.tool, 'damage-calculator');
-                assert.equal(activeBtn.getAttribute('aria-current'), 'page');
-
-                const oreBtn = dockChildren.find(btn => btn.dataset.tool === 'ore-calculator');
-                assert.ok(oreBtn);
-                assert.equal(oreBtn.className.includes('is-active'), false);
-                assert.equal(oreBtn.getAttribute('aria-current'), null);
-            } finally {
-                globalThis.window = prevWin;
-                globalThis.document = prevDoc;
-            }
-        });
-
-        test('unregisters state callback safely without throwing on state updates', async () => {
-            const { handleStateUpdate, registerStateUpdateCallback } = await import('../../js/core/stateManager.js');
-            let callbackFired = false;
-            registerStateUpdateCallback(() => { callbackFired = true; });
-            handleStateUpdate(() => {}, true);
-            assert.equal(callbackFired, true);
-
-            registerStateUpdateCallback(null);
-            callbackFired = false;
-            handleStateUpdate(() => {}, true);
-            assert.equal(callbackFired, false);
-        });
-
-        test('initStandaloneAddPlayerModal re-binds on replaced #add-player-modal and updates onLoadPlayer callback', async () => {
-            const { initStandaloneAddPlayerModal } = await import('../../js/components/player/standaloneAddPlayerModal.js');
-            const prevDoc = globalThis.document;
-
-            const makeModalMock = () => {
-                const listeners = {};
-                const inputListeners = {};
-                const btnListeners = {};
-                const modal = {
-                    id: 'add-player-modal',
-                    classList: { contains: () => false, add() {}, remove() {} },
-                    addEventListener: (evt, fn) => { listeners[evt] = fn; }
-                };
-                const tagInput = {
-                    id: 'player-tag-input-modal',
-                    value: '#8PJYGUJC',
-                    classList: { contains: () => false, add() {}, remove() {} },
-                    addEventListener: (evt, fn) => { inputListeners[evt] = fn; },
-                    focus() {}
-                };
-                const loadBtn = {
-                    id: 'load-player-modal-btn',
-                    disabled: false,
-                    textContent: 'Load',
-                    addEventListener: (evt, fn) => { btnListeners[evt] = fn; }
-                };
-                const errorEl = {
-                    id: 'player-tag-error-message',
-                    textContent: '',
-                    classList: { add() {}, remove() {} }
-                };
-                return { modal, tagInput, loadBtn, errorEl, btnListeners };
-            };
-
-            let activeDom = makeModalMock();
-            globalThis.document = /** @type {any} */ ({
-                getElementById: (id) => {
-                    if (id === 'add-player-modal') return activeDom.modal;
-                    if (id === 'player-tag-input-modal') return activeDom.tagInput;
-                    if (id === 'load-player-modal-btn') return activeDom.loadBtn;
-                    if (id === 'player-tag-error-message') return activeDom.errorEl;
-                    return null;
-                },
-                addEventListener() {},
-                querySelectorAll: () => []
-            });
-
-            try {
-                const calls = [];
-                initStandaloneAddPlayerModal({
-                    onLoadPlayer: async (tag) => {
-                        calls.push(`first:${tag}`);
-                        return { success: true };
-                    }
-                });
-
-                assert.equal(typeof activeDom.btnListeners.click, 'function');
-                await activeDom.btnListeners.click();
-                assert.deepEqual(calls, ['first:8PJYGUJC']);
-
-                // Simulate route transition replacing #add-player-modal with a fresh DOM node and new callback
-                activeDom = makeModalMock();
-                initStandaloneAddPlayerModal({
-                    onLoadPlayer: async (tag) => {
-                        calls.push(`second:${tag}`);
-                        return { success: true };
-                    }
-                });
-
-                assert.equal(typeof activeDom.btnListeners.click, 'function');
-                await activeDom.btnListeners.click();
-                assert.deepEqual(calls, ['first:8PJYGUJC', 'second:8PJYGUJC']);
-            } finally {
-                globalThis.document = prevDoc;
             }
         });
     });

@@ -149,7 +149,7 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
             deleteBtn.className = 'upgrade-btn upgrade-btn--delete';
             deleteBtn.dataset.action = 'delete-coming-soon';
             deleteBtn.setAttribute('aria-label', translate('views.equipment.confirmRemoveEquipment', {
-                name: translate('entities.equipment.comingSoon') || 'Coming Soon',
+                name: translate('views.equipment.comingSoon') || 'Coming Soon',
                 hero: idPrefix
             }) || 'Delete Coming Soon Equipment');
             deleteBtn.innerHTML = getSVG('trash', 'trash-icon', 16, 16);

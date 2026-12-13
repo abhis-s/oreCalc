@@ -10,7 +10,8 @@ import { adjustWarRates } from '../../utils/incomeUtils.js';
 import { logger } from '../../utils/logger.js';
 
 import { bindNumericInput } from '../common/formBindingUtils.js';
-import { fetchClanWarLog } from '../../services/apiService.js';
+import { fetchClanWarLog, isMaintenanceFallbackPayload } from '../../services/apiService.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { dom } from '../../dom/domElements.js';
 
 let calculatedStats = {
@@ -69,6 +70,9 @@ async function triggerWarLogFetch(clanTag) {
     calculatedStats.isFetching = true;
     try {
         const data = await fetchClanWarLog(clanTag);
+        if (isMaintenanceFallbackPayload(data)) {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
 
         warLogCooldowns.set(clanTag, now);
 
@@ -122,6 +126,9 @@ async function triggerWarLogFetch(clanTag) {
         }
     } catch (error) {
         logger.error("Failed to fetch clan war log for recommended values:", error);
+        if (/** @type {any} */ (error)?.message === 'apiErrors.inMaintenance') {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
 
         warLogCooldowns.set(clanTag, Date.now()); // Set cooldown on failure so we don't spam
 

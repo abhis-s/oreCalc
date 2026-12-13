@@ -1,6 +1,7 @@
 const { SERVER_CONSTANTS } = require('../constants.js');
 const { db, FieldValue } = require('../services/firebase.js');
 const { pruneExpiredAuthChallenges } = require('../services/authService.js');
+const { pruneStaleCircuitBreakerStatus } = require('../services/circuitBreaker.js');
 
 /**
  * Scans and prunes userStates documents that have been inactive past the threshold period.
@@ -8,6 +9,13 @@ const { pruneExpiredAuthChallenges } = require('../services/authService.js');
  */
 async function pruneInactiveUsers({ dryRun = process.argv.includes('--dry-run') } = {}) {
     try {
+        if (!dryRun) {
+            try {
+                await pruneStaleCircuitBreakerStatus(db);
+            } catch (statusErr) {
+                console.error('[PRUNE] Failed to prune stale circuit breaker status:', statusErr);
+            }
+        }
         const thresholdDate = new Date();
         thresholdDate.setDate(thresholdDate.getDate() - SERVER_CONSTANTS.INACTIVE_USER_DAYS_THRESHOLD);
         const thresholdIsoString = thresholdDate.toISOString();

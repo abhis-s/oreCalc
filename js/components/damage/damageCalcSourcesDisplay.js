@@ -56,8 +56,8 @@ export function getDamageSourcesGridHtml(state) {
         };
     });
 
-    const zapName = translate('views.damageCalc.offense.spellLightning') || 'Lightning';
-    const eqName = translate('views.damageCalc.offense.spellEarthquake') || 'Earthquake';
+    const zapName = translate('entities.spells.lightning') || 'Lightning';
+    const eqName = translate('entities.spells.earthquake') || 'Earthquake';
 
     const sourcesConfig = [
         { key: 'lightning', name: zapName, type: 'spell', icon: '/assets/spells/lightning.png', level: zapLvl, rawLevel: zapLvl },

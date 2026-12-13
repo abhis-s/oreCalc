@@ -5,10 +5,6 @@ const {
     isAvatarUnlockedForUser,
     reconcileEquippedAvatar
 } = require('../services/avatarLockService.js');
-const {
-    mintSupporterCode,
-    redeemSupporterCodeAtomic
-} = require('../services/supporterCodeService.js');
 
 test('avatarLockService - isAvatarUnlockedForUser correctly evaluates milestones', async () => {
     // Non-bonus avatars always unlocked
@@ -88,66 +84,6 @@ test('avatarLockService - isAvatarUnlockedForUser correctly evaluates milestones
 
     const ddUnlocked = await isAvatarUnlockedForUser({ username: 'testuser', isSupporter: true }, 'dd_ranked_bonus', null);
     assert.equal(ddUnlocked, true);
-});
-
-function createMockTransactionalDb(initialAccounts = {}) {
-    const collections = new Map();
-    collections.set('accounts', new Map(Object.entries(initialAccounts)));
-    collections.set('supporterCodes', new Map());
-
-    const getCol = (name) => {
-        if (!collections.has(name)) collections.set(name, new Map());
-        return collections.get(name);
-    };
-
-    const makeRef = (col, id) => ({
-        _col: col,
-        _id: id,
-        async get() {
-            const exists = getCol(col).has(id);
-            return { exists, data: () => (exists ? { ...getCol(col).get(id) } : undefined) };
-        },
-        async set(data) {
-            getCol(col).set(id, { ...data });
-        },
-        async update(patch) {
-            getCol(col).set(id, { ...(getCol(col).get(id) || {}), ...patch });
-        }
-    });
-
-    return {
-        collections,
-        collection: (col) => ({ doc: (id) => makeRef(col, id) }),
-        runTransaction: async (fn) => fn({
-            get: (ref) => ref.get(),
-            set: (ref, data) => getCol(ref._col).set(ref._id, { ...data }),
-            update: (ref, patch) => getCol(ref._col).set(ref._id, { ...(getCol(ref._col).get(ref._id) || {}), ...patch })
-        })
-    };
-}
-
-test('supporterCodeService - redeemSupporterCodeAtomic validates and applies minted Firestore codes', async () => {
-    const mockDb = createMockTransactionalDb({
-        testuser: { username: 'TestUser', isSupporter: false }
-    });
-
-    // Invalid code rejection
-    const invalidRes = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'testuser' }, rawCode: 'WRONG-CODE', env: { NODE_ENV: 'production' } });
-    assert.equal(invalidRes.success, false);
-    assert.equal(invalidRes.reason, 'invalidSupporterCode');
-    assert.equal(mockDb.collections.get('accounts').get('testuser').isSupporter, false);
-
-    // Mint and redeem a real single-use Firestore code
-    const { code } = await mintSupporterCode({ db: mockDb, source: 'manual', note: 'unit-test' });
-    const validRes = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'TestUser' }, rawCode: code, env: { NODE_ENV: 'production' } });
-    assert.equal(validRes.success, true);
-    assert.equal(mockDb.collections.get('accounts').get('testuser').isSupporter, true);
-    assert.ok(mockDb.collections.get('accounts').get('testuser').supporterSince > 0);
-
-    // Invalid code must still be rejected even when account is already a verified supporter
-    const invalidWhenSupporter = await redeemSupporterCodeAtomic({ db: mockDb, account: { username: 'TestUser', isSupporter: true }, rawCode: 'WRONG-CODE', env: { NODE_ENV: 'production' } });
-    assert.equal(invalidWhenSupporter.success, false);
-    assert.equal(invalidWhenSupporter.reason, 'invalidSupporterCode');
 });
 
 test('avatarLockService - reconcileEquippedAvatar revokes bonus avatar when milestone is lost', async () => {

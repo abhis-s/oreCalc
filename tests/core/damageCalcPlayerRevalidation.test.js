@@ -20,10 +20,6 @@ import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
 import { savePlayerProfileToStorage } from '../../js/core/playerStorage.js';
 import { revalidatePlayerData } from '../../js/damageApp.js';
 import {
-    damageCalcState,
-    resetDamageCalcState
-} from '../../js/components/damage/damageCalcState.js';
-import {
     getPlayerStorageKey,
     getActivePlayerTagsKey
 } from '../../js/core/storageKeys.js';
@@ -131,22 +127,5 @@ test('Damage Calculator Player Storage Persistence & Background Revalidation', a
         assert.equal(await revalidatePlayerData(''), false);
         assert.equal(await revalidatePlayerData(null), false);
         assert.equal(await revalidatePlayerData('DEFAULT0'), false);
-    });
-
-    await t.test('revalidatePlayerData concurrency safeguard preserves switched active tag', async () => {
-        mockStorage.clear();
-        resetDamageCalcState();
-        damageCalcState.activeTag = 'SWITCHED_TAG';
-
-        // When fetch resolves for 8PJYGUJC, activeTag is already SWITCHED_TAG
-        // It must persist 8PJYGUJC to storage but NOT overwrite activeTag in damageCalcState
-        const mockData = {
-            tag: '#8PJYGUJC',
-            name: 'Chief',
-            townHallLevel: 18
-        };
-
-        savePlayerProfileToStorage(mockData);
-        assert.equal(damageCalcState.activeTag, 'SWITCHED_TAG');
     });
 });

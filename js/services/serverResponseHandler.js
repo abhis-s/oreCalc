@@ -26,7 +26,7 @@ import { isEligibleForCraftPassPrelevel } from '../domain/equipment/craftPassPre
 import { getDefaultEquipmentUnlockLevel, isHeroJourneyFutureOrUnclaimedEquipment } from '../domain/income/heroJourneyResolution.js';
 import { cleanupUpgradePlan, reindexGlobalPriority } from '../utils/plannerUtils.js';
 
-import { fetchPlayerData } from './apiService.js';
+import { fetchPlayerData, isMaintenanceFallbackPayload } from './apiService.js';
 
 /**
  * Fetches remote player profile data and syncs equipment, heroes, and town hall state.
@@ -47,15 +47,21 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
             throw new Error('errors.invalidServerData');
         }
 
+        const isMaintenanceFallback = isMaintenanceFallbackPayload(playerData);
         const cleanedServerTag = normalizePlayerTag(playerData.tag);
 
         handleStateUpdate(() => {
             if (normalizePlayerTag(playerTag) !== cleanedServerTag) {
                 console.warn(`Player tag corrected: Original '${playerTag}', Corrected '${cleanedServerTag}'`);
             }
-            processPlayerDataResponse(playerData, { updateOrder });
+            processPlayerDataResponse(playerData, { updateOrder, isMaintenanceFallback });
         }, false, background ? { skipSave: true } : { allowedSlices: ['heroes'] });
-        return { success: true, cleanTag: cleanedServerTag, playerData };
+        return {
+            success: true,
+            cleanTag: cleanedServerTag,
+            playerData,
+            ...(isMaintenanceFallback ? { isMaintenanceFallback: true } : {})
+        };
     } catch (error) {
         console.error('Failed to load player data:', error);
 
@@ -71,7 +77,6 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
         const isNetworkError =
             errorKey === 'apiErrors.timeout' ||
             errorKey === 'apiErrors.500' ||
-            errorKey === 'apiErrors.503' ||
             errorKey === 'apiErrors.inMaintenance' ||
             errorKey === 'apiErrors.serverOffline' ||
             errorKey === 'apiErrors.offline' ||
@@ -82,16 +87,21 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
             return { success: false, message: errorMessage, errorType: errorKey, isNetworkError: false };
         }
 
-        return { success: false, message: translate('errors.fetchPlayerFailed', { error: errorMessage }), isNetworkError };
+        return {
+            success: false,
+            message: translate('errors.fetchPlayerFailed', { error: errorMessage }),
+            errorType: errorKey,
+            isNetworkError
+        };
     }
 }
 
 /**
  * Merges raw Supercell API response data into the active player state and allPlayersData cache.
  * @param {Record<string, any>} playerData - Raw player payload from Clash API proxy.
- * @param {{ updateOrder?: boolean }} [options={}] - Options controlling tag prioritization.
+ * @param {{ updateOrder?: boolean, isMaintenanceFallback?: boolean }} [options={}] - Options controlling tag prioritization and maintenance fallback state.
  */
-export function processPlayerDataResponse(playerData, { updateOrder = true } = {}) {
+export function processPlayerDataResponse(playerData, { updateOrder = true, isMaintenanceFallback = false } = {}) {
     if (!playerData || typeof playerData !== 'object' || !playerData.tag) {
         console.warn('processPlayerDataResponse: Invalid or missing player data payload');
         return;
@@ -421,9 +431,11 @@ export function processPlayerDataResponse(playerData, { updateOrder = true } = {
         }
     };
 
-    newPlayerState.lastRefreshedAt = Date.now();
+    const isFallback = Boolean(isMaintenanceFallback || isMaintenanceFallbackPayload(playerData));
+    const prevLastRefreshed = typeof basePlayerState.lastRefreshedAt === 'number' ? basePlayerState.lastRefreshedAt : 0;
+    newPlayerState.lastRefreshedAt = isFallback ? prevLastRefreshed : Date.now();
     const sliceTimestamps = normalizeSliceTimestamps(basePlayerState.sliceTimestamps || guestData?.sliceTimestamps, 0);
-    if (!isExistingPlayer || JSON.stringify(newPlayerState.heroes) !== prevHeroesJson) {
+    if (!isFallback && (!isExistingPlayer || JSON.stringify(newPlayerState.heroes) !== prevHeroesJson)) {
         sliceTimestamps.heroes = newPlayerState.lastRefreshedAt;
     }
     newPlayerState.sliceTimestamps = sliceTimestamps;

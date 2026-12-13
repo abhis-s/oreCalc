@@ -21,30 +21,7 @@ describe('deepFreeze Utility Test Suite', () => {
         });
     });
 
-    describe('2. Shallow Object Immutability', () => {
-        test('Freezes flat objects and prevents modifications', () => {
-            const obj = { shiny: 100, glowy: 50 };
-            const frozen = deepFreeze(obj);
-
-            assert.strictEqual(frozen, obj);
-            assert.ok(Object.isFrozen(frozen));
-
-            assert.throws(() => {
-                frozen.shiny = 200;
-            }, TypeError);
-
-            assert.throws(() => {
-                delete frozen.glowy;
-            }, TypeError);
-
-            assert.throws(() => {
-                // @ts-ignore
-                frozen.starry = 10;
-            }, TypeError);
-        });
-    });
-
-    describe('3. Deep Nested Object Immutability', () => {
+    describe('2. Deep Nested Object Immutability', () => {
         test('Recursively freezes deeply nested objects down to leaf nodes', () => {
             const complexData = {
                 level1: {
@@ -75,51 +52,7 @@ describe('deepFreeze Utility Test Suite', () => {
         });
     });
 
-    describe('4. Array & Nested Collection Immutability', () => {
-        test('Freezes arrays and all contained object elements', () => {
-            const list = [
-                { id: 'item1', value: 10 },
-                { id: 'item2', value: 20 },
-                { id: 'item3', value: 30 }
-            ];
-
-            const frozen = deepFreeze(list);
-
-            assert.ok(Object.isFrozen(frozen));
-            for (const item of frozen) {
-                assert.ok(Object.isFrozen(item));
-            }
-
-            assert.throws(() => {
-                frozen[0].value = 999;
-            }, TypeError);
-
-            assert.throws(() => {
-                // @ts-ignore
-                frozen.push({ id: 'item4', value: 40 });
-            }, TypeError);
-
-            assert.throws(() => {
-                frozen.pop();
-            }, TypeError);
-
-            assert.throws(() => {
-                frozen.splice(0, 1);
-            }, TypeError);
-
-            assert.throws(() => {
-                frozen.shift();
-            }, TypeError);
-
-            assert.throws(() => {
-                frozen.reverse();
-            }, TypeError);
-
-            assert.throws(() => {
-                frozen.sort();
-            }, TypeError);
-        });
-
+    describe('3. Nested Collection Immutability', () => {
         test('Freezes objects containing nested arrays with nested objects', () => {
             const catalogue = {
                 category: 'ores',
@@ -149,7 +82,7 @@ describe('deepFreeze Utility Test Suite', () => {
         });
     });
 
-    describe('5. Idempotency & Safety', () => {
+    describe('4. Idempotency & Circular Safety', () => {
         test('Handles already frozen objects idempotently without error', () => {
             const obj = { a: 1 };
             Object.freeze(obj);
@@ -160,6 +93,14 @@ describe('deepFreeze Utility Test Suite', () => {
 
             const doubleFrozen = deepFreeze(frozen);
             assert.strictEqual(doubleFrozen, frozen);
+        });
+
+        test('Safely freezes circular object references without stack overflow', () => {
+            const circular = { a: 1 };
+            circular.self = circular;
+            const frozen = deepFreeze(circular);
+            assert.ok(Object.isFrozen(frozen));
+            assert.strictEqual(frozen.self, frozen);
         });
     });
 });

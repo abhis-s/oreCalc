@@ -1,5 +1,6 @@
-import { fetchPlayerData } from '../../services/apiService.js';
+import { fetchPlayerData, isMaintenanceFallbackPayload } from '../../services/apiService.js';
 import { processPlayerDataResponse } from '../../services/serverResponseHandler.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { sanitizeHTML } from '../../utils/stringUtils.js';
 import { logger } from '../../utils/logger.js';
 import { validatePlayerTagInput } from '../../utils/playerTagValidator.js';
@@ -232,7 +233,7 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
             try {
                 if (loadBtn) {
                     loadBtn.disabled = true;
-                    loadBtn.textContent = translate('actions.loading') || 'Loading...';
+                    loadBtn.textContent = translate('status.loading') || 'Loading...';
                 }
                 guidedSetupState.isInputProfileLoading = true;
                 if (errorMsg) {
@@ -243,7 +244,11 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
 
                 const playerData = await fetchPlayerData(cleanedTag);
                 if (playerData && playerData.tag) {
+                    const isMaintenanceFallback = isMaintenanceFallbackPayload(playerData);
                     processPlayerDataResponse(playerData);
+                    if (isMaintenanceFallback) {
+                        showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                    }
                     const tagKey = normalizePlayerTag(playerData.tag);
 
                     guidedSetupState.activeTag = tagKey;

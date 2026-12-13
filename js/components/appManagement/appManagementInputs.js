@@ -303,7 +303,7 @@ export function initAppManagementInputs() {
                 copyDiagBtn.disabled = true;
                 if (copyDiagBtnText) {
                     const originalText = copyDiagBtnText.textContent;
-                    copyDiagBtnText.textContent = translate('actions.copied');
+                    copyDiagBtnText.textContent = translate('status.copied');
                     setTimeout(() => {
                         copyDiagBtnText.textContent = originalText;
                         copyDiagBtn.disabled = false;

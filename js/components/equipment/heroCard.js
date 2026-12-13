@@ -95,7 +95,7 @@ export function revealEquipmentTemporarily(heroName, equipName) {
 function triggerDeleteComingSoon(heroLookup, heroName) {
     const heroDisplayName = translate(`entities.heroes.${heroLookup}`) || heroName || heroLookup;
     const confirmMsg = translate('views.equipment.confirmRemoveEquipment', {
-        name: translate('entities.equipment.comingSoon') || 'Coming Soon',
+        name: translate('views.equipment.comingSoon') || 'Coming Soon',
         hero: heroDisplayName
     });
     const comingSoonSwitch = /** @type {HTMLInputElement|null} */ (dom.equipment?.comingSoonSwitch);
@@ -266,7 +266,7 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
                 const heroLookup = activeSoon.heroKey;
                 const heroDisplayName = translate(`entities.heroes.${activeSoon.heroKey}`) || activeSoon.heroName;
                 const confirmMsg = translate('views.equipment.confirmRemoveEquipment', {
-                    name: translate('entities.equipment.comingSoon') || 'Coming Soon',
+                    name: translate('views.equipment.comingSoon') || 'Coming Soon',
                     hero: heroDisplayName
                 });
                 showConfirm(confirmMsg, 'actions.delete', 'actions.delete', 'actions.cancel').then(confirmed => {

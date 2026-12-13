@@ -38,7 +38,37 @@ function getNestedValue(obj, keyPath) {
     return keyPath.split('.').reduce((acc, part) => (acc && acc[part] !== undefined) ? acc[part] : undefined, obj);
 }
 
-function resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations = null) {
+function extractJsonArgs(attrs, attrName) {
+    if (!attrs) return null;
+    const regex = new RegExp(`\\b${attrName}\\s*=\\s*(?:'([^']*)'|"([^"]*)")`, 'i');
+    const match = attrs.match(regex);
+    if (!match) return null;
+    const raw = (match[1] ?? match[2] ?? '').replace(/&quot;/g, '"');
+    const parsed = safeJsonParse(raw, null);
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : null;
+}
+
+function resolveArgValues(translations, argsObj, lang, getDynamicTranslationArgs, enTranslations, seen = new Set()) {
+    if (!argsObj || typeof argsObj !== 'object') return {};
+    const resolved = {};
+    for (const [paramKey, paramVal] of Object.entries(argsObj)) {
+        if (typeof paramVal === 'string' && paramVal.startsWith('@')) {
+            const refKey = paramVal.slice(1);
+            if (!seen.has(refKey)) {
+                const nextSeen = new Set(seen);
+                nextSeen.add(refKey);
+                resolved[paramKey] = resolveTranslation(translations, refKey, lang, getDynamicTranslationArgs, enTranslations, null, nextSeen) ?? '';
+            } else {
+                resolved[paramKey] = '';
+            }
+        } else {
+            resolved[paramKey] = paramVal;
+        }
+    }
+    return resolved;
+}
+
+function resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations = null, staticArgs = null, seen = new Set()) {
     let isFallbackToEnglish = false;
     let val = getNestedValue(translations, key);
     if (typeof val !== 'string' && enTranslations) {
@@ -49,12 +79,16 @@ function resolveTranslation(translations, key, lang, getDynamicTranslationArgs, 
     }
     if (typeof val !== 'string') return null;
 
-    if (getDynamicTranslationArgs) {
-        const dynamicArgs = getDynamicTranslationArgs(key, lang, (k) => getNestedValue(translations, k) || (enTranslations && getNestedValue(enTranslations, k)) || '');
-        if (dynamicArgs && Object.keys(dynamicArgs).length > 0) {
-            for (const [paramKey, paramVal] of Object.entries(dynamicArgs)) {
-                val = val.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), paramVal);
-            }
+    const dynamicArgs = getDynamicTranslationArgs
+        ? getDynamicTranslationArgs(key, lang, (k) => getNestedValue(translations, k) || (enTranslations && getNestedValue(enTranslations, k)) || '')
+        : {};
+    const mergedArgs = {
+        ...resolveArgValues(translations, staticArgs, lang, getDynamicTranslationArgs, enTranslations, seen),
+        ...resolveArgValues(translations, dynamicArgs, lang, getDynamicTranslationArgs, enTranslations, seen)
+    };
+    if (Object.keys(mergedArgs).length > 0) {
+        for (const [paramKey, paramVal] of Object.entries(mergedArgs)) {
+            val = val.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramVal));
         }
     }
 
@@ -187,7 +221,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
         if (tagName.toLowerCase() === 'title') {
             return match;
         }
-        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
+        const staticArgs = extractJsonArgs(`${attrsBefore} ${attrsAfter}`, 'data-i18n-args');
+        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations, staticArgs);
         if (val !== null && val.trim()) {
             return `<${tagName}${attrsBefore} data-i18n="${key}"${attrsAfter}>${val}</${tagName}>`;
         }
@@ -195,7 +230,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
     });
 
     html = html.replace(/<([a-z1-6]+)([^>]*?\s+data-i18n-placeholder="([^"]+)"[^>]*)>/gi, (match, tagName, allAttrs, key) => {
-        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
+        const staticArgs = extractJsonArgs(allAttrs, 'data-i18n-placeholder-args');
+        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations, staticArgs);
         if (val !== null) {
             return injectOrReplaceAttribute(match, 'placeholder', val);
         }
@@ -203,7 +239,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
     });
 
     html = html.replace(/<([a-z1-6]+)([^>]*?\s+data-i18n-title="([^"]+)"[^>]*)>/gi, (match, tagName, allAttrs, key) => {
-        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
+        const staticArgs = extractJsonArgs(allAttrs, 'data-i18n-title-args');
+        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations, staticArgs);
         if (val !== null) {
             return injectOrReplaceAttribute(match, 'title', val);
         }
@@ -211,7 +248,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
     });
 
     html = html.replace(/<([a-z1-6]+)([^>]*?\s+data-i18n-aria-label="([^"]+)"[^>]*)>/gi, (match, tagName, allAttrs, key) => {
-        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
+        const staticArgs = extractJsonArgs(allAttrs, 'data-i18n-aria-label-args');
+        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations, staticArgs);
         if (val !== null) {
             return injectOrReplaceAttribute(match, 'aria-label', val);
         }
@@ -219,7 +257,8 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
     });
 
     html = html.replace(/<([a-z1-6]+)([^>]*?\s+data-i18n-alt="([^"]+)"[^>]*)>/gi, (match, tagName, allAttrs, key) => {
-        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations);
+        const staticArgs = extractJsonArgs(allAttrs, 'data-i18n-alt-args');
+        const val = resolveTranslation(translations, key, lang, getDynamicTranslationArgs, enTranslations, staticArgs);
         if (val !== null) {
             return injectOrReplaceAttribute(match, 'alt', val);
         }

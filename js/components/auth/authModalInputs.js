@@ -245,7 +245,7 @@ async function handleSignInSubmit(e) {
     }
 
     isSubmitting = true;
-    setSignInStatus(translate('actions.loading'), false);
+    setSignInStatus(translate('status.loading'), false);
 
     try {
         cancelCloudSaveTimer();
@@ -274,7 +274,7 @@ async function handlePasskeyLoginClick() {
     const username = usernameInput?.value?.trim() || '';
 
     isSubmitting = true;
-    setSignInStatus(translate('actions.loading'), false);
+    setSignInStatus(translate('status.loading'), false);
 
     try {
         cancelCloudSaveTimer();
@@ -330,7 +330,7 @@ async function handlePasskeyRegisterClick() {
     }
 
     isSubmitting = true;
-    setRegisterStatus(translate('actions.loading'), false);
+    setRegisterStatus(translate('status.loading'), false);
 
     try {
         const hadRealTags = hasSavedPlayerTags();
@@ -388,7 +388,7 @@ async function handlePasswordRegisterSubmit(e) {
     }
 
     isSubmitting = true;
-    setRegisterStatus(translate('actions.loading'), false);
+    setRegisterStatus(translate('status.loading'), false);
 
     try {
         const hadRealTags = hasSavedPlayerTags();

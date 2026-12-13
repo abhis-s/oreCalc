@@ -2,6 +2,21 @@
 
 export const changelogData = [
     {
+        version: "v3.3.0",
+        date: "2026-12-13",
+        changes: [
+            { type: "feature", text: "<strong>Blizzard Axe (Legendary) &amp; Modern Cost Schedule</strong>: Released the Barbarian King's Legendary Blizzard Axe equipment with structured min/max stat range displays and a contextual cost-schedule info popover for modern upgrade curves." },
+            { type: "feature", text: "<strong>One-Time Craft Pass &amp; Custom Shop Offers</strong>: Added one-time income modeling for the December 2026 Craft Pass using the official Town Hall 8–19 Ore Chest reward table (excluded from long-term recurring rates, with interactive chest breakdown and Level 15 pre-leveling savings popovers) and custom Shop Offers with optional tier pricing." },
+            { type: "feature", text: "<strong>Native iOS SSO &amp; Apple App Attest</strong>: Added Apple App Attest verification, native iOS authentication handoff with a dedicated SSO consent view, cross-platform UI settings sync merging, and a backend health probe." },
+            { type: "feature", text: "<strong>Unified Markdown Changelog &amp; PWA Update Lifecycle</strong>: Unified <code>CHANGELOG.md</code> as the single release-notes source synced into build-time bundles, added a centralized PWA update lifecycle toast with hard cache-bypass reload, and redesigned the startup initialization failure screen with a slow-network watchdog." },
+            { type: "chore", text: "<strong>GCS &amp; Cloud CDN Asset Offload</strong>: Offloaded static game images to a GCS Backend Bucket with Cloud CDN and hash-versioned precaching (<code>asset-manifest.json</code>), updating icons and keeping production <code>dist/</code> lean." },
+            { type: "chore", text: "<strong>Income Timeframe Grids &amp; Channel Cleanup</strong>: Modularized declarative timeframe grids (<code>Per Event</code>, <code>Monthly Avg.</code>, dynamic Prospector <code>Daily</code>/<code>Daily Avg.</code>), retired the deprecated Craft Pass Trader channel, and removed Earthquake Boots from the Damage Calculator." },
+            { type: "chore", text: "<strong>Platform Modernization &amp; Node 26 CI</strong>: Upgraded runtimes and Docker builds to Node 26 LTS, modernized CSS scrollbar/checkbox styling and ES2024 JavaScript patterns, and added GitHub Actions CI with Modern Web Guidance auditing." },
+            { type: "fix", text: "<strong>Navigation, Pull-to-Refresh &amp; Accessibility</strong>: Restored header, drawer, and bottom-nav tab switching without modal history URL rollbacks, hardened pull-to-refresh gesture physics and offline reload handling, and resolved Lighthouse accessibility issues." },
+            { type: "fix", text: "<strong>Damage Calculator &amp; Multi-Village State</strong>: Resolved Cluster Planner, ZapQuake solver, and building editor defects, and guarded uninitialized state containers when switching active players." }
+        ]
+    },
+    {
         version: "v3.2.0",
         date: "2026-11-28",
         changes: [

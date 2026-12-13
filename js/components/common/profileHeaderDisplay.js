@@ -50,7 +50,7 @@ export function getLeagueI18nKey(leagueData) {
  * @param {string} [options.extraClass=''] - Additional class names.
  * @returns {string} Rendered button HTML.
  */
-export function renderConnectProfileButtonHtml({ id = 'home-profile-connect-btn', extraClass = '' } = {}) {
+function renderConnectProfileButtonHtml({ id = 'home-profile-connect-btn', extraClass = '' } = {}) {
     const connectLabel = translate('views.home.profile.connectBtn');
     const safeId = escapeHTML(id);
     const extraClassStr = extraClass ? ` ${escapeHTML(extraClass)}` : '';

@@ -1,3 +1,4 @@
+import { normalizeStarBonusMultiplier } from '../domain/income/starBonusIncome.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { heroData } from '../data/heroData.js';
 import {
@@ -444,4 +445,88 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
         console.error("Error during orphaned player partitions cleanup:", error);
     }
     return deletedKeys;
+}
+
+const REMOVED_STAR_BONUS_ID_REGEX = /^(?:custom-)?starBonus(?!2x(?:-|$)|4x(?:-|$))\d+x(?:-|$)/;
+const REMOVED_STAR_BONUS_TYPE_REGEX = /^starBonus(?!2x$|4x$)\d+x$/;
+
+function isRemovedStarBonusCustomEntry(entry) {
+    if (!entry || typeof entry !== 'object') return false;
+    if (typeof entry.id === 'string' && REMOVED_STAR_BONUS_ID_REGEX.test(entry.id)) return true;
+    if (typeof entry.type === 'string' && REMOVED_STAR_BONUS_TYPE_REGEX.test(entry.type)) return true;
+    if (
+        typeof entry.type === 'string' &&
+        entry.type.startsWith('starBonus') &&
+        entry.multiplier !== undefined &&
+        entry.multiplier !== '1x' &&
+        entry.multiplier !== '2x' &&
+        entry.multiplier !== '4x'
+    ) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Purges removed Star Bonus multipliers (anything other than 1x baseline, 2x event, or 4x Town Hall boost)
+ * from a player's persisted income and calendar planner state.
+ *
+ * @param {Record<string, any>} playerState - Player state partition object.
+ * @param {{ monthly: boolean, count: number, multiplier: string }} [defaultStarBonusSettings] - Default custom chip settings fallback.
+ */
+export function cleanupRemovedStarBonusState(playerState, defaultStarBonusSettings = { monthly: false, count: 0, multiplier: '2x' }) {
+    if (!playerState || typeof playerState !== 'object') return;
+
+    const starBonusIncome = playerState.income?.starBonus;
+    if (starBonusIncome && typeof starBonusIncome === 'object') {
+        for (const key of Object.keys(starBonusIncome)) {
+            if (/^\d+x$/.test(key) && key !== '2x') {
+                delete starBonusIncome[key];
+            }
+        }
+    }
+
+    const calendar = playerState.planner?.calendar;
+    if (!calendar || typeof calendar !== 'object') return;
+
+    if (Array.isArray(calendar.customChips)) {
+        calendar.customChips = calendar.customChips.filter(chip => !isRemovedStarBonusCustomEntry(chip));
+    }
+
+    if (calendar.customChipData && typeof calendar.customChipData === 'object') {
+        for (const chipKey of Object.keys(calendar.customChipData)) {
+            if (REMOVED_STAR_BONUS_ID_REGEX.test(chipKey) || isRemovedStarBonusCustomEntry(calendar.customChipData[chipKey])) {
+                delete calendar.customChipData[chipKey];
+            }
+        }
+    }
+
+    if (calendar.dates && typeof calendar.dates === 'object') {
+        for (const monthKey of Object.keys(calendar.dates)) {
+            const monthDates = calendar.dates[monthKey];
+            if (!monthDates || typeof monthDates !== 'object') continue;
+            for (const dayKey of Object.keys(monthDates)) {
+                const dayChips = monthDates[dayKey];
+                if (!Array.isArray(dayChips)) continue;
+                const filtered = dayChips.filter(id => !(typeof id === 'string' && REMOVED_STAR_BONUS_ID_REGEX.test(id)));
+                if (filtered.length === 0) {
+                    delete monthDates[dayKey];
+                } else if (filtered.length !== dayChips.length) {
+                    monthDates[dayKey] = filtered;
+                }
+            }
+            if (Object.keys(monthDates).length === 0) {
+                delete calendar.dates[monthKey];
+            }
+        }
+    }
+
+    const sbSettings = calendar.customChipSettings?.starBonus;
+    if (sbSettings && typeof sbSettings === 'object') {
+        if (sbSettings.multiplier !== undefined && sbSettings.multiplier !== '2x' && sbSettings.multiplier !== '4x') {
+            calendar.customChipSettings.starBonus = { ...defaultStarBonusSettings };
+        } else {
+            sbSettings.multiplier = normalizeStarBonusMultiplier(sbSettings.multiplier);
+        }
+    }
 }

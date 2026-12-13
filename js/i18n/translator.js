@@ -209,7 +209,12 @@ export function translate(key, ...args) {
     if (args.length > 0 && typeof args[0] === 'object' && args[0] !== null) {
         const replacements = args[0];
         translation = translation.replace(/\{(\w+)\}/g, (placeholderWithBraces, placeholderKey) => {
-            return Object.hasOwn(replacements, placeholderKey) ? replacements[placeholderKey] : placeholderWithBraces;
+            if (!Object.hasOwn(replacements, placeholderKey)) return placeholderWithBraces;
+            const val = replacements[placeholderKey];
+            if (typeof val === 'string' && val.startsWith('@') && !key.startsWith('@')) {
+                return translate(val.slice(1));
+            }
+            return val;
         });
     }
 
@@ -236,14 +241,4 @@ export function setTranslatedText(el, key, args) {
         el.removeAttribute('data-i18n-args');
         el.textContent = translate(key);
     }
-}
-
-/**
- * Returns the currently active language translation dictionary object.
- * @returns {object} Dictionary mapping translation keys to strings.
- */
-export function getTranslations() {
-    const rawLang = state.uiSettings?.language;
-    const language = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
-    return translations[language] || {};
 }

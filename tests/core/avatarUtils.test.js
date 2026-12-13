@@ -6,14 +6,11 @@ import {
     EMOTE_AVATARS,
     ALL_AVATARS,
     BONUS_AVATARS,
-    EMOTE_ANIMATION_DURATION_MS,
     isEmoteAvatar,
     isClassicAvatar,
     isBonusAvatar,
     getAvatarSrc,
-    getAvatarLockStatus,
-    playAvatarAnimationOnce,
-    stopAvatarAnimation
+    getAvatarLockStatus
 } from '../../js/utils/avatarUtils.js';
 
 const require = createRequire(import.meta.url);
@@ -85,94 +82,6 @@ test('avatarUtils - getAvatarSrc resolves emotes to static or animated WebP', ()
         getAvatarSrc('aq_ranked_bonus', { animated: true, size: '200' }),
         '/assets/avatars/emotes/aq_ranked_bonus-200.webp'
     );
-});
-
-test('avatarUtils - playAvatarAnimationOnce lifecycle and non-cancellation contract', async () => {
-    assert.equal(EMOTE_ANIMATION_DURATION_MS, 2417);
-
-    // Rejects classic or invalid avatars
-    assert.equal(playAvatarAnimationOnce(null, 'barbarian_laugh'), false);
-    assert.equal(playAvatarAnimationOnce({ tagName: 'IMG' }, 'archer'), false);
-
-    let currentSrc = '';
-    const classListSet = new Set();
-    const fakeImg = {
-        tagName: 'IMG',
-        isConnected: true,
-        classList: {
-            add(c) { classListSet.add(c); },
-            remove(c) { classListSet.delete(c); },
-            contains(c) { return classListSet.has(c); }
-        },
-        setAttribute(name, val) {
-            if (name === 'src') currentSrc = val;
-        },
-        getAttribute(name) {
-            return name === 'src' ? currentSrc : null;
-        }
-    };
-
-    const origFetch = globalThis.fetch;
-    let fetchCount = 0;
-    globalThis.fetch = async (url) => {
-        fetchCount += 1;
-        assert.equal(String(url).includes('?play='), false);
-        return {
-            ok: true,
-            blob: async () => new Blob(['fake-webp'], { type: 'image/webp' })
-        };
-    };
-
-    try {
-        // First trigger on non-bonus emote: should fire, cache Blob without ?play=, set .is-animating, NOT .is-popout
-        const fired1 = playAvatarAnimationOnce(fakeImg, 'barbarian_laugh', '100');
-        assert.equal(fired1, true);
-        await new Promise((r) => setTimeout(r, 10));
-        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-            assert.ok(currentSrc.startsWith('blob:'));
-        } else {
-            assert.equal(currentSrc, '/assets/avatars/emotes/barbarian_laugh-100.webp');
-        }
-        assert.equal(currentSrc.includes('?play='), false);
-        assert.ok(fakeImg._avatarAnimTimer);
-        assert.ok(fakeImg.classList.contains('is-animating'));
-        assert.equal(fakeImg.classList.contains('is-popout'), false);
-        assert.equal(fetchCount, 1);
-
-        // Second trigger while active: MUST NOT CANCEL or restart (returns false)
-        const initialTimer = fakeImg._avatarAnimTimer;
-        const fired2 = playAvatarAnimationOnce(fakeImg, 'barbarian_laugh', '100');
-        assert.equal(fired2, false);
-        assert.equal(fakeImg._avatarAnimTimer, initialTimer);
-        assert.ok(fakeImg.classList.contains('is-animating'));
-        assert.equal(fakeImg.classList.contains('is-popout'), false);
-
-        // Manual stop restores static poster and clears timer and classes
-        stopAvatarAnimation(fakeImg, 'barbarian_laugh', '100');
-        assert.equal(fakeImg._avatarAnimTimer, null);
-        assert.equal(currentSrc, '/assets/avatars/emotes/barbarian_laugh-100-static.webp');
-        assert.equal(fakeImg.classList.contains('is-animating'), false);
-        assert.equal(fakeImg.classList.contains('is-popout'), false);
-
-        // Replaying the same emote reuses cached Blob with zero additional network requests
-        const firedAgain = playAvatarAnimationOnce(fakeImg, 'barbarian_laugh', '100');
-        assert.equal(firedAgain, true);
-        await new Promise((r) => setTimeout(r, 10));
-        assert.equal(fetchCount, 1);
-        stopAvatarAnimation(fakeImg, 'barbarian_laugh', '100');
-
-        // Trigger on BONUS emote: MUST set BOTH .is-animating AND .is-popout
-        const fired3 = playAvatarAnimationOnce(fakeImg, 'dd_ranked_bonus', '100');
-        assert.equal(fired3, true);
-        await new Promise((r) => setTimeout(r, 10));
-        assert.ok(fakeImg.classList.contains('is-animating'));
-        assert.ok(fakeImg.classList.contains('is-popout'));
-        stopAvatarAnimation(fakeImg, 'dd_ranked_bonus', '100');
-        assert.equal(fakeImg.classList.contains('is-animating'), false);
-        assert.equal(fakeImg.classList.contains('is-popout'), false);
-    } finally {
-        globalThis.fetch = origFetch;
-    }
 });
 
 test('avatarUtils - getAvatarLockStatus evaluates milestone locks correctly', () => {

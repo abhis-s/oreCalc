@@ -251,7 +251,7 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
 
             if (deleteButton) {
                 deleteButton.setAttribute('aria-label', translate('views.equipment.confirmRemoveEquipment', {
-                    name: translate('entities.equipment.comingSoon') || 'Coming Soon',
+                    name: translate('views.equipment.comingSoon') || 'Coming Soon',
                     hero: heroName
                 }) || 'Delete Coming Soon Equipment');
             }

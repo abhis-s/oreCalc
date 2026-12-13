@@ -124,9 +124,11 @@ export async function handlePlayerSelection(tag) {
         const result = await loadAndProcessPlayerData(cleanTag);
         if (result?.success) {
             syncPlayerTagToUrl(result.cleanTag || cleanTag);
+            if (result.isMaintenanceFallback) {
+                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+            }
         } else {
-            const errorKey = result?.message || 'apiErrors.notFound';
-            showApiErrorToast(errorKey);
+            showApiErrorToast(result || 'apiErrors.notFound', { bypassCooldown: true });
             if (state.savedPlayerTags?.[0] && state.savedPlayerTags[0] !== 'DEFAULT0') {
                 syncPlayerTagToUrl(state.savedPlayerTags[0]);
             } else {

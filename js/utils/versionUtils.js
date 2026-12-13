@@ -1,8 +1,8 @@
 /**
  * Strips leading 'v' prefix and any semver prerelease/build metadata suffix.
  *
- * @param {string} version - Version string (e.g. 'v3.2.0+a1b2c3d').
- * @returns {string} Clean numeric version prefix (e.g. '3.2.0').
+ * @param {string} version - Version string (e.g. 'v3.3.0+a1b2c3d').
+ * @returns {string} Clean numeric version prefix (e.g. '3.3.0').
  */
 export function stripVersionBuildMetadata(version) {
     const raw = (typeof version === 'string' ? version : String(version || '0.0.0')).trim();
@@ -15,10 +15,10 @@ export function stripVersionBuildMetadata(version) {
  * Prefers compile-time esbuild bundle metadata over network-fetched HTML window.__ENV__
  * so cached Service Worker scripts never report a newer HTML build before activating.
  *
- * @param {string} [fallback='3.2.0'] - Fallback version when metadata is absent.
+ * @param {string} [fallback='3.3.0'] - Fallback version when metadata is absent.
  * @returns {string} Active application version string.
  */
-export function getRunningAppVersion(fallback = '3.2.0') {
+export function getRunningAppVersion(fallback = '3.3.0') {
     const bundled = typeof globalThis !== 'undefined' ? globalThis.__APP_BUNDLE_VERSION__ : undefined;
     if (typeof bundled === 'string' && bundled.trim()) {
         return bundled.trim();

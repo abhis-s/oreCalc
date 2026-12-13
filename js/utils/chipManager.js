@@ -7,7 +7,11 @@ import { state } from '../core/state.js';
 import { handleStateUpdate } from '../core/stateManager.js';
 
 import { convertOres, getProspectorConversions, getProspectorIncomeForDate } from '../domain/income/prospectorManager.js';
-import { getEffectiveTownHallForDate } from '../domain/income/starBonusIncome.js';
+import {
+    getEffectiveTownHallForDate,
+    isStarBonusMultiplierType,
+    normalizeStarBonusMultiplier
+} from '../domain/income/starBonusIncome.js';
 import { getSupercellEventsForYear } from '../domain/income/supercellEventsSchedule.js';
 
 /**
@@ -65,10 +69,7 @@ export function calculateCumulativeOres(targetDate, initialOres) {
         const dayKey = String(currentDate.getUTCDate()).padStart(2, '0');
 
         const chipsForThisDay = state.planner.calendar.dates[monthYearKey]?.[dayKey] || [];
-        const hasMultiplierChip = chipsForThisDay.some(id => {
-            const cleanId = id.replace(/^custom-/, '');
-            return cleanId.startsWith('starBonus') && !cleanId.startsWith('starBonus-') && cleanId.includes('x');
-        });
+        const hasMultiplierChip = chipsForThisDay.some(id => isStarBonusMultiplierType(id.replace(/^custom-/, '').split('-')[0]));
         const hasCustomStarBonus = chipsForThisDay.some(id => id.startsWith('custom-starBonus'));
 
         const effectiveTH = getEffectiveTownHallForDate(currentDate, state);
@@ -117,8 +118,8 @@ export function calculateCumulativeOres(targetDate, initialOres) {
             if (cleanType === 'starBonus' || cleanType === 'prospector' || cleanType === 'supercellEvents') {
                 return;
             }
-            if (cleanType.startsWith('starBonus') && cleanType.includes('x')) {
-                const mult = parseInt(cleanType.replace('starBonus', '').replace('x', ''), 10) || 1;
+            if (isStarBonusMultiplierType(cleanType)) {
+                const mult = cleanType === 'starBonus4x' ? 4 : 2;
                 cumulativeOres.shiny += Math.round(starBonusIncome.shiny * mult);
                 cumulativeOres.glowy += Math.round(starBonusIncome.glowy * mult);
                 cumulativeOres.starry += Math.round(starBonusIncome.starry * mult);
@@ -171,10 +172,10 @@ export function checkAndGenerateRecurringChips() {
 
     // Star Bonus
     if (settings?.starBonus?.monthly && settings.starBonus.count > 0) {
-        const rawMultiplier = settings.starBonus.multiplier || '2x';
-        const sbType = 'starBonus' + rawMultiplier; // e.g. "starBonus3x"
+        const rawMultiplier = normalizeStarBonusMultiplier(settings.starBonus.multiplier);
+        const sbType = `starBonus${rawMultiplier}`;
         const baseIncome = getSourceById('starBonus')?.getBaseIncome(state) || { shiny: 0, glowy: 0, starry: 0 };
-        const multValue = parseInt(String(rawMultiplier).replace('x', ''), 10) || 1;
+        const multValue = rawMultiplier === '4x' ? 4 : 2;
         generate(sbType, {
             type: sbType,
             multiplier: rawMultiplier,

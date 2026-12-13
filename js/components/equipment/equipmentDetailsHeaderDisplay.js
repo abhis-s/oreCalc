@@ -4,6 +4,7 @@ import { translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 import { formatRegionalDate } from '../../utils/dateUtils.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
+import { renderExternalLinkHtml } from '../../utils/svgManager.js';
 
 import {
     renderBattleModifierSwitcher
@@ -107,7 +108,9 @@ export function renderFooterMeta(footerMetaElem) {
     const formattedDate = formatRegionalDate(EQUIPMENT_STATS_LAST_UPDATED, state.uiSettings?.language);
     const dateText = translate('views.equipment.statsLastUpdated', { date: formattedDate });
     const reportText = translate('views.equipment.reportInaccuracies');
-    const attributionText = translate('views.equipment.detailsAttribution');
+    const attributionText = translate('views.equipment.detailsAttribution', {
+        link: renderExternalLinkHtml('https://www.clash.ninja/', 'Clash Ninja')
+    });
     footerMetaElem.innerHTML = `
         <div class="eq-details-footer-top-row">
             <span class="eq-details-report-inaccuracies">${reportText}</span>

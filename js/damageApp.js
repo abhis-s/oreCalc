@@ -25,7 +25,7 @@ import { getSavedProfiles, savePlayerProfileToStorage, setActivePlayerTag } from
 import { isPlayerRefreshStale } from './core/playerRefreshThrottler.js';
 import { safeJsonParse } from './utils/jsonUtils.js';
 import { showApiErrorToast } from './ui/toast.js';
-import { fetchPlayerData, saveSinglePlayerData } from './services/apiService.js';
+import { fetchPlayerData, isMaintenanceFallbackPayload, saveSinglePlayerData } from './services/apiService.js';
 import './utils/imageManager.js';
 import './console.js';
 import { preloadDefensesData } from './data/defenseTargetsData.js';
@@ -79,6 +79,7 @@ export async function revalidatePlayerData(tag, hadCachedData = false) {
         if (!data || !data.tag) {
             throw new Error('apiErrors.notFound');
         }
+        const isMaintenanceFallback = isMaintenanceFallbackPayload(data);
 
         const serverTag = normalizePlayerTag(data.tag);
         const saved = getSavedProfiles();
@@ -108,9 +109,12 @@ export async function revalidatePlayerData(tag, hadCachedData = false) {
         syncPlayerVillageData(data, { resetUI: false });
         renderPlayerDropdown(serverTag);
         renderActiveView();
+        if (isMaintenanceFallback) {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
         return true;
     } catch (err) {
-        if (hadCachedData) {
+        if (hadCachedData && err?.message !== 'apiErrors.inMaintenance') {
             console.warn('Background player revalidation failed:', err?.message || err);
         } else {
             showApiErrorToast(err?.message || 'apiErrors.notFound');
@@ -397,6 +401,7 @@ async function initDamageApp(scope) {
             if (!data || !data.tag) {
                 throw new Error('apiErrors.notFound');
             }
+            const isMaintenanceFallback = isMaintenanceFallbackPayload(data);
 
             const savedProfiles = getSavedProfiles();
             const isFirstPlayer = savedProfiles.length === 0;
@@ -410,6 +415,9 @@ async function initDamageApp(scope) {
             syncPlayerVillageData(data, { resetUI: prevTh !== nextTh, isFirstPlayer });
             renderPlayerDropdown(serverTag);
             renderActiveView();
+            if (isMaintenanceFallback) {
+                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+            }
             return { success: true };
         }
     });

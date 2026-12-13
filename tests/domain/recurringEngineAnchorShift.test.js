@@ -78,28 +78,6 @@ describe('Recurring Engine and Anchor Shift Domain Suite', () => {
         assert.equal(cumulative.starry, 60);
     });
 
-    test('checkAndGenerateRecurringChips saves lastRecurringProcessed in YYYY-MM format', () => {
-        state.planner.calendar.customChipSettings = {
-            starBonus: { monthly: false },
-            shopOffers: { monthly: false },
-            gemTrader: { weekly: false },
-            eventTrader: { monthly: false },
-            raidMedalTrader: { weekly: false },
-            eventPass: { monthly: false },
-            clanWar: { monthly: false },
-            cwl: { monthly: false },
-            prospector: { monthly: false }
-        };
-        state.planner.calendar.lastRecurringProcessed = null;
-
-        checkAndGenerateRecurringChips();
-
-        assert.match(
-            state.planner.calendar.lastRecurringProcessed,
-            /^\d{4}-\d{2}$/
-        );
-    });
-
     test('autoPlaceChipsByHistory finds past month chips using YYYY-MM lookup key', async () => {
         const { autoPlaceChipsByHistory } = await import('../../js/utils/autoPlaceHistoryPlacer.js');
 

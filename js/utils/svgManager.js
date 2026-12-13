@@ -38,6 +38,18 @@ export function getSVG(id, className = '', height = 24, width = 24, fill = 'curr
 }
 
 /**
+ * Renders an external anchor link paired with the open-in-new sprite icon.
+ * @param {string} url - Destination URL.
+ * @param {string} label - Visible anchor text.
+ * @param {string} [className='theme-link'] - CSS class name(s) applied to the link.
+ * @returns {string} External link HTML markup.
+ */
+export function renderExternalLinkHtml(url, label, className = 'theme-link') {
+    const classAttr = className ? ` class="${escapeHTML(className)}"` : '';
+    return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"${classAttr}>${escapeHTML(label)}<svg class="open-in-new-icon"><use href="#icon-open-in-new" xlink:href="#icon-open-in-new"></use></svg></a>`;
+}
+
+/**
  * Checks whether an SVG symbol exists in the current document's DOM.
  * @param {string} id - The symbol ID to inspect (with or without 'icon-' prefix or leading '#').
  * @returns {boolean} True if the element exists in document.

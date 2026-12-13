@@ -105,7 +105,7 @@ export function renderClusterSolutionCardHtml({
                 data-target-scope="${clusterScope}"
                 role="button"
                 tabindex="0"
-                aria-label="${activeCombo.sharedEqCount}x ${escapeHTML(translate('views.damageCalc.offense.spellEarthquake') || 'Earthquake')}">
+                aria-label="${activeCombo.sharedEqCount}x ${escapeHTML(translate('entities.spells.earthquake') || 'Earthquake')}">
                 <span class="calc-spell-badge__multiplier">${activeCombo.sharedEqCount}x</span>
                 <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="Earthquake" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
             </div>
@@ -119,7 +119,7 @@ export function renderClusterSolutionCardHtml({
                 data-zap-level="${zapLvl}"
                 role="button"
                 tabindex="0"
-                aria-label="${activeCombo.totalZaps}x ${escapeHTML(translate('views.damageCalc.offense.spellLightning') || 'Lightning')}">
+                aria-label="${activeCombo.totalZaps}x ${escapeHTML(translate('entities.spells.lightning') || 'Lightning')}">
                 <span class="calc-spell-badge__multiplier">${activeCombo.totalZaps}x</span>
                 <clashcalc-assets-image src="/assets/spells/lightning.png" alt="Lightning" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
             </div>

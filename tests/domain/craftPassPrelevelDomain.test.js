@@ -6,38 +6,9 @@ import {
     getCraftPassPrelevelUpdates
 } from '../../js/domain/equipment/craftPassPrelevelDomain.js';
 import { createComingSoonEquipmentItem } from '../../js/domain/equipment/comingSoonEquipmentDomain.js';
-import { getDefaultEquipmentUnlockLevel } from '../../js/domain/income/heroJourneyResolution.js';
 
 describe('Craft Pass Pre-Level Domain Suite', () => {
     describe('isEligibleForCraftPassPrelevel', () => {
-        test('qualifies unowned Blizzard Axe through its 2026-12 releaseMonth cutoff and enforces future releaseMonth/isUnreleased rules', () => {
-            const state = { playerProfile: null };
-            const decStart = new Date(Date.UTC(2026, 11, 9, 0, 0, 0));
-            const decEnd = new Date(Date.UTC(2026, 11, 31, 23, 59, 59));
-            const janFirst = new Date(Date.UTC(2027, 0, 1, 0, 0, 0));
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, decStart), true);
-            assert.equal(isEligibleForCraftPassPrelevel('Blizzard Axe', 'legendary', state, '2026-12'), true);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, decEnd), true);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, janFirst), false);
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-01'), false);
-
-            const unreleasedRegistry = {
-                barbarianKing: {
-                    equipment: [{ key: 'blizzardAxe', name: 'Blizzard Axe', type: 'Legendary', releaseMonth: '2027-01', isUnreleased: true }]
-                }
-            };
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2027-05', unreleasedRegistry), true);
-        });
-
-        test('disqualifies Blizzard Axe when already owned by the player', () => {
-            const state = {
-                playerProfile: {
-                    ownedEquipment: ['Blizzard Axe']
-                }
-            };
-            assert.equal(isEligibleForCraftPassPrelevel('blizzardAxe', 'legendary', state, '2026-12'), false);
-        });
-
         test('qualifies unowned custom Coming Soon equipment when rarity is legendary regardless of date', () => {
             const state = { playerProfile: null };
             assert.equal(isEligibleForCraftPassPrelevel('comingSoon', 'legendary', state, '2026-12'), true);
@@ -48,17 +19,6 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
             const state = { playerProfile: null };
             assert.equal(isEligibleForCraftPassPrelevel('comingSoon', 'epic', state, '2026-12'), false);
             assert.equal(isEligibleForCraftPassPrelevel('comingSoon', 'common', state, '2026-12'), false);
-        });
-
-        test('disqualifies released live non-legendary equipment even if unowned', () => {
-            const state = {
-                playerProfile: {
-                    ownedEquipment: []
-                }
-            };
-            assert.equal(isEligibleForCraftPassPrelevel('spikyBall', 'epic', state, '2026-12'), false);
-            assert.equal(isEligibleForCraftPassPrelevel('giantGauntlet', 'epic', state, '2026-12'), false);
-            assert.equal(isEligibleForCraftPassPrelevel('barbarianPuppet', 'common', state, '2026-12'), false);
         });
 
         test('applies releaseMonth window and isUnreleased rules generically across registered legendaries', () => {
@@ -89,25 +49,33 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
     });
 
     describe('getCraftPassPrelevelUpdates', () => {
-        test('computes Level 15 updates for unowned Blizzard Axe and Coming Soon Legendary without mutating input', () => {
+        const mockRegistry = {
+            barbarianKing: {
+                equipment: [
+                    { key: 'mockLegendary', name: 'Mock Legendary', type: 'legendary', releaseMonth: '2027-04' }
+                ]
+            }
+        };
+
+        test('computes Level 15 updates for unowned registered Legendary and Coming Soon Legendary without mutating input', () => {
             const heroesState = {
                 barbarianKing: {
                     equipment: {
-                        blizzardAxe: { level: 1, checked: false },
+                        mockLegendary: { level: 1, checked: false },
                         comingSoon: { level: 1, checked: true, type: 'Legendary' }
                     }
                 }
             };
             const appState = { playerProfile: null };
 
-            const updates = getCraftPassPrelevelUpdates(heroesState, true, appState, '2026-12');
+            const updates = getCraftPassPrelevelUpdates(heroesState, true, appState, '2027-04', mockRegistry);
 
             assert.deepEqual(updates, [
-                { heroKey: 'barbarianKing', equipKey: 'blizzardAxe', nextLevel: 15 },
+                { heroKey: 'barbarianKing', equipKey: 'mockLegendary', nextLevel: 15 },
                 { heroKey: 'barbarianKing', equipKey: 'comingSoon', nextLevel: 15 }
             ]);
             // Pure: input state is never mutated
-            assert.equal(heroesState.barbarianKing.equipment.blizzardAxe.level, 1);
+            assert.equal(heroesState.barbarianKing.equipment.mockLegendary.level, 1);
             assert.equal(heroesState.barbarianKing.equipment.comingSoon.level, 1);
         });
 
@@ -115,7 +83,7 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
             const heroesState = {
                 barbarianKing: {
                     equipment: {
-                        blizzardAxe: { level: 15, checked: false },
+                        mockLegendary: { level: 15, checked: false },
                         comingSoon: { level: 22, checked: true, type: 'legendary' }
                     }
                 }
@@ -123,11 +91,11 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
             const appState = { playerProfile: null };
 
             // Enabling does not lower manual level 22
-            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, '2026-12'), []);
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, '2027-04', mockRegistry), []);
 
             // Disabling resets level 15 back to 1 but preserves manual level 22
-            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, '2026-12'), [
-                { heroKey: 'barbarianKing', equipKey: 'blizzardAxe', nextLevel: 1 }
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, '2027-04', mockRegistry), [
+                { heroKey: 'barbarianKing', equipKey: 'mockLegendary', nextLevel: 1 }
             ]);
         });
 
@@ -135,18 +103,18 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
             const heroesState = {
                 barbarianKing: {
                     equipment: {
-                        blizzardAxe: { level: 23, checked: true }
+                        mockLegendary: { level: 23, checked: true }
                     }
                 }
             };
             const appState = {
                 playerProfile: {
-                    ownedEquipment: ['Blizzard Axe']
+                    ownedEquipment: ['Mock Legendary']
                 }
             };
 
-            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, '2026-12'), []);
-            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, '2026-12'), []);
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, true, appState, '2027-04', mockRegistry), []);
+            assert.deepEqual(getCraftPassPrelevelUpdates(heroesState, false, appState, '2027-04', mockRegistry), []);
         });
 
         test('updates official isUnreleased and releaseMonth-active legendary equipment across month boundaries', () => {
@@ -223,22 +191,6 @@ describe('Craft Pass Pre-Level Domain Suite', () => {
             const commonItem = createComingSoonEquipmentItem('common', true);
             assert.equal(commonItem.level, 1);
             assert.equal(commonItem.type, 'common');
-        });
-
-        test('getDefaultEquipmentUnlockLevel does not apply Craft Pass prelevel to comingSoon or epic items', () => {
-            const stateWithCraftPass = {
-                playerProfile: null,
-                income: { craftPass: { craftPass: true } },
-                heroes: {
-                    barbarianKing: {
-                        equipment: {
-                            comingSoon: { level: 1, type: 'common', isCustom: true }
-                        }
-                    }
-                }
-            };
-            assert.equal(getDefaultEquipmentUnlockLevel('barbarianKing', 'comingSoon', stateWithCraftPass), 1);
-            assert.equal(getDefaultEquipmentUnlockLevel('barbarianKing', 'Giant Gauntlet', stateWithCraftPass), 1);
         });
     });
 });

@@ -372,11 +372,19 @@ export function initializePullToRefresh(lifecycleScope = null) {
             });
             if (isDisposed || token !== activeActionToken) return;
 
-            if (result?.success) {
+            if (result?.isMaintenanceFallback) {
+                showFeedbackAndReset({
+                    stateClass: 'ptr-warning',
+                    iconName: 'warning',
+                    labelKey: 'status.failed',
+                    hapticType: 'warning',
+                    durationMs: 1100
+                });
+            } else if (result?.success) {
                 showFeedbackAndReset({
                     stateClass: 'ptr-success',
                     iconName: 'check',
-                    labelKey: 'actions.synced',
+                    labelKey: 'status.synced',
                     hapticType: 'success',
                     durationMs: 700
                 });
@@ -384,7 +392,7 @@ export function initializePullToRefresh(lifecycleScope = null) {
                 showFeedbackAndReset({
                     stateClass: 'ptr-error',
                     iconName: 'error',
-                    labelKey: 'actions.failed',
+                    labelKey: 'status.failed',
                     hapticType: 'error',
                     durationMs: 1100
                 });
@@ -394,7 +402,7 @@ export function initializePullToRefresh(lifecycleScope = null) {
             showFeedbackAndReset({
                 stateClass: 'ptr-error',
                 iconName: 'error',
-                labelKey: 'actions.failed',
+                labelKey: 'status.failed',
                 hapticType: 'error',
                 durationMs: 1100
             });

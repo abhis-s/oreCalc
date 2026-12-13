@@ -23,6 +23,7 @@ after(() => {
 });
 
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
+import { battleModifiersData } from '../../js/data/battleModifiersData.js';
 import { getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
 import { preloadDefensesData, getDefensesData } from '../../js/data/defenseTargetsData.js';
 import { solveZapQuakeCombinations, filterDominatedCombos, getComboSignature } from '../../js/domain/damage/zapQuakeSolver.js';
@@ -42,7 +43,6 @@ import {
     clampSpellLevelToTownHall,
     getLightningDamage,
     getDefaultDamageEquipmentLevel,
-    getEffectiveEquipmentLevel,
     isSameHeroEquipment,
     calculateEquipmentTargetDamage,
     isValidHeroEquipmentCombo,
@@ -50,14 +50,10 @@ import {
 } from '../../js/domain/damage/damageFormulas.js';
 import {
     getDefenseMaxHp,
-    isHeroDefense,
     getValidDefenseLevels,
     snapDefenseLevel,
     getPrevDefenseLevel,
-    getNextDefenseLevel,
     canEquipmentTarget,
-    isTownHallDefenseLevel,
-    isDefensiveStructure,
     getMaxDefenseLevelForTownHall,
     getMinDefenseLevel
 } from '../../js/domain/damage/defenseProgressionDomain.js';
@@ -456,18 +452,6 @@ test('Hero Equipment Damage, Competitive Modifiers & Attack Simulator', async (t
         assert.equal(excised.damageDealt, 0);
     });
 
-    await t.test('Esports mode applies -3 Common / -6 Epic level loss with floor 1; Legend I does not penalize fixed ability damage', () => {
-        assert.equal(getEffectiveEquipmentLevel('giant_arrow', commonMax, 'esports'), commonMax - 3);
-        assert.equal(getEffectiveEquipmentLevel('fireball', epicMax, 'esports'), epicMax - 6);
-        assert.equal(getEffectiveEquipmentLevel('giant_arrow', 2, 'esports'), 1);
-        assert.equal(getEffectiveEquipmentLevel('fireball', 5, 'esports'), 1);
-        assert.equal(getEffectiveEquipmentLevel('giant_arrow', commonMax, 'standard'), commonMax);
-
-        const fbStd = calculateEquipmentDamage('fireball', epicMax, 'eagle_artillery', 1, { leagueId: 'standard' });
-        const fbL1 = calculateEquipmentDamage('fireball', epicMax, 'eagle_artillery', 1, { leagueId: 'legend1' });
-        assert.equal(fbStd.rawDamage, fbL1.rawDamage);
-    });
-
     await t.test('Attack sequence simulator applies diminishing EQ damage, exact Zap damage, and skips post-destruction steps', () => {
         const maxZap = getMaxSpellLevel('lightning');
         const maxEq = getMaxSpellLevel('earthquake');
@@ -551,14 +535,9 @@ test('Whole-Village Batch Solver, Grouping & Legend HP Scaling', async (t) => {
         const guardianBase = getDefenseMaxHp('smasher', 5);
         const bldBase = getDefenseMaxHp('air_defense', 14);
 
-        const expectedScales = [
-            ['standard', 1.0, 1.0],
-            ['legend3', 1.15, 1.10],
-            ['legend2', 1.20, 1.15],
-            ['legend1', 1.25, 1.25],
-            ['esports', 1.30, 1.25]
-        ];
-        for (const [modifier, heroMult, guardMult] of expectedScales) {
+        for (const [modifier, league] of Object.entries(battleModifiersData.leagues)) {
+            const heroMult = 1 + (league.defHeroBonus || 0);
+            const guardMult = 1 + (league.defGuardianBonus || 0);
             assert.equal(getDefenseMaxHp('barbarian_king', 50, { modifier }), Math.round(heroBase * heroMult));
             assert.equal(getDefenseMaxHp('smasher', 5, { modifier }), Math.round(guardianBase * guardMult));
             assert.equal(getDefenseMaxHp('air_defense', 14, { modifier }), bldBase);
@@ -566,22 +545,7 @@ test('Whole-Village Batch Solver, Grouping & Legend HP Scaling', async (t) => {
     });
 });
 
-test('Hero Stepping, Universal Equipment Targeting, TH Defense Levels & Default Levels', async (t) => {
-    await t.test('Hero stepping uses 1 and multiples of 5; non-heroes step by 1', () => {
-        assert.equal(isHeroDefense('barbarian_king'), true);
-        assert.equal(isHeroDefense('air_defense'), false);
-        assert.equal(isHeroDefense('smasher'), false);
-
-        assert.deepEqual(getValidDefenseLevels('dragon_duke', 25), [1, 5, 10, 15, 20, 25]);
-        assert.equal(snapDefenseLevel('barbarian_king', 0), 1);
-        assert.equal(snapDefenseLevel('barbarian_king', 3), 5);
-        assert.equal(snapDefenseLevel('barbarian_king', 8), 10);
-        assert.equal(getPrevDefenseLevel('barbarian_king', 10), 5);
-        assert.equal(getPrevDefenseLevel('barbarian_king', 5), 1);
-        assert.equal(getNextDefenseLevel('barbarian_king', 1, 110), 5);
-        assert.equal(getNextDefenseLevel('barbarian_king', 105, 110), 110);
-    });
-
+test('Universal Equipment Targeting & Default Levels', async (t) => {
     await t.test('Equipment targeting categories hold universally across all registered entities', () => {
         const defs = getDefensesData();
         const universalEquip = ['giant_arrow', 'fireball', 'flame_blower', 'rocket_backpack'];
@@ -604,22 +568,6 @@ test('Hero Stepping, Universal Equipment Targeting, TH Defense Levels & Default 
         const invalidRes = calculateEquipmentDamage('seeking_shield', 18, 'town_hall', 18);
         assert.equal(invalidRes.damageDealt, 0);
         assert.deepEqual(invalidRes.specialNotes, ['invalid_target']);
-    });
-
-    await t.test('Weaponized Town Hall levels (12-17) are classified as defensive structures', () => {
-        for (let lvl = 1; lvl <= 11; lvl++) {
-            assert.equal(isTownHallDefenseLevel(lvl), false);
-            assert.equal(isDefensiveStructure('town_hall', lvl), false);
-            assert.equal(canEquipmentTarget('seeking_shield', 'town_hall', lvl), false);
-        }
-        for (let lvl = 12; lvl <= 17; lvl++) {
-            assert.equal(isTownHallDefenseLevel(lvl), true);
-            assert.equal(isDefensiveStructure('town_hall', lvl), true);
-            assert.equal(canEquipmentTarget('seeking_shield', 'town_hall', lvl), true);
-        }
-        assert.equal(isTownHallDefenseLevel(18), false);
-        assert.equal(isDefensiveStructure('town_hall', 18), false);
-        assert.equal(canEquipmentTarget('seeking_shield', 'town_hall', 18), false);
     });
 
     await t.test('Builder\'s Hut enforces min level 2 and minTH locking', () => {

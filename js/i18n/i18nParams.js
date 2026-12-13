@@ -10,7 +10,7 @@ import { getFanContentPolicyUrl } from '../data/languagesData.js';
  * Registry of dynamic parameter resolver functions for specific i18n translation keys.
  * @type {Record<string, (lang: string, getTranslation: (key: string) => string) => Record<string, string>>}
  */
-export const I18N_DYNAMIC_PARAMS = {
+const I18N_DYNAMIC_PARAMS = {
     'app.supercellDisclaimer': (lang) => {
         const url = getFanContentPolicyUrl(lang);
         return {
@@ -32,7 +32,10 @@ export const I18N_DYNAMIC_PARAMS = {
         return {
             link: `<a href="#" id="feedback-privacy-link" class="theme-link">${privacyText}</a>`
         };
-    }
+    },
+    'views.settings.projectCosts.modal.disclaimer': () => ({
+        link: '<a href="https://buymeacoffee.com/orecalc" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>'
+    })
 };
 
 /**

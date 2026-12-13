@@ -213,7 +213,7 @@ export function getAvatarSrc(avatar, { animated = false, size = '100' } = {}) {
     return `/assets/avatars/emotes/${safeAvatar}-${dim}${variant}.webp`;
 }
 
-export const EMOTE_ANIMATION_DURATION_MS = 2417;
+const EMOTE_ANIMATION_DURATION_MS = 2417;
 
 /** @type {Map<string, Promise<Blob | null>>} */
 const emoteBlobCache = new Map();

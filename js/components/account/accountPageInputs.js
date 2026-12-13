@@ -364,7 +364,7 @@ function initGuestDeviceSync(scope = null) {
         const originalText = confirmBtn.textContent;
         try {
             confirmBtn.disabled = true;
-            confirmBtn.textContent = translate('actions.processing');
+            confirmBtn.textContent = translate('status.processing');
             await importUserData(val);
         } catch (err) {
             logger.error('[GuestSync] Import failed:', err);

@@ -209,7 +209,9 @@ export function renderDraggableList(globalPriorityList, suggestions) {
             completionDateText = item.message;
         } else if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = `${translate('views.planner.completeByColon')} ${formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)}`;
+            completionDateText = translate('views.planner.completeBy', {
+                date: formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)
+            });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }
@@ -348,7 +350,9 @@ export function updateDraggableListValues() {
             completionDateText = item.message;
         } else if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = `${translate('views.planner.completeByColon')} ${formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)}`;
+            completionDateText = translate('views.planner.completeBy', {
+                date: formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)
+            });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }

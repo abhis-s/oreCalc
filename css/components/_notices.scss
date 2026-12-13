@@ -224,3 +224,159 @@
         }
     }
 }
+
+:root {
+    --top-banner-height: 0px;
+}
+
+.top-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: $bg-surface-secondary;
+    border-bottom: $spacing-hairline solid $border-primary;
+    color: $text-primary;
+    z-index: $z-index-top-banner;
+    padding: $spacing-sm $spacing-lg;
+    padding-top: calc(#{$spacing-sm} + env(safe-area-inset-top, 0px));
+    transition: opacity $duration-moderate $ease-smooth, transform $duration-moderate $ease-exit;
+
+    &[hidden] {
+        display: none !important;
+    }
+
+    &--exiting {
+        opacity: 0;
+        transform: translateY(-100%);
+        pointer-events: none;
+    }
+
+    &--warning {
+        background-color: color-mix(in srgb, $color-warning 14%, $bg-surface-secondary);
+        border-bottom: $spacing-hairline solid color-mix(in srgb, $color-warning 45%, $border-primary);
+
+        .top-banner__badge {
+            color: $color-warning;
+        }
+    }
+
+    &--error {
+        background-color: color-mix(in srgb, $color-danger 14%, $bg-surface-secondary);
+        border-bottom: $spacing-hairline solid color-mix(in srgb, $color-danger 45%, $border-primary);
+
+        .top-banner__badge {
+            color: $color-danger;
+        }
+    }
+
+    &__inner {
+        max-width: $header-max-width;
+        margin-inline: auto;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: $spacing-sm;
+    }
+
+    &__badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $accent-primary;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    &__icon {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+    }
+
+    &__text {
+        margin: 0;
+        color: $text-primary;
+        font-weight: $font-weight-medium;
+        font-size: $font-size-xs;
+        line-height: 1.4;
+        flex: 1;
+        min-width: 0;
+        letter-spacing: -0.01em;
+    }
+
+    &__close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        background-color: $bg-surface-tertiary;
+        border: $spacing-hairline solid $border-primary;
+        padding: 0;
+        color: $text-secondary;
+        cursor: pointer;
+        border-radius: 50%;
+        flex-shrink: 0;
+        transition: background-color $duration-fast $ease-smooth,
+                    border-color $duration-fast $ease-smooth,
+                    color $duration-fast $ease-smooth,
+                    transform $duration-fast $ease-smooth;
+
+        &:hover {
+            color: $text-primary;
+            background-color: $bg-surface-primary;
+            border-color: $border-secondary;
+            transform: scale(1.08);
+        }
+
+        &:active {
+            transform: scale(0.92);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $outline-focus;
+            outline-offset: 1px;
+        }
+    }
+
+    &__close-icon {
+        width: 12px;
+        height: 12px;
+        fill: currentColor;
+    }
+
+    @media (max-width: $breakpoint-phone) {
+        padding: $spacing-sm $spacing-md;
+        padding-top: calc(#{$spacing-sm} + env(safe-area-inset-top, 0px));
+    }
+}
+
+.app-header-placeholder {
+    transition: margin-top $duration-moderate $ease-smooth;
+}
+
+html:has(.top-banner:not([hidden]):not(.top-banner--exiting)) {
+    scroll-padding-top: calc(#{$header-height-desktop} + #{$header-top-desktop} + #{$spacing-md} + env(safe-area-inset-top, 0px) + var(--top-banner-height, 44px));
+
+    @media (max-width: #{$breakpoint-desktop - 1px}) {
+        scroll-padding-top: calc(#{$header-height-mobile} + #{$header-top-mobile} + #{$spacing-md} + env(safe-area-inset-top, 0px) + var(--top-banner-height, 44px));
+    }
+}
+
+body:has(.top-banner:not([hidden]):not(.top-banner--exiting)) {
+    .app-header {
+        top: calc(#{$header-top-desktop} + env(safe-area-inset-top, 0px) + var(--top-banner-height, 44px));
+
+        @media (max-width: #{$breakpoint-desktop - 1px}) {
+            top: calc(#{$header-top-mobile} + env(safe-area-inset-top, 0px) + var(--top-banner-height, 44px));
+        }
+    }
+
+    .app-header-placeholder {
+        margin-top: var(--top-banner-height, 44px);
+    }
+}

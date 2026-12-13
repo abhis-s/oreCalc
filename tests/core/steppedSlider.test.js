@@ -24,37 +24,6 @@ test('renderSliderTicksHtml - Edge cases and count verification', () => {
     assert.equal(wideTicks, '');
 });
 
-test('renderSteppedSliderHtml - Renders container, input, and ticks accurately', () => {
-    const html = renderSteppedSliderHtml({
-        min: 1,
-        max: 5,
-        value: 3,
-        id: 'test-slider',
-        className: 'test-slider-class',
-        wrapClassName: 'test-wrap-class',
-        dataAttributes: {
-            defenseKey: 'monolith',
-            action: 'level-change'
-        },
-        ariaLabel: 'Monolith Level',
-        withTicks: true
-    });
-
-    assert.ok(html.includes('class="calc-stepped-slider test-wrap-class"'));
-    assert.ok(html.includes('id="test-slider"'));
-    assert.ok(html.includes('class="calc-slider test-slider-class"'));
-    assert.ok(html.includes('min="1"'));
-    assert.ok(html.includes('max="5"'));
-    assert.ok(html.includes('value="3"'));
-    assert.ok(html.includes('data-defense-key="monolith"'));
-    assert.ok(html.includes('data-action="level-change"'));
-    assert.ok(html.includes('aria-label="Monolith Level"'));
-    assert.ok(html.includes('class="calc-slider-ticks"'));
-
-    const ticks = html.match(/class="calc-slider-tick"/g) || [];
-    assert.equal(ticks.length, 5);
-});
-
 test('renderSteppedSliderHtml - Value clamping and disabled state', () => {
     const clampedUnder = renderSteppedSliderHtml({ min: 5, max: 10, value: 2 });
     assert.ok(clampedUnder.includes('value="5"'));

@@ -15,6 +15,7 @@ import { formatRegionalDate } from '../../utils/dateUtils.js';
 import { toMajorUnits } from '../../utils/incomeUtils.js';
 import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
+import { renderExternalLinkHtml } from '../../utils/svgManager.js';
 
 import { bindSelectInput } from '../common/formBindingUtils.js';
 import { getBattleModifierInfoPopoverContent } from '../common/battleModifierSwitcher.js';
@@ -313,7 +314,19 @@ function getIncomeCardPopoverContent(btnOrKey) {
         return { header: headerHtml, body, footer: null };
     } else if (infoKey === 'views.income.supercellEvents.help') {
         const currentLang = state.uiSettings?.language || 'en';
-        body = translate(infoKey, { url: getSupercellEventUrl(currentLang) });
+        const eventLink = renderExternalLinkHtml(
+            getSupercellEventUrl(currentLang),
+            translate('views.income.supercellEvents.officialSiteName')
+        );
+        body = translate(infoKey, { link: eventLink });
+    } else if (infoKey === 'views.income.eventPass.bonusTrackMedalsHelp') {
+        const currentLang = state.uiSettings?.language || 'en';
+        const storeLang = currentLang === 'de' ? 'de' : 'en';
+        const storeLink = renderExternalLinkHtml(
+            `https://store.supercell.com/${storeLang}/clashofclans`,
+            translate('views.income.eventPass.supercellStore')
+        );
+        body = translate(infoKey, { link: storeLink });
     } else if (infoKey === 'views.equipment.badgeRarityHelp' && typeof btnOrKey === 'object' && btnOrKey) {
         const rarity = btnOrKey.getAttribute('data-info-rarity') || btnOrKey.textContent.trim();
         body = translate('views.equipment.badgeRarityHelp', { rarity });

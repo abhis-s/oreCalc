@@ -316,7 +316,7 @@ export function renderZapQuakePanel(state, container) {
                     data-target-scope="${targetScope}"
                     role="button"
                     tabindex="0"
-                    aria-label="${regEqCount}x ${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}">
+                    aria-label="${regEqCount}x ${escapeHTML(translate('entities.spells.earthquake'))}">
                     <span class="calc-spell-badge__multiplier">${regEqCount}x</span>
                     <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="Earthquake" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
                 </div>
@@ -349,7 +349,7 @@ export function renderZapQuakePanel(state, container) {
                     data-zap-level="${zapLvl}"
                     role="button"
                     tabindex="0"
-                    aria-label="${regZapCount}x ${escapeHTML(translate('views.damageCalc.offense.spellLightning'))}">
+                    aria-label="${regZapCount}x ${escapeHTML(translate('entities.spells.lightning'))}">
                     <span class="calc-spell-badge__multiplier">${regZapCount}x</span>
                     <clashcalc-assets-image src="/assets/spells/lightning.png" alt="Lightning" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
                 </div>

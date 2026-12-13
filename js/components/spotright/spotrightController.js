@@ -568,7 +568,7 @@ export function openSpotright() {
 /**
  * Closes the Spotright search palette.
  */
-export function closeSpotright() {
+function closeSpotright() {
     if (!dialogEl) return;
 
     const card = dialogEl.querySelector('#modal-spotright-card');
@@ -616,7 +616,7 @@ function toggleSpotright() {
  *
  * @param {boolean} [isMacOverride] - Optional override for unit testing OS adaptations.
  */
-export function initSpotrightHeaderTrigger(isMacOverride) {
+function initSpotrightHeaderTrigger(isMacOverride) {
     if (typeof document === 'undefined') return;
     const isMac = typeof isMacOverride === 'boolean' ? isMacOverride : isApplePlatform();
     const modKeyEl = document.getElementById('header-spotright-mod-key');

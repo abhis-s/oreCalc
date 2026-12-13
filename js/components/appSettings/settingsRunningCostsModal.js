@@ -98,18 +98,20 @@ function renderRunningCostsData(modal, data, totalValue, historyContainer, updat
         }
     }
 
-    if (updateDate && data.lastUpdated) {
-        try {
-            const date = new Date(data.lastUpdated);
-            const lang = state.uiSettings?.language || 'en';
-            if (!isNaN(date.getTime())) {
-                updateDate.textContent = formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' }, lang);
-            } else {
-                updateDate.textContent = '';
+    if (updateDate) {
+        let formattedDate = '---';
+        if (data.lastUpdated) {
+            try {
+                const date = new Date(data.lastUpdated);
+                const lang = state.uiSettings?.language || 'en';
+                if (!isNaN(date.getTime())) {
+                    formattedDate = formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' }, lang) || '---';
+                }
+            } catch {
+                formattedDate = '---';
             }
-        } catch {
-            updateDate.textContent = '';
         }
+        setTranslatedText(updateDate, 'views.settings.projectCosts.modal.lastUpdated', { date: formattedDate });
     }
 
     if (historyContainer) {
@@ -258,6 +260,9 @@ export async function openRunningCostsModal(options = {}) {
     }
 
     if (totalValue) totalValue.textContent = '...';
+    if (updateDate) {
+        setTranslatedText(updateDate, 'views.settings.projectCosts.modal.lastUpdated', { date: '---' });
+    }
     if (historyContainer) {
         historyContainer.innerHTML = `<div class="costs-disclaimer costs-disclaimer--center">${translate('views.settings.projectCosts.modal.loading')}</div>`;
     }

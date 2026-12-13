@@ -68,7 +68,7 @@ function getPrecedingLevelLowerBound(stepIndex, currentLevel) {
  * @param {number} stepIndex - 1-based step index (1, 2, or 3).
  * @returns {number} The recommended level, or 0 if options are exhausted.
  */
-export function getEquipmentRecommendedLevel(stepIndex) {
+function getEquipmentRecommendedLevel(stepIndex) {
     if (!currentEquipment || !currentHero) return 0;
 
     const maxLevel = getEquipmentMaxLevel(currentEquipment.type);

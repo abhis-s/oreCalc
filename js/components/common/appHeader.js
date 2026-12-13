@@ -1,5 +1,6 @@
 import { initNavigationDrawer } from './navigationDrawer.js';
 import { initBrandToolsDropdown } from './brandToolsDropdown.js';
+import { initMaintenanceBanner } from './maintenanceBanner.js';
 import { getLanguageFromPath, buildLocalizedRouteHref } from '../../core/languageRouter.js';
 import {
     HEADER_BREAKPOINT_DESKTOP,
@@ -444,6 +445,11 @@ export function initAppHeader(options = {}) {
         headerCleanups.push(cleanupDropdown);
         cleanups.push(cleanupDropdown);
     }
+
+    // Global server maintenance/connectivity notice banner
+    const cleanupMaintenanceBanner = initMaintenanceBanner(/** @type {HTMLElement} */ (header));
+    headerCleanups.push(cleanupMaintenanceBanner);
+    cleanups.push(cleanupMaintenanceBanner);
 
     const cleanupHeaderResources = () => {
         if (boundHeaderCleanups.get(header) === cleanupHeaderResources) {

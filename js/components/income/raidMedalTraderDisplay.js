@@ -44,7 +44,7 @@ export function renderRaidMedalTraderRow(offer, offerState) {
 
             const oreName = translate('entities.ores.' + oreType);
             const offerName = `${formatNumber(oreValue)} ${oreName}`;
-            checkbox.setAttribute('aria-label', translate('views.income.shopOffers.packCheckbox', {
+            checkbox.setAttribute('aria-label', translate('views.income.ores.packCheckbox', {
                 num: i,
                 name: offerName
             }));

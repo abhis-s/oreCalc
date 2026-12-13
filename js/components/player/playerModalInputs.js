@@ -19,6 +19,7 @@ import {
 import { loadAndProcessPlayerData } from '../../services/serverResponseHandler.js';
 import { triggerCloudSave } from '../../services/cloudSaveService.js';
 import { showConfirm } from '../../ui/noticeModal.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { syncPlayerTagToUrl } from '../../core/playerUrlRouter.js';
 
 const boundPlayerModals = new WeakSet();
@@ -153,7 +154,7 @@ export function initializePlayerModal(scope = null) {
                 const originalText = loadButton.textContent;
                 try {
                     loadButton.disabled = true;
-                    loadButton.textContent = translate('actions.loading');
+                    loadButton.textContent = translate('status.loading');
 
                     const result = await loadAndProcessPlayerData(cleanedTag);
 
@@ -162,12 +163,18 @@ export function initializePlayerModal(scope = null) {
                         renderPlayerModal(false, '', '', false);
                         navigateToHomeTab();
                         document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
+                        if (result.isMaintenanceFallback) {
+                            showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                        }
                         await checkAndPromptCloudSync();
                     } else {
                         renderPlayerModal(true, cleanedTag, result.message, true, result.errorType);
                     }
                 } catch (err) {
-                    renderPlayerModal(true, cleanedTag, translate('errors.fetchPlayerFailed', { error: err.message }), true);
+                    const rawErr = err?.message || 'apiErrors.500';
+                    const isKey = typeof rawErr === 'string' && (rawErr.startsWith('apiErrors.') || rawErr.startsWith('errors.'));
+                    const errorText = isKey ? translate(rawErr) : rawErr;
+                    renderPlayerModal(true, cleanedTag, translate('errors.fetchPlayerFailed', { error: errorText }), true, isKey ? rawErr : null);
                 } finally {
                     loadButton.disabled = false;
                     loadButton.textContent = originalText;
@@ -198,7 +205,7 @@ export function initializePlayerModal(scope = null) {
             const originalText = verifyButton.textContent;
             try {
                 verifyButton.disabled = true;
-                verifyButton.textContent = translate('actions.processing');
+                verifyButton.textContent = translate('status.processing');
 
                 // Directly attempt to load with the token. The server will verify it.
                 const loadResult = await loadAndProcessPlayerData(tag, { verifyToken: token });

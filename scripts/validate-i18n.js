@@ -33,76 +33,46 @@ const ALLOWED_DUPLICATE_KEYS = {
     'actions.done': 'Linguistic: Action verb (Turkish: Tamam) vs time status (Turkish: Tamamlandı)',
     'time.done': 'Linguistic: Action verb (Turkish: Tamam) vs time status (Turkish: Tamamlandı)',
 
-    // 2. Linguistic: Action button verb vs Changelog category badge (German: Beheben vs Fehlerbehebung)
+    // 2. Linguistic: Action button verb vs Changelog category badge (German: Reparieren vs Fehlerbehebung; Turkish: Düzelt vs Düzeltme)
     'actions.fix': 'Linguistic: Action button verb vs Changelog entry category badge',
     'views.changelog.type.fix': 'Linguistic: Action button verb vs Changelog entry category badge',
 
-    // 3. Linguistic: Step navigation vs Temporal iteration (Chinese: 上一步 vs 上期)
-    'actions.previous': 'Linguistic: Navigation step (Chinese: 上一步) vs seasonal pass iteration (Chinese: 上期)',
-    'views.income.eventPass.previous': 'Linguistic: Navigation step (Chinese: 上一步) vs seasonal pass iteration (Chinese: 上期)',
+    // 3. UI Context: Navigation dock label vs Context bar header label (Turkish: Yolculuk vs Kahraman Yolculuğu)
+    'nav.context.heroJourney': 'UI Context: Context bar full label vs compact navigation dock label',
+    'nav.dock.heroJourney': 'UI Context: Navigation dock compact label vs context bar full label',
 
-    // 4-8. Architectural: Dynamic HTTP status code alias mappings in apiService.js
-    'apiErrors.400': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.badRequest': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.403': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.accessDenied': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.404': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.notFound': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.429': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.tooManyRequests': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.503': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
-    'apiErrors.inMaintenance': 'Architectural: Numerical HTTP status alias for dynamic apiService.js fallback',
+    // 4. Linguistic: Substitute item reward vs Algorithmic fallback rule (German: Ersatz vs Alternativ; Turkish: Yedek vs Alternatif)
+    'views.heroJourney.nodes.fallbackLabel': 'Linguistic: Substitute item reward (German: Ersatz) vs fallback calculation (German: Alternativ)',
+    'views.income.prospector.tips.fallback': 'Linguistic: Substitute item reward (German: Ersatz) vs fallback calculation (German: Alternativ)',
 
-    // 9-11. Domain: Multiplayer league tier entity vs Tournament equipment modifier mode
-    'entities.leagues.legendI': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-    'views.equipment.modifiers.legend1': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-    'entities.leagues.legendII': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-    'views.equipment.modifiers.legend2': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-    'entities.leagues.legendIII': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-    'views.equipment.modifiers.legend3': 'Domain: Multiplayer league tier entity vs tournament equipment modifier mode',
-
-    // 12. Context: Modal/Page title header vs Settings menu item
-    'views.changelog.title': 'Context: Modal/Page title header vs About settings menu item',
-    'views.settings.about.changelog': 'Context: Modal/Page title header vs About settings menu item',
-
-    // 13. Linguistic: Substitute item reward vs Algorithmic fallback rule (German: Ersatz vs Zurückgreifen)
-    'views.heroJourney.nodes.fallbackLabel': 'Linguistic: Substitute item reward (German: Ersatz) vs fallback calculation (German: Zurückgreifen)',
-    'views.income.prospector.tips.fallback': 'Linguistic: Substitute item reward (German: Ersatz) vs fallback calculation (German: Zurückgreifen)',
-
-    // 14. UI Context: Full card title vs Compact mobile shortcut pill
-    'views.income.cwl.title': 'UI Context: Full card title vs compact mobile shortcut pill',
-    'views.income.shortcuts.cwl': 'UI Context: Full card title vs compact mobile shortcut pill',
-
-    // 15. UI Context: In-game currency entity name vs Trader shortcut pill
-    'views.income.ores.gem': 'UI Context: In-game currency entity name vs Trader shortcut pill',
-    'views.income.shortcuts.gemTrader': 'UI Context: In-game currency entity name vs Trader shortcut pill',
-
-    // 16. UI Context: Compact shortcut pill vs Event table column header
+    // 5. UI Context: Compact shortcut pill vs Event table column header
     'views.income.shortcuts.eventTrader': 'UI Context: Compact shortcut pill vs Event table column header',
     'views.income.supercellEvents.tableEvent': 'UI Context: Compact shortcut pill vs Event table column header',
 
-    // 17. Linguistic: Income revenue origin vs Source code repository link (Chinese: 来源 vs 源码)
+    // 6. Linguistic: Income revenue origin vs Source code repository link (Chinese: 来源 vs 源码)
     'views.income.source': 'Linguistic: Income revenue stream (Chinese: 来源) vs Source code repository link (Chinese: 源码)',
     'views.settings.about.sourceLink': 'Linguistic: Income revenue stream (Chinese: 来源) vs Source code repository link (Chinese: 源码)',
 
-    // 18. Linguistic/Domain: Equipment ability trigger mode (Chinese: 主动) vs Active village profile status (German: Aktiv; Chinese: 当前)
+    // 7. Linguistic/Domain: Equipment ability trigger mode (Chinese: 主动) vs Active village profile status badge
     'views.equipment.active': 'Linguistic/Domain: Equipment ability trigger mode (Chinese: 主动) vs Active village profile status (views.spotright.activeVillage)',
-    'views.spotright.activeVillage': 'Linguistic/Domain: Active village profile status badge (German: Aktiv; Chinese: 当前) vs Equipment ability trigger mode (views.equipment.active)',
+    'views.spotright.activeVillage': 'Linguistic/Domain: Active village profile status badge vs Equipment ability trigger mode (views.equipment.active)',
 
-    // 19. Linguistic: Keyboard spacebar key (German: Leertaste) vs spell housing space (German: Zauberplatz)
-    'views.damageCalc.clusterPlanner.spellSpaceLabel': 'Linguistic: Spell housing space (German: Zauberplatz) vs keyboard spacebar key (views.shortcuts.keys.keyboardSpace)',
+    // 8. Linguistic: Keyboard spacebar key (German: Leertaste) vs spell housing space (German: Wohnraum)
+    'views.damageCalc.clusterPlanner.spellSpaceLabel': 'Linguistic: Spell housing space (German: Wohnraum) vs keyboard spacebar key (views.shortcuts.keys.keyboardSpace)',
     'views.shortcuts.keys.keyboardSpace': 'Linguistic: Keyboard spacebar key (German: Leertaste) vs spell housing space (views.damageCalc.clusterPlanner.spellSpaceLabel)'
 };
 
 /**
- * Detects unauthorized duplicate string values or accidental casing discrepancies in en.json.
+ * Detects unauthorized duplicate string values, casing discrepancies, or punctuation-normalized
+ * near-duplicates in en.json.
  * @param {Record<string, string>} enKeysMap
  * @param {Record<string, string>} [allowedDuplicates=ALLOWED_DUPLICATE_KEYS]
- * @returns {{ unauthorizedDuplicates: Array<{ value: string, collidingKeys: string[], unallowedKeys: string[] }>, caseDiscrepancies: Array<{ lower: string, variations: string[], keys: string[] }> }}
+ * @returns {{ unauthorizedDuplicates: Array<{ value: string, collidingKeys: string[], unallowedKeys: string[] }>, caseDiscrepancies: Array<{ lower: string, variations: string[], keys: string[] }>, nearDuplicates: Array<{ normalized: string, variations: string[], keys: string[] }> }}
  */
 function findDuplicateEnStrings(enKeysMap, allowedDuplicates = ALLOWED_DUPLICATE_KEYS) {
     const valueToKeys = {};
     const lowerToValues = {};
+    const normalizedToValues = {};
 
     for (const [key, rawVal] of Object.entries(enKeysMap)) {
         if (typeof rawVal !== 'string') continue;
@@ -113,6 +83,15 @@ function findDuplicateEnStrings(enKeysMap, allowedDuplicates = ALLOWED_DUPLICATE
         const lower = val.toLowerCase();
         if (!lowerToValues[lower]) lowerToValues[lower] = [];
         lowerToValues[lower].push({ key, val });
+
+        const normalized = lower
+            .replace(/[.,;:!?'"`“”‘’()-]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (normalized) {
+            if (!normalizedToValues[normalized]) normalizedToValues[normalized] = [];
+            normalizedToValues[normalized].push({ key, val });
+        }
     }
 
     const unauthorizedDuplicates = [];
@@ -141,7 +120,49 @@ function findDuplicateEnStrings(enKeysMap, allowedDuplicates = ALLOWED_DUPLICATE
         }
     }
 
-    return { unauthorizedDuplicates, caseDiscrepancies };
+    const nearDuplicates = [];
+    for (const [normalized, items] of Object.entries(normalizedToValues)) {
+        const unallowed = items.filter(i => !allowedDuplicates[i.key]);
+        if (unallowed.length > 1 && new Set(unallowed.map(i => i.val)).size > 1) {
+            nearDuplicates.push({
+                normalized,
+                variations: Array.from(new Set(unallowed.map(i => i.val))),
+                keys: unallowed.map(i => `${i.key} ("${i.val}")`)
+            });
+        }
+    }
+
+    return { unauthorizedDuplicates, caseDiscrepancies, nearDuplicates };
+}
+
+/**
+ * Checks a locale dictionary for invisible zero-width characters and duplicate attributes within HTML tags.
+ * @param {string} lang
+ * @param {Record<string, string>} keysMap
+ * @returns {string[]} Error messages
+ */
+function findDictionaryIntegrityIssues(lang, keysMap) {
+    const errors = [];
+    for (const [key, val] of Object.entries(keysMap)) {
+        if (typeof val !== 'string') continue;
+        if (/[\u200B-\u200D\uFEFF]/.test(val)) {
+            errors.push(`[ERROR] [${lang}] Invisible zero-width character found in key "${key}"`);
+        }
+        const tagMatches = val.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi);
+        for (const tagMatch of tagMatches) {
+            const attrsStr = tagMatch[2] || '';
+            const seenAttrs = new Set();
+            const attrMatches = attrsStr.matchAll(/\b([a-z][a-z0-9:-]*)\s*=/gi);
+            for (const attrMatch of attrMatches) {
+                const attrName = attrMatch[1].toLowerCase();
+                if (seenAttrs.has(attrName)) {
+                    errors.push(`[ERROR] [${lang}] Duplicate HTML attribute "${attrName}" inside <${tagMatch[1]}> in key "${key}"`);
+                }
+                seenAttrs.add(attrName);
+            }
+        }
+    }
+    return errors;
 }
 
 /**
@@ -293,6 +314,15 @@ function scanCodebaseKeys(files, enKeysMap) {
                 }
             }
 
+            // B2. Match @<i18nKey> references inside data-i18n*-args JSON attributes
+            const dataI18nArgsMatches = line.matchAll(/data-i18n(?:-[a-z-]+)?-args\s*=\s*(['"])([\s\S]*?)\1/g);
+            for (const argsMatch of dataI18nArgsMatches) {
+                const argKeyRefs = argsMatch[2].matchAll(/@((?:actions|alerts|apiErrors|app|auth|colors|confirms|entities|errors|legal|nav|player|status|time|validation|views)\.[a-zA-Z0-9_.-]+)/g);
+                for (const refMatch of argKeyRefs) {
+                    usedKeysInCode.add(refMatch[1]);
+                }
+            }
+
             // C. Match template literals: translate(`...`) or setTranslatedText(el, `...`)
             const templateMatches = line.matchAll(/(?:\btranslate\(|\bsetTranslatedText\(\s*(?:[^(),;]+|\([^()]*\))+,)\s*(?:[^`()]*\|\|\s*)?`([^`]+)`/g);
             for (const match of templateMatches) {
@@ -380,7 +410,7 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         }
     }
 
-    const statCategories = ['ability', 'heroBoost', 'generalStats'];
+    const statCategories = ['ability', 'heroBoost'];
     for (const c of statCategories) {
         const key = `views.equipment.${c}`;
         count++;
@@ -407,7 +437,7 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         }
     }
 
-    const modifiers = ['standard', 'esports', 'leagueContext', 'legend1', 'legend2', 'legend3', 'effectiveLevel', 'effectiveMaxLevel'];
+    const modifiers = ['standard', 'esports', 'leagueContext', 'effectiveLevel', 'effectiveMaxLevel'];
     for (const m of modifiers) {
         const key = `views.equipment.modifiers.${m}`;
         count++;
@@ -460,9 +490,9 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         'airDefense', 'airSweeper', 'archerTower', 'bombTower', 'buildersHut',
         'cakeAPult', 'cannon', 'clanCastle', 'darkElixirStorage', 'eagleArtillery',
         'elixirStorage', 'firecrackerTower', 'firespitter', 'goldStorage', 'heroHunter', 'hiddenTesla',
-        'hotCandle', 'infernoTower', 'logger', 'longshot', 'monolith',
+        'hotCandle', 'infernoTower', 'monolith',
         'mortar', 'multiArcherTower', 'multiGearTower', 'revengeTower', 'ricochetCannon',
-        'scattershot', 'smasher', 'spikyTower', 'storages', 'spellTower', 'superWizardTower', 'townHall',
+        'scattershot', 'spikyTower', 'storages', 'spellTower', 'superWizardTower', 'townHall',
         'wizardTower', 'xBow'
     ];
     for (const def of defensesList) {
@@ -470,6 +500,24 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         count++;
         if (!(key in enKeysMap)) {
             errors.push(`[ERROR] Missing defense entity key in en.json: ${key}`);
+        }
+    }
+
+    const guardiansList = ['logger', 'longshot', 'smasher'];
+    for (const guardian of guardiansList) {
+        const key = `entities.guardians.${guardian}`;
+        count++;
+        if (!(key in enKeysMap)) {
+            errors.push(`[ERROR] Missing guardian entity key in en.json: ${key}`);
+        }
+    }
+
+    const spellsList = ['earthquake', 'lightning'];
+    for (const spell of spellsList) {
+        const key = `entities.spells.${spell}`;
+        count++;
+        if (!(key in enKeysMap)) {
+            errors.push(`[ERROR] Missing spell entity key in en.json: ${key}`);
         }
     }
 
@@ -528,7 +576,6 @@ function auditUnusedKeys(enKeysMap, codeFiles, usedKeysInCode) {
         'views.equipment.',
         'views.changelog.type.',
         'views.income.shortcuts.',
-        'views.income.starBonus.event',
         'views.income.supercellEvents.',
         'app.description',
         'time.'
@@ -624,7 +671,7 @@ function runValidatorCli() {
     }
 
     console.log('\n--- Canonical en.json Duplicate String Audit ---');
-    const { unauthorizedDuplicates, caseDiscrepancies } = findDuplicateEnStrings(enKeysMap, ALLOWED_DUPLICATE_KEYS);
+    const { unauthorizedDuplicates, caseDiscrepancies, nearDuplicates } = findDuplicateEnStrings(enKeysMap, ALLOWED_DUPLICATE_KEYS);
     if (unauthorizedDuplicates.length > 0) {
         hasErrors = true;
         console.error(`[ERROR] Found ${unauthorizedDuplicates.length} unauthorized duplicate string value(s) in en.json:`);
@@ -637,6 +684,12 @@ function runValidatorCli() {
         console.error(`[ERROR] Found ${caseDiscrepancies.length} accidental case variation(s) in en.json:`);
         caseDiscrepancies.forEach(cd => {
             console.error(`   - Variations [${cd.variations.join(', ')}] across keys: ${cd.keys.join(', ')}`);
+        });
+    } else if (nearDuplicates.length > 0) {
+        hasErrors = true;
+        console.error(`[ERROR] Found ${nearDuplicates.length} punctuation/whitespace near-duplicate string value(s) in en.json:`);
+        nearDuplicates.forEach(nd => {
+            console.error(`   - Variations [${nd.variations.join(', ')}] across keys: ${nd.keys.join(', ')}`);
         });
     } else {
         console.log('[OK] 0 unauthorized duplicate strings in en.json (all duplicate values strictly allowlisted).');
@@ -774,6 +827,13 @@ function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes 
             hasErrors = true;
         }
 
+        const langKeysMap = getAllKeys(data);
+        const integrityIssues = findDictionaryIntegrityIssues(lang, langKeysMap);
+        if (integrityIssues.length > 0) {
+            errors.push(...integrityIssues);
+            hasErrors = true;
+        }
+
         if (lang === 'en') {
             report.push({
                 lang,
@@ -787,8 +847,6 @@ function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes 
             });
             continue;
         }
-
-        const langKeysMap = getAllKeys(data);
 
         if (Object.keys(langKeysMap).length === 0) {
             hasErrors = true;

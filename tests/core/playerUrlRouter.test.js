@@ -143,35 +143,4 @@ describe('Player URL Router Suite', () => {
             globalThis.window = originalWindow;
         }
     });
-
-    test('verifies urlTag bootstrap prioritizes cached recent partitions and switches active player', async () => {
-        const { loadPlayerData, updateSavedPlayerTags } = await import('../../js/core/playerStorage.js');
-        const { getPlayerStorageKey } = await import('../../js/core/storageKeys.js');
-        const { state, getDefaultPlayerState } = await import('../../js/core/state.js');
-        const { switchActivePlayer } = await import('../../js/core/stateManager.js');
-
-        const testTag = '8PJYGUJC';
-        const samplePlayer = getDefaultPlayerState();
-        samplePlayer.playerProfile = { name: 'Chief', tag: `#${testTag}` };
-
-        if (!state.allPlayersData) state.allPlayersData = {};
-        if (!state.savedPlayerTags) state.savedPlayerTags = [];
-        if (!state.uiSettings) state.uiSettings = {};
-
-        try {
-            localStorage.setItem(getPlayerStorageKey(testTag), JSON.stringify(samplePlayer));
-            const cached = loadPlayerData(testTag);
-            assert.ok(cached);
-            assert.equal(cached.playerProfile.name, 'Chief');
-
-            state.allPlayersData[testTag] = cached;
-            updateSavedPlayerTags(testTag);
-            switchActivePlayer(testTag);
-
-            assert.equal(state.savedPlayerTags[0], testTag);
-            assert.equal(state.playerProfile?.name, 'Chief');
-        } finally {
-            localStorage.removeItem(getPlayerStorageKey(testTag));
-        }
-    });
 });

@@ -19,6 +19,7 @@ globalThis.fetch = (url) => {
 
 import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
+import { getMaxSpellLevel } from '../../js/domain/damage/damageFormulas.js';
 import {
     damageCalcState,
     resetDamageCalcState
@@ -91,28 +92,35 @@ test('Damage Calculator Sync Service Suite', async (t) => {
     });
 
     await t.test('syncPlayerVillageData caps own spells to target Town Hall while keeping CC spells uncapped', () => {
+        const maxLightning = getMaxSpellLevel('lightning');
+        const maxEarthquake = getMaxSpellLevel('earthquake');
+        const th16Lightning = getMaxSpellLevel('lightning', 16);
+        const th16Earthquake = getMaxSpellLevel('earthquake', 16);
+        const th12Lightning = getMaxSpellLevel('lightning', 12);
+        const th12Earthquake = getMaxSpellLevel('earthquake', 12);
+
         syncPlayerVillageData({
             townHallLevel: 16,
             spells: [
-                { name: 'Lightning Spell', level: 14 },
-                { name: 'Earthquake Spell', level: 8 }
+                { name: 'Lightning Spell', level: maxLightning },
+                { name: 'Earthquake Spell', level: maxEarthquake }
             ]
         });
 
-        assert.equal(damageCalcState.offense.spells.lightning, 13);
-        assert.equal(damageCalcState.zapQuake.lightningLevel, 13);
-        assert.equal(damageCalcState.offense.spells.earthquake, 8);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
-        assert.equal(damageCalcState.offense.ccSpells.earthquake, 8);
+        assert.equal(damageCalcState.offense.spells.lightning, th16Lightning);
+        assert.equal(damageCalcState.zapQuake.lightningLevel, th16Lightning);
+        assert.equal(damageCalcState.offense.spells.earthquake, th16Earthquake);
+        assert.equal(damageCalcState.offense.ccSpells.lightning, maxLightning);
+        assert.equal(damageCalcState.offense.ccSpells.earthquake, maxEarthquake);
 
         // Switching to a lower TH without spells payload clamps over-TH spells down
         syncPlayerVillageData({
             townHallLevel: 12
         });
-        assert.equal(damageCalcState.offense.spells.lightning, 9);
-        assert.equal(damageCalcState.offense.spells.earthquake, 5);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
-        assert.equal(damageCalcState.offense.ccSpells.earthquake, 8);
+        assert.equal(damageCalcState.offense.spells.lightning, th12Lightning);
+        assert.equal(damageCalcState.offense.spells.earthquake, th12Earthquake);
+        assert.equal(damageCalcState.offense.ccSpells.lightning, maxLightning);
+        assert.equal(damageCalcState.offense.ccSpells.earthquake, maxEarthquake);
     });
 
     await t.test('syncPlayerVillageData normalizes camelCase hero equipment keys and respects checked flag', () => {

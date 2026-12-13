@@ -65,7 +65,7 @@ function calculateIncomeChips(year, month) {
                 glowy: Math.round(income.glowy),
                 starry: Math.round(income.starry),
             };
-            const translatedName = translate(incomeSource.nameI18nKey);
+            const translatedName = translate(incomeSource.nameI18nKey, incomeSource.nameI18nArgs);
             const chip = createIncomeChip(translatedName, incomeSource.className, { type: sourceId, instance: i + 1, ...roundedIncome }, month, year, null);
 
             if (!groupedChips[sourceId]) {
@@ -263,7 +263,7 @@ export function renderIncomeChips(year, month) {
                 const rawCustom = data.customType || translate(incomeSource.nameI18nKey);
                 displayName = rawCustom.toLowerCase() === 'custom' || rawCustom.toLowerCase() === 'extras' ? 'Extras' : rawCustom;
             } else {
-                displayName = translate(incomeSource.nameI18nKey);
+                displayName = translate(incomeSource.nameI18nKey, incomeSource.nameI18nArgs);
             }
             const chip = createIncomeChip(displayName, incomeSource.className, data, month, year, data.id);
             chip.classList.add('custom-chip-in-container');

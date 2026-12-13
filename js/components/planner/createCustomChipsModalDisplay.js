@@ -5,6 +5,7 @@ import { translate } from '../../i18n/translator.js';
 import { CUSTOM_CHIP_LIMITS } from '../../core/constants.js';
 import { state } from '../../core/state.js';
 
+import { normalizeStarBonusMultiplier } from '../../domain/income/starBonusIncome.js';
 import { convertOres, findOptimalConversionSchedule, getBaseIncome, getUpgradeRequirements } from '../../domain/income/prospectorManager.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
@@ -97,9 +98,9 @@ export function updatePerChipRewardsPreview() {
         case 'starBonus': {
             const multiplierSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('custom-chip-star-bonus-multiplier'));
             if (multiplierSelect) {
-                const multiplier = multiplierSelect.value;
+                const multiplier = normalizeStarBonusMultiplier(multiplierSelect.value);
                 const baseIncome = getSourceById('starBonus')?.getBaseIncome(state) || { shiny: 0, glowy: 0, starry: 0 };
-                const multValue = Number(multiplier.replace('x', '')) || 1;
+                const multValue = multiplier === '4x' ? 4 : 2;
                 shiny = baseIncome.shiny * multValue;
                 glowy = baseIncome.glowy * multValue;
                 starry = baseIncome.starry * multValue;
@@ -311,7 +312,7 @@ export function prefillModalInputs(type) {
 
         case 'starBonus': {
             const multiplierSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('custom-chip-star-bonus-multiplier'));
-            if (multiplierSelect) multiplierSelect.value = settings.multiplier || '2x';
+            if (multiplierSelect) multiplierSelect.value = normalizeStarBonusMultiplier(settings.multiplier);
             setVal('custom-chip-star-bonus-count', settings.count || 1);
             setChecked('custom-chip-star-bonus-monthly', settings.monthly || false);
             break;

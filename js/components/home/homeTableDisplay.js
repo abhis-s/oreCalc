@@ -82,7 +82,7 @@ function ensureTableRows(tableBody, state) {
 
         const nameCell = document.createElement('div');
         nameCell.className = 'income-table-cell';
-        setTranslatedText(nameCell, sourceConfig.nameI18nKey);
+        setTranslatedText(nameCell, sourceConfig.nameI18nKey, sourceConfig.nameI18nArgs);
 
         const shinyCell = document.createElement('div');
         shinyCell.className = 'income-table-cell income-table-value calculated';
@@ -173,10 +173,18 @@ export function renderHomeIncomeTable(state) {
                 if (nameCell.dataset.i18n !== sourceConfig.nameI18nKey) {
                     nameCell.dataset.i18n = sourceConfig.nameI18nKey;
                 }
+                if (sourceConfig.nameI18nArgs) {
+                    nameCell.dataset.i18nArgs = JSON.stringify(sourceConfig.nameI18nArgs);
+                } else {
+                    delete nameCell.dataset.i18nArgs;
+                }
             } else if (nameCell.setAttribute) {
                 nameCell.setAttribute('data-i18n', sourceConfig.nameI18nKey);
+                if (sourceConfig.nameI18nArgs) {
+                    nameCell.setAttribute('data-i18n-args', JSON.stringify(sourceConfig.nameI18nArgs));
+                }
             }
-            const translatedName = translate(sourceConfig.nameI18nKey);
+            const translatedName = translate(sourceConfig.nameI18nKey, sourceConfig.nameI18nArgs);
             if (nameCell.textContent !== translatedName) {
                 nameCell.textContent = translatedName;
             }

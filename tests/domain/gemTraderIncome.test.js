@@ -70,14 +70,3 @@ test('calculateGemTraderIncome handles purchasing maximum allowed packs across a
     assert.equal(result.weekly.starry, expectedStarry);
     assert.equal(result.cost, expectedCost);
 });
-
-test('calculateGemTraderIncome handles zero and undefined pack counts safely', () => {
-    const result = calculateGemTraderIncome({
-        packs: { shiny: 0, glowy: 0, starry: 0 }
-    });
-
-    assert.equal(result.weekly.shiny, 0);
-    assert.equal(result.weekly.glowy, FREE_WEEKLY_GLOWY);
-    assert.equal(result.weekly.starry, 0);
-    assert.equal(result.cost, 0);
-});

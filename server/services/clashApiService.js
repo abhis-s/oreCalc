@@ -2,14 +2,52 @@ const https = require('https');
 const { db } = require('./firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('./cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('./circuitBreaker.js');
+const { outageState } = require('./alertThrottle.js');
 const { isValidTag } = require('../utils/validation.js');
 
 const httpsAgent = /** @type {any} */ (new https.Agent({
     keepAlive: true,
     maxSockets: 64,
     keepAliveMsecs: 30000,
-    timeout: 60000
+        timeout: 60000
 }));
+
+/**
+ * Builds response headers for stale or Firestore fallback payloads,
+ * signaling upstream 503 maintenance when active.
+ *
+ * @param {string|null|undefined} [etag=null] - Cached ETag identifier.
+ * @param {number|null|undefined} [upstreamStatus=null] - Upstream HTTP status code.
+ * @returns {Record<string, string>} Response headers map.
+ */
+function buildStaleFallbackHeaders(etag = null, upstreamStatus = null) {
+    /** @type {Record<string, string>} */
+    const headers = {
+        'Cache-Control': 'public, max-age=0, must-revalidate'
+    };
+    if (etag) {
+        headers['ETag'] = `"${etag}"`;
+    }
+    if (upstreamStatus === 503 || outageState.is503Active) {
+        headers['X-Clash-Api-Status'] = 'inMaintenance';
+    }
+    return headers;
+}
+
+/**
+ * Sends a cached/Firestore fallback response with standardized headers.
+ *
+ * @param {import('express').Response} res - Express response object.
+ * @param {any} data - Cached JSON payload.
+ * @param {{ etag?: string|null, upstreamStatus?: number|null }} [options={}] - Fallback metadata options.
+ */
+function sendStaleFallback(res, data, { etag = null, upstreamStatus = null } = {}) {
+    const headers = buildStaleFallbackHeaders(etag, upstreamStatus);
+    for (const [key, value] of Object.entries(headers)) {
+        res.setHeader(key, value);
+    }
+    return res.json(data);
+}
 
 /**
  * Formats and sends standardized error JSON responses for upstream Supercell API failures.
@@ -91,10 +129,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                 return {
                     status: 200,
                     body: actualStaleData,
-                    headers: {
-                        'Cache-Control': 'public, max-age=0, must-revalidate',
-                        ...(stale.etag ? { 'ETag': `"${stale.etag}"` } : {})
-                    }
+                    headers: buildStaleFallbackHeaders(stale.etag)
                 };
             }
         }
@@ -173,10 +208,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                     return {
                         status: 200,
                         body: actualStaleData,
-                        headers: {
-                            'Cache-Control': 'public, max-age=0, must-revalidate',
-                            ...(stale.etag ? { 'ETag': `"${stale.etag}"` } : {})
-                        }
+                        headers: buildStaleFallbackHeaders(stale.etag)
                     };
                 }
             }
@@ -251,10 +283,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                     return {
                         status: 200,
                         body: actualStaleData,
-                        headers: {
-                            'Cache-Control': 'public, max-age=0, must-revalidate',
-                            ...(stale.etag ? { 'ETag': `"${stale.etag}"` } : {})
-                        }
+                        headers: buildStaleFallbackHeaders(stale.etag, response.status)
                     };
                 }
             }
@@ -298,6 +327,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
 
 module.exports = {
     httpsAgent,
+    sendStaleFallback,
     sendStandardizedUpstreamError,
     getClanWarLogInternal
 };

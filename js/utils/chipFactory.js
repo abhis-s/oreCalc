@@ -3,6 +3,8 @@ import { translate } from '../i18n/translator.js';
 
 import { state } from '../core/state.js';
 
+import { isStarBonusMultiplierType } from '../domain/income/starBonusIncome.js';
+
 import { attachChipPointerListeners } from './chipPointerManager.js';
 import { formatDate, getScheduleDates } from './dateUtils.js';
 import { formatNumber } from './numberFormatter.js';
@@ -126,13 +128,13 @@ export function createIncomeChip(text, className, data, month, year, id = null) 
             chip.classList.add('calendar-chip', 'no-icon');
             const rawCustom = data.customType || translate('views.planner.createCustomChipsModal.typeExtras');
             const capitalizedCustom = rawCustom.toLowerCase() === 'custom' || rawCustom.toLowerCase() === 'extras' ? 'EXTRA' : rawCustom;
-            const fullName = isCustomType ? capitalizedCustom : translate(incomeSource?.nameI18nKey || `views.income.${data.type}.title`);
+            const fullName = isCustomType ? capitalizedCustom : translate(incomeSource?.nameI18nKey || `views.income.${data.type}.title`, incomeSource?.nameI18nArgs);
             chipText.textContent = getShortName(data.type, fullName);
         }
     }
 
     // Special badge for multiplier events or war results
-    if (data.type && data.type.startsWith('starBonus') && data.type.endsWith('x')) {
+    if (isStarBonusMultiplierType(data.type)) {
         const badge = document.createElement('span');
         badge.classList.add('chip-badge');
         badge.textContent = data.type.substring('starBonus'.length);
@@ -209,8 +211,11 @@ export function createIncomeChip(text, className, data, month, year, id = null) 
         chipName.textContent = rawCustom.toLowerCase() === 'custom' || rawCustom.toLowerCase() === 'extras' ? 'Extras' : rawCustom;
     } else {
         const nameKey = incomeSource?.nameI18nKey || `views.income.${data.type}.title`;
-        chipName.textContent = translate(nameKey);
+        chipName.textContent = translate(nameKey, incomeSource?.nameI18nArgs);
         chipName.dataset.i18n = nameKey;
+        if (incomeSource?.nameI18nArgs) {
+            chipName.dataset.i18nArgs = JSON.stringify(incomeSource.nameI18nArgs);
+        }
     }
     tooltipContent.appendChild(chipName);
 
@@ -348,7 +353,7 @@ export function createOverflowChip(count, aggregatedData, type, className) {
         displayName = translate('views.planner.createCustomChipsModal.typeExtras');
     } else {
         const incomeSource = getSourceById(type);
-        displayName = translate(incomeSource?.nameI18nKey || `views.income.${type}.title`);
+        displayName = translate(incomeSource?.nameI18nKey || `views.income.${type}.title`, incomeSource?.nameI18nArgs);
     }
     chipName.textContent = translate('views.income.ores.moreOf', { count: count, displayName: displayName });
     tooltipContent.appendChild(chipName);
@@ -444,7 +449,7 @@ export function renderIncomeChipsLegend(legendContainer) {
 
         const legendTextSpan = document.createElement('span');
         legendTextSpan.classList.add('legend-text');
-        legendTextSpan.textContent = translate(item.nameI18nKey);
+        legendTextSpan.textContent = translate(item.nameI18nKey, item.nameI18nArgs);
         legendItemDiv.appendChild(legendTextSpan);
 
         legendItemDiv.addEventListener('mouseenter', () => {
@@ -515,14 +520,19 @@ export function renderIncomeChipsLegend(legendContainer) {
     processLegendItem(customLegendItem);
 }
 
+const SHORTCUT_FALLBACK_KEYS = Object.freeze({
+    cwl: 'views.income.cwl.title',
+    gemTrader: 'views.income.ores.gem'
+});
+
 function getShortName(type, fullName) {
-    const key = `views.income.shortcuts.${type}`;
+    const key = SHORTCUT_FALLBACK_KEYS[type] || `views.income.shortcuts.${type}`;
     const translated = translate(key);
     if (translated && translated !== key) {
         return translated.startsWith('[EN] ') ? translated.substring(5) : translated;
     }
     if (type === 'starBonus') return 'SB';
-    if (type && type.startsWith('starBonus') && type.endsWith('x')) {
+    if (isStarBonusMultiplierType(type)) {
         return type.substring('starBonus'.length) + ' SB';
     }
     if (type === 'raidMedalTrader') return 'Raid';

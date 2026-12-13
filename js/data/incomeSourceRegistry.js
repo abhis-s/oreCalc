@@ -20,11 +20,7 @@ const resolvedEventPassAvailableMonths = resolveEventPassAvailableMonths(
 
 export const CANONICAL_CHIP_PRIORITY_ORDER = Object.freeze([
     'starBonus2x',
-    'starBonus3x',
     'starBonus4x',
-    'starBonus5x',
-    'starBonus6x',
-    'starBonus7x',
     'starBonus',
     'prospector',
     'cwl',
@@ -141,7 +137,8 @@ export const incomeData = Object.freeze({
         subCategories: [
             {
                 id: 'starBonus2x',
-                nameI18nKey: 'views.income.starBonus.event2x',
+                nameI18nKey: 'views.income.starBonus.event',
+                nameI18nArgs: { multiplier: 2 },
                 type: 'starBonus2x',
                 className: 'star-bonus-2x',
                 schedule: { type: 'custom' },
@@ -168,7 +165,8 @@ export const incomeData = Object.freeze({
             },
             {
                 id: 'starBonus4x',
-                nameI18nKey: 'views.income.starBonus.event4x',
+                nameI18nKey: 'views.income.starBonus.event',
+                nameI18nArgs: { multiplier: 4 },
                 type: 'starBonus4x',
                 className: 'star-bonus-4x',
                 schedule: { type: 'custom' },
@@ -415,7 +413,7 @@ export const incomeData = Object.freeze({
         cardConfig: {
             containerId: 'orecalc-income-cwl-card',
             idPrefix: 'cwl',
-            timeframes: ['perHit', { key: 'monthly', labelKey: 'time.monthlyAvg' }],
+            timeframes: [{ key: 'perHit', labelKey: 'time.perAttack' }, { key: 'monthly', labelKey: 'time.monthlyAvg' }],
         },
         getIncome: (state) => getDerivedSourceIncome(state, 'cwl', 'perEvent'),
         getCount: (state) => state.income.cwl?.hitsPerSeason || 0,
@@ -527,26 +525,6 @@ export function getSourceById(id) {
         if (incomeData[key].subCategories) {
             const found = incomeData[key].subCategories.find(sub => sub.id === id);
             if (found) return found;
-        }
-    }
-
-    if (id.startsWith('starBonus') && id.length > 9) {
-        const multiplierStr = id.substring(9);
-        const match = /^(\d+)x$/.exec(multiplierStr);
-        if (match) {
-            const mult = Number(match[1]);
-            if (mult > 0) {
-                return {
-                    id: id,
-                    nameI18nKey: `views.income.starBonus.event${multiplierStr}`,
-                    type: id,
-                    className: `star-bonus-${multiplierStr}`,
-                    schedule: { type: 'custom' },
-                    getSVGUrl: (state) => incomeData.starBonus.getSVGUrl(state),
-                    getIncome: (state) => multiplyOres(getDerivedSourceIncome(state, 'starBonus', 'baseDaily'), mult),
-                    isValidDate: () => true
-                };
-            }
         }
     }
 

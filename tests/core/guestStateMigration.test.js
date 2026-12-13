@@ -61,8 +61,7 @@ if (typeof globalThis.customElements === 'undefined') {
 const stateModule = await import('../../js/core/state.js');
 const { getDefaultState, getDefaultPlayerState, initializeState } = stateModule;
 const { processPlayerDataResponse } = await import('../../js/services/serverResponseHandler.js');
-const { loadState, saveState } = await import('../../js/core/localStorageManager.js');
-const { removePlayerTag } = await import('../../js/core/playerStorage.js');
+const { loadState } = await import('../../js/core/localStorageManager.js');
 
 beforeEach(() => {
     localStorageStore.clear();
@@ -358,34 +357,6 @@ test('deterministic removal of DEFAULT0 occurs in both updateOrder: true and upd
     assert.equal(stateModule.state.allPlayersData['DEFAULT0'], undefined);
     assert.equal(localStorage.getItem('oreCalc_player_DEFAULT0'), null);
     assert.ok(stateModule.state.savedPlayerTags.includes('PRO2'));
-});
-
-test('clean re-seeding of DEFAULT0 when all real players are deleted', () => {
-    stateModule.state.savedPlayerTags = ['REAL1', 'REAL2'];
-    stateModule.state.allPlayersData = {
-        REAL1: { ...getDefaultPlayerState(), playerProfile: { name: 'One', tag: 'REAL1' } },
-        REAL2: { ...getDefaultPlayerState(), playerProfile: { name: 'Two', tag: 'REAL2' } }
-    };
-    saveState(stateModule.state, true);
-
-    removePlayerTag('REAL1');
-    assert.deepEqual(stateModule.state.savedPlayerTags, ['REAL2']);
-    assert.ok(stateModule.state.allPlayersData['REAL2']);
-    assert.equal(stateModule.state.allPlayersData['REAL1'], undefined);
-
-    removePlayerTag('REAL2');
-
-    assert.deepEqual(stateModule.state.savedPlayerTags, ['DEFAULT0']);
-    assert.ok(stateModule.state.allPlayersData['DEFAULT0']);
-    assert.equal(stateModule.state.playerProfile, null);
-    assert.ok(stateModule.state.heroes);
-    assert.ok(stateModule.state.storedOres);
-
-    const diskTags = JSON.parse(localStorage.getItem('clashCalc_playerTags') || localStorage.getItem('oreCalc_playerTags') || '[]');
-    assert.deepEqual(diskTags, ['DEFAULT0']);
-    assert.ok(localStorage.getItem('clashCalc_player_DEFAULT0') || localStorage.getItem('oreCalc_player_DEFAULT0'));
-    assert.equal(localStorage.getItem('clashCalc_player_REAL2'), null);
-    assert.equal(localStorage.getItem('oreCalc_player_REAL2'), null);
 });
 
 test('loadState sanitization strips DEFAULT0 from multi-tag arrays in localStorage', () => {

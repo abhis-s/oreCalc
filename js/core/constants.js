@@ -40,18 +40,6 @@ export const STORAGE_GOAL_PRESETS = Object.freeze({
     NONE: 'none'
 });
 
-export const STORAGE_STEPS = Object.freeze({
-    shiny: 100,
-    glowy: 10,
-    starry: 1
-});
-
-export const MEDAL_STEPS = Object.freeze({
-    raidMedals: 50,
-    bonusTrackMedals: 40,
-    purchasedMedals: 50
-});
-
 export const CUSTOM_CHIP_LIMITS = Object.freeze({
     shiny: { max: 25000, maxlength: 5 },
     glowy: { max: 2500, maxlength: 4 },
@@ -121,15 +109,6 @@ export const STORAGE_KEY_MAP = Object.freeze({
         canonical: 'clashCalc_migratedUserId',
         legacy: 'oreCalc_migratedUserId'
     })
-});
-
-export const STORAGE_KEYS = Object.freeze({
-    STATE: 'oreCalculatorState',
-    APP_VERSION: 'oreCalc_appVersion',
-    USER_ID: 'oreCalc_userId',
-    PLAYER_PREFIX: 'oreCalc_player_',
-    MIGRATED_TO_CLASHCALC: 'oreCalc_migratedToClashCalc',
-    MIGRATED_USER_ID: 'oreCalc_migratedUserId'
 });
 
 export const MOTION_DURATION_INSTANT_MS = 100;

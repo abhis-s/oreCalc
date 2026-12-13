@@ -4,7 +4,7 @@ const { extractAuthUser } = require('../middleware/authMiddleware.js');
 const { db, FieldValue } = require('../services/firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
+const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
 
 const router = express.Router();
 router.use(extractAuthUser);
@@ -95,16 +95,13 @@ router.get('/players/:playerTag', async (req, res) => {
             console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for player ${cleanedTag}`);
             const stale = getCachedData(cacheKey, true);
             if (stale) {
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
             try {
                 const doc = await db.collection('playersCache').doc(cleanedTag.toUpperCase()).get();
                 if (doc.exists) {
                     const snap = doc.data();
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.playerData);
+                    return sendStaleFallback(res, snap.playerData);
                 }
             } catch (dbError) {
                 console.error(`[Circuit Breaker] Firestore fallback failed for player ${cleanedTag}:`, dbError);
@@ -157,9 +154,7 @@ router.get('/players/:playerTag', async (req, res) => {
 
             if (stale) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE player data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
 
             try {
@@ -167,8 +162,7 @@ router.get('/players/:playerTag', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for player ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.playerData);
+                    return sendStaleFallback(res, snap.playerData);
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);
@@ -213,9 +207,7 @@ router.get('/players/:playerTag', async (req, res) => {
             const stale = getCachedData(cacheKey, true);
             if (stale) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE player data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
             }
 
             try {
@@ -223,8 +215,7 @@ router.get('/players/:playerTag', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for player ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.playerData);
+                    return sendStaleFallback(res, snap.playerData, { upstreamStatus: response.status });
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);

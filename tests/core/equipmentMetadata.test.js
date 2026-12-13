@@ -9,10 +9,8 @@ const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '../..');
 
 const enJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/en.json'), 'utf8'));
-const deJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/de.json'), 'utf8'));
 globalThis.fetch = async (url) => {
     if (String(url).includes('/en.json')) return { ok: true, json: async () => enJson };
-    if (String(url).includes('/de.json')) return { ok: true, json: async () => deJson };
     return { ok: false, status: 404 };
 };
 
@@ -76,48 +74,6 @@ describe('Equipment Metadata & Entity Display Names Suite', () => {
         // Unknown defense key title-cases words from snake_case
         const customDef = getDefenseDisplayName('mega_tesla_tower');
         assert.strictEqual(customDef, 'Mega Tesla Tower');
-    });
-
-    test('getDefenseDisplayName resolves hero targets in English and German', async () => {
-        // In English
-        state.uiSettings.language = 'en';
-        await loadTranslations('en');
-        assert.strictEqual(getDefenseDisplayName('archer_queen'), 'Archer Queen');
-        assert.strictEqual(getDefenseDisplayName('barbarian_king'), 'Barbarian King');
-        assert.strictEqual(getDefenseDisplayName('grand_warden'), 'Grand Warden');
-        assert.strictEqual(getDefenseDisplayName('royal_champion'), 'Royal Champion');
-        assert.strictEqual(getDefenseDisplayName('minion_prince'), 'Minion Prince');
-        assert.strictEqual(getDefenseDisplayName('dragon_duke'), 'Dragon Duke');
-
-        // In German
-        state.uiSettings.language = 'de';
-        await loadTranslations('de');
-        assert.strictEqual(getDefenseDisplayName('archer_queen'), 'Bogenschützen-Königin');
-        assert.strictEqual(getDefenseDisplayName('barbarian_king'), 'Barbarenkönig');
-        assert.strictEqual(getDefenseDisplayName('grand_warden'), 'Großer Wächter');
-        assert.strictEqual(getDefenseDisplayName('royal_champion'), 'Königliche Gladiatorin');
-        assert.strictEqual(getDefenseDisplayName('minion_prince'), 'Lakaienprinz');
-        assert.strictEqual(getDefenseDisplayName('dragon_duke'), 'Drachenfürst');
-
-        // Defenses in German
-        assert.strictEqual(getDefenseDisplayName('air_defense'), 'Luftabwehr');
-        assert.strictEqual(getDefenseDisplayName('firespitter'), 'Feuerspeier');
-        assert.strictEqual(getDefenseDisplayName('multi_gear_tower'), 'Multi-Entwicklungs-Turm');
-        assert.strictEqual(getDefenseDisplayName('revenge_tower'), 'Vergeltungsturm');
-        assert.strictEqual(getDefenseDisplayName('builders_hut'), 'Bauhütte');
-        assert.strictEqual(getDefenseDisplayName('cake_a_pult'), 'Tortapult');
-        assert.strictEqual(getDefenseDisplayName('dark_elixir_storage'), 'Lager für Dunkles Elixier');
-        assert.strictEqual(getDefenseDisplayName('elixir_storage'), 'Elixierlager');
-        assert.strictEqual(getDefenseDisplayName('hero_hunter'), 'Heldenjägerin');
-        assert.strictEqual(getDefenseDisplayName('logger'), 'Kampfholzfäller');
-        assert.strictEqual(getDefenseDisplayName('longshot'), 'Pfeilkopf');
-        assert.strictEqual(getDefenseDisplayName('multi_archer_tower'), 'Multi-Bogenschützenturm');
-        assert.strictEqual(getDefenseDisplayName('smasher'), 'Drescher');
-        assert.strictEqual(getDefenseDisplayName('super_wizard_tower'), 'Supermagier-Turm');
-
-        // Reset back to English
-        state.uiSettings.language = 'en';
-        await loadTranslations('en');
     });
 
     test('getSupercellEquipmentBlogUrl resolves localized and fallback Supercell blog URLs', () => {

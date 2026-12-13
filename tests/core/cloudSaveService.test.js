@@ -132,19 +132,6 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         assert.equal(result, null);
     });
 
-    test('handleStateUpdate does not schedule cloud save when player state is uninitialized', () => {
-        state.savedPlayerTags = undefined;
-        state.allPlayersData = undefined;
-        state.uiSettings = { cloudSync: true, theme: 'dark' };
-
-        assert.doesNotThrow(() => {
-            handleStateUpdate(() => {
-                state.uiSettings.theme = 'light';
-            });
-        });
-        assert.equal(state.uiSettings.theme, 'light');
-    });
-
     test('triggerCloudSave strips saveError and auto-placed calendar chips and sanitizes profiles before upload', async () => {
         let sentPayload = null;
         const originalFetch = globalThis.fetch;

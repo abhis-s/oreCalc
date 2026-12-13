@@ -404,7 +404,7 @@ export function updateGhostAutocomplete(ghostEl, inputVal, autocomplete) {
 }
 
 /** @type {Record<string, string>} Scope label translation keys */
-export const SCOPE_TRANSLATION_KEYS = {
+const SCOPE_TRANSLATION_KEYS = {
     all: 'views.heroJourney.filters.filterAll',
     villages: 'nav.views.hub.villages',
     equipment: 'nav.equipment',

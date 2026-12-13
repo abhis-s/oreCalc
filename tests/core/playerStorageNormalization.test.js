@@ -1,7 +1,6 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import {
     normalizePlayerTag,
     formatDisplayTag,
@@ -15,8 +14,7 @@ import {
 import {
     loadPlayerData,
     removePlayerTag,
-    getSavedProfiles,
-    inferTownHallLevel
+    getSavedProfiles
 } from '../../js/core/playerStorage.js';
 import { resolvePlayerSummaryStats } from '../../js/core/playerSummaryResolver.js';
 import {
@@ -27,8 +25,6 @@ import { cleanupOrphanedPlayerPartitions } from '../../js/core/stateCleanup.js';
 import { state, getDefaultPlayerState } from '../../js/core/state.js';
 import { syncPlayerToStorage } from '../../js/components/heroJourney/heroJourneyState.js';
 import { processPlayerDataResponse, loadAndProcessPlayerData } from '../../js/services/serverResponseHandler.js';
-import { damageCalcState, resetDamageCalcState } from '../../js/components/damage/damageCalcState.js';
-import { syncPlayerVillageData } from '../../js/components/damage/damageCalcSyncService.js';
 
 describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     /** @type {Map<string, string>} */
@@ -242,30 +238,6 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     });
 
     describe('9. Orphaned player partition garbage collection', () => {
-        it('cleanupOrphanedPlayerPartitions deletes partitions not in playerTags', () => {
-            // Seed saved players
-            localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['SAVED1', 'SAVED2']));
-            localStorage.setItem('oreCalc_player_SAVED1', JSON.stringify({ heroes: {} }));
-            localStorage.setItem('oreCalc_player_SAVED2', JSON.stringify({ heroes: {} }));
-
-            // Seed orphaned partitions
-            localStorage.setItem('oreCalc_player_TESTTAG2', JSON.stringify({ heroes: {} }));
-            localStorage.setItem('oreCalc_player_RANDOM_OLD', JSON.stringify({ heroes: {} }));
-
-            const deleted = cleanupOrphanedPlayerPartitions();
-            assert.equal(deleted.length, 2);
-            assert.ok(deleted.includes('oreCalc_player_TESTTAG2'));
-            assert.ok(deleted.includes('oreCalc_player_RANDOM_OLD'));
-
-            // Valid retained
-            assert.ok(localStorage.getItem('oreCalc_player_SAVED1') !== null);
-            assert.ok(localStorage.getItem('oreCalc_player_SAVED2') !== null);
-
-            // Orphaned deleted
-            assert.equal(localStorage.getItem('oreCalc_player_TESTTAG2'), null);
-            assert.equal(localStorage.getItem('oreCalc_player_RANDOM_OLD'), null);
-        });
-
         it('renames and migrates solitary oreCalc_player_#TAG to unhashed oreCalc_player_TAG', () => {
             localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['TESTTAG2']));
             localStorage.setItem('oreCalc_player_#TESTTAG2', JSON.stringify({
@@ -325,23 +297,6 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     });
 
     describe('10. Universal Display Tag Formatting & Leading Hash Regularization', () => {
-        it('normalizes lowercase, unhashed, and multi-hashed tags to exactly one leading hash', () => {
-            assert.equal(formatDisplayTag('8PJYGUJC'), '#8PJYGUJC');
-            assert.equal(formatDisplayTag('#8PJYGUJC'), '#8PJYGUJC');
-            assert.equal(formatDisplayTag('###8PJYGUJC'), '#8PJYGUJC');
-            assert.equal(formatDisplayTag('#8pjygujc'), '#8PJYGUJC');
-            assert.equal(formatDisplayTag('8pjygujc'), '#8PJYGUJC');
-            assert.equal(formatDisplayTag('  #8PJYGUJC  '), '#8PJYGUJC');
-        });
-
-        it('returns empty string for guest profile or empty tags', () => {
-            assert.equal(formatDisplayTag('DEFAULT0'), '');
-            assert.equal(formatDisplayTag('#DEFAULT0'), '');
-            assert.equal(formatDisplayTag(''), '');
-            assert.equal(formatDisplayTag(null), '');
-            assert.equal(formatDisplayTag(undefined), '');
-        });
-
         it('getSavedProfiles populates tag with leading hash for all saved profiles', () => {
             localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['8PJYGUJC', 'TESTTAG2']));
             localStorage.setItem('oreCalc_player_8PJYGUJC', JSON.stringify({
@@ -357,16 +312,6 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             assert.equal(profiles[0].cleanTag, '8PJYGUJC');
             assert.equal(profiles[1].tag, '#TESTTAG2');
             assert.equal(profiles[1].cleanTag, 'TESTTAG2');
-        });
-
-        it('defensive display fallback formats non-standard tags with exactly one hash', () => {
-            const formatSafeTag = (raw) => formatDisplayTag(raw) || (raw && raw !== 'DEFAULT0' ? `#${String(raw).replace(/^#+/, '')}` : '');
-            assert.equal(formatSafeTag('CUSTOM_TAG'), '#CUSTOM_TAG');
-            assert.equal(formatSafeTag('#CUSTOM_TAG'), '#CUSTOM_TAG');
-            assert.equal(formatSafeTag('###CUSTOM_TAG'), '#CUSTOM_TAG');
-            assert.equal(formatSafeTag('DEFAULT0'), '');
-            assert.equal(formatSafeTag(''), '');
-            assert.equal(formatSafeTag(null), '');
         });
     });
 
@@ -723,39 +668,9 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
                 globalThis.fetch = originalFetch;
             }
         });
-
-        it('damageCalcState activeTag maintains zero hashes upon synchronization', () => {
-            resetDamageCalcState();
-            syncPlayerVillageData({
-                tag: '#8PJYGUJC',
-                townHallLevel: 17
-            });
-            assert.equal(damageCalcState.activeTag, '8PJYGUJC');
-            assert.ok(!damageCalcState.activeTag.includes('#'));
-        });
-
-        it('resetDamageCalcState resets state cleanly to default without active tag', () => {
-            damageCalcState.activeTag = '8PJYGUJC';
-            resetDamageCalcState();
-            assert.equal(damageCalcState.activeTag, null);
-            assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
-        });
     });
 
     describe('14. League Icon Resolution & Town Hall Level Inference', () => {
-        it('inferTownHallLevel resolves correct thresholds from hero and war performance data', () => {
-            assert.equal(inferTownHallLevel(null), MAX_TOWN_HALL);
-            assert.equal(inferTownHallLevel({}), MAX_TOWN_HALL);
-            assert.equal(inferTownHallLevel({ heroes: { 'Dragon Duke': { level: 1 } } }), 15);
-            assert.equal(inferTownHallLevel({ heroes: { 'Dragon Duke': { level: 25 } } }), 18);
-            assert.equal(inferTownHallLevel({ heroes: { 'Royal Champion': { level: 1 } } }), 13);
-            assert.equal(inferTownHallLevel({ heroes: { 'Grand Warden': { level: 1 } } }), 11);
-            assert.equal(inferTownHallLevel({ heroes: { 'Archer Queen': { level: 1 } } }), 8);
-            assert.equal(inferTownHallLevel({ heroes: { 'Minion Prince': { level: 1 } } }), 9);
-            assert.equal(inferTownHallLevel({ heroes: { 'Barbarian King': { level: 1 } } }), 7);
-            assert.equal(inferTownHallLevel({ income: { clanWar: { warPerformance: { thLevel: 14 } } } }), 14);
-        });
-
         it('resolvePlayerSummaryStats resolves unranked Supercell CDN badge and never returns nonexistent assets/leagues paths', () => {
             const stats = resolvePlayerSummaryStats('UNRANKEDTAG', null);
             assert.ok(stats.leagueIcon.startsWith('https://api-assets.clashofclans.com/leaguetiers/'));

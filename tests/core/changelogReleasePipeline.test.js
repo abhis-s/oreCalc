@@ -352,22 +352,37 @@ describe('Changelog Parsing, Build Pinning & Startup Notification Pipeline', () 
             }
         ];
 
-        state.uiSettings = { language: 'tr' };
-        await loadTranslations('tr');
-        const trHtml = getChangelogHtml();
-        assert.match(trHtml, /changelog-item change-security/);
-        assert.match(trHtml, /<span class="change-badge">Security<\/span>/);
-        assert.doesNotMatch(trHtml, /\[EN\]/);
-        assert.match(trHtml, /<span class="change-badge" data-i18n="views\.changelog\.type\.feature">Özellik<\/span>/);
-        assert.match(trHtml, /changelog-item change-default/);
-        assert.match(trHtml, /<span class="change-badge">Balancing<\/span>/);
-        assert.doesNotMatch(trHtml, /data-i18n="views\.changelog\.type\.balancing"/);
+        const partialTr = JSON.parse(JSON.stringify(trJson));
+        delete partialTr.views.changelog.type.security;
+        const origFetch = globalThis.fetch;
+        globalThis.fetch = async (url) => {
+            const urlStr = String(url);
+            if (urlStr.includes('/en.json')) return { ok: true, json: async () => enJson };
+            if (urlStr.includes('/de.json')) return { ok: true, json: async () => deJson };
+            if (urlStr.includes('/tr.json')) return { ok: true, json: async () => partialTr };
+            return { ok: false, status: 404 };
+        };
 
-        state.uiSettings = { language: 'de' };
-        await loadTranslations('de');
-        assert.equal(isLanguageLoaded('de'), true);
-        assert.equal(isLanguageLoaded('auto'), isLanguageLoaded('en'));
-        const deHtml = getChangelogHtml();
-        assert.match(deHtml, /<span class="change-badge" data-i18n="views\.changelog\.type\.security">Sicherheit<\/span>/);
+        try {
+            state.uiSettings = { language: 'tr' };
+            await loadTranslations('tr');
+            const trHtml = getChangelogHtml();
+            assert.match(trHtml, /changelog-item change-security/);
+            assert.match(trHtml, new RegExp(`<span class="change-badge">${enJson.views.changelog.type.security}</span>`));
+            assert.doesNotMatch(trHtml, /\[EN\]/);
+            assert.match(trHtml, /<span class="change-badge" data-i18n="views\.changelog\.type\.feature">/);
+            assert.match(trHtml, /changelog-item change-default/);
+            assert.match(trHtml, /<span class="change-badge">Balancing<\/span>/);
+            assert.doesNotMatch(trHtml, /data-i18n="views\.changelog\.type\.balancing"/);
+
+            state.uiSettings = { language: 'de' };
+            await loadTranslations('de');
+            assert.equal(isLanguageLoaded('de'), true);
+            assert.equal(isLanguageLoaded('auto'), isLanguageLoaded('en'));
+            const deHtml = getChangelogHtml();
+            assert.match(deHtml, /<span class="change-badge" data-i18n="views\.changelog\.type\.security">/);
+        } finally {
+            globalThis.fetch = origFetch;
+        }
     });
 });

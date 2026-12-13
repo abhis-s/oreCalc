@@ -57,7 +57,7 @@ export function initAccountSupporterModule() {
         const originalLabel = submitBtn?.textContent || translate('actions.redeem');
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = translate('actions.processing');
+            submitBtn.textContent = translate('status.processing');
         }
         renderSupporterFeedback('hidden');
 

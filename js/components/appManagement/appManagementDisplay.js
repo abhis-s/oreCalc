@@ -165,7 +165,7 @@ export function formatDiagnosticsReport(diagnostics, version) {
 export function getAppVersionString() {
     const buildVersion = typeof window !== 'undefined' ? window.__BUILD_VERSION__ : null;
     const metaBuild = typeof document !== 'undefined' ? document.querySelector('meta[name="build-version"]')?.getAttribute('content') : null;
-    const version = getRunningAppVersion(buildVersion || metaBuild || state.appVersion || '3.2.0');
+    const version = getRunningAppVersion(buildVersion || metaBuild || state.appVersion || '3.3.0');
     return 'v' + String(version).replace(/^v/, '');
 }
 

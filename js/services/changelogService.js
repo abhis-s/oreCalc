@@ -212,7 +212,7 @@ export async function fetchCommits({ forceRefresh = false } = {}) {
  * @returns {Promise<{ type: 'changelog' | 'milestone' | 'none', commits: Array<{ hash: string, subject: string }> }>}
  */
 export async function evaluateStartupReleaseNotification({ hasSavedState = false } = {}) {
-    const runningVersion = getRunningAppVersion('3.2.0');
+    const runningVersion = getRunningAppVersion('3.3.0');
     const runningSemver = stripVersionBuildMetadata(runningVersion);
     const storedSettings = loadStoredAppSettings();
 

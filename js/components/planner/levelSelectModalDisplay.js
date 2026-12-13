@@ -4,9 +4,10 @@
  */
 
 import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { calculateStepBounds } from '../../domain/planner/stepRecommendationDomain.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 /**
@@ -16,10 +17,10 @@ import { getSVG } from '../../utils/svgManager.js';
  */
 function createLevelSelectModalHtml() {
     return `
-        <dialog id="level-select-modal" class="modal" aria-labelledby="level-select-modal-title" aria-label="${translate('views.planner.setTargetFor')}" data-i18n-aria-label="views.planner.setTargetFor">
+        <dialog id="level-select-modal" class="modal" aria-labelledby="level-select-modal-title" aria-label="${escapeHTML(translate('views.planner.setTargetFor', { equipment: '' }).trim())}" data-i18n-aria-label="views.planner.setTargetFor">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 id="level-select-modal-title"><span class="set-target-text" data-i18n="views.planner.setTargetFor">${translate('views.planner.setTargetFor')}</span> <span id="level-select-modal-equip-name"></span></h2>
+                    <h2 id="level-select-modal-title" data-i18n="views.planner.setTargetFor">${escapeHTML(translate('views.planner.setTargetFor', { equipment: '' }).trim())}</h2>
                     <div class="modal-header-actions">
                         <button id="level-select-modal-info-btn" class="info-btn" data-info="views.planner.levelSelectModalHelp" data-i18n-aria-label="actions.showInfo" aria-label="Show Information">
                             <clashcalc-assets-svg name="info" height="22" width="22"></clashcalc-assets-svg>
@@ -114,11 +115,23 @@ export function populateTableRows(tbody) {
  * @param {number} currentLevel - Current base level.
  */
 export function updateModalHeaderDisplay(equipmentName, currentLevel) {
-    const equipNameSpan = document.getElementById('level-select-modal-equip-name');
+    const modal = document.getElementById('level-select-modal');
+    const titleEl = document.getElementById('level-select-modal-title');
     const currentLevelSpan = document.getElementById('current-equipment-level');
 
-    if (equipNameSpan) {
-        equipNameSpan.textContent = getEquipmentDisplayName(equipmentName);
+    const camel = toCamelCase(equipmentName || '');
+    const i18nKey = camel ? `entities.equipment.${camel}` : '';
+    const equipArg = (i18nKey && translate(i18nKey) !== i18nKey)
+        ? `@${i18nKey}`
+        : getEquipmentDisplayName(equipmentName);
+
+    if (titleEl) {
+        setTranslatedText(titleEl, 'views.planner.setTargetFor', { equipment: equipArg });
+    }
+    if (modal) {
+        modal.setAttribute('data-i18n-aria-label', 'views.planner.setTargetFor');
+        modal.setAttribute('data-i18n-aria-label-args', JSON.stringify({ equipment: equipArg }));
+        modal.setAttribute('aria-label', translate('views.planner.setTargetFor', { equipment: equipArg }));
     }
     if (currentLevelSpan) {
         currentLevelSpan.textContent = String(currentLevel);

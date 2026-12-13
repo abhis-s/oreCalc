@@ -10,7 +10,8 @@ import { adjustWarRates } from '../../utils/incomeUtils.js';
 import { logger } from '../../utils/logger.js';
 
 import { bindNumericInput } from '../common/formBindingUtils.js';
-import { fetchCwlLeagueGroup, fetchCwlWar, fetchCwlWarsFromServer } from '../../services/apiService.js';
+import { fetchCwlLeagueGroup, fetchCwlWar, fetchCwlWarsFromServer, isMaintenanceFallbackPayload } from '../../services/apiService.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { dom } from '../../dom/domElements.js';
 
 let calculatedCwlStats = {
@@ -239,6 +240,9 @@ async function triggerCwlLogFetch(clanTag) {
 
         if (groupError) {
             const groupErrMsg = groupError.message || '';
+            if (groupErrMsg === 'apiErrors.inMaintenance') {
+                showApiErrorToast('apiErrors.inMaintenance');
+            }
             const isGroup404 = groupErrMsg.includes('404') || groupErrMsg.includes('notFound');
             if (isGroup404 && state.playerProfile?.cwlSeasons) {
                 for (const s of state.playerProfile.cwlSeasons) {
@@ -327,9 +331,18 @@ async function triggerCwlLogFetch(clanTag) {
             });
 
             if (warTagsToFetch.length > 0) {
+                let hitWarMaintenance = false;
                 const liveWars = await Promise.all(
-                    warTagsToFetch.map(tag => fetchCwlWar(tag).catch(e => null))
+                    warTagsToFetch.map(tag => fetchCwlWar(tag).catch(e => {
+                        if (e?.message === 'apiErrors.inMaintenance') {
+                            hitWarMaintenance = true;
+                        }
+                        return null;
+                    }))
                 );
+                if (hitWarMaintenance || liveWars.some(isMaintenanceFallbackPayload)) {
+                    showApiErrorToast('apiErrors.inMaintenance');
+                }
 
                 for (let i = 0; i < liveWars.length; i++) {
                     const war = liveWars[i];
@@ -354,9 +367,15 @@ async function triggerCwlLogFetch(clanTag) {
         }
 
         updateCalculatedStatsFromCache();
+        if (isMaintenanceFallbackPayload(groupData)) {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
 
     } catch (error) {
         logger.error("Failed to fetch CWL log for recommended values:", error);
+        if (/** @type {any} */ (error)?.message === 'apiErrors.inMaintenance') {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
 
         // Update last fetch time even on failure so we don't spam the API
         cwlCooldowns.set(clanTag, Date.now());

@@ -243,7 +243,7 @@ class AppFooterController {
      * @param {{ version?: string }} [options={}]
      */
     init(options = {}) {
-        const rawVersion = getRunningAppVersion(options.version || '3.2.0');
+        const rawVersion = getRunningAppVersion(options.version || '3.3.0');
         const formattedVersion = 'v' + String(rawVersion).replace(/^v/, '');
 
         const versionDisplays = document.querySelectorAll('#app-version-display, .navigation-drawer__app-version, #support-sw-version-text');
@@ -327,7 +327,7 @@ export function initAppFooter(options = {}) {
  * @param {HTMLElement} [container]
  * @returns {void}
  */
-export function updateWrappedSeparators(container) {
+function updateWrappedSeparators(container) {
     if (!container || !container.children) return;
 
     /** @type {Array<{ item: HTMLElement, top: number }>} */
@@ -358,7 +358,7 @@ export function updateWrappedSeparators(container) {
  * @param {HTMLElement} [container]
  * @returns {() => void} Cleanup disconnect callback
  */
-export function observeWrappedSeparators(container) {
+function observeWrappedSeparators(container) {
     if (!container) return () => {};
 
     updateWrappedSeparators(container);

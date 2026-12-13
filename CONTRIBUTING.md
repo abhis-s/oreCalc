@@ -22,6 +22,8 @@ We welcome contributions to ClashCalc (formerly OreCalc)! To maintain code quali
    pnpm dev
    ```
 
+   Static requests under `/assets/*` are served local-first (`assets/` -> `.cache/assets-dev/`) with automatic write-through proxy fallback to `clashcalc.com`; run `pnpm run assets:pull` anytime to pre-populate `.cache/assets-dev/` for offline local development.
+
    To run the backend API server concurrently (at `http://localhost:3000`):
 
    ```bash
@@ -84,7 +86,7 @@ $$\text{Data} \longrightarrow \text{Domain} \longrightarrow \text{Core} \longrig
 - **No Native Dialogs**: Do not call `alert()`, `confirm()`, or `prompt()`. Import modal controllers from `js/ui/noticeModal.js`.
 - **Zero Inline Styles in HTML**: All presentation rules belong in SCSS stylesheets. Elements should be hidden using the boolean `hidden` attribute or declarative CSS classes (`.is-hidden`).
 - **Number & Currency Formatting**: Use `formatCurrency()` or `formatNumber()` from `js/utils/numberFormatter.js` rather than raw `toLocaleString()`.
-- **Offline Self-Containment**: External CDN script or style tags are strictly prohibited. All assets and dependencies are bundled locally.
+- **Offline Self-Containment**: External third-party script or style tags are strictly prohibited. All JS/CSS dependencies are bundled locally, while static game images are served same-origin via GCS + Cloud CDN and precached offline from `asset-manifest.json`.
 
 ---
 

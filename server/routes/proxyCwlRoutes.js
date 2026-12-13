@@ -2,7 +2,7 @@ const express = require('express');
 const { isValidTag, isValidUserId } = require('../utils/validation.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
+const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
 const { registerGroupWarsBackground } = require('../services/warScraperService.js');
 
 const router = express.Router();
@@ -28,9 +28,7 @@ router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for CWL league group ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
         if (stale) {
-            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-            if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-            return res.json(stale.data);
+            return sendStaleFallback(res, stale.data, { etag: stale.etag });
         }
         return res.status(503).json({
             reason: 'inMaintenance',
@@ -79,9 +77,7 @@ router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
 
             if (stale) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL league group for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
             return res.status(isTimeout ? 504 : 502).json({
                 reason: isTimeout ? 'gatewayTimeout' : 'networkError',
@@ -119,9 +115,7 @@ router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
             const stale = getCachedData(cacheKey, true);
             if (stale) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL league group for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
             }
             return await sendStandardizedUpstreamError(res, response, 'CWL League Group');
         }
@@ -152,9 +146,7 @@ router.get('/clanwarleagues/wars/:warTag', async (req, res) => {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for CWL war data ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
         if (stale) {
-            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-            if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-            return res.json(stale.data);
+            return sendStaleFallback(res, stale.data, { etag: stale.etag });
         }
         return res.status(503).json({
             reason: 'inMaintenance',
@@ -203,9 +195,7 @@ router.get('/clanwarleagues/wars/:warTag', async (req, res) => {
 
             if (stale) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL war data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
             return res.status(isTimeout ? 504 : 502).json({
                 reason: isTimeout ? 'gatewayTimeout' : 'networkError',
@@ -240,9 +230,7 @@ router.get('/clanwarleagues/wars/:warTag', async (req, res) => {
             const stale = getCachedData(cacheKey, true);
             if (stale) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL war data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
             }
             return await sendStandardizedUpstreamError(res, response, 'CWL War');
         }

@@ -14,33 +14,11 @@ if (typeof globalThis.localStorage === 'undefined') {
     };
 }
 
-// Mock customElements and HTMLElement before loading custom element managers
-if (typeof globalThis.HTMLElement === 'undefined') {
-    // @ts-expect-error Mocking HTMLElement for Node.js
-    globalThis.HTMLElement = class HTMLElement {};
-}
-if (typeof globalThis.customElements === 'undefined') {
-    const registry = new Map();
-    // @ts-expect-error Mocking CustomElementRegistry for Node.js
-    globalThis.customElements = {
-        define: (name, constructor) => registry.set(name, constructor),
-        get: (name) => registry.get(name)
-    };
-}
-
-import {
-    CANONICAL_PLAYER_PREFIX,
-    LEGACY_PLAYER_PREFIX,
-    STORAGE_KEY_MAP
-} from '../../js/core/constants.js';
-
 import {
     APP_SETTINGS_KEY,
     CANONICAL_APP_SETTINGS_KEY,
     PLAYER_TAGS_KEY,
     CANONICAL_PLAYER_TAGS_KEY,
-    PLAYER_PREFIX,
-    ALLOWED_STATIC_STORAGE_KEYS,
     getStorageItem,
     getActivePlayerPrefix,
     getActivePlayerTagsKey,
@@ -63,28 +41,6 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
         state.savedPlayerTags = [];
     });
 
-    test('Core Constants and Key Maps adhere to dual-namespace specifications', () => {
-        assert.equal(LEGACY_PLAYER_PREFIX, 'oreCalc_player_');
-        assert.equal(CANONICAL_PLAYER_PREFIX, 'clashCalc_player_');
-        assert.equal(PLAYER_PREFIX, 'oreCalc_player_');
-
-        assert.equal(CANONICAL_APP_SETTINGS_KEY, 'clashCalc_appSettings');
-        assert.equal(APP_SETTINGS_KEY, 'oreCalc_appSettings');
-
-        assert.equal(CANONICAL_PLAYER_TAGS_KEY, 'clashCalc_playerTags');
-        assert.equal(PLAYER_TAGS_KEY, 'oreCalc_playerTags');
-
-        assert.ok(Object.isFrozen(STORAGE_KEY_MAP));
-        assert.equal(STORAGE_KEY_MAP.appSettings.canonical, 'clashCalc_appSettings');
-        assert.equal(STORAGE_KEY_MAP.appSettings.legacy, 'oreCalc_appSettings');
-        assert.equal(STORAGE_KEY_MAP.playerTags.canonical, 'clashCalc_playerTags');
-        assert.equal(STORAGE_KEY_MAP.playerTags.legacy, 'oreCalc_playerTags');
-        assert.equal(STORAGE_KEY_MAP.userId.canonical, 'clashCalc_userId');
-        assert.equal(STORAGE_KEY_MAP.userId.legacy, 'oreCalc_userId');
-        assert.equal(STORAGE_KEY_MAP.playerPrefix.canonical, 'clashCalc_player_');
-        assert.equal(STORAGE_KEY_MAP.playerPrefix.legacy, 'oreCalc_player_');
-    });
-
     test('getStorageItem resolves host-prioritized key and falls back to opposing namespace', () => {
         assert.equal(getStorageItem('canonical_test', 'legacy_test'), null);
 
@@ -97,13 +53,6 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
 
         assert.equal(getStorageItem('canonical_test'), 'canonical_value');
         assert.equal(getStorageItem('non_existent'), null);
-    });
-
-    test('Host detection and active key resolution default safely in test environment', () => {
-        assert.equal(isClashCalcHost(), false);
-        assert.equal(getActivePlayerPrefix(), 'oreCalc_player_');
-        assert.equal(getActivePlayerTagsKey(), 'oreCalc_playerTags');
-        assert.equal(getActiveAppSettingsKey(), 'oreCalc_appSettings');
     });
 
     test('loadState prioritizes host-appropriate appSettings and falls back to opposing namespace', () => {
@@ -187,26 +136,6 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
         assert.equal(localStorage.getItem('oreCalc_player_USER2') !== null, true);
         assert.equal(localStorage.getItem('clashCalc_player_ORPHAN1'), null);
         assert.equal(localStorage.getItem('oreCalc_player_ORPHAN2'), null);
-    });
-
-    test('Custom element definitions register both orecalc and clashcalc tag aliases', async () => {
-        await import('../../js/utils/svgManager.js');
-        await import('../../js/utils/imageManager.js');
-
-        assert.ok(globalThis.customElements.get('orecalc-assets-svg'));
-        assert.ok(globalThis.customElements.get('clashcalc-assets-svg'));
-        assert.ok(globalThis.customElements.get('orecalc-assets-image'));
-        assert.ok(globalThis.customElements.get('clashcalc-assets-image'));
-
-        const SvgClass1 = globalThis.customElements.get('orecalc-assets-svg');
-        const SvgClass2 = globalThis.customElements.get('clashcalc-assets-svg');
-        assert.ok(SvgClass2.prototype instanceof SvgClass1 || SvgClass1 === SvgClass2);
-
-        const ImgClass1 = globalThis.customElements.get('orecalc-assets-image');
-        const ImgClass2 = globalThis.customElements.get('clashcalc-assets-image');
-        assert.ok(ImgClass2.prototype instanceof ImgClass1 || ImgClass1 === ImgClass2);
-        assert.ok(ImgClass1.observedAttributes.includes('loading'));
-        assert.ok(ImgClass1.observedAttributes.includes('fetchpriority'));
     });
 
     test('Host detection accurately resolves localhost, 127.0.0.1, clashcalc.com, and orecalc.tech', () => {
@@ -462,33 +391,6 @@ describe('Dual-Brand & Multi-Domain Compatibility Test Suite', () => {
         assert.equal(canonical.accentColor, 'gold');
 
         delete globalThis.window;
-    });
-
-    test('ALLOWED_STATIC_STORAGE_KEYS is deeply frozen and contains future auth and session keys', () => {
-        assert.ok(Object.isFrozen(ALLOWED_STATIC_STORAGE_KEYS));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_authToken'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_username'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_stateResetEpoch'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_appSettings'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_playerTags'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_userId'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_spotrightRecentSearches'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_migratedToClashCalc'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_migratedUserId'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_appSettings'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_playerTags'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_userId'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_migratedToClashCalc'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_migratedUserId'));
-
-        assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalculatorState'), false);
-        assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('oreCalc_damageCalcState'), false);
-        assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('orecalc_ui_settings'), false);
-        assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('welcomeModalDismissed'), false);
-
-        for (const key of ALLOWED_STATIC_STORAGE_KEYS) {
-            assert.equal(key.startsWith('clashcalc_'), false, key);
-        }
     });
 
     test('sweepObsoleteStorageKeys preserves allowlisted static keys and valid player partitions', () => {

@@ -3,6 +3,7 @@ import { translate } from '../../i18n/translator.js';
 import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
 
 import { getOverallGradient } from '../../domain/equipment/equipmentProgressDomain.js';
+import { renderRemainingSubtextInnerHtml } from './homeProfileCalculations.js';
 
 /**
  * Incremental render state tracking cached player and progress snapshots to prevent redundant DOM reconstructions.
@@ -177,7 +178,7 @@ export function applyProgressDelta(container, prevProg, currProg, subData, state
                 const existing = statBox.querySelector('.stat-box-sub, .stat-box-maxed');
                 if (existing) {
                     const wasMaxed = existing.classList.contains('stat-box-maxed');
-                    const isMaxed = curr >= 100;
+                    const isMaxed = subData[key].total > 0 && subData[key].remaining <= 0;
 
                     if (isMaxed && !wasMaxed) {
                         const el = document.createElement('div');
@@ -186,15 +187,14 @@ export function applyProgressDelta(container, prevProg, currProg, subData, state
                         el.innerHTML = `<clashcalc-assets-svg name="check-simple" height="14" width="14"></clashcalc-assets-svg> ${translate('views.home.profile.maxed')}`;
                         existing.replaceWith(el);
                     } else if (!isMaxed && wasMaxed) {
-                        const { spent, total, remaining, time, col } = subData[key];
+                        const { spent, total, remaining, time } = subData[key];
                         const el = document.createElement('div');
                         el.className = 'stat-box-sub';
-                        el.innerHTML = `<div>${formatNumber(spent)} / ${formatNumber(total)}</div>
-                            <div><span data-i18n="views.home.profile.remainingColon">${col}</span> ${formatNumber(remaining)} | ${time}</div>`;
+                        el.innerHTML = renderRemainingSubtextInnerHtml(spent, total, remaining, time);
                         existing.replaceWith(el);
                     } else if (!isMaxed) {
-                        const { spent, total, remaining, time, col } = subData[key];
-                        const newHtml = `<div>${formatNumber(spent)} / ${formatNumber(total)}</div>\n                            <div><span data-i18n="views.home.profile.remainingColon">${col}</span> ${formatNumber(remaining)} | ${time}</div>`;
+                        const { spent, total, remaining, time } = subData[key];
+                        const newHtml = renderRemainingSubtextInnerHtml(spent, total, remaining, time);
                         if (existing.innerHTML !== newHtml) {
                             existing.innerHTML = newHtml;
                         }

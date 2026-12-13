@@ -7,14 +7,128 @@ const {
     outageState
 } = require('./alertThrottle.js');
 
+const BANNER_WINDOW_MS = 5 * 60 * 1000;
+const STALE_CLEANUP_MS = 4 * 60 * 60 * 1000;
+const FIRESTORE_SYNC_TTL_MS = 15 * 1000;
+const STATUS_COLLECTION = 'systemStatus';
+const STATUS_DOC_ID = 'clashApi';
+
 const clashApiStatus = {
     isOffline: false,
     trippedAt: 0,
-    tripDurationMs: 2 * 60 * 1000, // 2 minutes (was 5 minutes)
+    tripDurationMs: 2 * 60 * 1000,
     consecutive503Failures: 0,
     lastFailureTime: 0,
     probeInFlight: false
 };
+
+const bannerMemoryState = {
+    lastFailureAt: 0,
+    outageStartedAt: 0
+};
+
+const firestoreSyncState = {
+    fetchedAt: 0,
+    trippedAt: 0,
+    lastFailureAt: 0,
+    outageStartedAt: 0,
+    lastHealthyAt: 0,
+    /** @type {Promise<void> | null} */
+    syncPromise: null
+};
+
+/**
+ * Lazily resolves Firestore client when running in a configured server runtime
+ * (or returns an explicitly injected test/caller Firestore instance).
+ *
+ * @param {any} [explicitDb=null]
+ * @returns {any}
+ */
+function getFirestoreDb(explicitDb = null) {
+    if (explicitDb) return explicitDb;
+    if (!process.env.FIRESTORE_SA_KEY || process.env.NODE_TEST_CONTEXT) {
+        return null;
+    }
+    try {
+        const { db } = require('./firebase.js');
+        return db || null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Synchronizes circuit breaker and sticky banner timestamps from Firestore (throttled by TTL).
+ *
+ * @param {{ db?: any, forceRefresh?: boolean }} [options={}]
+ * @returns {Promise<void>}
+ */
+async function syncCircuitBreakerFromFirestore({ db: explicitDb = null, forceRefresh = false } = {}) {
+    const db = getFirestoreDb(explicitDb);
+    if (!db) return;
+
+    const now = Date.now();
+    if (!forceRefresh && (now - firestoreSyncState.fetchedAt < FIRESTORE_SYNC_TTL_MS)) {
+        return;
+    }
+    if (!explicitDb && firestoreSyncState.syncPromise) {
+        return firestoreSyncState.syncPromise;
+    }
+
+    const runSync = async () => {
+        try {
+            const doc = await db.collection(STATUS_COLLECTION).doc(STATUS_DOC_ID).get();
+            const syncedAt = Date.now();
+            firestoreSyncState.fetchedAt = syncedAt;
+            if (!doc?.exists) {
+                firestoreSyncState.trippedAt = 0;
+                firestoreSyncState.lastFailureAt = 0;
+                firestoreSyncState.outageStartedAt = 0;
+                return;
+            }
+            const data = doc.data() || {};
+            const remoteTrippedAt = Number(data.trippedAt) || 0;
+            const remoteLastFailureAt = Number(data.lastFailureAt) || remoteTrippedAt;
+            const remoteOutageStartedAt = Number(data.outageStartedAt) || remoteLastFailureAt;
+
+            firestoreSyncState.trippedAt = remoteTrippedAt;
+            firestoreSyncState.lastFailureAt = remoteLastFailureAt;
+            firestoreSyncState.outageStartedAt = remoteOutageStartedAt;
+
+            if (remoteLastFailureAt > bannerMemoryState.lastFailureAt) {
+                bannerMemoryState.lastFailureAt = remoteLastFailureAt;
+            }
+            if (remoteOutageStartedAt > 0 && (!bannerMemoryState.outageStartedAt || remoteOutageStartedAt < bannerMemoryState.outageStartedAt)) {
+                bannerMemoryState.outageStartedAt = remoteOutageStartedAt;
+            }
+
+            const withinTripWindow = remoteTrippedAt > 0
+                && (syncedAt - remoteTrippedAt) <= clashApiStatus.tripDurationMs
+                && remoteTrippedAt > firestoreSyncState.lastHealthyAt;
+
+            if (withinTripWindow && !clashApiStatus.isOffline && !clashApiStatus.probeInFlight) {
+                clashApiStatus.isOffline = true;
+                clashApiStatus.trippedAt = remoteTrippedAt;
+                outageState.is503Active = true;
+                if (!outageState.outageStartedAt) {
+                    outageState.outageStartedAt = remoteOutageStartedAt || remoteTrippedAt;
+                }
+            }
+        } catch (err) {
+            console.warn('[Circuit Breaker] Failed to sync status from Firestore:', err?.message || err);
+        } finally {
+            if (!explicitDb) {
+                firestoreSyncState.syncPromise = null;
+            }
+        }
+    };
+
+    const promise = runSync();
+    if (!explicitDb) {
+        firestoreSyncState.syncPromise = promise;
+    }
+    return promise;
+}
 
 /**
  * Checks whether the Clash of Clans API circuit breaker is currently active.
@@ -23,6 +137,10 @@ const clashApiStatus = {
  * @returns {boolean} True if the breaker is open (API is considered offline).
  */
 function checkCircuitBreaker() {
+    if (Date.now() - firestoreSyncState.fetchedAt >= FIRESTORE_SYNC_TTL_MS) {
+        syncCircuitBreakerFromFirestore().catch(() => {});
+    }
+
     if (clashApiStatus.isOffline) {
         const elapsed = Date.now() - clashApiStatus.trippedAt;
         if (elapsed > clashApiStatus.tripDurationMs) {
@@ -39,7 +157,8 @@ function checkCircuitBreaker() {
 }
 
 /**
- * Trips the circuit breaker, activating offline fallback mode and triggering throttled 503 alert email.
+ * Trips the circuit breaker, activating offline fallback mode, persisting 503 timestamps
+ * in Firestore, and triggering throttled 503 alert email.
  *
  * @param {number} [statusCode=503] - HTTP status code triggering the breaker.
  * @param {Record<string, any>} [endpointContext={}] - Triggering route/URL context.
@@ -49,7 +168,9 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
     const now = Date.now();
 
     if (statusCode === 503) {
-        const isExplicitMaintenance = endpointContext.reason === 'inMaintenance' || endpointContext.isExplicit;
+        const isExplicitMaintenance = endpointContext.reason === 'inMaintenance'
+            || endpointContext.isExplicit
+            || clashApiStatus.probeInFlight;
         if (!isExplicitMaintenance) {
             if (now - clashApiStatus.lastFailureTime < 30000) {
                 clashApiStatus.consecutive503Failures++;
@@ -69,11 +190,37 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
     clashApiStatus.trippedAt = now;
     clashApiStatus.probeInFlight = false;
     if (statusCode === 503) {
+        const existingOutageStart = bannerMemoryState.outageStartedAt || firestoreSyncState.outageStartedAt;
+        const isStaleStart = existingOutageStart > 0 && (now - Math.max(bannerMemoryState.lastFailureAt, firestoreSyncState.lastFailureAt)) > STALE_CLEANUP_MS;
+        const resolvedOutageStart = (!existingOutageStart || isStaleStart) ? now : existingOutageStart;
+
         outageState.is503Active = true;
-        outageState.outageStartedAt = now;
+        outageState.outageStartedAt = resolvedOutageStart;
         outageState.failingRoute = endpointContext.endpoint || '/api/proxy/players/:tag';
         outageState.failingUrl = endpointContext.url || '';
         outageState.outageDomain = resolveEmailDomain(endpointContext.environment, endpointContext.host, endpointContext.url);
+
+        bannerMemoryState.lastFailureAt = now;
+        bannerMemoryState.outageStartedAt = resolvedOutageStart;
+        firestoreSyncState.fetchedAt = now;
+        firestoreSyncState.trippedAt = now;
+        firestoreSyncState.lastFailureAt = now;
+        firestoreSyncState.outageStartedAt = resolvedOutageStart;
+
+        const db = getFirestoreDb(endpointContext.db || null);
+        if (db) {
+            try {
+                await db.collection(STATUS_COLLECTION).doc(STATUS_DOC_ID).set({
+                    is503Active: true,
+                    trippedAt: now,
+                    lastFailureAt: now,
+                    outageStartedAt: resolvedOutageStart,
+                    updatedAt: new Date(now).toISOString()
+                }, { merge: true });
+            } catch (dbErr) {
+                console.warn('[Circuit Breaker] Failed to persist 503 outage status to Firestore:', dbErr?.message || dbErr);
+            }
+        }
     }
 
     console.warn(`[Circuit Breaker] Tripped due to HTTP ${statusCode}. Offline mode active for 2 minutes.`);
@@ -138,6 +285,7 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
 
 /**
  * Marks upstream Clash API as healthy and dispatches recovery notification if an outage was active.
+ * Preserves Firestore `lastFailureAt` so the 5-minute sticky status banner does not disappear after a one-off probe success.
  *
  * @param {Record<string, any>} [endpointContext={}] - Recovery route/domain context.
  */
@@ -147,12 +295,77 @@ async function markClashApiHealthy(endpointContext = {}) {
     if (clashApiStatus.isOffline) {
         clashApiStatus.isOffline = false;
     }
+    firestoreSyncState.lastHealthyAt = Date.now();
     await notify503RecoveryIfActive(endpointContext);
+}
+
+/**
+ * Resolves the public 5-minute sticky outage banner status for clients.
+ *
+ * @param {{ db?: any, forceRefresh?: boolean }} [options={}]
+ * @returns {Promise<{ ok: true, clashApiMaintenance: boolean, lastFailureAt: number | null, outageStartedAt: number | null, bannerExpiresAt: number | null }>}
+ */
+async function getClashApiBannerStatus({ db: explicitDb = null, forceRefresh = false } = {}) {
+    await syncCircuitBreakerFromFirestore({ db: explicitDb, forceRefresh });
+    const now = Date.now();
+    const effectiveLastFailureAt = Math.max(bannerMemoryState.lastFailureAt || 0, firestoreSyncState.lastFailureAt || 0);
+    const effectiveOutageStartedAt = bannerMemoryState.outageStartedAt || firestoreSyncState.outageStartedAt || effectiveLastFailureAt;
+    const isActive = effectiveLastFailureAt > 0 && (now - effectiveLastFailureAt) < BANNER_WINDOW_MS;
+
+    return {
+        ok: true,
+        clashApiMaintenance: isActive,
+        lastFailureAt: isActive ? effectiveLastFailureAt : null,
+        outageStartedAt: isActive ? (effectiveOutageStartedAt || effectiveLastFailureAt) : null,
+        bannerExpiresAt: isActive ? (effectiveLastFailureAt + BANNER_WINDOW_MS) : null
+    };
+}
+
+/**
+ * Deletes the shared Firestore `systemStatus/clashApi` entry if its latest failure is older than 4 hours.
+ *
+ * @param {any} [firestoreInstance=null]
+ * @returns {Promise<{ pruned: boolean }>}
+ */
+async function pruneStaleCircuitBreakerStatus(firestoreInstance = null) {
+    const now = Date.now();
+    const db = getFirestoreDb(firestoreInstance);
+
+    if (!db) {
+        if (bannerMemoryState.lastFailureAt > 0 && (now - bannerMemoryState.lastFailureAt) > STALE_CLEANUP_MS) {
+            bannerMemoryState.lastFailureAt = 0;
+            bannerMemoryState.outageStartedAt = 0;
+        }
+        return { pruned: false };
+    }
+
+    const docRef = db.collection(STATUS_COLLECTION).doc(STATUS_DOC_ID);
+    const doc = await docRef.get();
+    if (!doc?.exists) {
+        return { pruned: false };
+    }
+
+    const data = doc.data() || {};
+    const lastFailureAt = Number(data.lastFailureAt || data.trippedAt || 0);
+    if (lastFailureAt > 0 && (now - lastFailureAt) > STALE_CLEANUP_MS) {
+        await docRef.delete();
+        bannerMemoryState.lastFailureAt = 0;
+        bannerMemoryState.outageStartedAt = 0;
+        firestoreSyncState.fetchedAt = now;
+        firestoreSyncState.trippedAt = 0;
+        firestoreSyncState.lastFailureAt = 0;
+        firestoreSyncState.outageStartedAt = 0;
+        return { pruned: true };
+    }
+
+    return { pruned: false };
 }
 
 module.exports = {
     clashApiStatus,
     checkCircuitBreaker,
     tripCircuitBreaker,
-    markClashApiHealthy
+    markClashApiHealthy,
+    getClashApiBannerStatus,
+    pruneStaleCircuitBreakerStatus
 };

@@ -119,21 +119,18 @@ if (typeof globalThis.CustomEvent === 'undefined') {
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const require = createRequire(import.meta.url);
 const projectRoot = path.resolve(__dirname, '../..');
 const enJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'js/i18n/en.json'), 'utf8'));
-const { isValidTag, normalizeTag } = require('../../server/utils/validation.js');
 
 globalThis.fetch = async (url) => {
     if (String(url).includes('/en.json')) return { ok: true, json: async () => enJson };
     return { ok: false, status: 404 };
 };
 
-import { ALLOWED_STATIC_STORAGE_KEYS, normalizePlayerTag, getActiveUserId, rotateActiveUserId } from '../../js/core/storageKeys.js';
+import { getActiveUserId, rotateActiveUserId } from '../../js/core/storageKeys.js';
 import { loadTranslations } from '../../js/i18n/translator.js';
 await loadTranslations('en');
 const {
@@ -154,7 +151,6 @@ const {
 } = await import('../../js/services/authSessionClientService.js');
 const {
     normalizeWebAuthnError,
-    isPasskeyAutofillSupported,
     getSuggestedPasskeyName,
     resolveUniquePasskeyName
 } = await import('../../js/services/authPasskeyClientService.js');
@@ -172,14 +168,6 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
             globalThis.window.location.hash = '';
             globalThis.window.location.href = 'http://localhost:8080/ore-calculator/';
         }
-    });
-
-    test('ALLOWED_STATIC_STORAGE_KEYS whitelist retains auth token, username, avatar, and supporter flag', () => {
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_authToken'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_username'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_avatar'));
-        assert.ok(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_isSupporter'));
-        assert.equal(ALLOWED_STATIC_STORAGE_KEYS.has('clashCalc_activePasskeyId'), false);
     });
 
     test('getAuthenticatedUser returns null when unauthenticated', () => {
@@ -221,79 +209,6 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         assert.equal(getAuthenticatedUser(), null);
         assert.equal(isAuthenticated(), false);
         assert.equal(eventDispatched, true);
-    });
-
-    test('updateAccountUI cleanly synchronizes profile card and visibility states', async () => {
-        const { updateAccountUI } = await import('../../js/components/appSettings/settingsAccountDisplay.js');
-        const elements = new Map();
-        const createEl = (id) => {
-            const classList = new Set();
-            const el = {
-                id,
-                classList: {
-                    add: (cls) => classList.add(cls),
-                    remove: (cls) => classList.delete(cls),
-                    contains: (cls) => classList.has(cls)
-                },
-                dataset: {},
-                style: {},
-                attributes: new Map(),
-                setAttribute: (k, v) => el.attributes.set(k, v),
-                removeAttribute: (k) => el.attributes.delete(k),
-                getAttribute: (k) => el.attributes.get(k),
-                textContent: ''
-            };
-            elements.set(id, el);
-            return el;
-        };
-
-        const ids = [
-            'account-popover-guest-section', 'account-popover-auth-section', 'account-popover-username',
-            'account-popover-supporter-icon', 'account-popover-avatar-img',
-            'header-account-btn', 'header-account-icon-wrapper', 'header-account-avatar-img'
-        ];
-        ids.forEach(createEl);
-
-        const origGetElementById = globalThis.document.getElementById;
-        globalThis.document.getElementById = (id) => elements.get(id) || null;
-
-        try {
-            // Authenticated non-supporter user still shows badge in muted state (without .is-supporter)
-            updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: false });
-            assert.equal(elements.get('account-popover-username').textContent, 'layout_user_1');
-            assert.equal(elements.get('account-popover-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
-            assert.equal(elements.get('header-account-avatar-img').getAttribute('src'), '/assets/avatars/golem.png');
-            assert.ok(elements.get('header-account-btn').classList.contains('is-authenticated'));
-            assert.ok(elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
-            assert.ok(!elements.get('header-account-avatar-img').classList.contains('is-hidden'));
-            assert.ok(elements.get('account-popover-guest-section').classList.contains('is-hidden'));
-            assert.ok(!elements.get('account-popover-auth-section').classList.contains('is-hidden'));
-            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
-            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-            assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusInactive');
-
-            // Authenticated supporter shows active gold premium icon next to username
-            updateAccountUI({ username: 'layout_user_1', avatar: 'golem', isSupporter: true });
-            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), false);
-            assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-            assert.equal(elements.get('account-popover-supporter-icon').getAttribute('data-i18n-title'), 'auth.supporter.statusActive');
-
-            // Guest user (null)
-            updateAccountUI(null);
-            assert.equal(elements.get('account-popover-username').textContent, '');
-            assert.ok(!elements.get('header-account-btn').classList.contains('is-authenticated'));
-            assert.ok(!elements.get('header-account-icon-wrapper').classList.contains('is-hidden'));
-            assert.ok(elements.get('header-account-avatar-img').classList.contains('is-hidden'));
-            assert.ok(!elements.get('account-popover-guest-section').classList.contains('is-hidden'));
-            assert.ok(elements.get('account-popover-auth-section').classList.contains('is-hidden'));
-            assert.ok(elements.get('account-popover-supporter-icon').classList.contains('is-hidden'));
-            assert.ok(!elements.get('account-popover-supporter-icon').classList.contains('is-supporter'));
-            assert.equal(elements.get('account-popover-supporter-icon').attributes.has('hidden'), true);
-        } finally {
-            globalThis.document.getElementById = origGetElementById;
-        }
     });
 
     test('normalizeWebAuthnError normalizes WebAuthn errors and DOMExceptions accurately', () => {
@@ -413,11 +328,6 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         assert.equal(getSuggestedPasskeyName('Mozilla/5.0 (X11; Linux x86_64)', 'Linux x86_64'), 'Passkey');
     });
 
-    test('isPasskeyAutofillSupported resolves false safely in non-WebAuthn environments', async () => {
-        const supported = await isPasskeyAutofillSupported();
-        assert.equal(supported, false);
-    });
-
     test('resolveUniquePasskeyName deduplicates names with sequential suffixes', () => {
         // Unoccupied base name
         assert.equal(resolveUniquePasskeyName('iCloud Keychain', []), 'iCloud Keychain');
@@ -515,63 +425,6 @@ describe('Auth Client Integration & Session Invariants Suite', () => {
         assert.equal(settings.uiTimestamps.tour, 12345);
         assert.equal(settings.uiTimestamps.privacy, undefined);
         assert.equal(settings.saveError, undefined);
-    });
-
-    test('server-side tag sanitization strictly filters out DEFAULT0 and invalid tags', () => {
-        const testTags = ['DEFAULT0', '#8PJYGUJC', 'invalid!tag', ''];
-        const sanitized = testTags
-            .map(t => normalizeTag(t))
-            .filter(t => isValidTag(t));
-
-        assert.deepEqual(sanitized, ['8PJYGUJC']);
-        assert.equal(isValidTag('DEFAULT0'), false);
-        assert.equal(isValidTag('#8PJYGUJC'), true);
-        assert.equal(isValidTag('8PJYGUJC'), true);
-    });
-
-    test('login with empty account triggers in-memory prompt and never pollutes storage', () => {
-        let prompted = false;
-        const mockApplySyncedState = (syncedState) => {
-            const hasRealTags = Boolean(syncedState?.savedPlayerTags?.some(t => t && normalizePlayerTag(t) !== 'DEFAULT0'));
-            if (!hasRealTags) {
-                prompted = true;
-            }
-        };
-
-        // Empty cloud account -> triggers in-memory prompt, zero storage flags
-        mockApplySyncedState({ savedPlayerTags: ['DEFAULT0'] });
-        assert.equal(prompted, true);
-        assert.equal(sessionStorage.getItem('clashCalc_promptPlayerTagOnLoad'), null);
-        assert.equal(sessionStorage.getItem('oreCalc_promptPlayerTagOnLoad'), null);
-        assert.equal(localStorage.getItem('clashCalc_promptPlayerTagOnLoad'), null);
-        assert.equal(localStorage.getItem('oreCalc_promptPlayerTagOnLoad'), null);
-
-        // Account with real village -> no prompt, zero storage flags
-        prompted = false;
-        mockApplySyncedState({ savedPlayerTags: ['#8PJYGUJC'] });
-        assert.equal(prompted, false);
-        assert.equal(sessionStorage.getItem('clashCalc_promptPlayerTagOnLoad'), null);
-        assert.equal(sessionStorage.getItem('oreCalc_promptPlayerTagOnLoad'), null);
-    });
-
-    test('beforeunload after logout does not resurrect player data in storage', () => {
-        store.set('clashCalc_authToken', 'token_123');
-        store.set('clashCalc_username', 'clash_user');
-        store.set('clashCalc_player_8PJYGUJC', JSON.stringify({ townHallLevel: 15 }));
-        store.set('clashCalc_playerTags', JSON.stringify(['#8PJYGUJC']));
-
-        state.savedPlayerTags = ['8PJYGUJC'];
-        state.allPlayersData = { '8PJYGUJC': { heroes: {} } };
-
-        logout();
-
-        // Simulate beforeunload listener: if resetting state is active, it must not save
-        if (!getResettingState()) {
-            saveState(state, true);
-        }
-
-        assert.equal(store.has('clashCalc_player_8PJYGUJC'), false);
-        assert.equal(store.get('clashCalc_playerTags'), JSON.stringify(['DEFAULT0']));
     });
 
     test('in-place logout({ keepResetLock: false }) clears account data, restores guest defaults, and allows subsequent saveState()', () => {

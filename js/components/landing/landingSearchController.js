@@ -9,6 +9,7 @@ import { getSavedProfiles } from '../../core/playerStorage.js';
 import { validatePlayerTagInput } from '../../utils/playerTagValidator.js';
 import { translate } from '../../i18n/translator.js';
 import { loadAndProcessPlayerData } from '../../services/serverResponseHandler.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { renderAccountsGrid } from './landingAccounts.js';
 
 /**
@@ -285,7 +286,9 @@ export function initLandingSearchForm({
             try {
                 const result = await loadAndProcessPlayerData(clean, { updateOrder: true });
                 if (!result || !result.success) {
-                    const errorMsg = result?.message || translate('apiErrors.serverOffline');
+                    const errorMsg = result?.errorType
+                        ? translate(result.errorType)
+                        : (result?.message ? result.message.replace(/<[^>]*>/g, '') : translate('apiErrors.serverOffline'));
                     showSearchFeedback('error', errorMsg);
                     return;
                 }
@@ -305,6 +308,9 @@ export function initLandingSearchForm({
                 selectVillage(canonicalTag);
 
                 closeSearchForm();
+                if (result.isMaintenanceFallback) {
+                    showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                }
                 if (typeof openLaunchModal === 'function') {
                     openLaunchModal(newProfile);
                 }

@@ -55,6 +55,10 @@ export function getDefenseDisplayName(defKey) {
     if (defTranslated && !defTranslated.startsWith('entities.')) {
         return defTranslated;
     }
+    const guardianTranslated = translate(`entities.guardians.${camel}`);
+    if (guardianTranslated && !guardianTranslated.startsWith('entities.')) {
+        return guardianTranslated;
+    }
     const heroTranslated = translate(`entities.heroes.${camel}`);
     if (heroTranslated && !heroTranslated.startsWith('entities.')) {
         return heroTranslated;

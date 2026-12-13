@@ -549,7 +549,7 @@ export function renderNavigationDrawerContent(options = {}) {
                 { id: 'contact', icon: 'mail', title: translate('views.settings.about.contact') || 'Contact', action: 'contact', isHalf: true }
             ],
             [
-                { id: 'changelog', icon: 'changelog', title: translate('views.settings.about.changelog') || 'Changelog', action: 'changelog', isHalf: true },
+                { id: 'changelog', icon: 'changelog', title: translate('views.changelog.title') || 'Changelog', action: 'changelog', isHalf: true },
                 { id: 'github', icon: 'github', title: translate('views.settings.about.github') || 'GitHub', url: 'https://github.com/abhis-s/oreCalc', isHalf: true }
             ]
         ];

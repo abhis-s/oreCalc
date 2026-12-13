@@ -9,6 +9,7 @@ import { translate } from '../../i18n/translator.js';
 import { setActivePlayerTag, updateSavedPlayerTags } from '../../core/playerStorage.js';
 import { extractPlayerTag } from '../../utils/playerTagValidator.js';
 import { syncPlayerTagToUrl } from '../../core/playerUrlRouter.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import {
     buildSpotrightUrl,
     focusAndHighlightTarget,
@@ -84,6 +85,9 @@ export async function loadAndSwitchPlayerTag(cleanTag) {
 
         // On active tool pages, sync player tag to URL without full-page reload
         syncPlayerTagToUrl(validTag);
+        if (result.isMaintenanceFallback) {
+            showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+        }
         if (typeof document !== 'undefined') {
             document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
         }

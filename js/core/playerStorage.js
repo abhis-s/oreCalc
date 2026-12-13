@@ -4,7 +4,11 @@
  */
 
 import { MAX_SAVED_PLAYERS, MAX_TOWN_HALL } from './constants.js';
-import { getDefaultPlayerState as initializeDefaultPlayerState, state } from './state.js';
+import {
+    DEFAULT_CUSTOM_CHIP_SETTINGS,
+    getDefaultPlayerState as initializeDefaultPlayerState,
+    state
+} from './state.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import {
     CANONICAL_PLAYER_PREFIX,
@@ -28,7 +32,7 @@ import { cancelCloudSaveTimer } from './stateManager.js';
 import { cancelPreferencesSaveTimer, triggerCloudSave } from '../services/cloudSaveService.js';
 import { deleteUserData } from '../services/apiService.js';
 import { syncPlayerTagToUrl } from './playerUrlRouter.js';
-import { normalizeHeroesState, migrateHeroesToKeys } from './stateCleanup.js';
+import { cleanupRemovedStarBonusState, normalizeHeroesState, migrateHeroesToKeys } from './stateCleanup.js';
 import { heroData } from '../data/heroData.js';
 import { heroMaxLevelsPerTH } from '../data/heroJourneyData.js';
 
@@ -232,6 +236,7 @@ export function loadPlayerData(playerTag) {
         if (playerState.income?.starBonus?.league) {
             delete playerState.income.starBonus.league;
         }
+        cleanupRemovedStarBonusState(playerState, DEFAULT_CUSTOM_CHIP_SETTINGS.starBonus);
 
         return {
             heroes: playerState.heroes || (isGuest ? defaultState.heroes : undefined),

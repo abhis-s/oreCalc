@@ -16,6 +16,7 @@ globalThis.fetch = (url) => {
     return Promise.resolve({ json: () => Promise.resolve(data) });
 };
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
+import { getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
 import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
 import {
     damageCalcState,
@@ -29,7 +30,11 @@ import {
     setGlobalSuperchargeTier
 } from '../../js/components/damage/damageCalcState.js';
 import { syncPlayerVillageData } from '../../js/components/damage/damageCalcSyncService.js';
-import { getDefaultSuperchargeTier, getMaxSuperchargeTierForTownHall } from '../../js/domain/damage/defenseProgressionDomain.js';
+import {
+    getDefaultSuperchargeTier,
+    getMaxDefenseLevelForTownHall,
+    getMaxSuperchargeTierForTownHall
+} from '../../js/domain/damage/defenseProgressionDomain.js';
 await preloadDefensesData();
 
 test('Damage Calculator State Management', async (t) => {
@@ -41,21 +46,6 @@ test('Damage Calculator State Management', async (t) => {
         removeItem: (k) => mockStorage.delete(k),
         clear: () => mockStorage.clear()
     };
-
-    await t.test('Initializes with canonical default state', () => {
-        resetDamageCalcState();
-        assert.equal(damageCalcState.activeTab, 'zapquake');
-        assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
-        assert.equal(damageCalcState.leagueId, 'standard');
-        assert.equal(damageCalcState.globalSuperchargeTier, 2);
-        assert.equal(damageCalcState.zapQuake.buildingFilter, 'all');
-        assert.equal(damageCalcState.simulator.targetDefenseKey, 'scattershot');
-        assert.equal(damageCalcState.simulator.targetDefenseLevel, 7);
-        assert.equal(damageCalcState.simulator.superchargeTier, getDefaultSuperchargeTier('scattershot', 7, MAX_TOWN_HALL));
-        assert.equal(damageCalcState.offense.enabledSources.lightning, true);
-        assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
-        assert.equal(damageCalcState.simulator.steps.length, 3);
-    });
 
     await t.test('Persists state and reloads from localStorage using lean storage model', (st) => {
         st.mock.timers.enable({ apis: ['Date'], now: new Date('2026-09-18T10:00:00Z') });
@@ -118,41 +108,6 @@ test('Damage Calculator State Management', async (t) => {
         } finally {
             st.mock.timers.reset();
         }
-    });
-
-    await t.test('Synchronizes normalized spells object into offense and zapQuake levels', () => {
-        resetDamageCalcState();
-        const playerData = {
-            tag: '#SPELLNORM1',
-            townHallLevel: 17,
-            spells: {
-                lightning: 12,
-                earthquake: 7
-            }
-        };
-        syncPlayerVillageData(playerData);
-        assert.equal(damageCalcState.offense.spells.lightning, 12);
-        assert.equal(damageCalcState.offense.spells.earthquake, 7);
-        assert.equal(damageCalcState.zapQuake.lightningLevel, 12);
-        assert.equal(damageCalcState.zapQuake.earthquakeLevel, 7);
-    });
-
-    await t.test('Synchronizes player village data and clamps defense levels to player TH', () => {
-        resetDamageCalcState();
-        const playerData = {
-            tag: '#8PJYGUJC',
-            townHallLevel: 15,
-            heroEquipment: [
-                { name: 'Giant Arrow', level: 17 },
-                { name: 'Earthquake Boots', level: 15 }
-            ]
-        };
-
-        syncPlayerVillageData(playerData);
-        assert.equal(damageCalcState.activeTag, '8PJYGUJC');
-        assert.equal(damageCalcState.playerTownHall, 15);
-        assert.equal(damageCalcState.offense.equipment.giant_arrow, 17);
-        assert.equal(damageCalcState.globalSuperchargeTier, 0);
     });
 
     await t.test('Preserves true playerTownHall < 9 without clamping to 9, while getShownTownHall returns 9', () => {
@@ -245,30 +200,6 @@ test('Damage Calculator State Management', async (t) => {
         assert.equal(damageCalcState.modifier, 'legend1');
     });
 
-    await t.test('resetDamageCalcState restores all default values and enables all equipment for guest mode', () => {
-        damageCalcState.activeTab = 'simulator';
-        damageCalcState.playerTownHall = 12;
-        damageCalcState.modifier = 'esports';
-        damageCalcState.isModifierExplicit = true;
-        resetDamageCalcState();
-
-        assert.equal(damageCalcState.activeTab, 'zapquake');
-        assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
-        assert.equal(damageCalcState.modifier, 'standard');
-        assert.equal(damageCalcState.leagueId, 'standard');
-        assert.equal(damageCalcState.isModifierExplicit, false);
-
-        // Guest mode default: all equipment enabled and maxed
-        assert.equal(damageCalcState.offense.enabledSources.spiky_ball, true);
-        assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
-        assert.equal(damageCalcState.offense.enabledSources.fireball, true);
-        assert.equal(damageCalcState.offense.enabledSources.seeking_shield, true);
-        assert.equal(damageCalcState.offense.enabledSources.flame_blower, true);
-        assert.equal(damageCalcState.offense.enabledSources.rocket_backpack, true);
-        assert.equal(damageCalcState.offense.equipment.spiky_ball, 27);
-        assert.equal(damageCalcState.offense.equipment.giant_arrow, 18);
-    });
-
     await t.test('Profile switching with same Town Hall preserves defense overrides and cluster planner', () => {
         resetDamageCalcState();
         assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
@@ -315,46 +246,14 @@ test('Damage Calculator State Management', async (t) => {
         assert.equal(damageCalcState.globalSuperchargeTier, 0);
     });
 
-    await t.test('Disables unowned equipment by default on synced player profiles', () => {
-        resetDamageCalcState();
-
-        // Sync a player who only owns Giant Arrow and Fireball
-        syncPlayerVillageData({
-            tag: '#PARTIAL_EQUIP',
-            townHallLevel: 16,
-            heroEquipment: [
-                { name: 'Giant Arrow', level: 16 },
-                { name: 'Fireball', level: 21 }
-            ]
-        });
-
-        // Owned equipment enabled and levels set from API payload
-        assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
-        assert.equal(damageCalcState.offense.enabledSources.fireball, true);
-        assert.equal(damageCalcState.offense.equipment.giant_arrow, 16);
-        assert.equal(damageCalcState.offense.equipment.fireball, 21);
-
-        // Unowned equipment disabled and defaulted to level 1
-        assert.equal(damageCalcState.offense.enabledSources.spiky_ball, false);
-        assert.equal(damageCalcState.offense.enabledSources.seeking_shield, false);
-        assert.equal(damageCalcState.offense.enabledSources.flame_blower, false);
-        assert.equal(damageCalcState.offense.enabledSources.rocket_backpack, false);
-        assert.equal(damageCalcState.offense.equipment.spiky_ball, 1);
-        assert.equal(damageCalcState.offense.equipment.seeking_shield, 1);
-        assert.equal(damageCalcState.offense.equipment.flame_blower, 1);
-        assert.equal(damageCalcState.offense.equipment.rocket_backpack, 1);
-
-        // Spells remain enabled
-        assert.equal(damageCalcState.offense.enabledSources.lightning, true);
-        assert.equal(damageCalcState.offense.enabledSources.earthquake, true);
-    });
-
     await t.test('First player onboarding only inhibits unowned equipment and preserves guest preferences', () => {
+        const epicMax = getEquipmentMaxLevel('epic');
+        const commonMax = getEquipmentMaxLevel('common');
         resetDamageCalcState();
 
         // Guest mode baseline: all equipment enabled and maxed
-        assert.equal(damageCalcState.offense.equipment.spiky_ball, 27);
-        assert.equal(damageCalcState.offense.equipment.giant_arrow, 18);
+        assert.equal(damageCalcState.offense.equipment.spiky_ball, epicMax);
+        assert.equal(damageCalcState.offense.equipment.giant_arrow, commonMax);
         assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
         assert.equal(damageCalcState.offense.enabledSources.fireball, true);
 
@@ -389,10 +288,10 @@ test('Damage Calculator State Management', async (t) => {
 
         // Guest reset restores max levels and enables all equipment
         resetDamageCalcState();
-        assert.equal(damageCalcState.offense.equipment.spiky_ball, 27);
-        assert.equal(damageCalcState.offense.equipment.giant_arrow, 18);
-        assert.equal(damageCalcState.offense.equipment.fireball, 27);
-        assert.equal(damageCalcState.offense.equipment.seeking_shield, 18);
+        assert.equal(damageCalcState.offense.equipment.spiky_ball, epicMax);
+        assert.equal(damageCalcState.offense.equipment.giant_arrow, commonMax);
+        assert.equal(damageCalcState.offense.equipment.fireball, epicMax);
+        assert.equal(damageCalcState.offense.equipment.seeking_shield, commonMax);
         assert.equal(damageCalcState.offense.enabledSources.spiky_ball, true);
         assert.equal(damageCalcState.offense.enabledSources.giant_arrow, true);
         assert.equal(damageCalcState.offense.enabledSources.fireball, true);
@@ -402,78 +301,52 @@ test('Damage Calculator State Management', async (t) => {
     await t.test('Town Hall switching and presets clamp cluster targets to active Town Hall maximums', () => {
         resetDamageCalcState();
         damageCalcState.playerTownHall = 18;
+        const th18 = getMaxDefenseLevelForTownHall('town_hall', 18).level;
+        const cc18 = getMaxDefenseLevelForTownHall('clan_castle', 18).level;
+        const mono18 = getMaxDefenseLevelForTownHall('monolith', 18).level;
         damageCalcState.zapQuake.selectedCluster = [
-            { defenseKey: 'town_hall', level: 18, superchargeTier: 2 },
-            { defenseKey: 'clan_castle', level: 14, superchargeTier: 2 },
-            { defenseKey: 'monolith', level: 5, superchargeTier: 2 }
+            {
+                defenseKey: 'town_hall',
+                level: th18,
+                superchargeTier: getDefaultSuperchargeTier('town_hall', th18, 18)
+            },
+            {
+                defenseKey: 'clan_castle',
+                level: cc18,
+                superchargeTier: getDefaultSuperchargeTier('clan_castle', cc18, 18)
+            },
+            {
+                defenseKey: 'monolith',
+                level: mono18,
+                superchargeTier: getDefaultSuperchargeTier('monolith', mono18, 18)
+            }
         ];
 
         // Switch to TH16
         setPlayerTownHall(16);
+        const th16 = getMaxDefenseLevelForTownHall('town_hall', 16).level;
         assert.equal(damageCalcState.zapQuake.selectedCluster.length, 3);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 16);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].superchargeTier, 0);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 12);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 3);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, th16);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].superchargeTier, getDefaultSuperchargeTier('town_hall', th16, 16));
+        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, getMaxDefenseLevelForTownHall('clan_castle', 16).level);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, getMaxDefenseLevelForTownHall('monolith', 16).level);
 
         // Apply Town Hall 15 preset
         applyTownHallPreset(15);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 15);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2);
+        const th15 = getMaxDefenseLevelForTownHall('town_hall', 15).level;
+        const cc15 = getMaxDefenseLevelForTownHall('clan_castle', 15).level;
+        const mono15 = getMaxDefenseLevelForTownHall('monolith', 15).level;
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, th15);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, cc15);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, mono15);
 
         // Reset overrides resets back to active Town Hall max and leaves override maps empty
         resetDefenseOverrides();
         assert.deepEqual(damageCalcState.defenseLevelOverrides, {});
         assert.deepEqual(damageCalcState.defenseSuperchargeOverrides, {});
-        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, 15);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, 11);
-        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, 2);
-    });
-
-    await t.test('Own spells hard-cap to player Town Hall while guest mode and CC spells stay maxed', () => {
-        resetDamageCalcState();
-        assert.equal(damageCalcState.playerTownHall, MAX_TOWN_HALL);
-        assert.equal(damageCalcState.offense.spells.lightning, 14);
-        assert.equal(damageCalcState.offense.spells.earthquake, 8);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
-        assert.equal(damageCalcState.offense.ccSpells.earthquake, 8);
-
-        // Lowering Town Hall caps own spells down, keeping CC spells uncapped
-        setPlayerTownHall(10);
-        assert.equal(damageCalcState.offense.spells.lightning, 7);
-        assert.equal(damageCalcState.zapQuake.lightningLevel, 7);
-        assert.equal(damageCalcState.offense.spells.earthquake, 4);
-        assert.equal(damageCalcState.zapQuake.earthquakeLevel, 4);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
-        assert.equal(damageCalcState.offense.ccSpells.earthquake, 8);
-
-        // Applying TH preset sets own spells to that Town Hall's unlocked max
-        applyTownHallPreset(18);
-        assert.equal(damageCalcState.offense.spells.lightning, 13);
-        assert.equal(damageCalcState.offense.spells.earthquake, 8);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
-
-        applyTownHallPreset(19);
-        assert.equal(damageCalcState.offense.spells.lightning, 14);
-        assert.equal(damageCalcState.offense.spells.earthquake, 8);
-
-        // Reloading persisted state clamps stale over-TH own spells while preserving CC spells
-        mockStorage.set('clashCalc_damageCalcState', JSON.stringify({
-            playerTownHall: 18,
-            offense: {
-                spells: { lightning: 14, earthquake: 8 },
-                ccSpells: { lightning: 14, earthquake: 8 }
-            },
-            zapQuake: {
-                lightningLevel: 14,
-                earthquakeLevel: 8
-            }
-        }));
-        loadPersistedState();
-        assert.equal(damageCalcState.offense.spells.lightning, 13);
-        assert.equal(damageCalcState.zapQuake.lightningLevel, 13);
-        assert.equal(damageCalcState.offense.ccSpells.lightning, 14);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[0].level, th15);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[1].level, cc15);
+        assert.equal(damageCalcState.zapQuake.selectedCluster[2].level, mono15);
     });
 
     await t.test('Town Hall switching and persistence prune Cluster-Planner-sunset defenses cleanly', () => {

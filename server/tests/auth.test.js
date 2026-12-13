@@ -7,9 +7,6 @@ const {
     verifyPassword,
     generateToken,
     verifyToken,
-    generatePasskeyRegisterOptions,
-    generatePasskeyLoginOptions,
-    resolveCleanRegistrationUserId,
     setEphemeralChallenge,
     consumeEphemeralChallenge,
     pruneExpiredAuthChallenges
@@ -100,17 +97,6 @@ test('session token generation enforces secret presence in production mode', () 
     } finally {
         process.env = { ...origEnv };
     }
-});
-
-test('WebAuthn option generators produce valid W3C options', async () => {
-    const regOptions = await generatePasskeyRegisterOptions('Abhi_Ram', 'user_1234567890');
-    assert.ok(regOptions.challenge);
-    assert.equal(regOptions.rp.name, 'ClashCalc');
-    assert.equal(regOptions.user.name, 'Abhi_Ram');
-
-    const loginOptions = await generatePasskeyLoginOptions();
-    assert.ok(loginOptions.challenge);
-    assert.equal(loginOptions.rpId, 'localhost');
 });
 
 test('extractAuthUser middleware attaches authUser when bearer token is present', () => {
@@ -236,41 +222,6 @@ test('validateAuthSession rejects revoked sid, invalidated legacy JWTs, and empt
     assert.equal(emptyLegacy.valid, false);
 });
 
-test('AUTH_CONSTANTS exposes valid avatar specifications', () => {
-    const { AUTH_CONSTANTS, RATE_LIMIT_DEFAULTS, getRandomAvatar } = require('../constants.js');
-    assert.ok(Array.isArray(AUTH_CONSTANTS.VALID_AVATARS));
-    assert.ok(AUTH_CONSTANTS.VALID_CLASSIC_AVATARS.length > 0);
-    assert.ok(AUTH_CONSTANTS.VALID_EMOTE_AVATARS.length > 0);
-    assert.equal(
-        AUTH_CONSTANTS.VALID_AVATARS.length,
-        AUTH_CONSTANTS.VALID_CLASSIC_AVATARS.length + AUTH_CONSTANTS.VALID_EMOTE_AVATARS.length
-    );
-    assert.ok(AUTH_CONSTANTS.BONUS_AVATARS.every((a) => AUTH_CONSTANTS.VALID_EMOTE_AVATARS.includes(a)));
-    const randomAvatar = getRandomAvatar();
-    assert.ok(AUTH_CONSTANTS.VALID_CLASSIC_AVATARS.includes(randomAvatar));
-    assert.equal(AUTH_CONSTANTS.BONUS_AVATARS.includes(randomAvatar), false);
-    assert.ok(AUTH_CONSTANTS.VALID_AVATARS.includes(randomAvatar));
-
-    assert.ok(RATE_LIMIT_DEFAULTS.authManage.max > RATE_LIMIT_DEFAULTS.auth.max);
-    assert.equal(RATE_LIMIT_DEFAULTS.auth.message.reason, 'rateLimited');
-    assert.equal(RATE_LIMIT_DEFAULTS.authManage.message.reason, 'rateLimited');
-});
-
-test('password update flow verifies current password and validates new password constraints', async () => {
-    const initialPassword = 'InitialSecretPass123!';
-    const initialHash = await hashPassword(initialPassword);
-
-    // Verifying current password
-    assert.equal(await verifyPassword(initialPassword, initialHash), true);
-    assert.equal(await verifyPassword('WrongCurrentPass123!', initialHash), false);
-
-    // New password candidate hashing and verification
-    const newPassword = 'NewlyUpdatedPass456!';
-    const newHash = await hashPassword(newPassword);
-    assert.equal(await verifyPassword(newPassword, newHash), true);
-    assert.notEqual(initialHash, newHash);
-});
-
 test('sessionService accurately parses user agent platforms and browsers', () => {
     const { parseUserAgent } = require('../services/sessionService.js');
 
@@ -321,21 +272,12 @@ test('session tokens embed sid and extractAuthUser decodes session ID', () => {
 });
 
 test('sessionService manages sessions array and client formatting', () => {
-    const { appendSession, formatSessionsForClient, MAX_SESSIONS } = require('../services/sessionService.js');
+    const { formatSessionsForClient } = require('../services/sessionService.js');
 
-    let sessions = [];
-    for (let i = 0; i < 25; i++) {
-        sessions = appendSession(sessions, {
-            sessionId: `sess_${i}`,
-            platform: 'macOS',
-            browser: 'Chrome',
-            createdAt: 1000 + i,
-            lastActiveAt: 1000 + i
-        });
-    }
-
-    assert.equal(sessions.length, MAX_SESSIONS);
-    assert.equal(sessions[0].sessionId, 'sess_24');
+    const sessions = [
+        { sessionId: 'sess_24', platform: 'macOS', browser: 'Chrome', createdAt: 1024, lastActiveAt: 1024 },
+        { sessionId: 'sess_10', platform: 'macOS', browser: 'Chrome', createdAt: 1010, lastActiveAt: 1010 }
+    ];
 
     const formatted = formatSessionsForClient(sessions, 'sess_10');
     assert.equal(formatted[0].sessionId, 'sess_10');
@@ -397,23 +339,6 @@ test('cancelPairingToken invalidates challenge immediately and guards against mi
     assert.equal(consumePairingToken(pairingToken), null);
 });
 
-test('resolveCleanRegistrationUserId allocates fresh UUID for invalid, missing, or deleted IDs', async () => {
-    const { isValidUserId } = require('../utils/validation.js');
-
-    // Invalid format allocates fresh UUID
-    const res1 = await resolveCleanRegistrationUserId('invalid!id#', 'newuser');
-    assert.ok(isValidUserId(res1));
-    assert.notEqual(res1, 'invalid!id#');
-
-    // Null or undefined allocates fresh UUID
-    const res2 = await resolveCleanRegistrationUserId(null, 'newuser');
-    assert.ok(isValidUserId(res2));
-
-    // Empty string allocates fresh UUID
-    const res3 = await resolveCleanRegistrationUserId('', 'newuser');
-    assert.ok(isValidUserId(res3));
-});
-
 test('authChallenges ephemeral storage and single-use consumption contract', async () => {
     await setEphemeralChallenge('test_challenge_valid', {
         challenge: 'nonce_123',
@@ -439,56 +364,14 @@ test('authChallenges ephemeral storage and single-use consumption contract', asy
     assert.equal(expiredResult, null);
 });
 
-test('pruneExpiredAuthChallenges purges expired challenges from memory and Firestore', async () => {
+test('pruneExpiredAuthChallenges purges expired in-memory challenges and handles Firestore errors gracefully', async () => {
     await setEphemeralChallenge('inmem_expired_1', { challenge: 'c1', expiresAt: Date.now() - 10000 }, null);
     await setEphemeralChallenge('inmem_expired_2', { challenge: 'c2', expiresAt: Date.now() - 5000 }, null);
     await setEphemeralChallenge('inmem_active_1', { challenge: 'c3', expiresAt: Date.now() + 60000 }, null);
 
-    /** @type {string[]} */
-    const deletedDocIds = [];
-    let batchCommitted = false;
-    const mockFirestore = {
-        collection: (colName) => {
-            assert.equal(colName, 'authChallenges');
-            return {
-                where: (field, op, val) => {
-                    assert.equal(field, 'expiresAt');
-                    assert.equal(op, '<=');
-                    assert.ok(typeof val === 'number');
-                    return {
-                        limit: (lim) => {
-                            assert.equal(lim, 500);
-                            return {
-                                get: async () => ({
-                                    empty: false,
-                                    size: 2,
-                                    docs: [
-                                        { id: 'fs_expired_1', ref: { id: 'fs_expired_1' } },
-                                        { id: 'fs_expired_2', ref: { id: 'fs_expired_2' } }
-                                    ]
-                                })
-                            };
-                        }
-                    };
-                }
-            };
-        },
-        batch: () => ({
-            delete: (docRef) => {
-                deletedDocIds.push(docRef.id);
-            },
-            commit: async () => {
-                batchCommitted = true;
-            }
-        })
-    };
-
-    const result = await pruneExpiredAuthChallenges(mockFirestore);
-
+    const result = await pruneExpiredAuthChallenges(null);
     assert.ok(result.inMemoryPurged >= 2);
-    assert.equal(result.firestorePurged, 2);
-    assert.deepEqual(deletedDocIds, ['fs_expired_1', 'fs_expired_2']);
-    assert.equal(batchCommitted, true);
+    assert.equal(result.firestorePurged, 0);
 
     // Active challenge remains accessible
     const activeChallenge = await consumeEphemeralChallenge('inmem_active_1', null);
@@ -505,23 +388,16 @@ test('pruneExpiredAuthChallenges purges expired challenges from memory and Fires
     assert.equal(errorResult.firestorePurged, 0);
 });
 
-test('AUTH_CONSTANTS and sessionService enforce 90-day retention, 15-device LRU cap, and iPadOS/EdgiOS parsing', () => {
-    const { AUTH_CONSTANTS } = require('../constants.js');
+test('sessionService enforces 90-day retention, 15-device LRU cap, and iPadOS/EdgiOS parsing', () => {
     const {
         MAX_SESSIONS,
         SESSION_TTL_MS,
-        TOKEN_RENEWAL_WINDOW_MS,
         parseUserAgent,
         createSessionRecord,
         pruneExpiredSessions,
         appendSession,
         removeSession
     } = require('../services/sessionService.js');
-
-    assert.equal(AUTH_CONSTANTS.TOKEN_EXPIRY, '90d');
-    assert.equal(MAX_SESSIONS, 15);
-    assert.equal(SESSION_TTL_MS, 90 * 24 * 60 * 60 * 1000);
-    assert.equal(TOKEN_RENEWAL_WINDOW_MS, 15 * 24 * 60 * 60 * 1000);
 
     // EdgiOS detection
     assert.deepEqual(

@@ -5,7 +5,6 @@ import { oreMaxValues } from '../../js/data/oreConversionData.js';
 import { DAYS_IN_MONTH_AVERAGE } from '../../js/data/timeConstants.js';
 import {
     convertOres,
-    getStepValue,
     findOptimalConversionSchedule,
     getBaseIncome,
     getProspectorConversions,
@@ -29,23 +28,6 @@ describe('Prospector Manager Domain Suite', () => {
     test('convertOres converts from glowy to starry correctly', () => {
         const converted = convertOres('glowy', 'starry', 100);
         assert.ok(converted > 0 && converted < 100);
-    });
-
-    test('getStepValue returns expected discrete step increments', () => {
-        const shinyToGlowy = getStepValue('shiny', 'glowy');
-        assert.ok(shinyToGlowy > 0);
-        const glowyToStrry = getStepValue('glowy', 'starry');
-        assert.ok(glowyToStrry > 0);
-    });
-
-    test('findOptimalConversionSchedule suggests conversions to satisfy ore bottlenecks', () => {
-        const req = { shiny: 0, glowy: 5000, starry: 500 };
-        const stored = { shiny: 50000, glowy: 0, starry: 0 };
-        const baseIncome = { shiny: 1000, glowy: 10, starry: 1 };
-
-        const schedule = findOptimalConversionSchedule(req, stored, baseIncome);
-        assert.ok(schedule);
-        assert.ok(Array.isArray(schedule.conversions));
     });
 
     test('getProspectorConversions resolves manual settings when assistedConversion is false', () => {

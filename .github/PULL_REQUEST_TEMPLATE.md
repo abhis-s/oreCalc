@@ -1,13 +1,17 @@
 ## Description
+
 Brief summary of the changes introduced by this pull request.
 
 ## Related Issues
+
 Fixes #(issue number)
 
 ## Changes
+
 - Concise list of changes made
 
 ## Verification
+
 - [ ] `pnpm test` passes with zero errors
 - [ ] `pnpm run build` succeeds
 - [ ] Code adheres to the 4-tier architectural separation (Data -> Domain -> Core -> UI)

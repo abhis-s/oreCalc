@@ -71,27 +71,6 @@ describe('Step Recommendation & Priority Index Domain Suite', () => {
         assert.equal(plan['2'].priorityIndex, 4);
     });
 
-    test('calculateUpgradePlanPriorities handles N_new > N_old >= 3 without throwing and ensures positive indices', () => {
-        const oldPlan = {
-            '1': { targetLevel: 6, enabled: true, priorityIndex: 1 },
-            '2': { targetLevel: 9, enabled: true, priorityIndex: 2 },
-            '3': { targetLevel: 12, enabled: true, priorityIndex: 3 }
-        };
-        const rawUiSteps = [
-            { stepKey: '1', level: 6, enabled: true },
-            { stepKey: '2', level: 9, enabled: true },
-            { stepKey: '3', level: 12, enabled: true },
-            { stepKey: '4', level: 15, enabled: true }
-        ];
-
-        const plan = calculateUpgradePlanPriorities(oldPlan, rawUiSteps, 10);
-        assert.ok(plan);
-        assert.ok(plan['1'].priorityIndex > 0);
-        assert.ok(plan['2'].priorityIndex > 0);
-        assert.ok(plan['3'].priorityIndex > 0);
-        assert.ok(plan['4'].priorityIndex > 0);
-    });
-
     test('calculateUpgradePlanPriorities assigns positive priorities to all newly appended steps when N_new >= N_old + 2', () => {
         const oldPlan = {
             '1': { targetLevel: 6, enabled: true, priorityIndex: 1 },

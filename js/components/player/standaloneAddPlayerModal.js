@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/translator.js';
+import { escapeHTML, sanitizeHTML } from '../../utils/stringUtils.js';
 import { validatePlayerTagInput } from '../../utils/playerTagValidator.js';
 import { getAddPlayerHelpContent, hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
 import { canDismissModalOnEscape, closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
@@ -103,16 +104,19 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
                 const originalText = loadBtn.textContent;
                 try {
                     loadBtn.disabled = true;
-                    loadBtn.textContent = translate('actions.loading') || 'Loading...';
+                    loadBtn.textContent = translate('status.loading') || 'Loading...';
                     const handler = activeOnLoadPlayer || onLoadPlayer;
                     const result = await handler(cleanedTag);
                     if (result?.success !== false) {
                         closeAddPlayerModal();
                     } else {
-                        const rawMsg = result?.message || 'apiErrors.notFound';
-                        const translatedMsg = translate(rawMsg) || rawMsg;
+                        const rawMsg = result?.errorType || result?.message || 'apiErrors.notFound';
+                        const isTranslationKey = typeof rawMsg === 'string' && (rawMsg.startsWith('apiErrors.') || rawMsg.startsWith('errors.'));
+                        const htmlMsg = isTranslationKey
+                            ? translate('errors.fetchPlayerFailed', { error: escapeHTML(translate(rawMsg)) })
+                            : rawMsg;
                         if (errorEl) {
-                            errorEl.textContent = translatedMsg;
+                            errorEl.innerHTML = sanitizeHTML(htmlMsg);
                             errorEl.classList.add('show');
                         }
                         tagInput.classList.add('input-error');
@@ -121,9 +125,12 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
                         tagInput.classList.add('shake');
                     }
                 } catch (err) {
-                    const errorMsg = translate('errors.fetchPlayerFailed', { error: err?.message }) || translate('apiErrors.notFound');
+                    const rawErr = err?.message || 'apiErrors.notFound';
+                    const isTranslationKey = typeof rawErr === 'string' && (rawErr.startsWith('apiErrors.') || rawErr.startsWith('errors.'));
+                    const translatedInner = isTranslationKey ? translate(rawErr) : rawErr;
+                    const errorMsg = translate('errors.fetchPlayerFailed', { error: escapeHTML(translatedInner) }) || translate('apiErrors.notFound');
                     if (errorEl) {
-                        errorEl.textContent = errorMsg;
+                        errorEl.innerHTML = sanitizeHTML(errorMsg);
                         errorEl.classList.add('show');
                     }
                     tagInput.classList.add('input-error');

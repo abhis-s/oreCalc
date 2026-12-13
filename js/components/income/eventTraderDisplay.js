@@ -26,7 +26,7 @@ export function renderEventTraderRow(offer, packs) {
 
     const oreName = translate('entities.ores.' + oreType);
     const offerName = `${oreAmount} ${oreName}`;
-    const ariaLabel = translate('views.income.supercellEvents.packInput', { name: offerName });
+    const ariaLabel = translate('views.income.ores.packInput', { name: offerName });
 
     const offerKebab = String(offer.id || '').replace(/_/g, '-');
     row.innerHTML = `

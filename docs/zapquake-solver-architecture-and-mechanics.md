@@ -11,6 +11,7 @@ In Clash of Clans, competitive and casual players often plan attacks by destroyi
 Historically, this was achieved solely through **ZapQuake** (combinations of Lightning Spells and Earthquake Spells). The introduction of **Hero Equipment** added active hero abilities that deal massive direct damage (e.g., Fireball, Giant Arrow, Spiky Ball, Seeking Shield), allowing players to soften or completely destroy structures before or alongside casting spells.
 
 ### The Computational Challenge
+
 Given:
 1. A base of defensive structures with specific Hitpoints (HP), levels, and Supercharge tiers.
 2. A pool of player-enabled Spells with defined damage formulas and housing space costs.
@@ -26,6 +27,7 @@ Given:
 A critical flaw in naive solvers is treating all damage sources as identical point-blank burst nukes. In reality, damage sources in Clash of Clans have fundamentally different mechanical profiles.
 
 ### A. Spells
+
 - **Lightning Spell (Zap)**:
   - **Cost**: 1 Housing Space.
   - **Mechanic**: Flat direct damage in a small radius.
@@ -58,10 +60,12 @@ In real gameplay, a player can field **at most 4 Heroes** in an attack, and each
 
 ### Approach 1: The Pure Combinatorial Sandbox (Clashify)
 
-#### Architectural Concept
+#### Sandbox Architectural Concept
+
 Clashify treats all enabled damage sources (up to 6 equipment and 2 spells) as an unconstrained mathematical pool. It generates all possible mathematical subsets and displays cards grouped by identical combinations.
 
-#### The Algorithm
+#### Sandbox Algorithm
+
 1. **Power Set of Equipment**:
    Generates the power set ($2^N$) of all enabled equipment. Each equipment can be used 0 or 1 time. For 6 enabled equipments, this yields 64 combinations.
 2. **Spell Compositions**:
@@ -77,11 +81,13 @@ Clashify treats all enabled damage sources (up to 6 equipment and 2 spells) as a
 5. **Grouping by Combination**:
    Buildings that share the exact same minimal solution are clustered into consolidated UI cards (e.g., a card showing `Fireball + Rocket Backpack` listing Eagle Artillery, Monolith, and Ricochet Cannon).
 
-#### Strengths
+#### Sandbox Strengths
+
 - **Discovery**: Uncovers non-obvious synergistic combinations across different heroes (e.g., pairing a Queen Giant Arrow with a Warden Fireball to wipe out a core cluster without using any spells).
 - **Consolidated UI**: Grouping defenses under combinations provides a clean visual overview of what a single combination achieves across the entire base.
 
-#### Weaknesses & Limitations
+#### Sandbox Weaknesses & Limitations
+
 - **Impossible In-Game Scenarios**: Because it does not enforce Clash of Clans army rules, it generates theoretical fantasy combinations (e.g., combining 5 heroes' active abilities on a single building: King + Queen + Warden + Champion + Minion Prince).
 - **Spatial / Tactical Disconnect**: Assumes all selected abilities hit the exact same building simultaneously, ignoring travel lines, bounce ranges, and deployment restrictions.
 - **Combinatorial Explosion**: As additional equipment sources are enabled, the search space grows exponentially ($O(2^N \cdot S)$), necessitating warning banners about browser lag.
@@ -90,10 +96,12 @@ Clashify treats all enabled damage sources (up to 6 equipment and 2 spells) as a
 
 ### Approach 2: The Tactical Loadout Planner (COC Damage Calculator)
 
-#### Architectural Concept
+#### Loadout Architectural Concept
+
 COC Damage Calculator takes an attack-preparation approach. Rather than solving across all existing items in the game, it requires the user to declare their **active hero loadout** (e.g., "I am bringing Giant Arrow Lvl 18 and Fireball Lvl 27").
 
-#### The Algorithm
+#### Loadout Algorithm
+
 1. **Pre-Damage Application**:
    Applies the exact damage of the user's declared equipment setup to all target defenses.
 2. **Execution Order Modeling**:
@@ -105,12 +113,14 @@ COC Damage Calculator takes an attack-preparation approach. Rather than solving 
 5. **Multi-Recipe Accordion**:
    Instead of choosing a single "best" spell combination, it presents the primary minimal combination plus a collapsible list of alternative ratios (e.g., `4 Zap + 1 EQ`, `2 Zap + 2 EQ`, `2 Zap + 3 EQ`).
 
-#### Strengths
+#### Loadout Strengths
+
 - **100% Practical & Attack-Realistic**: Matches how players actually prepare attacks. A player selects their 4 heroes and active equipment, and the tool instantly informs them: *"With this loadout, Monolith requires 2 Zaps, Ricochet Cannon requires 1 Zap, and Inferno Tower is already dead."*
 - **Algorithmic Simplicity & Speed**: Computational complexity is linear ($O(D \cdot S)$ where $D$ is defense count and $S$ is spell capacity). Calculations run instantaneously with zero lag.
 - **Recipe Flexibility**: Players often have spare Earthquake spells from Siege Machines or Clan Castle donations. Showing alternative spell ratios directly accommodates varying army compositions.
 
-#### Weaknesses & Limitations
+#### Loadout Weaknesses & Limitations
+
 - **Zero Synergistic Discovery**: Does not assist the player in discovering what *other* equipment combinations might have achieved the goal more efficiently.
 - **Utilitarian / Fragmented UI**: The view is purely defense-by-defense list rows, lacking high-level base-wide combination grouping.
 
@@ -119,6 +129,7 @@ COC Damage Calculator takes an attack-preparation approach. Rather than solving 
 ### Approach 3: Our Current Implementation (And Why It Showed Only 4 Cards)
 
 #### The Implemented Flow
+
 Our implementation introduced a multi-source solver that allowed enabling individual spells and equipment, evaluated combinations, and grouped defenses under combination cards. However, when a user selected all options, our UI produced only 4 cards (Giant Arrow, Fireball, Rocket Spear, and 4x EQ on Walls), whereas Clashify displayed 17 distinct combinations.
 
 #### The Root Causes of the 4-Card Collapse
@@ -172,6 +183,7 @@ flowchart TD
 ### Key Architectural Pillars for the Recommended Engine
 
 #### 1. In-Game Invariant Enforcement (The "Hero Constraint" Engine)
+
 - Instead of allowing unconstrained power sets where 6 heroes' abilities hit one building, the solver should enforce or optionally toggle **Realistic Hero Constraints**:
   - Maximum 4 heroes participating in an attack.
   - Maximum 2 equipment slots per participating hero.
@@ -179,15 +191,18 @@ flowchart TD
 - This prevents misleading fantasy solutions while preserving legitimate multi-hero synergies (e.g., Queen Giant Arrow + Warden Fireball).
 
 #### 2. Realistic Equipment Burst Modeling
+
 - **Instant Nukes (Fireball, Giant Arrow, Flame Blower)**: Fully eligible for pre-attack ZapQuake combination solving.
 - **Sustained / Multi-Shot Buffs (Rocket Spear)**: Should either be excluded from pre-attack "sniping" calculations or clearly flagged as "Sustained Hero Combat (10 shots over time)" rather than an instant burst.
 - **Bouncing Abilities (Spiky Ball, Seeking Shield)**: Clearly annotated that damage to secondary targets depends on base density and defense adjacency.
 
 #### 3. True Pareto-Optimal Superset Pruning
+
 - Implement subset dominance: If combo $C$ destroys target $T$, no combo $C' \supset C$ may be retained for target $T$.
 - However, do not bottleneck the entire grouping pipeline on a single greedy `bestCombo`. If a building can be destroyed by `Fireball alone` (1 equipment, 0 spells) AND by `Giant Arrow + 2 Zaps` (1 equipment, 2 spells), both viable, non-redundant paths should be accessible to the user.
 
 #### 4. Dual View Modes
+
 - **Discovery Mode (Combination-Centric)**:
   - Groups defenses under combination cards (Clashify style).
   - Toggles between "Best Combination Only" (1 card per building) and "All Synergies" (buildings appear in all valid combination cards).

@@ -44,7 +44,8 @@ const {
     migrateComingSoonEquipment,
     cleanupOrphanedPlayerPartitions
 } = await import('../../js/core/stateCleanup.js');
-const { isComingSoonEquipment } = await import('../../js/core/constants.js');
+const { COMING_SOON_EQUIPMENT_MAPPINGS, isComingSoonEquipment } = await import('../../js/core/constants.js');
+const { heroData } = await import('../../js/data/heroData.js');
 const { getGlobalPriorityList } = await import('../../js/components/planner/priorityListScheduler.js');
 
 describe('Coming Soon Equipment Planning Migration & State Purging', () => {
@@ -173,11 +174,16 @@ describe('Coming Soon Equipment Planning Migration & State Purging', () => {
     });
 
     test('purges unmapped coming soon equipment missing from the replacement registry', () => {
+        const mappedHeroKeys = new Set(COMING_SOON_EQUIPMENT_MAPPINGS.flatMap(m => m.heroKeys));
+        const unmappedHero = Object.values(heroData).find(h => !mappedHeroKeys.has(h.name));
+        assert.ok(unmappedHero);
+        const sampleEquip = unmappedHero.equipment[0].name;
+
         const heroes = {
-            'Minion Prince': {
+            [unmappedHero.name]: {
                 enabled: true,
                 equipment: {
-                    'Dark Orb': { level: 1, checked: true },
+                    [sampleEquip]: { level: 1, checked: true },
                     'Coming Soon': {
                         level: 1,
                         checked: true,
@@ -193,8 +199,8 @@ describe('Coming Soon Equipment Planning Migration & State Purging', () => {
         assert.equal(changed, true);
 
         // Coming Soon must be deleted even if unmapped
-        assert.equal(heroes['Minion Prince'].equipment['Coming Soon'], undefined);
-        assert.equal(heroes['Minion Prince'].equipment['Dark Orb'].level, 1);
+        assert.equal(heroes[unmappedHero.name].equipment['Coming Soon'], undefined);
+        assert.equal(heroes[unmappedHero.name].equipment[sampleEquip].level, 1);
     });
 
     test('preserves active custom coming soon equipment when unmapped', () => {
@@ -283,12 +289,16 @@ describe('Coming Soon Equipment Planning Migration & State Purging', () => {
         assert.equal(updated.heroes['Dragon Duke'].equipment['Revenge Deck'].upgradePlan['1'].targetLevel, 24);
     });
 
-    test('getGlobalPriorityList replaces Coming Soon with Revenge Deck and never outputs raw strings or broken images', () => {
+    test('getGlobalPriorityList replaces mapped Coming Soon entries and never outputs raw strings or broken images', () => {
+        const mapping = COMING_SOON_EQUIPMENT_MAPPINGS[0];
+        assert.ok(mapping);
+        const heroName = mapping.heroKeys.find(k => /\s/.test(k)) || mapping.heroKeys[0];
+
         stateModule.state.heroes = {
-            'Dragon Duke': {
+            [heroName]: {
                 enabled: true,
                 equipment: {
-                    'Revenge Deck': { level: 1, checked: true },
+                    [mapping.targetName]: { level: 1, checked: true },
                     'Coming Soon': {
                         level: 1,
                         checked: true,
@@ -306,13 +316,12 @@ describe('Coming Soon Equipment Planning Migration & State Purging', () => {
         const comingSoonItem = globalPriorityList.find(item => item.name === 'Coming Soon' || item.name === 'comingSoon');
         assert.equal(comingSoonItem, undefined);
 
-        // Must contain "Revenge Deck" with valid image and target level
-        const revengeDeckItem = globalPriorityList.find(item => item.name === 'Revenge Deck');
-        assert.ok(revengeDeckItem);
-        assert.equal(revengeDeckItem.targetLevel, 18);
-        assert.equal(revengeDeckItem.step, 1);
-        assert.ok(revengeDeckItem.image);
-        assert.ok(revengeDeckItem.image.includes('revenge_deck'));
+        // Must contain mapped replacement equipment with valid image and target level
+        const targetItem = globalPriorityList.find(item => item.name === mapping.targetName);
+        assert.ok(targetItem);
+        assert.equal(targetItem.targetLevel, 18);
+        assert.equal(targetItem.step, 1);
+        assert.ok(targetItem.image);
 
         // Zero items must have missing or undefined images
         for (const item of globalPriorityList) {

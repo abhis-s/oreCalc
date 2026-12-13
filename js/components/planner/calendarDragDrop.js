@@ -4,6 +4,7 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { getProspectorIncomeForDate } from '../../domain/income/prospectorManager.js';
+import { isStarBonusMultiplierType } from '../../domain/income/starBonusIncome.js';
 import { syncAutoPlacedChipsForMonth } from '../../utils/autoPlaceChips.js';
 import { reindexCalendarChips } from '../../utils/chipManager.js';
 import { addDays } from '../../utils/dateUtils.js';
@@ -355,7 +356,7 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
         state.planner.calendar.dates[monthYearKey][day].push(newId);
 
         // Gap Filling Logic for Star Bonuses
-        if (draggedType && draggedType.startsWith('starBonus') && draggedType.endsWith('x')) {
+        if (isStarBonusMultiplierType(draggedType)) {
             const monthDays = state.planner.calendar.dates[monthYearKey];
             const existingDays = [];
             for (const dayKey in monthDays) {

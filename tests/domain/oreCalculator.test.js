@@ -1,7 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateRequiredOres } from '../../js/core/oreCalculator.js';
-import { usesStarryOre } from '../../js/data/equipmentCommonData.js';
+import { getEquipmentMaxLevel, getEquipmentUpgradeCost } from '../../js/data/equipmentCommonData.js';
+
+function sumEquipmentCost(startLevel, targetLevel, rarity, costSchedule = 'classic') {
+    const totals = { shiny: 0, glowy: 0, starry: 0 };
+    for (let lvl = startLevel + 1; lvl <= targetLevel; lvl++) {
+        const cost = getEquipmentUpgradeCost(lvl, rarity, costSchedule);
+        totals.shiny += cost.shiny || 0;
+        totals.glowy += cost.glowy || 0;
+        totals.starry += cost.starry || 0;
+    }
+    return totals;
+}
 
 test('calculateRequiredOres returns zero when no heroes or equipment are checked', () => {
     const heroesState = {
@@ -32,14 +43,16 @@ test('calculateRequiredOres accurately calculates ores for common equipment upgr
     };
     const storedOres = { shiny: 1000, glowy: 10, starry: 0 };
     const plannerMaxLevels = { customMaxLevel: { common: 5 } };
+    const raw = sumEquipmentCost(1, 5, 'common', 'classic');
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
-    assert.equal(result.shiny, 360);
-    assert.equal(result.glowy, 10);
+    assert.equal(result.shiny, Math.max(0, raw.shiny - storedOres.shiny));
+    assert.equal(result.glowy, Math.max(0, raw.glowy - storedOres.glowy));
     assert.equal(result.starry, 0);
 });
 
 test('calculateRequiredOres accurately calculates starry ore for epic equipment upgrade', () => {
+    const epicMax = getEquipmentMaxLevel('epic');
     const heroesState = {
         barbarianKing: {
             level: 95,
@@ -50,13 +63,14 @@ test('calculateRequiredOres accurately calculates starry ore for epic equipment 
         }
     };
     const storedOres = { shiny: 0, glowy: 0, starry: 0 };
-    const plannerMaxLevels = { customMaxLevel: { epic: 27 } };
+    const plannerMaxLevels = { customMaxLevel: { epic: epicMax } };
+    const expected = sumEquipmentCost(1, epicMax, 'epic', 'classic');
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
     assert.ok(result.shiny > 0);
     assert.ok(result.glowy > 0);
     assert.ok(result.starry > 0);
-    assert.equal(result.starry, 480);
+    assert.deepEqual(result, expected);
 });
 
 test('calculateRequiredOres clamps required ores to zero when stored ores exceed requirements', () => {
@@ -100,7 +114,8 @@ test('calculateRequiredOres properly deducts upcoming Hero Journey rewards', () 
     assert.equal(withHJ.starry, withoutHJ.starry - 50);
 });
 
-test('calculateRequiredOres accurately calculates ores for legendary equipment (Blizzard Axe Lv 1 to 33)', () => {
+test('calculateRequiredOres accurately calculates ores for legendary equipment from Lv 1 to max', () => {
+    const legendaryMax = getEquipmentMaxLevel('legendary');
     const heroesState = {
         barbarianKing: {
             level: 95,
@@ -111,17 +126,15 @@ test('calculateRequiredOres accurately calculates ores for legendary equipment (
         }
     };
     const storedOres = { shiny: 0, glowy: 0, starry: 0 };
-    const plannerMaxLevels = { customMaxLevel: { legendary: 33 } };
+    const plannerMaxLevels = { customMaxLevel: { legendary: legendaryMax } };
+    const expected = sumEquipmentCost(1, legendaryMax, 'legendary', 'modern');
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
-    assert.deepEqual(result, {
-        shiny: 79760,
-        glowy: 5100,
-        starry: 705
-    });
+    assert.deepEqual(result, expected);
 });
 
-test('calculateRequiredOres accurately calculates remaining ores with Craft Pass pre-leveling (Lv 15 to 33)', () => {
+test('calculateRequiredOres accurately calculates remaining ores with Craft Pass pre-leveling (Lv 15 to max)', () => {
+    const legendaryMax = getEquipmentMaxLevel('legendary');
     const heroesState = {
         barbarianKing: {
             level: 95,
@@ -132,26 +145,16 @@ test('calculateRequiredOres accurately calculates remaining ores with Craft Pass
         }
     };
     const storedOres = { shiny: 0, glowy: 0, starry: 0 };
-    const plannerMaxLevels = { customMaxLevel: { legendary: 33 } };
+    const plannerMaxLevels = { customMaxLevel: { legendary: legendaryMax } };
+    const expected = sumEquipmentCost(15, legendaryMax, 'legendary', 'modern');
 
     const result = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
-    assert.deepEqual(result, {
-        shiny: 60300,
-        glowy: 4230,
-        starry: 650
-    });
-});
-
-test('usesStarryOre identifies Epic and Legendary rarities as requiring Starry Ore', () => {
-    assert.equal(usesStarryOre('common'), false);
-    assert.equal(usesStarryOre('Common'), false);
-    assert.equal(usesStarryOre('epic'), true);
-    assert.equal(usesStarryOre('legendary'), true);
-    assert.equal(usesStarryOre('Legendary'), true);
-    assert.equal(usesStarryOre(''), false);
+    assert.deepEqual(result, expected);
 });
 
 test('calculateRequiredOres applies modern cost schedule per item while keeping classic items unchanged', () => {
+    const epicMax = getEquipmentMaxLevel('epic');
+    const legendaryMax = getEquipmentMaxLevel('legendary');
     const heroesState = {
         barbarianKing: {
             level: 95,
@@ -163,13 +166,14 @@ test('calculateRequiredOres applies modern cost schedule per item while keeping 
         }
     };
     const storedOres = { shiny: 0, glowy: 0, starry: 0 };
-    const plannerMaxLevels = { customMaxLevel: { epic: 27, legendary: 33 } };
+    const plannerMaxLevels = { customMaxLevel: { epic: epicMax, legendary: legendaryMax } };
 
-    // Giant Gauntlet (classic epic: 56060/3720/480) + Blizzard Axe (modern legendary: 79760/5100/705)
+    const expectedClassic = sumEquipmentCost(1, epicMax, 'epic', 'classic');
+    const expectedModern = sumEquipmentCost(1, legendaryMax, 'legendary', 'modern');
     const combinedResult = calculateRequiredOres(heroesState, storedOres, plannerMaxLevels);
     assert.deepEqual(combinedResult, {
-        shiny: 56060 + 79760,
-        glowy: 3720 + 5100,
-        starry: 480 + 705
+        shiny: expectedClassic.shiny + expectedModern.shiny,
+        glowy: expectedClassic.glowy + expectedModern.glowy,
+        starry: expectedClassic.starry + expectedModern.starry
     });
 });

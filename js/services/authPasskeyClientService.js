@@ -89,7 +89,7 @@ export function resolveUniquePasskeyName(baseName, existingPasskeys = []) {
  *
  * @returns {Promise<boolean>}
  */
-export async function isPasskeyAutofillSupported() {
+async function isPasskeyAutofillSupported() {
     if (!browserSupportsWebAuthn()) return false;
     try {
         return await browserSupportsWebAuthnAutofill();

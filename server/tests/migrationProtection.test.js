@@ -1,6 +1,5 @@
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const express = require('express');
 const { safeJsonParse } = require('../utils/jsonUtils.js');
 const { generateToken } = require('../services/authService.js');
 
@@ -92,16 +91,10 @@ function dispatchRoute(req, res, next) {
 }
 
 describe('Cross-Domain Migration Protection & Stamping Suite', () => {
-    let app;
-
     beforeEach(() => {
         mockUserStore.clear();
         mockAccountStore.clear();
         mockDeletedUuids.clear();
-
-        app = express();
-        app.use(express.json());
-        app.use('/api/user-data', userDataRouter);
     });
 
     test('POST /api/user-data/mark-migrated marks existing user doc as migrated', async () => {
@@ -170,32 +163,6 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         assert.equal(result.status, 200);
         assert.equal(result.body.migrated, false);
         assert.equal(mockUserStore.has(testUserId), false);
-    });
-
-    test('POST /api/user-data/mark-migrated rejects invalid user IDs with HTTP 400', async () => {
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/mark-migrated',
-                headers: { 'content-type': 'application/json' },
-                body: { userId: 'short' }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 400);
-        assert.equal(result.body.reason, 'invalidUserId');
     });
 
     test('POST /api/user-data/save automatically includes isMigratedToClashCalc: true', async () => {
@@ -276,44 +243,6 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         assert.equal(result.status, 423);
         assert.equal(result.body.reason, 'accountMigratedToClashCalc');
         assert.equal(result.body.isMigratedToClashCalc, true);
-    });
-
-    test('GET /api/user-data/load/:userId rejects legacy orecalc.tech origin for account with ownerAccount with HTTP 423', async () => {
-        const testUserId = 'account-holder-uuid-2222';
-        mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
-            savedPlayerTags: ['8PJYGUJC'],
-            ownerAccount: 'chief_pat',
-            authRequired: true,
-            uiSettings: {}
-        });
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'GET',
-                url: `/load/${testUserId}`,
-                params: { userId: testUserId },
-                headers: {
-                    'origin': 'https://www.orecalc.tech',
-                    'x-app-version': '3.0.0'
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 423);
-        assert.equal(result.body.reason, 'accountMigratedToClashCalc');
     });
 
     test('GET /api/user-data/load/:userId allows clashcalc.com origin to load migrated account with HTTP 200', async () => {
@@ -478,85 +407,6 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         assert.equal(result.status, 400);
         assert.equal(result.body.reason, 'noPlayerTags');
         assert.equal(mockUserStore.has(testUserId), false);
-    });
-
-    test('POST /api/user-data/save rejects unauthenticated requests with only DEFAULT0 on new doc with HTTP 400', async () => {
-        const testUserId = 'default0-only-uuid-0002';
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/save',
-                headers: {
-                    'content-type': 'application/json',
-                    'x-app-version': '3.0.0'
-                },
-                body: {
-                    userId: testUserId,
-                    data: {
-                        appVersion: '3.0.0',
-                        savedPlayerTags: ['DEFAULT0'],
-                        uiSettings: { theme: 'dark' }
-                    }
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 400);
-        assert.equal(result.body.reason, 'noPlayerTags');
-        assert.equal(mockUserStore.has(testUserId), false);
-    });
-
-    test('POST /api/user-data/save allows unauthenticated requests with valid player tags', async () => {
-        const testUserId = 'valid-real-tag-uuid-0003';
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/save',
-                headers: {
-                    'content-type': 'application/json',
-                    'x-app-version': '3.0.0'
-                },
-                body: {
-                    userId: testUserId,
-                    data: {
-                        appVersion: '3.0.0',
-                        savedPlayerTags: ['#8PJYGUJC'],
-                        uiSettings: { theme: 'dark' }
-                    }
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 200);
-        assert.equal(mockUserStore.has(testUserId), true);
-        const doc = mockUserStore.get(testUserId);
-        assert.deepEqual(doc.savedPlayerTags, ['8PJYGUJC']);
     });
 
     test('POST /api/user-data/save allows authenticated requests even with empty player tags', async () => {

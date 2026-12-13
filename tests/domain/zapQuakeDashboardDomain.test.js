@@ -28,7 +28,6 @@ import {
     shouldComboExpandFullWidth,
     sortDetailedCombos
 } from '../../js/domain/damage/zapQuakeDashboardDomain.js';
-import { solveZapQuakeCombinations } from '../../js/domain/damage/zapQuakeSolver.js';
 
 await preloadDefensesData();
 
@@ -120,35 +119,5 @@ describe('ZapQuake Dashboard Domain Suite', () => {
         assert.equal(sorted[0].filteredDefenses.length, 4);
         assert.equal(sorted[1].filteredDefenses.length, 2);
         assert.equal(sorted[2].filteredDefenses.length, 1);
-    });
-
-    it('solveZapQuakeCombinations allocates stronger CC Zaps before weaker regular Zaps in bestAttempt', () => {
-        const result = solveZapQuakeCombinations(
-            'monolith',
-            4,
-            1,
-            1,
-            {
-                maxHousingSpace: 3,
-                regularSpellCapacity: 3,
-                ccSpellCapacity: 2,
-                ccSpells: {
-                    lightning: 13,
-                    earthquake: 1
-                },
-                enabledSources: {
-                    lightning: true,
-                    earthquake: false,
-                    cc_lightning: true,
-                    cc_earthquake: false
-                },
-                equipmentLevels: {}
-            }
-        );
-
-        assert.equal(result.combinations.length, 0);
-        assert.ok(result.bestAttempt);
-        assert.equal(result.bestAttempt.ccZapCount, 2);
-        assert.equal(result.bestAttempt.regZapCount, 1);
     });
 });

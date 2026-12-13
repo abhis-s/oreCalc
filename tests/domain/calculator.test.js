@@ -160,6 +160,7 @@ describe('Master Calculator Domain Suite', () => {
 
     test('recalculateAll computes remaining time ETAs for positive income and requirements', () => {
         const defaultPlayer = getDefaultPlayerState();
+        const epicMax = getEquipmentMaxLevel('epic');
         // Leave only a single modest epic upgrade remaining so all 3 ores complete within 5 years
         const nearMaxHeroes = Object.fromEntries(
             Object.entries(defaultPlayer.heroes).map(([key, hero]) => [
@@ -167,10 +168,14 @@ describe('Master Calculator Domain Suite', () => {
                 {
                     ...hero,
                     equipment: Object.fromEntries(
-                        Object.entries(hero.equipment || {}).map(([eqKey, eq]) => [
-                            eqKey,
-                            { ...eq, level: eqKey === 'giantGauntlet' ? 24 : 27 }
-                        ])
+                        Object.entries(hero.equipment || {}).map(([eqKey, eq]) => {
+                            const equipDef = heroData[key]?.equipment?.find(e => e.key === eqKey);
+                            const maxLevel = getEquipmentMaxLevel(equipDef?.type || 'common');
+                            return [
+                                eqKey,
+                                { ...eq, level: eqKey === 'giantGauntlet' ? epicMax - 3 : maxLevel }
+                            ];
+                        })
                     )
                 }
             ])

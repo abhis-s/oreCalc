@@ -68,10 +68,17 @@ function orderTagsForRefresh(tags, activeTag = null) {
  *
  * @param {string[]} tags - Normalized player tags to refresh.
  * @param {((tag: string) => void) | { onTagStart?: (tag: string) => void, onProfileUpdated?: (tag: string) => void, throttleMs?: number, shouldContinue?: () => boolean, background?: boolean }} [onProfileUpdatedOrOptions] - Callback or options object.
- * @returns {Promise<{ total: number, successCount: number, failedCount: number }>}
+ * @returns {Promise<{ total: number, successCount: number, failedCount: number, maintenanceFallbackCount: number, lastErrorType: string | null, lastErrorMessage: string | null }>}
  */
 async function refreshSavedProfilesSequentially(tags, onProfileUpdatedOrOptions) {
-    const summary = { total: 0, successCount: 0, failedCount: 0 };
+    const summary = {
+        total: 0,
+        successCount: 0,
+        failedCount: 0,
+        maintenanceFallbackCount: 0,
+        lastErrorType: /** @type {string | null} */ (null),
+        lastErrorMessage: /** @type {string | null} */ (null)
+    };
     if (!Array.isArray(tags) || tags.length === 0) return summary;
 
     const options = typeof onProfileUpdatedOrOptions === 'function'
@@ -97,14 +104,27 @@ async function refreshSavedProfilesSequentially(tags, onProfileUpdatedOrOptions)
             }
             if (result?.success) {
                 summary.successCount++;
+                if (result.isMaintenanceFallback) {
+                    summary.maintenanceFallbackCount++;
+                }
                 if (typeof onProfileUpdated === 'function') {
                     onProfileUpdated(tag);
                 }
             } else {
                 summary.failedCount++;
+                if (result?.errorType === 'apiErrors.inMaintenance' || !summary.lastErrorType) {
+                    summary.lastErrorType = result?.errorType || null;
+                }
+                if (result?.errorType === 'apiErrors.inMaintenance' || !summary.lastErrorMessage) {
+                    summary.lastErrorMessage = result?.message || null;
+                }
             }
-        } catch {
+        } catch (err) {
             summary.failedCount++;
+            const errMsg = /** @type {any} */ (err)?.message || null;
+            if (errMsg === 'apiErrors.inMaintenance' || !summary.lastErrorMessage) {
+                summary.lastErrorMessage = errMsg;
+            }
         }
 
         if (i < validTags.length - 1 && throttleMs > 0) {
@@ -281,7 +301,7 @@ export function initLandingAccountsManager({
         const btnTextSpan = btnEl?.querySelector('span');
         let completedCount = 0;
 
-        let summary = { total: currentTags.length, successCount: 0, failedCount: 0 };
+        let summary = { total: currentTags.length, successCount: 0, failedCount: 0, maintenanceFallbackCount: 0, lastErrorType: null, lastErrorMessage: null };
         try {
             summary = await refreshSavedProfilesSequentially(currentTags, {
                 throttleMs: ACCOUNT_REFRESH_DELAY_MS,
@@ -295,8 +315,8 @@ export function initLandingAccountsManager({
                     if (btnTextSpan) {
                         const index = completedCount + 1;
                         btnTextSpan.textContent = currentTags.length > 1
-                            ? `${translate('actions.loading')} (${index}/${currentTags.length})`
-                            : translate('actions.loading');
+                            ? `${translate('status.loading')} (${index}/${currentTags.length})`
+                            : translate('status.loading');
                     }
                 },
                 onProfileUpdated: (updatedTag) => {
@@ -332,12 +352,18 @@ export function initLandingAccountsManager({
         if (isDestroyed) return;
 
         if (summary.total > 0) {
-            if (summary.successCount === summary.total) {
-                showToast(translate('views.landing.villagesRefreshed'), 'success');
-            } else if (summary.successCount > 0) {
-                showToast(translate('views.landing.villagesRefreshPartial', { success: summary.successCount, total: summary.total }), 'warning');
-            } else {
-                showApiErrorToast('apiErrors.500');
+            const isBackground = Boolean(refreshOptions.background);
+            const hasMaintenance = summary.maintenanceFallbackCount > 0 || summary.lastErrorType === 'apiErrors.inMaintenance';
+            if (hasMaintenance) {
+                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: !isBackground });
+            } else if (!isBackground) {
+                if (summary.successCount === summary.total) {
+                    showToast(translate('views.landing.villagesRefreshed'), 'success');
+                } else if (summary.successCount > 0) {
+                    showToast(translate('views.landing.villagesRefreshPartial', { success: summary.successCount, total: summary.total }), 'warning');
+                } else {
+                    showApiErrorToast(summary.lastErrorType || summary.lastErrorMessage || 'apiErrors.500', { bypassCooldown: true });
+                }
             }
         }
     };
@@ -419,11 +445,14 @@ export function initLandingAccountsManager({
                             if (accountsSection) accountsSection.style.display = 'flex';
                             renderAccountsGrid(savedProfiles, activeTag, selectVillage, handleDeleteVillage);
                             selectVillage(canonicalTag);
+                            if (result.isMaintenanceFallback) {
+                                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                            }
                             if (typeof openLaunchModal === 'function') {
                                 openLaunchModal(newProfile);
                             }
                         } else {
-                            showApiErrorToast(result?.message);
+                            showApiErrorToast(result || 'apiErrors.500', { bypassCooldown: true });
                         }
                     } catch (err) {
                         console.error('URL Tag lookup failed:', err);

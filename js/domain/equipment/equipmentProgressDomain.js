@@ -7,7 +7,31 @@ import { getEquipmentMaxLevel, getEquipmentUpgradeCost } from '../../data/equipm
 import { heroData } from '../../data/heroData.js';
 
 /**
- * @typedef {Object} OreProgressDetails
+ * Rounds an ore investment percentage while reserving 100% strictly for completed totals.
+ *
+ * @param {number} spent - Amount spent so far.
+ * @param {number} total - Total amount required.
+ * @returns {number} Integer percentage in [0, 100].
+ */
+function calculateCappedPercentage(spent, total) {
+    if (total <= 0) return 0;
+    if (spent >= total) return 100;
+    return Math.min(99, Math.round((spent / total) * 100));
+}
+
+/**
+ * Averages component percentages while reserving 100% for when all components reach 100%.
+ *
+ * @param {number[]} pcts - Component percentage list.
+ * @returns {number} Averaged percentage in [0, 100].
+ */
+function calculateAveragePercentage(pcts) {
+    if (pcts.length === 0) return 0;
+    if (pcts.every((val) => val >= 100)) return 100;
+    return Math.min(99, Math.round(pcts.reduce((sum, val) => sum + val, 0) / pcts.length));
+}
+
+/** @typedef {Object} OreProgressDetails
  * @property {number} shiny - Shiny ore percentage (0-100).
  * @property {number} glowy - Glowy ore percentage (0-100).
  * @property {number} [starry] - Starry ore percentage (0-100, epic/legendary only).
@@ -126,40 +150,38 @@ export function calculateEquipmentProgress(ownedEquipmentOrPlayerData = {}, owne
         }
     }
 
-    const commonShinyPct = commonTotal.shiny > 0 ? Math.round((commonSpent.shiny / commonTotal.shiny) * 100) : 0;
-    const commonGlowyPct = commonTotal.glowy > 0 ? Math.round((commonSpent.glowy / commonTotal.glowy) * 100) : 0;
-    const commonAvgPct = Math.round((commonShinyPct + commonGlowyPct) / 2);
+    const commonShinyPct = calculateCappedPercentage(commonSpent.shiny, commonTotal.shiny);
+    const commonGlowyPct = calculateCappedPercentage(commonSpent.glowy, commonTotal.glowy);
+    const commonAvgPct = calculateAveragePercentage([commonShinyPct, commonGlowyPct]);
 
-    const epicShinyPct = epicTotal.shiny > 0 ? Math.round((epicSpent.shiny / epicTotal.shiny) * 100) : 0;
-    const epicGlowyPct = epicTotal.glowy > 0 ? Math.round((epicSpent.glowy / epicTotal.glowy) * 100) : 0;
-    const epicStarryPct = epicTotal.starry > 0 ? Math.round((epicSpent.starry / epicTotal.starry) * 100) : 0;
-    const epicAvgPct = Math.round((epicShinyPct + epicGlowyPct + epicStarryPct) / 3);
+    const epicShinyPct = calculateCappedPercentage(epicSpent.shiny, epicTotal.shiny);
+    const epicGlowyPct = calculateCappedPercentage(epicSpent.glowy, epicTotal.glowy);
+    const epicStarryPct = calculateCappedPercentage(epicSpent.starry, epicTotal.starry);
+    const epicAvgPct = calculateAveragePercentage([epicShinyPct, epicGlowyPct, epicStarryPct]);
 
-    const legendaryShinyPct = legendaryTotal.shiny > 0 ? Math.round((legendarySpent.shiny / legendaryTotal.shiny) * 100) : 0;
-    const legendaryGlowyPct = legendaryTotal.glowy > 0 ? Math.round((legendarySpent.glowy / legendaryTotal.glowy) * 100) : 0;
-    const legendaryStarryPct = legendaryTotal.starry > 0 ? Math.round((legendarySpent.starry / legendaryTotal.starry) * 100) : 0;
-    const legendaryAvgPct = Math.round((legendaryShinyPct + legendaryGlowyPct + legendaryStarryPct) / 3);
+    const legendaryShinyPct = calculateCappedPercentage(legendarySpent.shiny, legendaryTotal.shiny);
+    const legendaryGlowyPct = calculateCappedPercentage(legendarySpent.glowy, legendaryTotal.glowy);
+    const legendaryStarryPct = calculateCappedPercentage(legendarySpent.starry, legendaryTotal.starry);
+    const legendaryAvgPct = calculateAveragePercentage([legendaryShinyPct, legendaryGlowyPct, legendaryStarryPct]);
 
     const shinySpent = commonSpent.shiny + epicSpent.shiny + legendarySpent.shiny;
     const shinyTotal = commonTotal.shiny + epicTotal.shiny + legendaryTotal.shiny;
-    const shiny = shinyTotal > 0 ? Math.round((shinySpent / shinyTotal) * 100) : 0;
+    const shiny = calculateCappedPercentage(shinySpent, shinyTotal);
 
     const glowySpent = commonSpent.glowy + epicSpent.glowy + legendarySpent.glowy;
     const glowyTotal = commonTotal.glowy + epicTotal.glowy + legendaryTotal.glowy;
-    const glowy = glowyTotal > 0 ? Math.round((glowySpent / glowyTotal) * 100) : 0;
+    const glowy = calculateCappedPercentage(glowySpent, glowyTotal);
 
     const starrySpent = epicSpent.starry + legendarySpent.starry;
     const starryTotal = epicTotal.starry + legendaryTotal.starry;
-    const starry = starryTotal > 0 ? Math.round((starrySpent / starryTotal) * 100) : 0;
+    const starry = calculateCappedPercentage(starrySpent, starryTotal);
 
     const orePcts = [];
     if (shinyTotal > 0) orePcts.push(shiny);
     if (glowyTotal > 0) orePcts.push(glowy);
     if (starryTotal > 0) orePcts.push(starry);
 
-    const overall = orePcts.length > 0
-        ? Math.round(orePcts.reduce((sum, val) => sum + val, 0) / orePcts.length)
-        : 0;
+    const overall = calculateAveragePercentage(orePcts);
 
     return {
         overall,

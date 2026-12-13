@@ -76,9 +76,7 @@ if (typeof globalThis.CustomEvent === 'undefined') {
 
 import {
     fetchTurnstileConfig,
-    renderTurnstileWidget,
-    resetTurnstileWidget,
-    removeTurnstileWidget
+    renderTurnstileWidget
 } from '../../js/services/turnstileClientService.js';
 import {
     registerWithPassword,
@@ -145,81 +143,6 @@ describe('Turnstile Client Service & Auth Integration', () => {
         const result = await renderTurnstileWidget(/** @type {any} */ (dummyContainer));
         assert.strictEqual(result, null);
         assert.strictEqual(dummyContainer.innerHTML, 'existing');
-    });
-
-    test('renderTurnstileWidget renders into target container when turnstile script is available', async () => {
-        const originalFetch = globalThis.fetch;
-        globalThis.fetch = async (url) => {
-            if (String(url).includes('/api/auth/turnstile-config')) {
-                return {
-                    ok: true,
-                    json: async () => ({ enabled: true, siteKey: '0x4AAAAAA_ENABLED_KEY' })
-                };
-            }
-            return { ok: false, status: 404 };
-        };
-        await fetchTurnstileConfig({ forceRefresh: true });
-
-        let renderedTarget = null;
-        let renderedOptions = null;
-
-        globalThis.window.turnstile = {
-            render: (target, opts) => {
-                renderedTarget = target;
-                renderedOptions = opts;
-                return 'widget_test_123';
-            },
-            reset: () => {},
-            remove: () => {}
-        };
-
-        const dummyContainer = {
-            innerHTML: 'placeholder',
-            replaceChildren() { this.innerHTML = ''; }
-        };
-        let verifiedToken = '';
-
-        try {
-            const widgetId = await renderTurnstileWidget(/** @type {any} */ (dummyContainer), {
-                onVerify: (tok) => { verifiedToken = tok; }
-            });
-
-            assert.strictEqual(widgetId, 'widget_test_123');
-            assert.strictEqual(dummyContainer.innerHTML, '');
-            assert.strictEqual(renderedTarget, dummyContainer);
-            assert.ok(renderedOptions);
-
-            renderedOptions.callback('mock_captcha_token');
-            assert.strictEqual(verifiedToken, 'mock_captcha_token');
-        } finally {
-            delete globalThis.window.turnstile;
-            globalThis.fetch = originalFetch;
-        }
-    });
-
-    test('resetTurnstileWidget and removeTurnstileWidget safely invoke turnstile methods', () => {
-        let resetCalledWith = null;
-        let removeCalledWith = null;
-
-        globalThis.window.turnstile = {
-            render: () => 'w1',
-            reset: (id) => { resetCalledWith = id; },
-            remove: (id) => { removeCalledWith = id; }
-        };
-
-        try {
-            resetTurnstileWidget('widget_abc');
-            assert.strictEqual(resetCalledWith, 'widget_abc');
-
-            removeTurnstileWidget('widget_abc');
-            assert.strictEqual(removeCalledWith, 'widget_abc');
-
-            // Null or missing widget ID calls do not throw
-            assert.doesNotThrow(() => resetTurnstileWidget(null));
-            assert.doesNotThrow(() => removeTurnstileWidget(null));
-        } finally {
-            delete globalThis.window.turnstile;
-        }
     });
 
     test('registerWithPassword passes turnstileToken in request body', async () => {

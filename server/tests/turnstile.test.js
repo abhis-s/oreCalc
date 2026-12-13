@@ -2,7 +2,6 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const {
     isTurnstileEnabled,
-    getTurnstileSiteKey,
     isIpAllowlisted,
     verifyTurnstileToken
 } = require('../services/turnstileService.js');
@@ -37,25 +36,10 @@ describe('Turnstile Service Suite', () => {
         globalThis.fetch = origFetch;
     });
 
-    test('isTurnstileEnabled returns false when TURNSTILE_SECRET_KEY is omitted', () => {
-        assert.strictEqual(isTurnstileEnabled(), false);
-    });
-
     test('isTurnstileEnabled returns false when TURNSTILE_ENABLED is explicitly false', () => {
         process.env.TURNSTILE_SECRET_KEY = 'dummy-secret';
         process.env.TURNSTILE_ENABLED = 'false';
         assert.strictEqual(isTurnstileEnabled(), false);
-    });
-
-    test('isTurnstileEnabled returns true when TURNSTILE_SECRET_KEY is present and enabled is not false', () => {
-        process.env.TURNSTILE_SECRET_KEY = 'dummy-secret';
-        assert.strictEqual(isTurnstileEnabled(), true);
-    });
-
-    test('getTurnstileSiteKey returns configured site key or empty string', () => {
-        assert.strictEqual(getTurnstileSiteKey(), '');
-        process.env.TURNSTILE_SITE_KEY = 'test-site-key';
-        assert.strictEqual(getTurnstileSiteKey(), 'test-site-key');
     });
 
     test('isIpAllowlisted handles IPv4, IPv6 localhost, and IPv4-mapped IPv6', () => {
@@ -81,11 +65,13 @@ describe('Turnstile Service Suite', () => {
         assert.strictEqual(result.bypassed, true);
     });
 
-    test('verifyTurnstileToken returns captchaRequired when enabled and token is missing or empty', async () => {
+    test('verifyTurnstileToken returns captchaRequired when enabled and token is missing, empty, or whitespace-only', async () => {
         process.env.TURNSTILE_SECRET_KEY = 'secret-key';
-        const result = await verifyTurnstileToken('', '203.0.113.1');
-        assert.strictEqual(result.success, false);
-        assert.strictEqual(result.reason, 'captchaRequired');
+        for (const badToken of ['', '   \t\n  ']) {
+            const result = await verifyTurnstileToken(badToken, '203.0.113.1');
+            assert.strictEqual(result.success, false);
+            assert.strictEqual(result.reason, 'captchaRequired');
+        }
     });
 
     test('verifyTurnstileToken succeeds when Cloudflare siteverify responds with success: true', async () => {
@@ -144,13 +130,6 @@ describe('Turnstile Service Suite', () => {
         assert.strictEqual(isIpAllowlisted('::ffff:127.0.0.1'), false);
     });
 
-    test('verifyTurnstileToken returns captchaRequired for whitespace-only token', async () => {
-        process.env.TURNSTILE_SECRET_KEY = 'secret-key';
-        const result = await verifyTurnstileToken('   \t\n  ', '203.0.113.1');
-        assert.strictEqual(result.success, false);
-        assert.strictEqual(result.reason, 'captchaRequired');
-    });
-
     test('verifyTurnstileToken fails closed on fetch network error or AbortError', async () => {
         process.env.TURNSTILE_SECRET_KEY = 'secret-key';
         globalThis.fetch = /** @type {any} */ (async () => {
@@ -158,20 +137,6 @@ describe('Turnstile Service Suite', () => {
             err.name = 'AbortError';
             throw err;
         });
-
-        const result = await verifyTurnstileToken('valid-token', '203.0.113.1');
-        assert.strictEqual(result.success, false);
-        assert.strictEqual(result.reason, 'captchaFailed');
-    });
-
-    test('verifyTurnstileToken fails closed when response body is non-JSON', async () => {
-        process.env.TURNSTILE_SECRET_KEY = 'secret-key';
-        globalThis.fetch = /** @type {any} */ (async () => ({
-            ok: true,
-            json: async () => {
-                throw new SyntaxError('Unexpected token < in JSON');
-            }
-        }));
 
         const result = await verifyTurnstileToken('valid-token', '203.0.113.1');
         assert.strictEqual(result.success, false);

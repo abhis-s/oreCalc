@@ -4,7 +4,7 @@ import { deepFreeze } from '../../utils/objectUtils.js';
  * Game data for Clan War and CWL ore values per Town Hall level,
  * including absolute maximum limits.
  */
-export const warOreTownHallValues = deepFreeze({
+const warOreTownHallValues = deepFreeze({
     shiny: {
         8: 380, 9: 410, 10: 460, 11: 560, 12: 610, 13: 710, 14: 810, 15: 960, 16: 1110
     },

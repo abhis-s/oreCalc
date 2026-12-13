@@ -56,7 +56,7 @@ export function renderTradeoffsBarHtml(combinations, activeIndex = 0) {
             spellItems.push(`
                 <span class="calc-tradeoff-spell-item">
                     <strong>${eqCount}</strong>
-                    <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}" data-i18n-alt="views.damageCalc.offense.spellEarthquake" size="thumbnail" class="calc-tradeoff-pill__spell-icon"></clashcalc-assets-image>
+                    <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('entities.spells.earthquake'))}" data-i18n-alt="entities.spells.earthquake" size="thumbnail" class="calc-tradeoff-pill__spell-icon"></clashcalc-assets-image>
                 </span>
             `);
         }
@@ -64,7 +64,7 @@ export function renderTradeoffsBarHtml(combinations, activeIndex = 0) {
             spellItems.push(`
                 <span class="calc-tradeoff-spell-item">
                     <strong>${zapCount}</strong>
-                    <clashcalc-assets-image src="/assets/spells/lightning.png" alt="${escapeHTML(translate('views.damageCalc.offense.spellLightning'))}" data-i18n-alt="views.damageCalc.offense.spellLightning" size="thumbnail" class="calc-tradeoff-pill__spell-icon"></clashcalc-assets-image>
+                    <clashcalc-assets-image src="/assets/spells/lightning.png" alt="${escapeHTML(translate('entities.spells.lightning'))}" data-i18n-alt="entities.spells.lightning" size="thumbnail" class="calc-tradeoff-pill__spell-icon"></clashcalc-assets-image>
                 </span>
             `);
         }
@@ -150,7 +150,7 @@ export function renderMobileSpellDockHtml({
                 badgesHtml += `
                     <div class="calc-spell-badge calc-spell-badge--eq" aria-hidden="true">
                         <span class="calc-spell-badge__multiplier">${eqCount}x</span>
-                        <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}" data-i18n-alt="views.damageCalc.offense.spellEarthquake" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
+                        <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('entities.spells.earthquake'))}" data-i18n-alt="entities.spells.earthquake" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
                     </div>
                 `;
             }
@@ -159,7 +159,7 @@ export function renderMobileSpellDockHtml({
                 badgesHtml += `
                     <div class="calc-spell-badge calc-spell-badge--zap" aria-hidden="true">
                         <span class="calc-spell-badge__multiplier">${zapCount}x</span>
-                        <clashcalc-assets-image src="/assets/spells/lightning.png" alt="${escapeHTML(translate('views.damageCalc.offense.spellLightning'))}" data-i18n-alt="views.damageCalc.offense.spellLightning" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
+                        <clashcalc-assets-image src="/assets/spells/lightning.png" alt="${escapeHTML(translate('entities.spells.lightning'))}" data-i18n-alt="entities.spells.lightning" size="thumbnail" class="calc-spell-badge__icon"></clashcalc-assets-image>
                     </div>
                 `;
             }

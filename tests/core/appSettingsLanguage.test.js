@@ -6,10 +6,8 @@ import {
     initAppSettings,
     resetAppSettingsListenersForTesting
 } from '../../js/components/common/appSettingsManager.js';
-import { populateDropdowns } from '../../js/components/appSettings/appSettingsDisplay.js';
 import { state } from '../../js/core/state.js';
 import { STORAGE_KEY_MAP } from '../../js/core/constants.js';
-import { loadTranslations } from '../../js/i18n/translator.js';
 
 function mockGlobal(prop, value) {
     const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, prop);
@@ -274,50 +272,5 @@ describe('App Settings Language Synchronization Suite', () => {
 
         const appSelect = globalThis.document.getElementById('app-language-select');
         assert.equal(appSelect.value, 'de');
-    });
-
-    test('populateDropdowns preserves active language selection without reverting to en', () => {
-        globalThis.window.location.pathname = '/de/ore-calculator/';
-        state.uiSettings = { language: 'de' };
-
-        const appSelect = globalThis.document.getElementById('app-language-select');
-        appSelect.value = 'de';
-
-        populateDropdowns();
-
-        assert.equal(appSelect.value, 'de');
-    });
-
-    test('app:translate event synchronizes #app-language-select value with state.uiSettings.language', () => {
-        const appSelect = globalThis.document.getElementById('app-language-select');
-        appSelect.value = 'en';
-        state.uiSettings = { language: 'de' };
-        globalThis.window.location.pathname = '/de/ore-calculator/';
-
-        initAppSettings();
-
-        globalThis.document.dispatchEvent(new CustomEvent('app:translate', { detail: { language: 'de' } }));
-
-        assert.equal(appSelect.value, 'de');
-    });
-
-    test('applyAppLanguage dispatches languageChanged and app:translate once when locale dictionaries are loaded', async () => {
-        globalThis.fetch = async () => ({
-            ok: true,
-            json: async () => ({
-                actions: { save: 'Save' },
-                entities: { ores: { shiny: 'Shiny' } }
-            })
-        });
-
-        await loadTranslations('en');
-        await loadTranslations('de');
-        state.uiSettings = { language: 'en' };
-        dispatchedEvents.length = 0;
-
-        await applyAppLanguage('de', false);
-
-        assert.equal(dispatchedEvents.filter(type => type === 'languageChanged').length, 1);
-        assert.equal(dispatchedEvents.filter(type => type === 'app:translate').length, 1);
     });
 });

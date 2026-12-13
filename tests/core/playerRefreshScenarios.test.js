@@ -123,7 +123,6 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
     await loadTranslations('en');
 
     const {
-        ACCOUNT_REFRESH_COOLDOWN_MS,
         getPlayerLastRefreshed,
         setPlayerLastRefreshed,
         isPlayerRefreshStale
@@ -283,26 +282,5 @@ describe('Player Refresh Scenarios & 10-Minute Staleness Window Suite', async ()
         const followUpAuto = await refreshActivePlayerData({ background: true });
         assert.equal(followUpAuto.skipped, true);
         assert.equal(fetchCalls.length, 0);
-    });
-
-    test('Scenario 5: 10-Minute Boundary Threshold & Clock Skew Guard', () => {
-        const tag = 'VILLAGE1';
-        const cooldown = ACCOUNT_REFRESH_COOLDOWN_MS; // 600,000 ms
-
-        // Exactly 599,000 ms (9m 59s) -> Fresh
-        setPlayerLastRefreshed(tag, mockCurrentTime - 599000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), false);
-
-        // Exactly 600,000 ms (10m 00s) -> Stale
-        setPlayerLastRefreshed(tag, mockCurrentTime - 600000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
-
-        // Exactly 601,000 ms (10m 01s) -> Stale
-        setPlayerLastRefreshed(tag, mockCurrentTime - 601000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
-
-        // Clock skew guard: Timestamp in future (> 60s ahead) -> Treated as stale
-        setPlayerLastRefreshed(tag, mockCurrentTime + 120000);
-        assert.equal(isPlayerRefreshStale(tag, cooldown), true);
     });
 });

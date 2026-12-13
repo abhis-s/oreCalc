@@ -293,7 +293,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
 
             const originalText = submitBtn.textContent;
             submitBtn.disabled = true;
-            submitBtn.textContent = translate('actions.processing');
+            submitBtn.textContent = translate('status.processing');
             if (closeBtn) closeBtn.disabled = true;
 
             try {
@@ -335,7 +335,7 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
 
     const versionEl = document.getElementById('support-sw-version-text');
     if (versionEl) {
-        const rawVersion = getRunningAppVersion(state.appVersion || '3.2.0');
+        const rawVersion = getRunningAppVersion(state.appVersion || '3.3.0');
         versionEl.textContent = 'v' + String(rawVersion).replace(/^v/, '');
     }
 

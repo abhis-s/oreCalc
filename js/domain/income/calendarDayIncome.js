@@ -7,7 +7,7 @@ import { getSourceById } from '../../data/incomeSourceRegistry.js';
 import { getStarBonusForTownHall } from '../../data/incomeSources/starBonus.js';
 import { supercellEventsData } from '../../data/incomeSources/supercellEvents.js';
 import { getProspectorIncomeForDate } from './prospectorManager.js';
-import { getEffectiveTownHallForDate } from './starBonusIncome.js';
+import { getEffectiveTownHallForDate, isStarBonusMultiplierType } from './starBonusIncome.js';
 import { getSupercellEventsForYear } from './supercellEventsSchedule.js';
 
 const middleTimesCacheByData = new WeakMap();
@@ -71,10 +71,7 @@ export function calculateDailyCalendarIncome(date, appState) {
 
     const chipsForThisDay = appState.planner?.calendar?.dates?.[monthYearKey]?.[displayDay] || [];
 
-    const hasMultiplierChip = chipsForThisDay.some(id => {
-        const cleanId = id.replace(/^custom-/, '');
-        return cleanId.startsWith('starBonus') && !cleanId.startsWith('starBonus-') && cleanId.includes('x');
-    });
+    const hasMultiplierChip = chipsForThisDay.some(id => isStarBonusMultiplierType(id.replace(/^custom-/, '').split('-')[0]));
     const hasCustomStarBonus = chipsForThisDay.some(id => id.startsWith('custom-starBonus'));
 
     const effectiveTH = getEffectiveTownHallForDate(date, appState);
@@ -148,8 +145,8 @@ export function calculateDailyCalendarIncome(date, appState) {
             return;
         }
 
-        if (type.startsWith('starBonus') && type.includes('x')) {
-            const mult = Number(type.replace('starBonus', '').replace('x', '')) || 1;
+        if (isStarBonusMultiplierType(type)) {
+            const mult = type === 'starBonus4x' ? 4 : 2;
             dailyIncome.shiny += Math.round(starBonusIncome.shiny * mult);
             dailyIncome.glowy += Math.round(starBonusIncome.glowy * mult);
             dailyIncome.starry += Math.round(starBonusIncome.starry * mult);

@@ -15,9 +15,7 @@ if (!hadFirebaseCache) {
 }
 
 const {
-    parseCocDate,
-    fetchWarFromApi,
-    fetchClassicWarFromApi
+    parseCocDate
 } = require('../services/warScraperService.js');
 
 describe('War Scraper Service Suite', () => {
@@ -55,31 +53,5 @@ describe('War Scraper Service Suite', () => {
         assert.equal(parseCocDate('XXXXYYZZT123456.000Z'), null);
         assert.equal(parseCocDate('20269999T999999.000Z'), null);
         assert.equal(parseCocDate('20260231T120000.000Z'), null);
-    });
-
-    test('fetchWarFromApi rejects invalid war tags before making any network request', async () => {
-        await assert.rejects(
-            () => fetchWarFromApi('BAD'),
-            /Invalid war tag format/
-        );
-        await assert.rejects(
-            () => fetchWarFromApi(''),
-            /Invalid war tag format/
-        );
-        await assert.rejects(
-            () => fetchWarFromApi(/** @type {any} */ (null)),
-            /Invalid war tag format/
-        );
-    });
-
-    test('fetchClassicWarFromApi rejects invalid clan tags before making any network request', async () => {
-        await assert.rejects(
-            () => fetchClassicWarFromApi('INVALID!'),
-            /Invalid clan tag format/
-        );
-        await assert.rejects(
-            () => fetchClassicWarFromApi('2P'),
-            /Invalid clan tag format/
-        );
     });
 });

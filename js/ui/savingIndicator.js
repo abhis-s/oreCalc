@@ -84,7 +84,7 @@ function showSaveSuccessIndicator() {
         btn.classList.add('success');
         const textElement = btn.querySelector('.animated-btn-text');
         if (textElement) {
-            textElement.textContent = translate('actions.synced');
+            textElement.textContent = translate('status.synced');
         }
     });
 
@@ -119,7 +119,7 @@ function showSaveErrorIndicator() {
         btn.classList.add('error');
         const textElement = btn.querySelector('.animated-btn-text');
         if (textElement) {
-            textElement.textContent = translate('actions.failed');
+            textElement.textContent = translate('status.failed');
         }
     });
 

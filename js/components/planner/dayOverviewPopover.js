@@ -201,7 +201,7 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
                 id: `${source.id}-${autoData.instance || displayDay}-${displayYear}-${displayMonth}-cal-auto`,
                 type: source.id,
 
-                name: translate(source.nameI18nKey || `views.income.${source.id}.title`),
+                name: translate(source.nameI18nKey || `views.income.${source.id}.title`, source.nameI18nArgs),
                 className: source.className,
                 shiny: s,
                 glowy: g,
@@ -240,7 +240,7 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
             items.push({
                 id: chipId,
                 type: data.type || type,
-                name: data.name || (incomeSource ? translate(incomeSource.nameI18nKey || `views.income.${type}.title`) : type),
+                name: data.name || (incomeSource ? translate(incomeSource.nameI18nKey || `views.income.${type}.title`, incomeSource.nameI18nArgs) : type),
                 className: incomeSource?.className || 'chip-custom',
                 shiny: s,
                 glowy: g,
@@ -261,7 +261,7 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
             items.push({
                 id: chipId,
                 type: type,
-                name: translate(incomeSource.nameI18nKey || `views.income.${type}.title`),
+                name: translate(incomeSource.nameI18nKey || `views.income.${type}.title`, incomeSource.nameI18nArgs),
                 className: incomeSource.className,
                 shiny: s,
                 glowy: g,

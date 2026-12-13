@@ -141,7 +141,7 @@ export function renderClusterTargetCardsHtml({
             if (actualEqDmg > 0 && neededEqCount > 0) {
                 effectiveEqDmg = Math.min(actualEqDmg, currentHp);
                 currentHp = Math.max(0, currentHp - effectiveEqDmg);
-                const eqLabel = translate('views.damageCalc.offense.spellEarthquake') || 'Earthquake';
+                const eqLabel = translate('entities.spells.earthquake') || 'Earthquake';
                 flowStepsHtml.push(`
                     <div class="cluster-target-card__damage-step cluster-target-card__eq-stage">
                         <span class="cluster-target-card__eq-pill" title="${neededEqCount}x ${escapeHTML(eqLabel)}">
@@ -168,7 +168,7 @@ export function renderClusterTargetCardsHtml({
                 actualZapDmg = zapResult.totalZapDamage;
                 effectiveZapDmg = Math.min(actualZapDmg, currentHp);
                 currentHp = Math.max(0, currentHp - effectiveZapDmg);
-                const zapLabel = translate('views.damageCalc.offense.spellLightning') || 'Lightning';
+                const zapLabel = translate('entities.spells.lightning') || 'Lightning';
                 flowStepsHtml.push(`
                     <div class="cluster-target-card__damage-step cluster-target-card__zap-stage">
                         <span class="cluster-target-card__zap-pill" title="${actualZapCount}x ${escapeHTML(zapLabel)}">

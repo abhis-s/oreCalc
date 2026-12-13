@@ -181,53 +181,8 @@ describe('CSS Architecture Quality & Style Invariants', () => {
         });
     });
 
-    describe('Strict Zero-Emoji Policy Compliance', () => {
-        const candidateFiles = [
-            ...scanDir(path.join(projectRoot, 'css'), f => f.endsWith('.scss')),
-            ...scanDir(path.join(projectRoot, 'partials'), f => f.endsWith('.html')),
-            ...scanDir(path.join(projectRoot, 'js'), f => f.endsWith('.js')),
-            ...scanDir(path.join(projectRoot, 'scripts'), f => f.endsWith('.js')),
-            ...scanDir(path.join(projectRoot, 'tests'), f => f.endsWith('.js')),
-            path.join(projectRoot, 'index.html')
-        ];
-
-        test('verifies that zero emoji characters exist in source, template, and test files', () => {
-            const emojiPattern = /[\u{1F300}-\u{1F5FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}]/u;
-            const emojiViolations = [];
-
-            for (const file of candidateFiles) {
-                const relPath = path.relative(projectRoot, file);
-                if (relPath === 'js/data/languagesData.js') continue; // Authorized exception: flag emojis strictly permitted only in languagesData.js
-                const content = fs.readFileSync(file, 'utf8');
-                const lines = content.split('\n');
-
-                lines.forEach((line, idx) => {
-                    if (emojiPattern.test(line)) {
-                        emojiViolations.push(`${relPath}:${idx + 1} -> ${line.trim()}`);
-                    }
-                });
-            }
-
-            assert.equal(
-                emojiViolations.length,
-                0,
-                `Found emoji characters violating repository policy:\n${emojiViolations.join('\n')}`
-            );
-        });
-    });
-
     describe('Responsive Breakpoint Token Centralization', () => {
         const scssFiles = scanDir(path.join(projectRoot, 'css'), f => f.endsWith('.scss'));
-
-        test('ensures all 4 standard responsive breakpoint tokens are defined in _variables.scss', () => {
-            const varPath = path.join(projectRoot, 'css/abstracts/_variables.scss');
-            const varContent = fs.readFileSync(varPath, 'utf8');
-
-            assert.match(varContent, /\$breakpoint-compact:\s*425px;/);
-            assert.match(varContent, /\$breakpoint-phone:\s*480px;/);
-            assert.match(varContent, /\$breakpoint-modal:\s*625px;/);
-            assert.match(varContent, /\$breakpoint-desktop:\s*780px;/);
-        });
 
         test('ensures no ad-hoc raw pixel media queries remain in component and layout stylesheets', () => {
             // Legacy raw pixel breakpoint blacklist

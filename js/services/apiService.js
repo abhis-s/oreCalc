@@ -45,6 +45,48 @@ function getAuthHeaders(baseHeaders = {}) {
 
 let apiBlockedUntil = 0;
 let clashApiBlockedUntil = 0;
+const maintenanceFallbackPayloads = new WeakSet();
+
+/**
+ * Checks whether a proxy JSON payload was served as a stale/cached fallback
+ * during a Supercell 503 maintenance outage.
+ *
+ * @param {any} payload - Parsed response payload returned by a proxy fetch helper.
+ * @returns {boolean} True when the server indicated upstream 503 maintenance fallback.
+ */
+export function isMaintenanceFallbackPayload(payload) {
+    return Boolean(payload && typeof payload === 'object' && maintenanceFallbackPayloads.has(payload));
+}
+
+/**
+ * Broadcasts a global live status event when any proxy call observes Clash API 503 maintenance.
+ * Intentionally never clears on a single 200 OK so the 5-minute sticky banner window applies.
+ *
+ * @param {number} [lastFailureAt=Date.now()] - Epoch milliseconds of the observed failure.
+ */
+function notifyClashApiMaintenance(lastFailureAt = Date.now()) {
+    if (typeof document === 'undefined' || typeof CustomEvent === 'undefined') return;
+    document.dispatchEvent(new CustomEvent('app:clash-api-status', {
+        detail: { maintenance: true, lastFailureAt }
+    }));
+}
+
+/**
+ * Parses JSON from a Clash proxy response and records maintenance fallback headers if present.
+ *
+ * @param {Response} response - Fetch API Response object.
+ * @returns {Promise<any>} Parsed response JSON payload.
+ */
+async function parseProxyResponseJson(response) {
+    const data = await response.json();
+    if (response.headers?.get?.('X-Clash-Api-Status') === 'inMaintenance') {
+        notifyClashApiMaintenance();
+        if (data && typeof data === 'object') {
+            maintenanceFallbackPayloads.add(data);
+        }
+    }
+    return data;
+}
 
 /**
  * Checks if the general API is blocked due to rate limiting (429).
@@ -63,7 +105,7 @@ function checkApiBlock() {
  */
 function checkClashApiBlock() {
     if (clashApiBlockedUntil && Date.now() < clashApiBlockedUntil) {
-        throw new Error('apiErrors.503');
+        throw new Error('apiErrors.inMaintenance');
     }
 }
 
@@ -83,13 +125,21 @@ function setClashApiBlock() {
     clashApiBlockedUntil = Date.now() + 60 * 1000;
 }
 
+const HTTP_STATUS_ERROR_MAP = Object.freeze({
+    400: 'badRequest',
+    403: 'accessDenied',
+    404: 'notFound',
+    503: 'inMaintenance'
+});
+
 /**
  * Helper to construct standard and rate-limiting error messages from HTTP responses.
  *
  * @param {Response} response - The Fetch API Response object.
+ * @param {{ isClashProxy?: boolean }} [options={}] - Request classification options.
  * @returns {Promise<string>} The resolved error translation key or raw message.
  */
-async function handleResponseError(response) {
+async function handleResponseError(response, { isClashProxy = false } = {}) {
     if (response.status === 429) {
         const retryAfter = response.headers.get('retry-after');
         let seconds = 60;
@@ -104,8 +154,22 @@ async function handleResponseError(response) {
     }
 
     if (response.status === 503) {
-        setClashApiBlock();
-        return 'apiErrors.503';
+        if (isClashProxy) {
+            setClashApiBlock();
+            notifyClashApiMaintenance();
+            return 'apiErrors.inMaintenance';
+        }
+        try {
+            const errorData = await response.json();
+            if (errorData?.reason === 'inMaintenance') {
+                setClashApiBlock();
+                notifyClashApiMaintenance();
+                return 'apiErrors.inMaintenance';
+            }
+        } catch {
+            // Non-JSON backend 503 falls back to backend unavailable status
+        }
+        return 'apiErrors.serverOffline';
     }
 
     if (response.status === 410) {
@@ -120,7 +184,7 @@ async function handleResponseError(response) {
         return 'apiErrors.updateRequired';
     }
 
-    let errorKey = `apiErrors.${response.status}`;
+    let errorKey = `apiErrors.${HTTP_STATUS_ERROR_MAP[response.status] || response.status}`;
     try {
         const errorData = await response.json();
         if (errorData.reason) {
@@ -176,10 +240,10 @@ export async function fetchPlayerData(playerTag, token = null, timeoutMs = null)
         const response = await fetch(url, { headers, signal: controller?.signal });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
 
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         if (error.name === 'AbortError') {
             throw new Error('apiErrors.timeout');
@@ -206,7 +270,7 @@ export async function saveUserData(userId, data) {
         method: 'POST',
         headers: getAuthHeaders({
             'Content-Type': 'application/json',
-            'x-app-version': getRunningAppVersion('3.2.0')
+            'x-app-version': getRunningAppVersion('3.3.0')
         }),
         body: JSON.stringify({ userId, data })
     });
@@ -234,7 +298,7 @@ export async function saveSinglePlayerData(userId, tag, playerData) {
         method: 'POST',
         headers: getAuthHeaders({
             'Content-Type': 'application/json',
-            'x-app-version': getRunningAppVersion('3.2.0')
+            'x-app-version': getRunningAppVersion('3.3.0')
         }),
         body: JSON.stringify({ userId, tag, playerData })
     });
@@ -261,7 +325,7 @@ export async function saveUserPreferences(userId, preferences) {
         method: 'PATCH',
         headers: getAuthHeaders({
             'Content-Type': 'application/json',
-            'x-app-version': getRunningAppVersion('3.2.0')
+            'x-app-version': getRunningAppVersion('3.3.0')
         }),
         body: JSON.stringify({ userId, preferences })
     });
@@ -289,7 +353,7 @@ export async function markUserMigrated(userId) {
             method: 'POST',
             headers: getAuthHeaders({
                 'Content-Type': 'application/json',
-                'x-app-version': getRunningAppVersion('3.2.0')
+                'x-app-version': getRunningAppVersion('3.3.0')
             }),
             body: JSON.stringify({ userId })
         });
@@ -319,7 +383,7 @@ export async function loadUserData(userId) {
     const response = await fetch(url, {
         cache: 'no-store',
         headers: getAuthHeaders({
-            'x-app-version': getRunningAppVersion('3.2.0')
+            'x-app-version': getRunningAppVersion('3.3.0')
         })
     });
 
@@ -353,10 +417,10 @@ export async function deleteUserData(userId) {
         });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
 
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         logger.error("Error deleting user data:", error);
         throw error;
@@ -388,10 +452,10 @@ export async function submitBugReport(email, description, attachData = null, use
         });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
 
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         logger.error("Error submitting support report:", error);
         throw error;
@@ -420,9 +484,9 @@ export async function fetchClanWarLog(clanTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         logger.debug("Error fetching clan war log:", error);
         throw error;
@@ -451,9 +515,9 @@ export async function fetchCwlLeagueGroup(clanTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         logger.error("Error fetching CWL league group:", error);
         throw error;
@@ -482,9 +546,9 @@ export async function fetchCwlWar(warTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw new Error(await handleResponseError(response, { isClashProxy: true }));
         }
-        return await response.json();
+        return await parseProxyResponseJson(response);
     } catch (error) {
         logger.error("Error fetching CWL war info:", error);
         throw error;
@@ -539,5 +603,41 @@ export async function fetchRunningCosts() {
     } catch (error) {
         logger.error("Error fetching running costs from server:", error);
         throw error;
+    }
+}
+
+/**
+ * Fetches global Clash of Clans API availability/maintenance banner status from the backend.
+ * Silent on failure so startup and routing remain non-blocking.
+ *
+ * @param {number} [timeoutMs=4000] - Request timeout in milliseconds.
+ * @returns {Promise<{ clashApiMaintenance: boolean, lastFailureAt: number | null, outageStartedAt: number | null, bannerExpiresAt: number | null }>}
+ */
+export async function fetchClashApiStatus(timeoutMs = 4000) {
+    const fallback = {
+        clashApiMaintenance: false,
+        lastFailureAt: null,
+        outageStartedAt: null,
+        bannerExpiresAt: null
+    };
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const response = await fetch(`${BASE_URL}/api/status`, {
+            cache: 'no-store',
+            ...(controller ? { signal: controller.signal } : {})
+        });
+        if (!response.ok) return fallback;
+        const data = await response.json();
+        return {
+            clashApiMaintenance: Boolean(data?.clashApiMaintenance),
+            lastFailureAt: Number(data?.lastFailureAt) || null,
+            outageStartedAt: Number(data?.outageStartedAt) || null,
+            bannerExpiresAt: Number(data?.bannerExpiresAt) || null
+        };
+    } catch {
+        return fallback;
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId);
     }
 }

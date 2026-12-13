@@ -3,7 +3,7 @@ const { isValidTag, isValidUserId } = require('../utils/validation.js');
 const { db } = require('../services/firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStandardizedUpstreamError, getClanWarLogInternal } = require('../services/clashApiService.js');
+const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError, getClanWarLogInternal } = require('../services/clashApiService.js');
 
 const router = express.Router();
 
@@ -28,16 +28,13 @@ router.get('/clans/:clanTag', async (req, res) => {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for clan ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
         if (stale && stale.data) {
-            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-            if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-            return res.json(stale.data);
+            return sendStaleFallback(res, stale.data, { etag: stale.etag });
         }
         try {
             const doc = await db.collection('clansCache').doc(cleanedTag.toUpperCase()).get();
             if (doc.exists) {
                 const snap = doc.data();
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                return res.json(snap.clanData);
+                return sendStaleFallback(res, snap.clanData);
             }
         } catch (dbError) {
             console.error(`[Circuit Breaker] Firestore fallback failed for clan ${cleanedTag}:`, dbError);
@@ -89,9 +86,7 @@ router.get('/clans/:clanTag', async (req, res) => {
 
             if (stale) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE clan data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
 
             try {
@@ -99,8 +94,7 @@ router.get('/clans/:clanTag', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for clan ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.clanData);
+                    return sendStaleFallback(res, snap.clanData);
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
@@ -145,9 +139,7 @@ router.get('/clans/:clanTag', async (req, res) => {
             const stale = getCachedData(cacheKey, true);
             if (stale) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE clan data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
             }
 
             try {
@@ -155,8 +147,7 @@ router.get('/clans/:clanTag', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for clan ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.clanData);
+                    return sendStaleFallback(res, snap.clanData, { upstreamStatus: response.status });
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
@@ -216,16 +207,13 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
         console.log(`[Circuit Breaker] Breaker is tripped. Serving cached fallback immediately for current war ${cleanedTag}`);
         const stale = getCachedData(cacheKey, true);
         if (stale && stale.data) {
-            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-            if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-            return res.json(stale.data);
+            return sendStaleFallback(res, stale.data, { etag: stale.etag });
         }
         try {
             const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
             if (doc.exists) {
                 const snap = doc.data();
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                return res.json(snap.warData);
+                return sendStaleFallback(res, snap.warData);
             }
         } catch (dbError) {
             console.error(`[Circuit Breaker] Firestore fallback failed for current war ${cleanedTag}:`, dbError);
@@ -289,9 +277,7 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
 
             if (stale && stale.data) {
                 console.warn(`[Cache] Clash API ${reason}. Serving STALE current war data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag });
             }
 
             try {
@@ -299,8 +285,7 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for current war ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                    return res.json(snap.warData);
+                    return sendStaleFallback(res, snap.warData);
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
@@ -390,9 +375,7 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
             const stale = getCachedData(cacheKey, true);
             if (stale && stale.data) {
                 console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE current war data for ${cleanedTag}`);
-                res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-                if (stale.etag) res.setHeader('ETag', `"${stale.etag}"`);
-                return res.json(stale.data);
+                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
             }
 
             try {
@@ -400,9 +383,8 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
                 if (doc.exists) {
                     const snap = doc.data();
                     console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for current war ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
                     const actualStaleData = snap.warData;
-                    return res.json(actualStaleData);
+                    return sendStaleFallback(res, actualStaleData, { upstreamStatus: response.status });
                 }
             } catch (dbError) {
                 console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);

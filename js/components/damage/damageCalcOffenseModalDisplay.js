@@ -171,18 +171,18 @@ export function renderOffenseEditModal(state, container) {
                         <div class="calc-offense-modal-row__identity">
                             <clashcalc-assets-image
                                 src="/assets/spells/lightning.png"
-                                alt="${escapeHTML(translate('views.damageCalc.offense.spellLightning'))}"
-                                data-i18n-alt="views.damageCalc.offense.spellLightning"
+                                alt="${escapeHTML(translate('entities.spells.lightning'))}"
+                                data-i18n-alt="entities.spells.lightning"
                                 class="calc-offense-modal-row__thumb"
                                 size="thumbnail">
                             </clashcalc-assets-image>
-                            <span class="calc-offense-modal-row__name" data-i18n="views.damageCalc.offense.spellLightning">${escapeHTML(translate('views.damageCalc.offense.spellLightning'))}</span>
+                            <span class="calc-offense-modal-row__name" data-i18n="entities.spells.lightning">${escapeHTML(translate('entities.spells.lightning'))}</span>
                         </div>
                         <span class="calc-offense-modal-row__value" id="modal-val-lightning">${formatOffenseModalValue('spell', 'lightning', zapLvl)}</span>
                     </div>
                     <div class="calc-offense-modal-row__controls">
                         <div class="calc-stepper-track">
-                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="decrement" data-type="spell" data-id="lightning" ${zapLvl <= 1 ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.decrease'))} ${escapeHTML(translate('views.damageCalc.offense.spellLightning'))} ${escapeHTML(translate('validation.level'))}">
+                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="decrement" data-type="spell" data-id="lightning" ${zapLvl <= 1 ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.decrease'))} ${escapeHTML(translate('entities.spells.lightning'))} ${escapeHTML(translate('validation.level'))}">
                                 <clashcalc-assets-svg name="minus"></clashcalc-assets-svg>
                             </button>
                             ${renderSteppedSliderHtml({
@@ -194,10 +194,10 @@ export function renderOffenseEditModal(state, container) {
                                     type: 'spell',
                                     id: 'lightning'
                                 },
-                                ariaLabel: `${translate('views.damageCalc.offense.spellLightning')} ${translate('validation.level')}`,
+                                ariaLabel: `${translate('entities.spells.lightning')} ${translate('validation.level')}`,
                                 withTicks: true
                             })}
-                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="increment" data-type="spell" data-id="lightning" ${zapLvl >= maxLightning ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.increase'))} ${escapeHTML(translate('views.damageCalc.offense.spellLightning'))} ${escapeHTML(translate('validation.level'))}">
+                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="increment" data-type="spell" data-id="lightning" ${zapLvl >= maxLightning ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.increase'))} ${escapeHTML(translate('entities.spells.lightning'))} ${escapeHTML(translate('validation.level'))}">
                                 <clashcalc-assets-svg name="plus"></clashcalc-assets-svg>
                             </button>
                         </div>
@@ -209,18 +209,18 @@ export function renderOffenseEditModal(state, container) {
                         <div class="calc-offense-modal-row__identity">
                             <clashcalc-assets-image
                                 src="/assets/spells/earthquake.png"
-                                alt="${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}"
-                                data-i18n-alt="views.damageCalc.offense.spellEarthquake"
+                                alt="${escapeHTML(translate('entities.spells.earthquake'))}"
+                                data-i18n-alt="entities.spells.earthquake"
                                 class="calc-offense-modal-row__thumb"
                                 size="thumbnail">
                             </clashcalc-assets-image>
-                            <span class="calc-offense-modal-row__name" data-i18n="views.damageCalc.offense.spellEarthquake">${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}</span>
+                            <span class="calc-offense-modal-row__name" data-i18n="entities.spells.earthquake">${escapeHTML(translate('entities.spells.earthquake'))}</span>
                         </div>
                         <span class="calc-offense-modal-row__value" id="modal-val-earthquake">${formatOffenseModalValue('spell', 'earthquake', eqLvl)}</span>
                     </div>
                     <div class="calc-offense-modal-row__controls">
                         <div class="calc-stepper-track">
-                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="decrement" data-type="spell" data-id="earthquake" ${eqLvl <= 1 ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.decrease'))} ${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))} ${escapeHTML(translate('validation.level'))}">
+                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="decrement" data-type="spell" data-id="earthquake" ${eqLvl <= 1 ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.decrease'))} ${escapeHTML(translate('entities.spells.earthquake'))} ${escapeHTML(translate('validation.level'))}">
                                 <clashcalc-assets-svg name="minus"></clashcalc-assets-svg>
                             </button>
                             ${renderSteppedSliderHtml({
@@ -232,10 +232,10 @@ export function renderOffenseEditModal(state, container) {
                                     type: 'spell',
                                     id: 'earthquake'
                                 },
-                                ariaLabel: `${translate('views.damageCalc.offense.spellEarthquake')} ${translate('validation.level')}`,
+                                ariaLabel: `${translate('entities.spells.earthquake')} ${translate('validation.level')}`,
                                 withTicks: true
                             })}
-                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="increment" data-type="spell" data-id="earthquake" ${eqLvl >= maxEq ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.increase'))} ${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))} ${escapeHTML(translate('validation.level'))}">
+                            <button type="button" class="calc-stepper-btn calc-stepper-btn--step" data-action="increment" data-type="spell" data-id="earthquake" ${eqLvl >= maxEq ? 'disabled' : ''} aria-label="${escapeHTML(translate('actions.increase'))} ${escapeHTML(translate('entities.spells.earthquake'))} ${escapeHTML(translate('validation.level'))}">
                                 <clashcalc-assets-svg name="plus"></clashcalc-assets-svg>
                             </button>
                         </div>

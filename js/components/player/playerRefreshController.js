@@ -83,12 +83,16 @@ export async function refreshActivePlayerData({ background = false, force = fals
             return activeRefreshPromise;
         }
         return activeRefreshPromise.then((result) => {
-            if (result?.success) {
+            if (result?.isMaintenanceFallback) {
+                if (shouldShowError) {
+                    showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                }
+            } else if (result?.success) {
                 if (shouldShowSuccess) {
-                    showToast(translate('actions.synced'), 'success');
+                    showToast(translate('status.synced'), 'success');
                 }
             } else if (shouldShowError && result?.errorType !== 'apiErrors.protectedTag') {
-                showApiErrorToast(result?.message || result);
+                showApiErrorToast(result, { bypassCooldown: true });
             }
             return result;
         });
@@ -108,18 +112,22 @@ export async function refreshActivePlayerData({ background = false, force = fals
             finishTopProgressBar();
 
             if (result.success) {
-                setPlayerLastRefreshed(cleanTag, Date.now());
+                if (!result.isMaintenanceFallback) {
+                    setPlayerLastRefreshed(cleanTag, Date.now());
+                }
                 if (typeof document !== 'undefined') {
                     document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
                 }
-                if (!background && !suppressSuccessToast) {
-                    showToast(translate('actions.synced'), 'success');
+                if (result.isMaintenanceFallback) {
+                    showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: !background });
+                } else if (!background && !suppressSuccessToast) {
+                    showToast(translate('status.synced'), 'success');
                 }
             } else {
                 if (result.errorType === 'apiErrors.protectedTag') {
                     showAddPlayerModal(cleanTag, true);
-                } else if (!background) {
-                    showApiErrorToast(result);
+                } else if (!background || result.errorType === 'apiErrors.inMaintenance') {
+                    showApiErrorToast(result, { bypassCooldown: !background });
                 }
             }
             return result;
@@ -129,8 +137,9 @@ export async function refreshActivePlayerData({ background = false, force = fals
                 return { success: false, message: 'Chunk error handled', isNetworkError: false };
             }
             logger.error('Player refresh failed:', error);
-            if (!background) {
-                showApiErrorToast(error);
+            const errMsg = /** @type {any} */ (error)?.message;
+            if (!background || errMsg === 'apiErrors.inMaintenance') {
+                showApiErrorToast(error, { bypassCooldown: !background });
             }
             return { success: false, message: String(error), isNetworkError: true };
         } finally {

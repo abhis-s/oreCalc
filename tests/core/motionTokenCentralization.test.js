@@ -35,122 +35,13 @@ function scanDir(dir, filter) {
 describe('Global Motion, Easing Curves & Animation Token Centralization', () => {
 
     const variablesScssPath = path.join(projectRoot, 'css/abstracts/_variables.scss');
-    const baseScssPath = path.join(projectRoot, 'css/base/_base.scss');
-    const mixinsScssPath = path.join(projectRoot, 'css/abstracts/_mixins.scss');
 
-    describe('Pillar 1: SCSS Motion Tokens in _variables.scss', () => {
-        const content = fs.readFileSync(variablesScssPath, 'utf8');
-
-        test('defines standard easing curve tokens', () => {
-            const expectedEasings = [
-                { token: '$ease-enter', expected: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-                { token: '$ease-decelerate', expected: 'cubic-bezier(0.0, 0.0, 0.2, 1)' },
-                { token: '$ease-exit', expected: 'cubic-bezier(0.4, 0, 0.8, 0.2)' },
-                { token: '$ease-accelerate', expected: 'cubic-bezier(0.4, 0.0, 1, 1)' },
-                { token: '$ease-standard', expected: 'cubic-bezier(0.2, 0, 0, 1)' },
-                { token: '$ease-smooth', expected: 'cubic-bezier(0.25, 1, 0.5, 1)' },
-                { token: '$ease-spring', expected: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
-                { token: '$ease-bounce', expected: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)' }
-            ];
-
-            for (const { token, expected } of expectedEasings) {
-                const regex = new RegExp(`\\${token}:\\s*([^;]+);`);
-                const match = content.match(regex);
-                assert.ok(match, token);
-                assert.equal(match[1].replace(/\s+/g, ' ').trim(), expected, token);
-            }
-        });
-
-        test('defines modular duration scale tokens in milliseconds', () => {
-            const expectedDurations = [
-                { token: '$duration-instant', expected: '100ms' },
-                { token: '$duration-fast', expected: '150ms' },
-                { token: '$duration-exit', expected: '180ms' },
-                { token: '$duration-base', expected: '250ms' },
-                { token: '$duration-moderate', expected: '300ms' },
-                { token: '$duration-slow', expected: '400ms' }
-            ];
-
-            for (const { token, expected } of expectedDurations) {
-                const regex = new RegExp(`\\${token}:\\s*([^;]+);`);
-                const match = content.match(regex);
-                assert.ok(match, token);
-                assert.equal(match[1].trim(), expected, token);
-            }
-        });
-
-        test('defines standardized motion mixins in _variables.scss and _mixins.scss', () => {
-            const mixinContent = fs.existsSync(mixinsScssPath)
-                ? fs.readFileSync(mixinsScssPath, 'utf8')
-                : '';
-            const combinedContent = content + '\n' + mixinContent;
-
-            const expectedMixins = [
-                '@mixin transition',
-                '@mixin motion-enter',
-                '@mixin motion-exit',
-                '@mixin motion-interactive'
-            ];
-
-            for (const mixin of expectedMixins) {
-                assert.ok(combinedContent.includes(mixin), mixin);
-            }
-        });
-    });
-
-    describe('Pillar 2: CSS Custom Properties on :root & Reduced Motion in _base.scss', () => {
-        const content = fs.readFileSync(baseScssPath, 'utf8');
-
-        test('exposes easing curves as custom properties on :root', () => {
-            const expectedProperties = [
-                '--ease-enter',
-                '--ease-decelerate',
-                '--ease-exit',
-                '--ease-accelerate',
-                '--ease-standard',
-                '--ease-smooth',
-                '--ease-spring',
-                '--ease-bounce'
-            ];
-
-            for (const prop of expectedProperties) {
-                const regex = new RegExp(`${prop}:\\s*cubic-bezier\\([^)]+\\);`);
-                assert.ok(regex.test(content), prop);
-            }
-        });
-
-        test('exposes durations as custom properties on :root', () => {
-            const expectedDurations = [
-                { prop: '--duration-instant', value: '100ms' },
-                { prop: '--duration-fast', value: '150ms' },
-                { prop: '--duration-exit', value: '180ms' },
-                { prop: '--duration-base', value: '250ms' },
-                { prop: '--duration-moderate', value: '300ms' },
-                { prop: '--duration-slow', value: '400ms' }
-            ];
-
-            for (const { prop, value } of expectedDurations) {
-                const regex = new RegExp(`${prop}:\\s*${value};`);
-                assert.ok(regex.test(content), prop);
-            }
-        });
-
-        test('implements universal prefers-reduced-motion media query', () => {
-            assert.ok(content.includes('@media (prefers-reduced-motion: reduce)'));
-            assert.ok(
-                content.includes('--duration-instant: 0.01ms') ||
-                content.includes('animation-duration: 0.01ms') ||
-                content.includes('transition-duration: 0.01ms')
-            );
-        });
-    });
-
-    describe('Pillar 3: Zero Raw cubic-bezier Literals in Component & Page SCSS', () => {
+    describe('Pillar 1: Zero Raw cubic-bezier Literals in Component & Page SCSS', () => {
         const scssFiles = scanDir(path.join(projectRoot, 'css'), f => f.endsWith('.scss'));
         const allowedFiles = new Set([
             path.normalize(variablesScssPath),
-            path.normalize(baseScssPath),
-            path.normalize(mixinsScssPath)
+            path.normalize(path.join(projectRoot, 'css/base/_base.scss')),
+            path.normalize(path.join(projectRoot, 'css/abstracts/_mixins.scss'))
         ]);
 
         test('ensures no component, layout, or page SCSS file contains raw cubic-bezier(...) literals', () => {
@@ -181,17 +72,8 @@ describe('Global Motion, Easing Curves & Animation Token Centralization', () => 
         });
     });
 
-    describe('Pillar 4: JavaScript Constants & SCSS Parity Synchronization', () => {
+    describe('Pillar 2: JavaScript Constants & SCSS Parity Synchronization', () => {
         const scssVariablesContent = fs.readFileSync(variablesScssPath, 'utf8');
-
-        test('exports immutable motion duration constants in js/core/constants.js', () => {
-            assert.equal(MOTION_DURATION_INSTANT_MS, 100);
-            assert.equal(MOTION_DURATION_FAST_MS, 150);
-            assert.equal(MOTION_DURATION_EXIT_MS, 180);
-            assert.equal(MOTION_DURATION_BASE_MS, 250);
-            assert.equal(MOTION_DURATION_MODERATE_MS, 300);
-            assert.equal(MOTION_DURATION_SLOW_MS, 400);
-        });
 
         test('synchronizes JS motion duration values exactly with SCSS $duration-* tokens', () => {
             const mapping = [

@@ -2,7 +2,7 @@ import { translate } from '../i18n/translator.js';
 import { announce } from '../utils/a11yAnnouncer.js';
 
 const API_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
-let lastApiErrorTimestamp = 0;
+const lastApiErrorTimestamps = new Map();
 const activeToasts = [];
 
 function updateToastPositions() {
@@ -192,6 +192,27 @@ export function showToast(message, type = 'info') {
 }
 
 /**
+ * Derives a normalized cooldown key from an API error payload or message.
+ * @param {any} errorOrMessage
+ * @returns {string}
+ */
+function resolveErrorCooldownKey(errorOrMessage) {
+    if (!errorOrMessage) return 'apiErrors.500';
+    if (typeof errorOrMessage === 'object') {
+        if (typeof errorOrMessage.errorType === 'string' && errorOrMessage.errorType) {
+            return errorOrMessage.errorType;
+        }
+        if (typeof errorOrMessage.message === 'string' && errorOrMessage.message) {
+            return errorOrMessage.message.replace(/<[^>]*>/g, '').trim();
+        }
+    }
+    if (typeof errorOrMessage === 'string') {
+        return errorOrMessage.replace(/<[^>]*>/g, '').trim();
+    }
+    return String(errorOrMessage);
+}
+
+/**
  * Normalizes and extracts user-friendly text from error codes, objects, or strings.
  * @param {any} errorOrMessage - Error payload, i18n key, or message string.
  * @returns {string} Sanitized localized message.
@@ -205,7 +226,8 @@ function formatApiErrorMessage(errorOrMessage) {
             return translate(errorOrMessage.errorType);
         }
         if (errorOrMessage.message && typeof errorOrMessage.message === 'string') {
-            return errorOrMessage.message.replace(/<[^>]*>/g, '').trim();
+            const rawMsg = errorOrMessage.message.replace(/<[^>]*>/g, '').trim();
+            return (rawMsg.startsWith('apiErrors.') || rawMsg.startsWith('errors.')) ? translate(rawMsg) : rawMsg;
         }
     }
     if (typeof errorOrMessage === 'string') {
@@ -218,19 +240,22 @@ function formatApiErrorMessage(errorOrMessage) {
 }
 
 /**
- * Displays an API error toast constrained to at most 1 visible instance and a 2-minute mute cooldown.
- * Subsequent API errors during the 2-minute window are dropped without altering base toast settings.
+ * Displays an API error toast constrained to at most 1 visible instance and a 2-minute mute cooldown
+ * per error category unless bypassed by an explicit user action.
  * @param {any} errorOrMessage - Error payload, i18n key, or error object.
+ * @param {{ bypassCooldown?: boolean }} [options={}] - Display options.
  * @returns {HTMLElement|null} The toast element if rendered, or null if dropped by cooldown.
  */
-export function showApiErrorToast(errorOrMessage) {
+export function showApiErrorToast(errorOrMessage, { bypassCooldown = false } = {}) {
     const now = Date.now();
+    const cooldownKey = resolveErrorCooldownKey(errorOrMessage);
+    const lastShownAt = lastApiErrorTimestamps.get(cooldownKey) || 0;
 
-    if (now - lastApiErrorTimestamp < API_ERROR_COOLDOWN_MS) {
+    if (!bypassCooldown && (now - lastShownAt < API_ERROR_COOLDOWN_MS)) {
         return null;
     }
 
-    lastApiErrorTimestamp = now;
+    lastApiErrorTimestamps.set(cooldownKey, now);
 
     // Dismiss any existing API error toast before rendering to enforce 1-toast limit for API errors
     for (let i = activeToasts.length - 1; i >= 0; i--) {

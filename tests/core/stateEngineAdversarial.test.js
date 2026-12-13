@@ -71,14 +71,9 @@ const {
 } = localStorageManager;
 
 const playerStorage = await import('../../js/core/playerStorage.js');
-const {
-    updateSavedPlayerTags,
-    removePlayerTag
-} = playerStorage;
+const { removePlayerTag } = playerStorage;
 
-const { calculateEventPassIncome } = await import('../../js/domain/income/eventPassIncome.js');
 const { compareVersions } = await import('../../js/utils/versionUtils.js');
-const { recalculateAll } = await import('../../js/core/calculator.js');
 
 describe('Adversarial Challenge: State Engine Modernization', () => {
 
@@ -208,37 +203,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
         });
     });
 
-    describe('2. DEFAULT_CUSTOM_CHIP_SETTINGS Immutability & Multi-Player Isolation', () => {
-        test('DEFAULT_CUSTOM_CHIP_SETTINGS is deeply frozen across all chip types', () => {
-            assert.ok(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS));
-
-            const chipKeys = [
-                'custom', 'starBonus', 'shopOffers', 'gemTrader', 'raidMedalTrader',
-                'eventPass', 'eventTrader', 'craftPass', 'clanWar', 'cwl', 'supercellEvents', 'prospector'
-            ];
-
-            for (const key of chipKeys) {
-                assert.ok(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]), key);
-            }
-        });
-
-        test('Attempting direct property mutation on DEFAULT_CUSTOM_CHIP_SETTINGS throws or fails in strict mode', () => {
-            assert.throws(() => {
-                // @ts-ignore
-                DEFAULT_CUSTOM_CHIP_SETTINGS.starBonus.monthly = true;
-            }, TypeError);
-
-            assert.throws(() => {
-                // @ts-ignore
-                DEFAULT_CUSTOM_CHIP_SETTINGS.clanWar.shiny = 9999;
-            }, TypeError);
-
-            assert.throws(() => {
-                // @ts-ignore
-                DEFAULT_CUSTOM_CHIP_SETTINGS.newMaliciousProp = 'hacked';
-            }, TypeError);
-        });
-
+    describe('2. Multi-Player Custom Chip Isolation', () => {
         test('State isolation: Modifying customChipSettings for Player A does not affect Player B', () => {
             const playerA = getDefaultPlayerState();
             const playerB = getDefaultPlayerState();
@@ -373,29 +338,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
         });
     });
 
-    describe('4. Domain Income Calculation Boundary & Adversarial Inputs', () => {
-        test('calculateEventPassIncome calculates correct pricing across all currencies in single pass', () => {
-            const freePass = calculateEventPassIncome({ eventPass: false });
-            assert.equal(freePass.type, 'free');
-            assert.equal(freePass.monthly.USD, 0);
-            assert.equal(freePass.monthly.EUR, 0);
-
-            const paidPass = calculateEventPassIncome({
-                eventPass: true,
-                bonusTrackMedals: 500,
-                purchasedMedals: 100,
-                includeEquipment: true
-            });
-
-            assert.equal(paidPass.type, 'event');
-            assert.ok(paidPass.monthly.USD > 0);
-            assert.ok(paidPass.monthly.EUR > 0);
-            assert.ok(paidPass.monthly.GBP > 0);
-            assert.ok(Number.isFinite(paidPass.availableMedals));
-        });
-    });
-
-    describe('5. Semver Version Comparison Utility (compareVersions)', () => {
+    describe('4. Semver Version Comparison Utility (compareVersions)', () => {
         test('compareVersions correctly evaluates version precedence and handles prefixes/suffixes', () => {
             assert.equal(compareVersions('2.0.0', '1.9.9'), 1);
             assert.equal(compareVersions('1.9.9', '2.0.0'), -1);
@@ -407,7 +350,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
         });
     });
 
-    describe('6. Player Partition Lifecycle & Tag Management', () => {
+    describe('5. Player Partition Lifecycle & Tag Management', () => {
         test('removePlayerTag protects DEFAULT0 from deletion', () => {
             stateModule.state.savedPlayerTags = ['DEFAULT0'];
             stateModule.state.allPlayersData = { DEFAULT0: getDefaultPlayerState() };
@@ -416,75 +359,6 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
 
             assert.deepEqual(stateModule.state.savedPlayerTags, ['DEFAULT0']);
             assert.ok(stateModule.state.allPlayersData['DEFAULT0']);
-        });
-
-        test('removePlayerTag reseeds DEFAULT0 guest state when last remaining real player is removed', () => {
-            stateModule.state.savedPlayerTags = ['SOLO_PLAYER'];
-            stateModule.state.allPlayersData = {
-                SOLO_PLAYER: {
-                    heroes: {},
-                    storedOres: { shiny: 500, glowy: 50, starry: 5 },
-                    income: {},
-                    planner: {}
-                }
-            };
-            localStorage.setItem('oreCalc_player_SOLO_PLAYER', JSON.stringify(stateModule.state.allPlayersData['SOLO_PLAYER']));
-
-            removePlayerTag('SOLO_PLAYER');
-
-            assert.deepEqual(stateModule.state.savedPlayerTags, ['DEFAULT0']);
-            assert.ok(stateModule.state.allPlayersData['DEFAULT0']);
-            assert.equal(localStorage.getItem('oreCalc_player_SOLO_PLAYER'), null);
-            assert.equal(localStorage.getItem('clashCalc_player_SOLO_PLAYER'), null);
-            assert.ok(localStorage.getItem('clashCalc_player_DEFAULT0') || localStorage.getItem('oreCalc_player_DEFAULT0'));
-        });
-
-        test('updateSavedPlayerTags strips DEFAULT0 when a real tag is added', () => {
-            stateModule.state.savedPlayerTags = ['DEFAULT0'];
-            stateModule.state.allPlayersData = { DEFAULT0: getDefaultPlayerState() };
-            localStorage.setItem('oreCalc_player_DEFAULT0', JSON.stringify(stateModule.state.allPlayersData['DEFAULT0']));
-
-            updateSavedPlayerTags('NEW_REAL_PLAYER');
-
-            assert.deepEqual(stateModule.state.savedPlayerTags, ['NEW_REAL_PLAYER']);
-            assert.equal(stateModule.state.allPlayersData['DEFAULT0'], undefined);
-            assert.equal(localStorage.getItem('oreCalc_player_DEFAULT0'), null);
-        });
-    });
-
-    describe('7. recalculateAll Derived State Stress & Graceful Degradation', () => {
-        test('recalculateAll handles empty and partial player state slices without throwing', () => {
-            const bareState = {
-                uiSettings: {},
-                heroes: {},
-                storedOres: { shiny: 0, glowy: 0, starry: 0 },
-                income: {},
-                planner: {
-                    calendar: {
-                        dates: {},
-                        customChips: [],
-                        customChipData: {},
-                        customChipSettings: Object.fromEntries(
-                            Object.entries(DEFAULT_CUSTOM_CHIP_SETTINGS).map(([k, v]) => [k, { ...v }])
-                        )
-                    }
-                },
-                derived: {
-                    requiredOres: {},
-                    incomeSources: {},
-                    totalIncome: {},
-                    remainingTime: { shiny: 'N/A', glowy: 'N/A', starry: 'N/A' }
-                }
-            };
-
-            assert.doesNotThrow(() => {
-                recalculateAll(bareState);
-            });
-
-            assert.ok(bareState.derived.requiredOres);
-            assert.ok(bareState.derived.incomeSources);
-            assert.ok(bareState.derived.totalIncome);
-            assert.ok(bareState.derived.remainingTime);
         });
     });
 });

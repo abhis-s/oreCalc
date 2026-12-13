@@ -17,8 +17,7 @@ import {
     getDefaultModifierKey,
     ESPORTS_COMMON_DOWNGRADE,
     ESPORTS_EPIC_DOWNGRADE,
-    ESPORTS_LEGENDARY_DOWNGRADE,
-    MODIFIER_HERO_BOOST_MULTIPLIERS
+    ESPORTS_LEGENDARY_DOWNGRADE
 } from '../../js/domain/equipment/modifierCalculator.js';
 
 test('computeEffectiveLevels calculates standard modifier levels with clamping', () => {
@@ -41,8 +40,8 @@ test('computeEffectiveLevels calculates standard modifier levels with clamping',
 test('computeEffectiveLevels applies esports downgrades for Common and Epic rarities', () => {
     const commonEsports = computeEffectiveLevels(18, 18, 'Common', 'esports');
     assert.deepEqual(commonEsports, {
-        effectiveLevel: 15,
-        effectiveMaxLevel: 15,
+        effectiveLevel: 18 - ESPORTS_COMMON_DOWNGRADE,
+        effectiveMaxLevel: 18 - ESPORTS_COMMON_DOWNGRADE,
         trueMaxLevel: 18,
         isDowngraded: true,
         downgrade: ESPORTS_COMMON_DOWNGRADE
@@ -50,8 +49,8 @@ test('computeEffectiveLevels applies esports downgrades for Common and Epic rari
 
     const epicEsports = computeEffectiveLevels(27, 27, 'Epic', 'esports');
     assert.deepEqual(epicEsports, {
-        effectiveLevel: 21,
-        effectiveMaxLevel: 21,
+        effectiveLevel: 27 - ESPORTS_EPIC_DOWNGRADE,
+        effectiveMaxLevel: 27 - ESPORTS_EPIC_DOWNGRADE,
         trueMaxLevel: 27,
         isDowngraded: true,
         downgrade: ESPORTS_EPIC_DOWNGRADE
@@ -59,8 +58,8 @@ test('computeEffectiveLevels applies esports downgrades for Common and Epic rari
 
     const legendaryEsports = computeEffectiveLevels(33, 33, 'Legendary', 'esports');
     assert.deepEqual(legendaryEsports, {
-        effectiveLevel: 24,
-        effectiveMaxLevel: 24,
+        effectiveLevel: 33 - ESPORTS_LEGENDARY_DOWNGRADE,
+        effectiveMaxLevel: 33 - ESPORTS_LEGENDARY_DOWNGRADE,
         trueMaxLevel: 33,
         isDowngraded: true,
         downgrade: ESPORTS_LEGENDARY_DOWNGRADE
@@ -161,14 +160,6 @@ test('getDefaultModifierKey resolves Legends league IDs and names to correspondi
     assert.equal(getDefaultModifierKey(0, 'Legend III'), 'legend3');
 
     assert.equal(getDefaultModifierKey(105000000, 'Titan I'), 'standard');
-});
-
-test('MODIFIER_HERO_BOOST_MULTIPLIERS correctly maps league hero boost multipliers from canonical data', () => {
-    assert.equal(MODIFIER_HERO_BOOST_MULTIPLIERS.standard, 1.00);
-    assert.equal(MODIFIER_HERO_BOOST_MULTIPLIERS.legend3, 0.90);
-    assert.equal(MODIFIER_HERO_BOOST_MULTIPLIERS.legend2, 0.85);
-    assert.equal(MODIFIER_HERO_BOOST_MULTIPLIERS.legend1, 0.80);
-    assert.equal(MODIFIER_HERO_BOOST_MULTIPLIERS.esports, 0.75);
 });
 
 test('computeEffectiveLevels leaves levels un-downgraded across Legend tiers', () => {

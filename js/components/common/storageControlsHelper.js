@@ -164,7 +164,7 @@ function renderPostMaxGoalBannerHtml(activeGoal, isEquipmentMaxed, allowOverflow
     const activeSoon = getActiveCustomComingSoon(heroesState || state.heroes);
     const presets = [
         { id: 'maxStorage', labelKey: 'views.equipment.goals.maxStorage' },
-        { id: 'nextEpic', labelKey: activeSoon ? 'entities.equipment.comingSoon' : 'views.equipment.goals.nextEpic' },
+        { id: 'nextEpic', labelKey: activeSoon ? 'views.equipment.comingSoon' : 'views.equipment.goals.nextEpic' },
         { id: 'none', labelKey: 'views.equipment.goals.none' }
     ];
 
@@ -224,7 +224,7 @@ export function syncPostMaxGoalBanner(container, activeGoal, isEquipmentMaxed, a
 
     const currentPreset = activeGoal?.preset === 'auto' ? 'maxStorage' : (activeGoal?.preset || 'maxStorage');
     const activeSoon = getActiveCustomComingSoon(heroesState || state.heroes);
-    const targetSecondKey = activeSoon ? 'entities.equipment.comingSoon' : 'views.equipment.goals.nextEpic';
+    const targetSecondKey = activeSoon ? 'views.equipment.comingSoon' : 'views.equipment.goals.nextEpic';
 
     const bar = container.querySelector('.post-max-goal-bar');
     const group = bar?.querySelector('.segmented-control.post-max-goal-group');

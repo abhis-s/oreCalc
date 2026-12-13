@@ -1,4 +1,5 @@
 import { getSourceById } from '../../data/incomeSourceRegistry.js';
+import { normalizeStarBonusMultiplier } from '../../domain/income/starBonusIncome.js';
 import { translate } from '../../i18n/translator.js';
 import { toKebabCase } from '../../utils/stringUtils.js';
 
@@ -83,8 +84,8 @@ export async function parseCustomChipFormData(selectedType, state, customChips) 
             }
             break;
         case 'starBonus': {
-            const multiplier = getSelectVal('custom-chip-star-bonus-multiplier', '2x');
-            const starBonusType = 'starBonus' + multiplier;
+            const multiplier = normalizeStarBonusMultiplier(getSelectVal('custom-chip-star-bonus-multiplier', '2x'));
+            const starBonusType = `starBonus${multiplier}`;
             count = getNum('custom-chip-star-bonus-count', 1);
             settings.monthly = getChecked('custom-chip-star-bonus-monthly');
             settings.count = count;
@@ -94,7 +95,7 @@ export async function parseCustomChipFormData(selectedType, state, customChips) 
             chipData.isRecurring = settings.monthly;
 
             const baseIncome = getSourceById('starBonus')?.getBaseIncome(state) || { shiny: 0, glowy: 0, starry: 0 };
-            const multValue = parseInt(multiplier.replace('x', ''), 10) || 1;
+            const multValue = multiplier === '4x' ? 4 : 2;
             chipData.shiny = baseIncome.shiny * multValue;
             chipData.glowy = baseIncome.glowy * multValue;
             chipData.starry = baseIncome.starry * multValue;

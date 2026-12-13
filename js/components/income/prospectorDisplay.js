@@ -7,7 +7,7 @@ import { state } from '../../core/state.js';
 
 import { convertOres, findOptimalConversionSchedule, getBaseIncome, getStepValue, getUpgradeRequirements } from '../../domain/income/prospectorManager.js';
 import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 import { getGlobalPriorityList, getStepOrderErrors } from '../planner/priorityListScheduler.js';
@@ -255,7 +255,9 @@ export function updateProspectorTip() {
                         </span>
                     </div>
                     <div class="prospector-rec-empty">
-                        <span>${translate('views.income.prospector.tips.addToPlanner.pre')}<button class="prospector-priority-btn" id="prospector-go-to-priority-list">${translate('views.planner.priorityList')}</button>${translate('views.income.prospector.tips.addToPlanner.post')}</span>
+                        <span>${translate('views.income.prospector.tips.addToPlanner', {
+                            priorityList: `<button class="prospector-priority-btn" id="prospector-go-to-priority-list">${escapeHTML(translate('views.planner.priorityList'))}</button>`
+                        })}</span>
                     </div>
                 </div>
             `;
@@ -317,7 +319,9 @@ export function updateProspectorTip() {
                             </span>
                         </div>
                         <div class="prospector-rec-empty">
-                            <span>${translate('views.income.prospector.tips.addToPlanner.pre')}<button class="prospector-priority-btn" id="prospector-go-to-priority-list-planner">${translate('views.planner.priorityList')}</button>${translate('views.income.prospector.tips.addToPlanner.post')}</span>
+                            <span>${translate('views.income.prospector.tips.addToPlanner', {
+                                priorityList: `<button class="prospector-priority-btn" id="prospector-go-to-priority-list-planner">${escapeHTML(translate('views.planner.priorityList'))}</button>`
+                            })}</span>
                         </div>
                     </div>
                 `;

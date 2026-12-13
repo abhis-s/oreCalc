@@ -214,11 +214,13 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
             clearTimeout(errorTimeout);
         }
 
-        errorTimeout = setTimeout(() => {
-            if (modal.classList.contains('show')) {
-                errorMessageElement.classList.remove('show');
-                playerTagInput.classList.remove('input-error');
-            }
-        }, 5000);
+        if (errorType !== 'apiErrors.inMaintenance') {
+            errorTimeout = setTimeout(() => {
+                if (modal.classList.contains('show')) {
+                    errorMessageElement.classList.remove('show');
+                    playerTagInput.classList.remove('input-error');
+                }
+            }, 5000);
+        }
     }
 }

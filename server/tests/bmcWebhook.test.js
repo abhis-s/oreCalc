@@ -280,17 +280,20 @@ test('supporterMailService - escapes HTML and gracefully skips when SMTP is unco
 });
 
 test('supporterMailService - sends admin notification on new supporter redemption without leaking plaintext code', async () => {
-    const { subject, text } = buildSupporterRedeemedAdminEmail({
+    const { subject, text } = buildSupporterRedeemedAdminEmail(/** @type {any} */ ({
         username: 'ChiefAbhi',
         userId: 'user-uuid-1234',
         source: 'bmc',
         note: 'BMC donation.created',
         bmcEventId: 'donation.created:999',
+        code: 'CC-SECRET-9999',
         codeHash: 'abcdef1234567890abcdef1234567890'
-    });
-    assert.equal(subject, '[ClashCalc] Supporter Code Redeemed by ChiefAbhi');
+    }));
+    assert.ok(subject.includes('ChiefAbhi'));
     assert.ok(text.includes('ChiefAbhi'));
     assert.ok(text.includes('donation.created:999'));
+    assert.ok(!text.includes('CC-SECRET-9999'));
+    assert.ok(!text.includes('abcdef1234567890'));
     assert.ok(text.includes('abcdef123456...'));
 
     // Gracefully skips if no alert/support recipient configured
@@ -349,6 +352,16 @@ test('supporterCodeService - already-supporter account does not consume a fresh 
     assert.equal(res.success, true);
     assert.equal(res.newlyActivated, false);
     assert.equal(db.collections.get('supporterCodes').get(minted.codeHash).status, 'active');
+
+    // Invalid code must still be rejected even when account is already a verified supporter
+    const invalidWhenSupporter = await redeemSupporterCodeAtomic({
+        db,
+        account: { username: 'VipUser', isSupporter: true },
+        rawCode: 'WRONG-CODE',
+        env: { NODE_ENV: 'production' }
+    });
+    assert.equal(invalidWhenSupporter.success, false);
+    assert.equal(invalidWhenSupporter.reason, 'invalidSupporterCode');
 });
 
 test('webhookRoutes - POST /bmc enforces secret, HMAC signature, JSON validity, and production test-mode skip', async () => {

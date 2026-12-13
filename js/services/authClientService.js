@@ -157,6 +157,14 @@ export async function throwApiError(response) {
     try {
         errorData = await response.json();
     } catch (_) {}
+    if (response.status === 503 && (!errorData?.reason || errorData.reason === 'serviceUnavailable' || errorData.reason === 'inMaintenance')) {
+        const key = errorData?.reason === 'inMaintenance' ? 'apiErrors.inMaintenance' : 'apiErrors.serverOffline';
+        const err = new Error(key);
+        if (errorData?.message) {
+            /** @type {any} */ (err).serverMessage = errorData.message;
+        }
+        throw err;
+    }
     const reason = errorData?.reason || `http_${response.status}`;
     const err = new Error(reason);
     if (errorData?.message) {
@@ -474,7 +482,7 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
             uiTimestamps: {
                 tour: rawSettings.uiTimestamps?.tour ?? null
             },
-            appVersion: rawSettings.appVersion || '3.2.0',
+            appVersion: rawSettings.appVersion || '3.3.0',
             timestamp: new Date().toISOString()
         };
         localStorage.setItem(settingsKey, JSON.stringify(sanitizedSettings));

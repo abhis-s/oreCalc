@@ -38,17 +38,26 @@ describe('Supercell Events Schedule Domain Suite', () => {
     });
 
     test('getSupercellEventsForYear formats localized event labels according to passed locale', () => {
-        const eventsEn = getSupercellEventsForYear(2026, supercellEventsData, 'en');
-        const eventsDe = getSupercellEventsForYear(2026, supercellEventsData, 'de');
-        const eventsZh = getSupercellEventsForYear(2026, supercellEventsData, 'zh');
+        const mockEventsData = {
+            events: {
+                2026: [
+                    { name: 'Monthly Finals', start: '2026-09-26T16:00:00Z', end: '2026-09-27T23:00:00Z', label: 'Sep 26, 27' },
+                    { name: 'World Finals', start: '2026-11-14T14:00:00Z', end: '2026-11-15T23:59:59Z', label: 'Nov 14, 15' }
+                ]
+            }
+        };
 
-        assert.ok(eventsEn[eventsEn.length - 1].label.includes('14') && eventsEn[eventsEn.length - 1].label.includes('15'));
-        assert.ok(eventsDe[eventsDe.length - 1].label.includes('14') && eventsDe[eventsDe.length - 1].label.includes('15'));
-        assert.ok(eventsZh[eventsZh.length - 1].label.includes('14') && eventsZh[eventsZh.length - 1].label.includes('15'));
+        const eventsEn = getSupercellEventsForYear(2026, mockEventsData, 'en');
+        const eventsDe = getSupercellEventsForYear(2026, mockEventsData, 'de');
+        const eventsZh = getSupercellEventsForYear(2026, mockEventsData, 'zh');
 
-        const eventsFallback2027 = getSupercellEventsForYear(2027, supercellEventsData, 'en');
-        assert.equal(eventsFallback2027[eventsFallback2027.length - 1].label, 'November');
-        assert.equal(eventsFallback2027[eventsFallback2027.length - 1].isPlaceholder, true);
+        assert.ok(eventsEn.at(-1).label.includes('14') && eventsEn.at(-1).label.includes('15'));
+        assert.ok(eventsDe.at(-1).label.includes('14') && eventsDe.at(-1).label.includes('15'));
+        assert.ok(eventsZh.at(-1).label.includes('14') && eventsZh.at(-1).label.includes('15'));
+
+        const eventsFallback2027 = getSupercellEventsForYear(2027, mockEventsData, 'en');
+        assert.equal(eventsFallback2027.at(-1).label, 'November');
+        assert.equal(eventsFallback2027.at(-1).isPlaceholder, true);
     });
 
     test('formatSupercellEventsDate produces standard localized date ranges and full-month formats', () => {

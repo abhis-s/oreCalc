@@ -164,7 +164,7 @@ export function getComboBreakdownPopoverContent(elem, state) {
         }
 
         // Earthquake breakdown row (only show immunity if earthquake was enabled)
-        const eqSpellName = translate('views.damageCalc.offense.spellEarthquake') || 'Earthquake';
+        const eqSpellName = translate('entities.spells.earthquake') || 'Earthquake';
         if (isImmuneEarthquake) {
             if (isEarthquakeEnabled) {
                 rows.push({
@@ -183,7 +183,7 @@ export function getComboBreakdownPopoverContent(elem, state) {
         }
 
         // Lightning breakdown row (only show immunity if lightning was enabled)
-        const zapSpellName = translate('views.damageCalc.offense.spellLightning') || 'Lightning';
+        const zapSpellName = translate('entities.spells.lightning') || 'Lightning';
         if (isImmuneLightning) {
             if (isLightningEnabled) {
                 rows.push({
@@ -308,7 +308,7 @@ export function getComboBreakdownPopoverContent(elem, state) {
         totalDamage += dmg;
         const ccAbbr = translate('views.damageCalc.offense.clanCastleAbbr');
         rows.push({
-            name: `${translate('views.damageCalc.offense.spellEarthquake') || 'Earthquake'} #${i}${strike.isCc ? ` (${ccAbbr})` : ''} (${formatFloat(strikePct, 1)}%)`,
+            name: `${translate('entities.spells.earthquake') || 'Earthquake'} #${i}${strike.isCc ? ` (${ccAbbr})` : ''} (${formatFloat(strikePct, 1)}%)`,
             dmg: `-${formatNumber(dmg)} ${hpUnit}`
         });
     }
@@ -325,7 +325,7 @@ export function getComboBreakdownPopoverContent(elem, state) {
         const totalRegZapDmg = regZapCount * zapDmg;
         totalDamage += totalRegZapDmg;
         rows.push({
-            name: `${regZapCount}x ${translate('views.damageCalc.offense.spellLightning') || 'Lightning'} (${formatNumber(zapDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`,
+            name: `${regZapCount}x ${translate('entities.spells.lightning') || 'Lightning'} (${formatNumber(zapDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`,
             dmg: `-${formatNumber(totalRegZapDmg)} ${hpUnit}`
         });
     }
@@ -335,7 +335,7 @@ export function getComboBreakdownPopoverContent(elem, state) {
         totalDamage += totalCcZapDmg;
         const ccAbbr = translate('views.damageCalc.offense.clanCastleAbbr');
         rows.push({
-            name: `${ccZapCount}x ${translate('views.damageCalc.offense.spellLightning') || 'Lightning'} (${ccAbbr}) (${formatNumber(ccZapDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`,
+            name: `${ccZapCount}x ${translate('entities.spells.lightning') || 'Lightning'} (${ccAbbr}) (${formatNumber(ccZapDmg)} ${translate('views.damageCalc.zapQuake.each') || 'each'})`,
             dmg: `-${formatNumber(totalCcZapDmg)} ${hpUnit}`
         });
     }

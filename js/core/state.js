@@ -13,7 +13,13 @@ import { getCraftPassPrelevelUpdates } from '../domain/equipment/craftPassPrelev
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack } from '../domain/income/heroJourneyResolution.js';
 import { getISOWeekNumber } from '../utils/dateUtils.js';
 import { toMinorUnits } from '../utils/incomeUtils.js';
-import { migrateComingSoonEquipment, attachHeroStateAliases, normalizeHeroesState, migrateHeroesToKeys } from './stateCleanup.js';
+import {
+    attachHeroStateAliases,
+    cleanupRemovedStarBonusState,
+    migrateComingSoonEquipment,
+    migrateHeroesToKeys,
+    normalizeHeroesState
+} from './stateCleanup.js';
 import { createDefaultSliceTimestamps, normalizeSliceTimestamps, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 
 /** @type {import('./types.js').AppState | any} */
@@ -42,7 +48,7 @@ export const DEFAULT_CUSTOM_CHIP_SETTINGS = Object.freeze({
  */
 export function getDefaultState() {
     return {
-        appVersion: getRunningAppVersion('3.2.0'),
+        appVersion: getRunningAppVersion('3.3.0'),
         timestamp: new Date(0).toISOString(),
         activeTab: 'home-tab',
         savedPlayerTags: [],
@@ -700,6 +706,7 @@ function ensureStateDefaults(s) {
                     }
                 }
             }
+            cleanupRemovedStarBonusState(ps, DEFAULT_CUSTOM_CHIP_SETTINGS.starBonus);
 
             if (!ps.heroJourney) {
                 ps.heroJourney = {

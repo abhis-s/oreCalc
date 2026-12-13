@@ -389,7 +389,8 @@ async function build(options = {}) {
             .replace('<meta charset="UTF-8">', envScript)
             .replace(/src="\/js\/appManagementApp\.js(?:\?v=[^"]+)?"/g, `src="/js/appManagementApp.js?v=${encodeURIComponent(appVersion)}"`)
             .replace(/href="\/css\/management(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/management.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`);
+            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`)
+            .replace(/href="\/manifest\.json(?:\?v=[^"]+)?"/g, `href="/manifest.json?v=${encodeURIComponent(appVersion)}"`);
 
         console.log(`[OK] Injected build parameters (v${appVersion}) into HTML heads.`);
 

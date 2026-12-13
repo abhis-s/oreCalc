@@ -151,7 +151,7 @@ export async function mount(options = {}) {
                         if (!settings.lastSeenBuildVersion) {
                             settings.lastSeenBuildVersion = priorVersion;
                         }
-                        settings.appVersion = getRunningAppVersion('3.2.0');
+                        settings.appVersion = getRunningAppVersion('3.3.0');
                         const targetKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
                         try {
                             localStorage.setItem(targetKey, JSON.stringify(settings));
@@ -161,7 +161,7 @@ export async function mount(options = {}) {
                 return false;
             }
 
-            console.log('Legacy monolithic state detected: resetting to baseline 3.2.0...');
+            console.log('Legacy monolithic state detected: resetting to baseline 3.3.0...');
             let legacyState = safeJsonParse(legacyStateStr, null);
             try {
                 let extractedTags = [];
@@ -183,7 +183,7 @@ export async function mount(options = {}) {
                 if (!cleanAppSettings.lastSeenBuildVersion) {
                     cleanAppSettings.lastSeenBuildVersion = cleanAppSettings.appVersion || '1.0.0';
                 }
-                cleanAppSettings.appVersion = '3.2.0';
+                cleanAppSettings.appVersion = getRunningAppVersion('3.3.0');
                 const targetSettingsKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
                 localStorage.setItem(targetSettingsKey, JSON.stringify(cleanAppSettings));
                 if (isClashCalcHost()) {
@@ -191,7 +191,7 @@ export async function mount(options = {}) {
                 }
                 localStorage.removeItem('oreCalculatorState');
                 localStorage.removeItem('OreCalculatorState');
-                console.log('Reset to 3.2.0 completed successfully. Reloading page...');
+                console.log('Reset to 3.3.0 completed successfully. Reloading page...');
                 window.location.reload();
             } catch (err) {
                 console.error('CRITICAL ERROR DURING LEGACY STATE RESET:', err);
@@ -292,8 +292,11 @@ export async function mount(options = {}) {
                 if (!isMounted || !lifecycleScope.active) return;
                 if (result?.success) {
                     syncPlayerTagToUrl(result.cleanTag || urlTag);
+                    if (result.isMaintenanceFallback) {
+                        showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                    }
                 } else {
-                    showApiErrorToast(result || 'apiErrors.notFound');
+                    showApiErrorToast(result || 'apiErrors.notFound', { bypassCooldown: true });
                     if (state.savedPlayerTags?.[0] && state.savedPlayerTags[0] !== 'DEFAULT0') {
                         syncPlayerTagToUrl(state.savedPlayerTags[0]);
                     } else {

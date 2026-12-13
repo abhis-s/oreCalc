@@ -15,7 +15,7 @@ import {
 } from './storageKeys.js';
 
 /** Default cooldown duration: 10 minutes (600,000 ms) */
-export const ACCOUNT_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
+const ACCOUNT_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
 
 const REFRESH_TIMESTAMPS_KEY = 'clashCalc_refreshTimestamps';
 

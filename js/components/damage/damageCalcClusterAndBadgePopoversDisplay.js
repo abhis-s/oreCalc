@@ -112,7 +112,7 @@ export function getClusterTargetPopoverContent(elem) {
     if (zapCt > 0) {
         const effectiveZapDmg = zapDmg > 0 ? zapDmg : Math.max(0, maxHp - totalDamage - remHp);
         totalDamage += effectiveZapDmg;
-        const zapSpellName = translate('views.damageCalc.offense.spellLightning');
+        const zapSpellName = translate('entities.spells.lightning');
         const zapLabel = `${zapCt}x ${zapSpellName}`;
         rows.push({
             name: zapLabel,

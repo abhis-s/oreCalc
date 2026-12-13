@@ -3,6 +3,7 @@ import { getSourceById } from '../data/incomeSourceRegistry.js';
 import { state } from '../core/state.js';
 
 import { getProspectorIncomeForDate } from '../domain/income/prospectorManager.js';
+import { isStarBonusMultiplierType } from '../domain/income/starBonusIncome.js';
 import { getScheduleDates } from './dateUtils.js';
 
 /**
@@ -153,7 +154,7 @@ export function highlightDropTargets(chip, chipData) {
             isValidRange = true;
         }
 
-        const isMultiplierStarBonus = chipData.type && chipData.type.startsWith('starBonus') && chipData.type.endsWith('x');
+        const isMultiplierStarBonus = isStarBonusMultiplierType(chipData.type);
         if (isValidRange && isMultiplierStarBonus && maxChips > 0) {
             if (existingDays.length > 0) {
                 const minEx = existingDays[0];

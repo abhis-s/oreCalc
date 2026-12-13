@@ -11,7 +11,7 @@ import { escapeHTML } from '../../utils/stringUtils.js';
 
 const MODIFIER_KEYS = Object.freeze(['standard', 'legend3', 'legend2', 'legend1', 'esports']);
 
-export const MODIFIER_PERCENTAGE_SUFFIXES = Object.freeze(
+const MODIFIER_PERCENTAGE_SUFFIXES = Object.freeze(
     Object.fromEntries(
         MODIFIER_KEYS.map(key => {
             const bonusPct = Math.round((battleModifiersData.leagues?.[key]?.defDpsBonus || 0) * 100);
@@ -126,6 +126,14 @@ export function updateTabIndicator(modifierTabsContainer, activeModifierTab = nu
     }
 }
 
+const MODIFIER_I18N_KEYS = Object.freeze({
+    standard: 'views.equipment.modifiers.standard',
+    legend3: 'entities.leagues.legendIII',
+    legend2: 'entities.leagues.legendII',
+    legend1: 'entities.leagues.legendI',
+    esports: 'views.equipment.modifiers.esports'
+});
+
 const MODIFIER_DEFAULT_NAMES = Object.freeze({
     standard: 'Standard',
     legend3: 'Legend III',
@@ -135,14 +143,25 @@ const MODIFIER_DEFAULT_NAMES = Object.freeze({
 });
 
 /**
+ * Resolves the canonical i18n key for a battle modifier key.
+ *
+ * @param {string} mKey - Modifier key (standard, legend3, etc.).
+ * @returns {string} Dotted translation key.
+ */
+function getModifierI18nKey(mKey) {
+    return MODIFIER_I18N_KEYS[mKey] || `views.equipment.modifiers.${mKey}`;
+}
+
+/**
  * Resolves localized modifier base name with canonical English fallback.
  *
  * @param {string} mKey - Modifier key (standard, legend3, etc.).
  * @returns {string} Localized name string.
  */
 function resolveModifierBaseName(mKey) {
-    const translated = translate(`views.equipment.modifiers.${mKey}`);
-    if (translated && translated !== `views.equipment.modifiers.${mKey}` && !translated.startsWith('[EN] views.equipment.modifiers.')) {
+    const key = getModifierI18nKey(mKey);
+    const translated = translate(key);
+    if (translated && translated !== key && !translated.startsWith(`[EN] ${key}`)) {
         return translated;
     }
     return MODIFIER_DEFAULT_NAMES[mKey] || mKey;
@@ -155,7 +174,7 @@ function resolveModifierBaseName(mKey) {
  * @param {boolean} [includePercentages=false] - Whether to append (+10%), (+15%), etc.
  * @returns {string} Formatted label string.
  */
-export function getModifierLabel(mKey, includePercentages = false) {
+function getModifierLabel(mKey, includePercentages = false) {
     const baseName = resolveModifierBaseName(mKey);
     if (includePercentages) {
         const suffix = MODIFIER_PERCENTAGE_SUFFIXES[mKey] || '';
@@ -225,7 +244,7 @@ function buildModifierTabsInnerHtml(activeKey, includePercentages) {
         const suffix = includePercentages ? (MODIFIER_PERCENTAGE_SUFFIXES[mKey] || '') : '';
         const suffixHtml = suffix ? `<span class="mod-tab-percent">${suffix}</span>` : '';
         const activeClass = mKey === activeKey ? 'is-active' : '';
-        html += `<button type="button" class="mod-tab-btn ${activeClass}" data-mod-key="${mKey}" role="tab" aria-selected="${mKey === activeKey}" data-i18n="views.equipment.modifiers.${mKey}">${baseName}${suffixHtml}</button>`;
+        html += `<button type="button" class="mod-tab-btn ${activeClass}" data-mod-key="${mKey}" role="tab" aria-selected="${mKey === activeKey}" data-i18n="${getModifierI18nKey(mKey)}">${baseName}${suffixHtml}</button>`;
     }
     return html;
 }

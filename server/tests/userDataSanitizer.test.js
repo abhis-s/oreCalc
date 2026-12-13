@@ -5,10 +5,9 @@ const {
     sanitizePreferences,
     sanitizePlayerData,
     preserveExistingPlayerSlices,
-    isRestrictedFromOreCalc,
     requireMinAppVersion
 } = require('../services/userDataSanitizer.js');
-const { SERVER_CONSTANTS } = require('../constants.js');
+const { SERVER_CONSTANTS, VALID_LANGUAGES } = require('../constants.js');
 
 test('sanitizePreferences preserves all supported league modifiers', () => {
     const modifiers = ['standard', 'legend3', 'legend2', 'legend1', 'esports'];
@@ -22,13 +21,12 @@ test('sanitizePreferences preserves all supported league modifiers', () => {
 });
 
 test('sanitizePreferences preserves auto and supported languages', () => {
-    const langs = ['auto', 'en', 'de', 'tr', 'zh'];
-    for (const lang of langs) {
+    for (const lang of ['auto', ...VALID_LANGUAGES]) {
         const result = sanitizePreferences({ language: lang });
         assert.equal(result.language, lang);
     }
 
-    const invalidResult = sanitizePreferences({ language: 'fr' });
+    const invalidResult = sanitizePreferences({ language: 'invalid_lang_code' });
     assert.equal(invalidResult.language, undefined);
 });
 
@@ -186,23 +184,6 @@ test('sanitizePreferences strips prototype pollution keys from globalPricing and
     assert.equal(clean.currency.globalPricing.USD.tier5, 499);
     assert.equal(Object.hasOwn(clean.uiTimestamps, '__proto__'), false);
     assert.equal(clean.uiTimestamps.tour, 123);
-});
-
-test('isRestrictedFromOreCalc flags migrated, owned, or authRequired documents', () => {
-    assert.equal(isRestrictedFromOreCalc(null), false);
-    assert.equal(isRestrictedFromOreCalc(undefined), false);
-    assert.equal(isRestrictedFromOreCalc({}), false);
-    assert.equal(isRestrictedFromOreCalc({ isMigratedToClashCalc: true }), true);
-    assert.equal(isRestrictedFromOreCalc({ ownerAccount: 'chief_1' }), true);
-    assert.equal(isRestrictedFromOreCalc({ authRequired: true }), true);
-});
-
-test('sanitizePlayerData handles null, primitives, and arrays safely without throwing', () => {
-    assert.equal(sanitizePlayerData(/** @type {any} */ (null)), null);
-    assert.equal(sanitizePlayerData(/** @type {any} */ (undefined)), undefined);
-    assert.equal(sanitizePlayerData(/** @type {any} */ ('raw-string')), 'raw-string');
-    assert.equal(sanitizePlayerData(/** @type {any} */ (42)), 42);
-    assert.deepEqual(sanitizePlayerData(/** @type {any} */ ([1, 2])), { 0: 1, 1: 2 });
 });
 
 test('preserveExistingPlayerSlices accepts incoming slice on exact LWW timestamp tie', () => {

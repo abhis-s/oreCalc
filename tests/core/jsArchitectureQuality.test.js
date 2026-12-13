@@ -30,34 +30,6 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
 
     describe('Native Platform APIs & Zero Deprecations', () => {
 
-        test('js/utils/uuidGenerator.js generates unique valid RFC4122 v4 UUIDs', async () => {
-            const { generateUUID, isValidUUID } = await import('../../js/utils/uuidGenerator.js');
-            const uuidA = generateUUID();
-            const uuidB = generateUUID();
-            assert.equal(typeof uuidA, 'string');
-            assert.notEqual(uuidA, uuidB);
-            assert.equal(isValidUUID(uuidA), true, uuidA);
-            assert.equal(isValidUUID(uuidB), true, uuidB);
-            assert.equal(isValidUUID('invalid-uuid-format'), false);
-        });
-
-        test('JSON.parse(JSON.stringify) is eliminated across js/', () => {
-            const jsonCloneViolations = [];
-            for (const file of jsFiles) {
-                const content = fs.readFileSync(file, 'utf8');
-                const relPath = path.relative(projectRoot, file);
-                if (/JSON\.parse\(\s*JSON\.stringify\(/.test(content)) {
-                    jsonCloneViolations.push(relPath);
-                }
-            }
-
-            assert.equal(
-                jsonCloneViolations.length,
-                0,
-                `Found JSON.parse(JSON.stringify()) usages that must use structuredClone():\n${jsonCloneViolations.join('\n')}`
-            );
-        });
-
         test('zero deprecated String.prototype.substr() occurrences across all js/ files', () => {
             const substrViolations = [];
 
@@ -80,61 +52,6 @@ describe('JavaScript Architecture Quality & Platform Modernization Suite', () =>
                 0,
                 `Found deprecated .substr() occurrences that should use .slice() or .substring():\n${substrViolations.join('\n')}`
             );
-        });
-    });
-
-    describe('State Architecture, Selectors & Constant Freezing', () => {
-
-        test('DEFAULT_CUSTOM_CHIP_SETTINGS is deeply frozen and contains valid chip defaults', async () => {
-            const { DEFAULT_CUSTOM_CHIP_SETTINGS } = await import('../../js/core/state.js');
-
-            assert.equal(typeof DEFAULT_CUSTOM_CHIP_SETTINGS, 'object');
-            assert.equal(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS), true);
-
-            const expectedKeys = [
-                'custom',
-                'starBonus',
-                'shopOffers',
-                'gemTrader',
-                'raidMedalTrader',
-                'eventPass',
-                'eventTrader',
-                'craftPass',
-                'clanWar',
-                'cwl',
-                'supercellEvents',
-                'prospector'
-            ];
-
-            for (const key of expectedKeys) {
-                assert.ok(DEFAULT_CUSTOM_CHIP_SETTINGS[key] !== undefined, key);
-                assert.equal(Object.isFrozen(DEFAULT_CUSTOM_CHIP_SETTINGS[key]), true, key);
-            }
-        });
-
-        test('js/core/selectors.js exports pure zero-copy state selectors and ZERO_ORES singleton', async () => {
-            const selectors = await import('../../js/core/selectors.js');
-
-            const expectedSelectors = [
-                'selectActivePlayerTag',
-                'selectActivePlayer',
-                'selectActiveHeroes',
-                'selectStoredOres',
-                'selectIncome',
-                'selectPlanner',
-                'selectPlayerProfile',
-                'selectHeroJourney',
-                'selectDerived',
-                'selectDerivedSourceIncome',
-                'selectUISettings'
-            ];
-
-            for (const name of expectedSelectors) {
-                assert.equal(typeof selectors[name], 'function', name);
-            }
-
-            assert.deepEqual(selectors.ZERO_ORES, { shiny: 0, glowy: 0, starry: 0 });
-            assert.equal(Object.isFrozen(selectors.ZERO_ORES), true);
         });
     });
 

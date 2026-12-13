@@ -247,7 +247,7 @@ export function renderBuildingSelectionGrid({
 
     const noticeHtml = selectedCluster.length >= 2
         ? `<div class="calc-cluster-notice">
-            <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))}" data-i18n-alt="views.damageCalc.offense.spellEarthquake" size="thumbnail" class="calc-cluster-notice__icon"></clashcalc-assets-image>
+            <clashcalc-assets-image src="/assets/spells/earthquake.png" alt="${escapeHTML(translate('entities.spells.earthquake'))}" data-i18n-alt="entities.spells.earthquake" size="thumbnail" class="calc-cluster-notice__icon"></clashcalc-assets-image>
             <span data-i18n="views.damageCalc.clusterPlanner.clusterSharedNotice">${escapeHTML(translate('views.damageCalc.clusterPlanner.clusterSharedNotice') || 'Shared Earthquake damage applied across cluster')}</span>
         </div>`
         : '';

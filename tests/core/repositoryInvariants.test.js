@@ -438,6 +438,37 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
         );
     });
 
+    test('all static asset paths referenced in JavaScript modules exist in asset-manifest.json', () => {
+        const assetManifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'asset-manifest.json'), 'utf8'));
+        const manifestAssets = new Set([
+            ...(Array.isArray(assetManifest.originals) ? assetManifest.originals : []),
+            ...Object.values(assetManifest.outputs || {}).flat()
+        ]);
+        const jsFiles = scanDir(path.join(projectRoot, 'js'), f => f.endsWith('.js'));
+        const missing = [];
+
+        for (const file of jsFiles) {
+            const rel = path.relative(projectRoot, file).replace(/\\/g, '/');
+            const content = fs.readFileSync(file, 'utf8');
+            const matches = content.matchAll(/["']([^"']*assets\/[^"']*\.(?:png|webp|avif|svg|ico))["']/g);
+            for (const m of matches) {
+                const raw = m[1];
+                if (raw.includes('${') || raw.includes('http')) continue;
+                const clean = raw.startsWith('/') ? raw.slice(1) : raw;
+                const assetPath = clean.split('?')[0].split('#')[0];
+                if (!manifestAssets.has(assetPath)) {
+                    missing.push(`${rel}: "${raw}" -> ${assetPath} not found in asset-manifest.json`);
+                }
+            }
+        }
+
+        assert.equal(
+            missing.length,
+            0,
+            `Found JavaScript modules referencing non-existent static assets:\n${missing.join('\n')}`
+        );
+    });
+
     test('all target="_blank" anchor elements across production HTML templates enforce secure rel attribute', () => {
         const htmlFiles = candidateFiles.filter(f => {
             const rel = path.relative(projectRoot, f).replace(/\\/g, '/');

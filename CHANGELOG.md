@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [3.3.0] - 2026-12-13
+
+### Added
+
+- **Blizzard Axe (Legendary) & Modern Cost Schedule**: Released the Barbarian King's Legendary Blizzard Axe equipment with structured min/max stat range displays and a contextual cost-schedule info popover for modern upgrade curves.
+- **One-Time Craft Pass & Custom Shop Offers**: Added one-time income modeling for the December 2026 Craft Pass using the official Town Hall 8–19 Ore Chest reward table (excluded from long-term recurring rates, with interactive chest breakdown and Level 15 pre-leveling savings popovers) and custom Shop Offers with optional tier pricing.
+- **Native iOS SSO & Apple App Attest**: Added Apple App Attest verification, native iOS authentication handoff with a dedicated SSO consent view, cross-platform UI settings sync merging, and a backend health probe.
+- **Unified Markdown Changelog & PWA Update Lifecycle**: Unified `CHANGELOG.md` as the single release-notes source synced into build-time bundles, added a centralized PWA update lifecycle toast with hard cache-bypass reload, and redesigned the startup initialization failure screen with a slow-network watchdog.
+
+### Changed
+
+- **GCS & Cloud CDN Asset Offload**: Offloaded static game images to a GCS Backend Bucket with Cloud CDN and hash-versioned precaching (`asset-manifest.json`), updating icons and keeping production `dist/` lean.
+- **Income Timeframe Grids & Channel Cleanup**: Modularized declarative timeframe grids (`Per Event`, `Monthly Avg.`, dynamic Prospector `Daily`/`Daily Avg.`), retired the deprecated Craft Pass Trader channel, and removed Earthquake Boots from the Damage Calculator.
+- **Platform Modernization & Node 26 CI**: Upgraded runtimes and Docker builds to Node 26 LTS, modernized CSS scrollbar/checkbox styling and ES2024 JavaScript patterns, and added GitHub Actions CI with Modern Web Guidance auditing.
+
+### Fixed
+
+- **Navigation, Pull-to-Refresh & Accessibility**: Restored header, drawer, and bottom-nav tab switching without modal history URL rollbacks, hardened pull-to-refresh gesture physics and offline reload handling, and resolved Lighthouse accessibility issues.
+- **Damage Calculator & Multi-Village State**: Resolved Cluster Planner, ZapQuake solver, and building editor defects, and guarded uninitialized state containers when switching active players.
+
+---
+
 ## [3.2.0] - 2026-11-28
 
 ### Added

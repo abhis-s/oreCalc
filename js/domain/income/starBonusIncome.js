@@ -102,3 +102,23 @@ export function getEffectiveTownHallForDate(date, state) {
     }
     return effectiveTH;
 }
+
+/**
+ * Checks whether a chip or income source type corresponds to a supported Star Bonus multiplier (`2x` or `4x`).
+ *
+ * @param {string | null | undefined} type - Chip or income source type identifier.
+ * @returns {boolean} True for `starBonus2x` and `starBonus4x`.
+ */
+export function isStarBonusMultiplierType(type) {
+    return type === 'starBonus2x' || type === 'starBonus4x';
+}
+
+/**
+ * Normalizes a persisted or selected Star Bonus multiplier string to a supported value (`2x` or `4x`).
+ *
+ * @param {string | null | undefined} multiplier - Candidate multiplier string.
+ * @returns {'2x' | '4x'} Normalized multiplier string.
+ */
+export function normalizeStarBonusMultiplier(multiplier) {
+    return multiplier === '4x' ? '4x' : '2x';
+}

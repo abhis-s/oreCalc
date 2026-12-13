@@ -1,5 +1,5 @@
 import { translate } from './i18n/translator.js';
-import { fetchPlayerData, markUserMigrated } from './services/apiService.js';
+import { fetchPlayerData, isMaintenanceFallbackPayload, markUserMigrated } from './services/apiService.js';
 import { safeJsonParse } from './utils/jsonUtils.js';
 import { showApiErrorToast, showToast } from './ui/toast.js';
 import { state } from './core/state.js';
@@ -127,13 +127,14 @@ async function loadPlayer(tag) {
         renderUI();
     }
 
-    /** @type {{ success: boolean, message?: string, data?: any }} */
+    /** @type {{ success: boolean, message?: string, data?: any, toastShown?: boolean }} */
     let loadResult = { success: false, message: 'apiErrors.notFound' };
     try {
         const data = await fetchPlayerData(cleanTag);
         if (!isMounted) {
             return { success: false };
         }
+        const isMaintenanceFallback = isMaintenanceFallbackPayload(data);
         const serverTag = formatDisplayTag(data.tag || cleanTag);
         const normalizedServer = normalizePlayerTag(serverTag);
         const saved = getSavedProfiles();
@@ -159,6 +160,9 @@ async function loadPlayer(tag) {
         syncPlayerToStorage(data, hjState, { syncCloud: false });
 
         renderHeroJourneyPlayerDropdown(normalizedServer);
+        if (isMaintenanceFallback) {
+            showApiErrorToast('apiErrors.inMaintenance');
+        }
         loadResult = { success: true, data };
     } catch (err) {
         if (!isMounted) {
@@ -175,7 +179,7 @@ async function loadPlayer(tag) {
         if (hasMatchingCachedData) {
             loadResult = { success: true, data: hjState.playerData };
         } else {
-            loadResult = { success: false, message: errorKey };
+            loadResult = { success: false, message: errorKey, toastShown: true };
             if (!hjState.playerData) {
                 hjState.playerData = null;
                 hjState.activeTag = null;
@@ -336,8 +340,13 @@ function initControls(scope) {
             if (!data || !data.tag) {
                 throw new Error('apiErrors.notFound');
             }
+            const isMaintenanceFallback = isMaintenanceFallbackPayload(data);
             savePlayerProfileToStorage(data);
-            return loadPlayer(data.tag || cleanedTag);
+            const loaded = await loadPlayer(data.tag || cleanedTag);
+            if (isMaintenanceFallback) {
+                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+            }
+            return loaded;
         }
     });
 
@@ -480,6 +489,7 @@ async function init(scope) {
                 const data = await fetchPlayerData(finalCleanTag);
                 if (!isMounted) return;
                 if (data && data.tag) {
+                    const isMaintenanceFallback = isMaintenanceFallbackPayload(data);
                     savePlayerProfileToStorage(data);
                     const normalizedServer = normalizePlayerTag(data.tag || finalCleanTag);
                     hjState.playerData = data;
@@ -490,6 +500,9 @@ async function init(scope) {
                     syncPlayerToStorage(data, hjState, { syncCloud: false });
                     renderHeroJourneyPlayerDropdown(normalizedServer);
                     renderUI();
+                    if (isMaintenanceFallback) {
+                        showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                    }
                     loadResult = { success: true, data };
                 }
             } catch (err) {
@@ -501,7 +514,9 @@ async function init(scope) {
         }
         if (!loadResult || !loadResult.success) {
             const errorKey = loadResult?.message || 'apiErrors.notFound';
-            showApiErrorToast(errorKey);
+            if (!loadResult?.toastShown) {
+                showApiErrorToast(errorKey, { bypassCooldown: true });
+            }
             updateUrlTag(hjState.activeTag || null);
         }
     } else {

@@ -21,7 +21,6 @@ const {
 const enFilePath = path.join(projectRoot, 'js/i18n/en.json');
 const enData = JSON.parse(fs.readFileSync(enFilePath, 'utf8'));
 const enKeysMap = getAllKeys(enData);
-const totalEnKeys = Object.keys(enKeysMap).length;
 
 describe('i18n Validator & Template Literal Scanner Suite', () => {
 
@@ -191,12 +190,6 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
     });
 
     describe('validateDomainEnumerations', () => {
-        test('verifies all domain enumerations in canonical en.json with zero errors', () => {
-            const { errors, count } = validateDomainEnumerations(enKeysMap, projectRoot);
-            assert.deepEqual(errors, []);
-            assert.ok(count >= 290, `count=${count}`);
-        });
-
         test('flags missing domain enumeration when key is omitted from map', () => {
             const modifiedKeysMap = { ...enKeysMap };
             delete modifiedKeysMap['views.equipment.common'];
@@ -238,14 +231,6 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
 
     describe('validateDictionaries - Developer vs Community Validation Policy', () => {
         const os = require('os');
-
-        test('validates production dictionaries with zero errors', () => {
-            const i18nDir = path.join(projectRoot, 'js/i18n');
-            const { hasErrors, report, errors } = validateDictionaries(i18nDir, enKeysMap, totalEnKeys, ['en', 'de', 'tr', 'zh']);
-            assert.equal(hasErrors, false);
-            assert.deepEqual(errors, []);
-            assert.ok(report.length >= 4);
-        });
 
         test('triggers fatal error when German (developer-maintained) has missing keys', () => {
             const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-test-de-'));

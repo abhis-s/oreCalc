@@ -26,7 +26,6 @@ const HTML_ALLOWED_JS_HOOKS = [
  * Dynamic template wildcard patterns generated at runtime in JavaScript modules.
  */
 const DYNAMIC_TEMPLATE_ALLOWLIST = [
-    { name: 'star-bonus-${n}x', pattern: /^star-bonus-\d+x$/ },
     { name: 'type-${commitType}', pattern: /^type-(?:feat|fix|chore|docs|perf|refactor|style|test)$/ },
     { name: 'spotright-tag--${rarity}', pattern: /^spotright-tag--(?:common|epic|legendary)$/ },
     { name: 'badge-result-${result}', pattern: /^badge-result-(?:win|loss|draw)$/ },

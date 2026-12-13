@@ -32,7 +32,7 @@ export function renderGemTraderRow(offer, offerState) {
 
     const oreName = translate('entities.ores.' + oreType);
     const offerName = `${formatNumber(oreValue)} ${oreName}`;
-    const ariaLabel = translate('views.income.supercellEvents.packInput', { name: offerName });
+    const ariaLabel = translate('views.income.ores.packInput', { name: offerName });
 
     const offerKebab = String(offer.id || '').replace(/_/g, '-');
     const inputDiv = document.createElement('div');

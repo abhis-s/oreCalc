@@ -7,7 +7,6 @@ import { describe, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    ACCOUNT_REFRESH_COOLDOWN_MS,
     getPlayerLastRefreshed,
     setPlayerLastRefreshed,
     isPlayerRefreshStale,
@@ -37,11 +36,6 @@ describe('Player Refresh Throttling Domain Suite', () => {
 
         state.allPlayersData = {};
         state.savedPlayerTags = [];
-    });
-
-    test('ACCOUNT_REFRESH_COOLDOWN_MS defines canonical 10-minute cooldown window', () => {
-        assert.equal(ACCOUNT_REFRESH_COOLDOWN_MS, 10 * 60 * 1000);
-        assert.equal(ACCOUNT_REFRESH_COOLDOWN_MS, 600000);
     });
 
     test('getPlayerLastRefreshed safely handles invalid, empty, or DEFAULT0 tags', () => {

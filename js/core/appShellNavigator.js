@@ -73,13 +73,13 @@ const boundNavigatorDocs = new WeakSet();
  * Prevents hanging transition states during network stalls or delayed module evaluation.
  * @type {number}
  */
-export const NAVIGATION_TIMEOUT_MS = 6000;
+const NAVIGATION_TIMEOUT_MS = 6000;
 
 /**
  * Registry of entry point script paths mapped to primary tool routes.
  * @type {Record<AppRouteId, string>}
  */
-export const ROUTE_SCRIPT_MAP = /** @type {Record<AppRouteId, string>} */ (
+const ROUTE_SCRIPT_MAP = /** @type {Record<AppRouteId, string>} */ (
     Object.freeze(Object.fromEntries(APP_ROUTES.map(route => [route.id, route.script])))
 );
 
@@ -104,16 +104,6 @@ export function registerAppRoute(route, handlers) {
     if (route && handlers && typeof handlers.mount === 'function') {
         routeHandlers.set(route, handlers);
     }
-}
-
-/**
- * Retrieves registered lifecycle handlers for a route.
- *
- * @param {AppRouteId} route
- * @returns {RouteLifecycleHandlers | undefined}
- */
-export function getAppRouteHandler(route) {
-    return routeHandlers.get(route);
 }
 
 /**

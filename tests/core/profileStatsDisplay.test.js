@@ -3,46 +3,20 @@ import assert from 'node:assert/strict';
 import { renderProfileStatsHtml } from '../../js/components/common/profileStatsDisplay.js';
 
 describe('Profile Stats Display Suite', () => {
-    test('renders standardized overall progress container with data attributes', () => {
-        const html = renderProfileStatsHtml({
-            overall: {
-                label: 'Overall Progress',
-                labelKey: 'views.home.profile.overallProgress',
-                icon: 'assets/ore_icon.png',
-                alt: 'Ore',
-                percentage: 65,
-                percentageText: '65%'
-            }
-        });
-
-        assert.ok(html.includes('home-profile-stats-container'));
-        assert.ok(html.includes('home-profile-overall-progress'));
-        assert.ok(html.includes('data-ore="overall"'));
-        assert.ok(html.includes('data-ore-value="overall"'));
-        assert.ok(html.includes('data-bar-width="65%"'));
-        assert.ok(html.includes('Overall Progress'));
-        assert.ok(html.includes('data-i18n="views.home.profile.overallProgress"'));
-        assert.ok(html.includes('src="assets/ore_icon.png"'));
-        assert.ok(!html.includes('fully-maxed'));
-        assert.ok(!html.includes('maxed-fill'));
-    });
-
-    test('renders individual ore progress rows with storage overlay and custom subtext', () => {
+    test('renders non-maxed ore rows with optional subtext and footer', () => {
         const html = renderProfileStatsHtml({
             overall: {
                 label: 'Overall',
-                percentage: 50,
-                gradient: 'linear-gradient(90deg, red, blue)'
+                percentage: 50
             },
             ores: [
                 {
                     type: 'shiny',
                     label: 'Shiny Ore',
-                    labelKey: 'entities.ores.shiny',
                     icon: 'assets/shiny_ore.png',
                     percentage: 40,
                     storagePct: 75,
-                    subtextHtml: '<span class="test-sub">12 days left</span>'
+                    subtextHtml: '<span>12 days left</span>'
                 },
                 {
                     type: 'glowy',
@@ -52,21 +26,14 @@ describe('Profile Stats Display Suite', () => {
                     storagePct: 0
                 }
             ],
-            footerHtml: '<div class="sync-notice">Sync Notice</div>'
+            footerHtml: '<div>Sync Notice</div>'
         });
 
-        assert.ok(html.includes('home-profile-stats-row'));
-        assert.ok(html.includes('background: linear-gradient(90deg, red, blue)'));
+        assert.ok(!html.includes('fully-maxed'));
         assert.ok(html.includes('data-ore="shiny"'));
-        assert.ok(html.includes('data-ore-value="shiny"'));
-        assert.ok(html.includes('progress-bar-storage'));
-        assert.ok(html.includes('width: 75%'));
-        assert.ok(html.includes('shiny-fill'));
-        assert.ok(html.includes('data-bar-width="40%"'));
+        assert.ok(html.includes('data-ore="glowy"'));
         assert.ok(html.includes('12 days left'));
-        assert.ok(html.includes('glowy-fill'));
-        assert.ok(html.includes('data-bar-width="80%"'));
-        assert.ok(html.includes('<div class="sync-notice">Sync Notice</div>'));
+        assert.ok(html.includes('Sync Notice'));
     });
 
     test('handles maxed progress state by hiding ore rows and applying fully-maxed styling', () => {

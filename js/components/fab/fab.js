@@ -6,6 +6,7 @@ import { loadAndProcessPlayerData } from '../../services/serverResponseHandler.j
 
 import { dom } from '../../dom/domElements.js';
 import { showAlert } from '../../ui/noticeModal.js';
+import { showApiErrorToast } from '../../ui/toast.js';
 import { isAuthenticated } from '../../services/authClientService.js';
 
 function toggleFabMenu() {
@@ -81,7 +82,11 @@ export function initializeFab() {
             const result = await loadAndProcessPlayerData(activeTag, { updateOrder: false });
 
             pills.refresh.classList.remove('saving');
-            if (result.success) {
+            if (result.isMaintenanceFallback) {
+                pills.refresh.classList.add('error');
+                setTimeout(() => pills.refresh.classList.remove('error'), 3000);
+                showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+            } else if (result.success) {
                 pills.refresh.classList.add('success');
                 setTimeout(() => {
                     pills.refresh.classList.remove('success');
@@ -90,7 +95,8 @@ export function initializeFab() {
             } else {
                 pills.refresh.classList.add('error');
                 setTimeout(() => pills.refresh.classList.remove('error'), 3000);
-                await showAlert(translate('alerts.refreshFailed', { error: result.message }));
+                const errorDetail = result.errorType ? translate(result.errorType) : result.message;
+                await showAlert(translate('alerts.refreshFailed', { error: errorDetail }));
             }
         } catch (error) {
             console.error("Refresh failed:", error);

@@ -138,7 +138,7 @@ export function getEarthquakeStatsPopoverContent({ level, count = 1, isCombo = f
     const tilesText = translate('views.equipment.tilesSuffix');
     const totalLabel = translate('views.income.totalLabel');
     const totalDamageLabel = translate('views.damageCalc.zapQuake.totalDamageLabel');
-    const eqSpellName = translate('views.damageCalc.offense.spellEarthquake');
+    const eqSpellName = translate('entities.spells.earthquake');
     const ccSpellName = translate('views.damageCalc.offense.donatedEarthquakeLabel');
     const strike1Text = translate('views.damageCalc.popovers.strikeNumber', { number: 1 }) || 'Strike 1';
     const buildingsLabel = translate('views.damageCalc.popovers.statBuildings');
@@ -221,7 +221,7 @@ export function getEarthquakeStatsPopoverContent({ level, count = 1, isCombo = f
         cumTroopPct += strikeTroopPct;
 
         const ccAbbr = translate('views.damageCalc.offense.clanCastleAbbr');
-        const strikeTitle = `${escapeHTML(translate('views.damageCalc.offense.spellEarthquake'))} #${i}${isDonated ? ` (${escapeHTML(ccAbbr)})` : ''}`;
+        const strikeTitle = `${escapeHTML(translate('entities.spells.earthquake'))} #${i}${isDonated ? ` (${escapeHTML(ccAbbr)})` : ''}`;
 
         let strikeValueHtml = '';
         if (targetScope === 'buildings') {
@@ -331,7 +331,7 @@ export function getLightningStatsPopoverContent({ level, count = 1, isCombo = fa
     const tilesText = translate('views.equipment.tilesSuffix');
     const totalDamageLabel = translate('views.damageCalc.zapQuake.totalDamageLabel');
 
-    const zapSpellName = translate('views.damageCalc.offense.spellLightning');
+    const zapSpellName = translate('entities.spells.lightning');
     const ccZapName = translate('views.damageCalc.offense.donatedLightningLabel');
     const spellBadgeText = isCc
         ? translate('views.damageCalc.offense.donatedSpellBadge')
@@ -396,7 +396,7 @@ export function getLightningStatsPopoverContent({ level, count = 1, isCombo = fa
                 <div class="calc-popover-diminishing-section">
                     <div class="calc-popover-diminishing-title">${escapeHTML(damageCalculationLabel)}</div>
                     <div class="calc-breakdown-list">
-                        <div class="calc-breakdown-row"><span>${count}x ${escapeHTML(translate('views.damageCalc.offense.spellLightning'))} &times; ${formatNumber(zapDmg)} ${hpUnit}</span><span class="font-weight-semibold">${formatNumber(totalZapDmg)} ${hpUnit}</span></div>
+                        <div class="calc-breakdown-row"><span>${count}x ${escapeHTML(translate('entities.spells.lightning'))} &times; ${formatNumber(zapDmg)} ${hpUnit}</span><span class="font-weight-semibold">${formatNumber(totalZapDmg)} ${hpUnit}</span></div>
                         <div class="calc-breakdown-row calc-breakdown-row--total"><span>${escapeHTML(totalDamageLabel)}</span><span>${formatNumber(totalZapDmg)} ${hpUnit}</span></div>
                     </div>
                 </div>

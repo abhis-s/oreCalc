@@ -4,11 +4,7 @@
 .shop-offer { background-color: $color-income-shop-offer; --chip-color: #{$color-income-shop-offer}; }
 .star-bonus,
 .star-bonus-2x,
-.star-bonus-3x,
-.star-bonus-4x,
-.star-bonus-5x,
-.star-bonus-6x,
-.star-bonus-7x {
+.star-bonus-4x {
     background-color: $color-income-star-bonus;
     --chip-color: #{$color-income-star-bonus};
 }

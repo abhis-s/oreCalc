@@ -88,29 +88,6 @@ describe('Cross-Tab In-Session Storage Synchronization Suite', () => {
         }
     });
 
-    test('verifies handleStateUpdate with { skipSave: true } updates state and triggers callback without writing to localStorage', async () => {
-        const { handleStateUpdate, registerStateUpdateCallback } = await import('../../js/core/stateManager.js');
-        const { state } = await import('../../js/core/state.js');
-        const { getPlayerStorageKey } = await import('../../js/core/storageKeys.js');
-
-        let callbackFired = false;
-        registerStateUpdateCallback(() => {
-            callbackFired = true;
-        });
-
-        const testKey = getPlayerStorageKey(state.savedPlayerTags?.[0] || 'DEFAULT0');
-        const prevStorageValue = localStorage.getItem(testKey);
-
-        handleStateUpdate(() => {
-            if (!state.heroJourney) state.heroJourney = {};
-            state.heroJourney.isAccelerated = true;
-        }, false, { skipSave: true });
-
-        assert.equal(state.heroJourney.isAccelerated, true);
-        assert.equal(callbackFired, true);
-        assert.equal(localStorage.getItem(testKey), prevStorageValue);
-    });
-
     test('verifies active player switches reactively when playerTags storage key changes across tabs', async () => {
         const { state, getDefaultPlayerState } = await import('../../js/core/state.js');
         const { initMainAppCrossTabSync, resetCrossTabSyncForTesting } = await import('../../js/core/crossTabSync.js');

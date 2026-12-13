@@ -40,7 +40,6 @@ const {
     registerStateUpdateCallback
 } = await import('../../js/core/stateManager.js');
 const { recalculateAll } = await import('../../js/core/calculator.js');
-const { autoPlaceIncomeChipsForRange } = await import('../../js/utils/autoPlaceChips.js');
 
 beforeEach(() => {
     const fresh = getDefaultState();
@@ -154,22 +153,6 @@ test('switchActivePlayer provides defensive defaults when player partition is pa
 
     assert.ok(state.derived.requiredOres !== undefined);
     assert.ok(state.derived.totalIncome !== undefined);
-});
-
-test('recalculateAll handles completely uninitialized or empty state safely', () => {
-    const emptyState = {};
-    assert.doesNotThrow(() => {
-        recalculateAll(emptyState);
-    });
-    assert.ok(emptyState.derived !== undefined);
-    assert.ok(emptyState.income !== undefined);
-});
-
-test('autoPlaceIncomeChipsForRange handles missing calendar gracefully without throwing', () => {
-    state.planner = {};
-    assert.doesNotThrow(() => {
-        autoPlaceIncomeChipsForRange(1, 2026, 12, 2026, true);
-    });
 });
 
 test('handleStateUpdate rolls back timestamp and dirty flag if updateFn throws', () => {

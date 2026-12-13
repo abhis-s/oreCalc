@@ -33,6 +33,7 @@ flowchart TD
 
     subgraph ServiceWorker ["Offline & Edge Caching"]
         SW["Workbox Service Worker\nPrecached Static Shell + Runtime Cache"]
+        AssetCDN["Global LB -> GCS + Cloud CDN\n(/assets/* Same-Origin Static Media)"]
     end
 
     subgraph Server ["Backend API Gateway (server/main.js)"]
@@ -48,6 +49,7 @@ flowchart TD
     end
 
     Client <--> SW
+    SW <--> AssetCDN
     Client <--> Express
     ProxyRouter <--> CoCAPI
     SyncRouter <--> Firestore
@@ -71,19 +73,22 @@ js/
 ```
 
 ### Tier 1: Static Data (`js/data/`)
-- Contains immutable databases, level curves, and equipment stat tables (`equipmentData.js`, `buildingsData.js`, `spellsData.js`, `heroesData.js`).
+
+- Contains immutable databases, level curves, and equipment stat tables (`equipmentCommonData.js`, `defenseTargetsData.js`, `spellsData.js`, `heroData.js`, `assetVersionsData.js`).
 - Contains zero dynamic dependencies, DOM queries, or runtime mutations.
 
 ### Tier 2: Pure Domain Engines (`js/domain/`)
+
 - Houses referentially transparent mathematical algorithms and solvers:
   - `zapQuakeSolver.js`: Combinatorial and Pareto-optimal spell and ability solver.
-  - `damageEngine.js`: Building HP calculations, supercharge scaling, and strike diminution.
+  - `damageFormulas.js`: Building HP calculations, supercharge scaling, and strike diminution.
   - `oreCalculator.js`: Upgrade cost summation and requirement deductions.
   - `heroJourneyResolution.js`: Deterministic milestone reward resolution and Starry Ore substitution.
   - `recurringEngine.js`: Calendar chip scheduling and anchor-date shifting.
 - **Invariant**: Domain modules must never reference the DOM, `localStorage`, or external network APIs. Given identical inputs, they produce identical outputs.
 
 ### Tier 3: Core Subsystems (`js/core/`)
+
 - Manages application lifecycle, persistence, and state transitions:
   - `state.js`: Global reactive state object and subscription dispatch.
   - `playerStorageManager.js`: Multi-tenant key partitioning and localStorage serialization.
@@ -91,6 +96,7 @@ js/
   - `themeManager.js`: Dynamic color interpolation, theme transitions, and CSS custom property injection.
 
 ### Tier 4: UI & Components (`js/components/`)
+
 - Divided strictly into two complementary archetypes:
   - `*Display.js`: Pure DOM construction modules that take data objects and return markup strings or DOM trees. Never attach event listeners in display modules.
   - `*Inputs.js`: Interactive controllers that bind event listeners, perform validation, and invoke `handleStateUpdate()`.
@@ -119,6 +125,7 @@ localStorage Key Schema:
 ## 4. Combinatorial Solvers & Tactical Algorithms
 
 ### ZapQuake & Hero Ability Solver (`zapQuakeSolver.js`)
+
 The solver computes the minimal spell and hero ability investment needed to destroy defensive targets:
 1. **Candidate Generation**: Evaluates player-enabled spells (Lightning, Earthquake, donated Clan Castle spells) and active hero abilities (Fireball, Giant Arrow, Spiky Ball, Seeking Shield, Flame Blower, Rocket Backpack).
 2. **Diminishing Returns Modeling**: Computes consecutive Earthquake strikes using the in-game formula:
@@ -127,6 +134,7 @@ The solver computes the minimal spell and hero ability investment needed to dest
 4. **Dominance Partitioning**: Ranks solutions by spell housing space, ability usage, and total strikes to present the most efficient attack recipes.
 
 ### Cluster Planner
+
 Allows attackers to define a spatial cluster of 2 to 5 high-value defenses (e.g., Monolith, Clan Castle, and Super Wizard Towers) to calculate unified multi-target destruction solutions via area damage abilities (such as Warden Fireball) combined with residual ZapQuake strikes.
 
 ---

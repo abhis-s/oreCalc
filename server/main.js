@@ -31,6 +31,7 @@ const billingRoutes = require('./routes/billingRoutes.js');
 const webhookRoutes = require('./routes/webhookRoutes.js');
 
 const { pruneInactiveUsers } = require('./scripts/prune-inactive-users.js');
+const { getClashApiBannerStatus, pruneStaleCircuitBreakerStatus } = require('./services/circuitBreaker.js');
 const { startCwlBackgroundScraper } = require('./services/warScraperService.js');
 const { getOrUpdateBillingCache } = require('./services/billingService.js');
 const { pruneExpiredAuthChallenges } = require('./services/authService.js');
@@ -65,12 +66,28 @@ app.use(cors({
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version', 'x-app-attest-key-id', 'x-app-attest-assertion', 'x-app-attest-challenge'],
-    exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset']
+    exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'X-Clash-Api-Status']
 }));
 
 app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({ ok: true });
+});
+
+app.get('/api/status', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+        const status = await getClashApiBannerStatus();
+        return res.status(200).json(status);
+    } catch {
+        return res.status(200).json({
+            ok: true,
+            clashApiMaintenance: false,
+            lastFailureAt: null,
+            outageStartedAt: null,
+            bannerExpiresAt: null
+        });
+    }
 });
 
 // Mount raw-body webhook receivers before global JSON body parsing so HMAC signatures verify exact bytes
@@ -123,6 +140,17 @@ const inactivePruneTimer = setTimeout(() => {
     recurringPrune.unref();
 }, 60 * 1000);
 inactivePruneTimer.unref();
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+const statusPruneTimer = setTimeout(() => {
+    pruneStaleCircuitBreakerStatus().catch(err => console.error('[STATUS PRUNE] Initial run failed:', err));
+
+    const recurringStatusPrune = setInterval(() => {
+        pruneStaleCircuitBreakerStatus().catch(err => console.error('[STATUS PRUNE] Run failed:', err));
+    }, ONE_HOUR_MS);
+    recurringStatusPrune.unref();
+}, 45 * 1000);
+statusPruneTimer.unref();
 
 startCwlBackgroundScraper();
 

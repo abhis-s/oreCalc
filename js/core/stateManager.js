@@ -284,7 +284,7 @@ function flushPendingSavesOnUnload() {
 
             const headers = {
                 'Content-Type': 'application/json',
-                'x-app-version': getRunningAppVersion(state.appVersion || '3.2.0')
+                'x-app-version': getRunningAppVersion(state.appVersion || '3.3.0')
             };
             const token = typeof localStorage !== 'undefined' ? localStorage.getItem('clashCalc_authToken') : null;
             if (token) {
