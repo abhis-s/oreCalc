@@ -2,13 +2,12 @@ const express = require('express');
 const { isValidTag, isValidUserId } = require('../utils/validation.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
+const { cancelResponseBody, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
 const { registerGroupWarsBackground } = require('../services/warScraperService.js');
 
 const router = express.Router();
 
 router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
     const clanTag = req.params.clanTag;
 
     if (!isValidTag(clanTag)) {
@@ -60,64 +59,72 @@ router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        let data = null;
+        let isOkJson = false;
         try {
-            response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-                },
-                agent: httpsAgent,
-                signal: controller.signal
-            });
-        } catch (fetchError) {
-            const stale = getCachedData(cacheKey, true);
-            const isTimeout = fetchError.name === 'AbortError';
-            const reason = isTimeout ? 'timeout' : 'fetch failed';
+            try {
+                response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+                    },
+                    signal: controller.signal
+                });
+                if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                    isOkJson = true;
+                }
+            } catch (fetchError) {
+                cancelResponseBody(response);
+                const stale = getCachedData(cacheKey, true);
+                const isTimeout = fetchError.name === 'AbortError';
+                const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            if (stale) {
-                console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL league group for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag });
-            }
-            return res.status(isTimeout ? 504 : 502).json({
-                reason: isTimeout ? 'gatewayTimeout' : 'networkError',
-                message: isTimeout
-                    ? 'Upstream Clash API gateway timed out. Please try again.'
-                    : 'Failed to reach upstream Clash API.'
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
-
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag/currentwar/leaguegroup', host: req.headers.host }).catch(() => {});
-            const data = await response.json();
-            registerGroupWarsBackground(data).catch(err => {
-                console.error("[Scraper] Error registering group wars in background:", err);
-            });
-            setCachedData(cacheKey, data, 600);
-            const cachedItem = getCachedData(cacheKey);
-
-            res.setHeader('Cache-Control', 'public, max-age=600');
-            if (cachedItem && cachedItem.etag) {
-                res.setHeader('ETag', `"${cachedItem.etag}"`);
-            }
-            res.status(response.status).json(data);
-        } else {
-            if (response.status === 503) {
-                tripCircuitBreaker(503, {
-                    endpoint: '/api/proxy/clans/:clanTag/currentwar/leaguegroup',
-                    url,
-                    tag: cleanedTag,
-                    host: req.headers.host
+                if (stale) {
+                    console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL league group for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag });
+                }
+                return res.status(isTimeout ? 504 : 502).json({
+                    reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                    message: isTimeout
+                        ? 'Upstream Clash API gateway timed out. Please try again.'
+                        : 'Failed to reach upstream Clash API.'
                 });
             }
-            const stale = getCachedData(cacheKey, true);
-            if (stale) {
-                console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL league group for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+
+            if (isOkJson) {
+                markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag/currentwar/leaguegroup', host: req.headers.host }).catch(() => {});
+                registerGroupWarsBackground(data).catch(err => {
+                    console.error("[Scraper] Error registering group wars in background:", err);
+                });
+                setCachedData(cacheKey, data, 600);
+                const cachedItem = getCachedData(cacheKey);
+
+                res.setHeader('Cache-Control', 'public, max-age=600');
+                if (cachedItem && cachedItem.etag) {
+                    res.setHeader('ETag', `"${cachedItem.etag}"`);
+                }
+                res.status(response.status).json(data);
+            } else {
+                if (response.status === 503) {
+                    tripCircuitBreaker(503, {
+                        endpoint: '/api/proxy/clans/:clanTag/currentwar/leaguegroup',
+                        url,
+                        tag: cleanedTag,
+                        host: req.headers.host
+                    });
+                }
+                const stale = getCachedData(cacheKey, true);
+                if (stale) {
+                    cancelResponseBody(response);
+                    console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL league group for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+                }
+                return await sendStandardizedUpstreamError(res, response, 'CWL League Group');
             }
-            return await sendStandardizedUpstreamError(res, response, 'CWL League Group');
+        } finally {
+            clearTimeout(timeoutId);
         }
     } catch (error) {
         console.error(`[GET] Error in proxy/clans/${cleanedTag}/currentwar/leaguegroup:`, error);
@@ -126,7 +133,6 @@ router.get('/clans/:clanTag/currentwar/leaguegroup', async (req, res) => {
 });
 
 router.get('/clanwarleagues/wars/:warTag', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
     const warTag = req.params.warTag;
 
     if (!isValidTag(warTag)) {
@@ -178,61 +184,69 @@ router.get('/clanwarleagues/wars/:warTag', async (req, res) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        let data = null;
+        let isOkJson = false;
         try {
-            response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-                },
-                agent: httpsAgent,
-                signal: controller.signal
-            });
-        } catch (fetchError) {
-            const stale = getCachedData(cacheKey, true);
-            const isTimeout = fetchError.name === 'AbortError';
-            const reason = isTimeout ? 'timeout' : 'fetch failed';
+            try {
+                response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+                    },
+                    signal: controller.signal
+                });
+                if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                    isOkJson = true;
+                }
+            } catch (fetchError) {
+                cancelResponseBody(response);
+                const stale = getCachedData(cacheKey, true);
+                const isTimeout = fetchError.name === 'AbortError';
+                const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            if (stale) {
-                console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL war data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag });
-            }
-            return res.status(isTimeout ? 504 : 502).json({
-                reason: isTimeout ? 'gatewayTimeout' : 'networkError',
-                message: isTimeout
-                    ? 'Upstream Clash API gateway timed out. Please try again.'
-                    : 'Failed to reach upstream Clash API.'
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
-
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            markClashApiHealthy({ endpoint: '/api/proxy/clanwarleagues/wars/:warTag', host: req.headers.host }).catch(() => {});
-            const data = await response.json();
-            setCachedData(cacheKey, data, 600);
-            const cachedItem = getCachedData(cacheKey);
-
-            res.setHeader('Cache-Control', 'public, max-age=600');
-            if (cachedItem && cachedItem.etag) {
-                res.setHeader('ETag', `"${cachedItem.etag}"`);
-            }
-            res.status(response.status).json(data);
-        } else {
-            if (response.status === 503) {
-                tripCircuitBreaker(503, {
-                    endpoint: '/api/proxy/clanwarleagues/wars/:warTag',
-                    url,
-                    tag: cleanedTag,
-                    host: req.headers.host
+                if (stale) {
+                    console.warn(`[Cache] Clash API ${reason}. Serving STALE CWL war data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag });
+                }
+                return res.status(isTimeout ? 504 : 502).json({
+                    reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                    message: isTimeout
+                        ? 'Upstream Clash API gateway timed out. Please try again.'
+                        : 'Failed to reach upstream Clash API.'
                 });
             }
-            const stale = getCachedData(cacheKey, true);
-            if (stale) {
-                console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL war data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+
+            if (isOkJson) {
+                markClashApiHealthy({ endpoint: '/api/proxy/clanwarleagues/wars/:warTag', host: req.headers.host }).catch(() => {});
+                setCachedData(cacheKey, data, 600);
+                const cachedItem = getCachedData(cacheKey);
+
+                res.setHeader('Cache-Control', 'public, max-age=600');
+                if (cachedItem && cachedItem.etag) {
+                    res.setHeader('ETag', `"${cachedItem.etag}"`);
+                }
+                res.status(response.status).json(data);
+            } else {
+                if (response.status === 503) {
+                    tripCircuitBreaker(503, {
+                        endpoint: '/api/proxy/clanwarleagues/wars/:warTag',
+                        url,
+                        tag: cleanedTag,
+                        host: req.headers.host
+                    });
+                }
+                const stale = getCachedData(cacheKey, true);
+                if (stale) {
+                    cancelResponseBody(response);
+                    console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE CWL war data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+                }
+                return await sendStandardizedUpstreamError(res, response, 'CWL War');
             }
-            return await sendStandardizedUpstreamError(res, response, 'CWL War');
+        } finally {
+            clearTimeout(timeoutId);
         }
     } catch (error) {
         console.error(`[GET] Error in proxy/clanwarleagues/wars/${cleanedTag}:`, error);

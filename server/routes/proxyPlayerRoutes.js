@@ -4,13 +4,12 @@ const { extractAuthUser } = require('../middleware/authMiddleware.js');
 const { db, FieldValue } = require('../services/firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
+const { cancelResponseBody, sendStaleFallback, sendStandardizedUpstreamError } = require('../services/clashApiService.js');
 
 const router = express.Router();
 router.use(extractAuthUser);
 
 router.get('/players/:playerTag', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
     const playerTag = req.params.playerTag;
 
     if (!isValidTag(playerTag)) {
@@ -53,7 +52,7 @@ router.get('/players/:playerTag', async (req, res) => {
 
                 const verifyController = new AbortController();
                 const verifyTimeout = setTimeout(() => verifyController.abort(), 8000);
-                let verifyResponse;
+                let verifyResponse = null;
                 let verifyData = null;
                 try {
                     verifyResponse = await fetch(verifyUrl, {
@@ -65,7 +64,19 @@ router.get('/players/:playerTag', async (req, res) => {
                         body: JSON.stringify({ token }),
                         signal: verifyController.signal
                     });
-                    verifyData = /** @type {any} */ (await verifyResponse.json().catch(() => null));
+                    verifyData = /** @type {any} */ (await verifyResponse.json().catch(() => {
+                        cancelResponseBody(verifyResponse);
+                        return null;
+                    }));
+                } catch (verifyError) {
+                    cancelResponseBody(verifyResponse);
+                    const isTimeout = verifyError?.name === 'AbortError';
+                    return res.status(isTimeout ? 504 : 502).json({
+                        reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                        message: isTimeout
+                            ? 'Upstream verification timed out. Please try again.'
+                            : 'Failed to reach upstream verification service.'
+                    });
                 } finally {
                     clearTimeout(verifyTimeout);
                 }
@@ -137,91 +148,100 @@ router.get('/players/:playerTag', async (req, res) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        let data = null;
+        let isOkJson = false;
         try {
-            response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-                },
-                agent: httpsAgent,
-                signal: controller.signal
-            });
-        } catch (fetchError) {
-            const stale = getCachedData(cacheKey, true);
-            const isTimeout = fetchError.name === 'AbortError';
-            const reason = isTimeout ? 'timeout' : 'fetch failed';
-
-            if (stale) {
-                console.warn(`[Cache] Clash API ${reason}. Serving STALE player data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag });
-            }
-
             try {
-                const doc = await db.collection('playersCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for player ${cleanedTag}`);
-                    return sendStaleFallback(res, snap.playerData);
+                response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+                    },
+                    signal: controller.signal
+                });
+                if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                    isOkJson = true;
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);
-            }
+            } catch (fetchError) {
+                cancelResponseBody(response);
+                const stale = getCachedData(cacheKey, true);
+                const isTimeout = fetchError.name === 'AbortError';
+                const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            return res.status(isTimeout ? 504 : 502).json({
-                reason: isTimeout ? 'gatewayTimeout' : 'networkError',
-                message: isTimeout
-                    ? 'Upstream Clash API gateway timed out. Please try again.'
-                    : 'Failed to reach upstream Clash API.'
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
+                if (stale) {
+                    console.warn(`[Cache] Clash API ${reason}. Serving STALE player data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag });
+                }
 
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            markClashApiHealthy({ endpoint: '/api/proxy/players/:tag', host: req.headers.host }).catch(() => {});
-            const data = await response.json();
-            setCachedData(cacheKey, data, 60);
-            const cachedItem = getCachedData(cacheKey);
+                try {
+                    const doc = await db.collection('playersCache').doc(cleanedTag.toUpperCase()).get();
+                    if (doc.exists) {
+                        const snap = doc.data();
+                        console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for player ${cleanedTag}`);
+                        return sendStaleFallback(res, snap.playerData);
+                    }
+                } catch (dbError) {
+                    console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);
+                }
 
-            db.collection('playersCache').doc(cleanedTag.toUpperCase()).set({
-                tag: cleanedTag.toUpperCase(),
-                playerData: data,
-                cachedAt: new Date().toISOString()
-            }).catch(err => console.error(`[Firestore Cache] Error saving player snapshot for ${cleanedTag}:`, err));
-
-            res.setHeader('Cache-Control', 'public, max-age=60');
-            if (cachedItem && cachedItem.etag) {
-                res.setHeader('ETag', `"${cachedItem.etag}"`);
-            }
-            res.status(response.status).json(data);
-        } else {
-            if (response.status === 503) {
-                tripCircuitBreaker(503, {
-                    endpoint: '/api/proxy/players/:tag',
-                    url,
-                    tag: cleanedTag,
-                    host: req.headers.host
+                return res.status(isTimeout ? 504 : 502).json({
+                    reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                    message: isTimeout
+                        ? 'Upstream Clash API gateway timed out. Please try again.'
+                        : 'Failed to reach upstream Clash API.'
                 });
             }
-            const stale = getCachedData(cacheKey, true);
-            if (stale) {
-                console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE player data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
-            }
 
-            try {
-                const doc = await db.collection('playersCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for player ${cleanedTag}`);
-                    return sendStaleFallback(res, snap.playerData, { upstreamStatus: response.status });
+            if (isOkJson) {
+                markClashApiHealthy({ endpoint: '/api/proxy/players/:tag', host: req.headers.host }).catch(() => {});
+                setCachedData(cacheKey, data, 60);
+                const cachedItem = getCachedData(cacheKey);
+
+                db.collection('playersCache').doc(cleanedTag.toUpperCase()).set({
+                    tag: cleanedTag.toUpperCase(),
+                    playerData: data,
+                    cachedAt: new Date().toISOString()
+                }).catch(err => console.error(`[Firestore Cache] Error saving player snapshot for ${cleanedTag}:`, err));
+
+                res.setHeader('Cache-Control', 'public, max-age=60');
+                if (cachedItem && cachedItem.etag) {
+                    res.setHeader('ETag', `"${cachedItem.etag}"`);
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);
-            }
+                res.status(response.status).json(data);
+            } else {
+                if (response.status === 503) {
+                    tripCircuitBreaker(503, {
+                        endpoint: '/api/proxy/players/:tag',
+                        url,
+                        tag: cleanedTag,
+                        host: req.headers.host
+                    });
+                }
+                const stale = getCachedData(cacheKey, true);
+                if (stale) {
+                    cancelResponseBody(response);
+                    console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE player data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+                }
 
-            return await sendStandardizedUpstreamError(res, response, 'Player');
+                try {
+                    const doc = await db.collection('playersCache').doc(cleanedTag.toUpperCase()).get();
+                    if (doc.exists) {
+                        const snap = doc.data();
+                        cancelResponseBody(response);
+                        console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for player ${cleanedTag}`);
+                        return sendStaleFallback(res, snap.playerData, { upstreamStatus: response.status });
+                    }
+                } catch (dbError) {
+                    console.error(`[Firestore Cache] Failed to load snapshot for player ${cleanedTag}:`, dbError);
+                }
+
+                return await sendStandardizedUpstreamError(res, response, 'Player');
+            }
+        } finally {
+            clearTimeout(timeoutId);
         }
     } catch (error) {
         console.error(`[GET] Error in proxy/players/${cleanedTag}:`, error);

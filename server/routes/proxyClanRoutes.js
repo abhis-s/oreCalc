@@ -3,12 +3,11 @@ const { isValidTag, isValidUserId } = require('../utils/validation.js');
 const { db } = require('../services/firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('../services/cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('../services/circuitBreaker.js');
-const { httpsAgent, sendStaleFallback, sendStandardizedUpstreamError, getClanWarLogInternal } = require('../services/clashApiService.js');
+const { cancelResponseBody, sendStaleFallback, sendStandardizedUpstreamError, getClanWarLogInternal } = require('../services/clashApiService.js');
 
 const router = express.Router();
 
 router.get('/clans/:clanTag', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
     const clanTag = req.params.clanTag;
 
     if (!isValidTag(clanTag)) {
@@ -69,91 +68,100 @@ router.get('/clans/:clanTag', async (req, res) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        let data = null;
+        let isOkJson = false;
         try {
-            response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-                },
-                agent: httpsAgent,
-                signal: controller.signal
-            });
-        } catch (fetchError) {
-            const stale = getCachedData(cacheKey, true);
-            const isTimeout = fetchError.name === 'AbortError';
-            const reason = isTimeout ? 'timeout' : 'fetch failed';
-
-            if (stale) {
-                console.warn(`[Cache] Clash API ${reason}. Serving STALE clan data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag });
-            }
-
             try {
-                const doc = await db.collection('clansCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for clan ${cleanedTag}`);
-                    return sendStaleFallback(res, snap.clanData);
+                response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+                    },
+                    signal: controller.signal
+                });
+                if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                    isOkJson = true;
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
-            }
+            } catch (fetchError) {
+                cancelResponseBody(response);
+                const stale = getCachedData(cacheKey, true);
+                const isTimeout = fetchError.name === 'AbortError';
+                const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            return res.status(isTimeout ? 504 : 502).json({
-                reason: isTimeout ? 'gatewayTimeout' : 'networkError',
-                message: isTimeout
-                    ? 'Upstream Clash API gateway timed out. Please try again.'
-                    : 'Failed to reach upstream Clash API.'
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
+                if (stale) {
+                    console.warn(`[Cache] Clash API ${reason}. Serving STALE clan data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag });
+                }
 
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag', host: req.headers.host }).catch(() => {});
-            const data = await response.json();
-            setCachedData(cacheKey, data, 600);
-            const cachedItem = getCachedData(cacheKey);
+                try {
+                    const doc = await db.collection('clansCache').doc(cleanedTag.toUpperCase()).get();
+                    if (doc.exists) {
+                        const snap = doc.data();
+                        console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for clan ${cleanedTag}`);
+                        return sendStaleFallback(res, snap.clanData);
+                    }
+                } catch (dbError) {
+                    console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
+                }
 
-            db.collection('clansCache').doc(cleanedTag.toUpperCase()).set({
-                tag: cleanedTag.toUpperCase(),
-                clanData: data,
-                cachedAt: new Date().toISOString()
-            }).catch(err => console.error(`[Firestore Cache] Error saving clan snapshot for ${cleanedTag}:`, err));
-
-            res.setHeader('Cache-Control', 'public, max-age=600');
-            if (cachedItem && cachedItem.etag) {
-                res.setHeader('ETag', `"${cachedItem.etag}"`);
-            }
-            res.status(response.status).json(data);
-        } else {
-            if (response.status === 503) {
-                tripCircuitBreaker(503, {
-                    endpoint: '/api/proxy/clans/:clanTag',
-                    url,
-                    tag: cleanedTag,
-                    host: req.headers.host
+                return res.status(isTimeout ? 504 : 502).json({
+                    reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                    message: isTimeout
+                        ? 'Upstream Clash API gateway timed out. Please try again.'
+                        : 'Failed to reach upstream Clash API.'
                 });
             }
-            const stale = getCachedData(cacheKey, true);
-            if (stale) {
-                console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE clan data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
-            }
 
-            try {
-                const doc = await db.collection('clansCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for clan ${cleanedTag}`);
-                    return sendStaleFallback(res, snap.clanData, { upstreamStatus: response.status });
+            if (isOkJson) {
+                markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag', host: req.headers.host }).catch(() => {});
+                setCachedData(cacheKey, data, 600);
+                const cachedItem = getCachedData(cacheKey);
+
+                db.collection('clansCache').doc(cleanedTag.toUpperCase()).set({
+                    tag: cleanedTag.toUpperCase(),
+                    clanData: data,
+                    cachedAt: new Date().toISOString()
+                }).catch(err => console.error(`[Firestore Cache] Error saving clan snapshot for ${cleanedTag}:`, err));
+
+                res.setHeader('Cache-Control', 'public, max-age=600');
+                if (cachedItem && cachedItem.etag) {
+                    res.setHeader('ETag', `"${cachedItem.etag}"`);
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
-            }
+                res.status(response.status).json(data);
+            } else {
+                if (response.status === 503) {
+                    tripCircuitBreaker(503, {
+                        endpoint: '/api/proxy/clans/:clanTag',
+                        url,
+                        tag: cleanedTag,
+                        host: req.headers.host
+                    });
+                }
+                const stale = getCachedData(cacheKey, true);
+                if (stale) {
+                    cancelResponseBody(response);
+                    console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE clan data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+                }
 
-            return await sendStandardizedUpstreamError(res, response, 'Clan');
+                try {
+                    const doc = await db.collection('clansCache').doc(cleanedTag.toUpperCase()).get();
+                    if (doc.exists) {
+                        const snap = doc.data();
+                        cancelResponseBody(response);
+                        console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for clan ${cleanedTag}`);
+                        return sendStaleFallback(res, snap.clanData, { upstreamStatus: response.status });
+                    }
+                } catch (dbError) {
+                    console.error(`[Firestore Cache] Failed to load snapshot for clan ${cleanedTag}:`, dbError);
+                }
+
+                return await sendStandardizedUpstreamError(res, response, 'Clan');
+            }
+        } finally {
+            clearTimeout(timeoutId);
         }
     } catch (error) {
         console.error(`[GET] Error in proxy/clans/${cleanedTag}:`, error);
@@ -187,7 +195,6 @@ router.get('/clans/:clanTag/warlog', async (req, res) => {
 });
 
 router.get('/clans/:clanTag/currentwar', async (req, res) => {
-    const fetch = (await import('node-fetch')).default;
     const clanTag = req.params.clanTag;
 
     if (!isValidTag(clanTag)) {
@@ -260,137 +267,148 @@ router.get('/clans/:clanTag/currentwar', async (req, res) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        /** @type {any} */
+        let data = null;
+        let isOkJson = false;
         try {
-            response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
-                },
-                agent: httpsAgent,
-                signal: controller.signal
-            });
-        } catch (fetchError) {
-            const stale = getCachedData(cacheKey, true);
-            const isTimeout = fetchError.name === 'AbortError';
-            const reason = isTimeout ? 'timeout' : 'fetch failed';
-
-            if (stale && stale.data) {
-                console.warn(`[Cache] Clash API ${reason}. Serving STALE current war data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag });
-            }
-
             try {
-                const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for current war ${cleanedTag}`);
-                    return sendStaleFallback(res, snap.warData);
+                response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
+                    },
+                    signal: controller.signal
+                });
+                if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                    isOkJson = true;
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
-            }
+            } catch (fetchError) {
+                cancelResponseBody(response);
+                const stale = getCachedData(cacheKey, true);
+                const isTimeout = fetchError.name === 'AbortError';
+                const reason = isTimeout ? 'timeout' : 'fetch failed';
 
-            return res.status(isTimeout ? 504 : 502).json({
-                reason: isTimeout ? 'gatewayTimeout' : 'networkError',
-                message: isTimeout
-                    ? 'Upstream Clash API gateway timed out. Please try again.'
-                    : 'Failed to reach upstream Clash API.'
-            });
-        } finally {
-            clearTimeout(timeoutId);
-        }
+                if (stale && stale.data) {
+                    console.warn(`[Cache] Clash API ${reason}. Serving STALE current war data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag });
+                }
 
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag/currentwar', host: req.headers.host }).catch(() => {});
-            const data = /** @type {any} */ (await response.json());
-
-            setCachedData(cacheKey, data, 600);
-            const cachedItem = getCachedData(cacheKey);
-
-            db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).set({
-                tag: cleanedTag.toUpperCase(),
-                warData: data,
-                cachedAt: new Date().toISOString()
-            }).catch(err => console.error(`[Firestore Cache] Error saving current war snapshot for ${cleanedTag}:`, err));
-
-            if (data.state && data.state !== 'notInWar' && data.opponent) {
-                const oppTag = data.opponent.tag;
-                const warId = `${cleanedTag.toUpperCase()}_${oppTag.substring(1).toUpperCase()}_${data.endTime}`;
-                db.collection('classicWars').doc(warId).set({
-                    warId,
-                    clanTag: `#${cleanedTag.toUpperCase()}`,
-                    opponentTag: oppTag,
-                    endTime: data.endTime,
-                    state: data.state,
-                    lastFetchTime: new Date().toISOString(),
-                    isPrivate: false
-                }).catch(err => console.error(`[Scraper] Error registering classic war for ${cleanedTag}:`, err));
-            }
-
-            res.setHeader('Cache-Control', 'public, max-age=600');
-            if (cachedItem && cachedItem.etag) {
-                res.setHeader('ETag', `"${cachedItem.etag}"`);
-            }
-            res.status(response.status).json(data);
-        } else {
-            if (response.status === 403) {
-                db.collection('clanMetadata').doc(cleanedTag.toUpperCase()).set({
-                    tag: cleanedTag.toUpperCase(),
-                    isPrivateWarLog: true,
-                    updatedAt: new Date().toISOString()
-                }, { merge: true }).catch(err => console.error("Error setting private war log metadata: ", err));
-
-                let fallbackData = null;
                 try {
                     const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
                     if (doc.exists) {
-                        fallbackData = doc.data().warData;
+                        const snap = doc.data();
+                        console.warn(`[Firestore Cache] Clash API ${reason}. Serving Firestore snapshot for current war ${cleanedTag}`);
+                        return sendStaleFallback(res, snap.warData);
                     }
                 } catch (dbError) {
                     console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
                 }
 
-                setCachedData(cacheKey, fallbackData, 600, { isPrivateWarLog: true });
-
-                if (fallbackData) {
-                    console.warn(`[Cache] Clash API returned status 403. Serving Firestore fallback for current war ${cleanedTag}`);
-                    res.setHeader('Cache-Control', 'public, max-age=600');
-                    return res.json(fallbackData);
-                } else {
-                    console.warn(`[Cache] Clash API returned status 403. No fallback found for current war ${cleanedTag}`);
-                    return res.status(403).json({ reason: 'privateWarLog', message: 'Clan war log is private' });
-                }
-            }
-
-            if (response.status === 503) {
-                tripCircuitBreaker(503, {
-                    endpoint: '/api/proxy/clans/:clanTag/currentwar',
-                    url,
-                    tag: cleanedTag,
-                    host: req.headers.host
+                return res.status(isTimeout ? 504 : 502).json({
+                    reason: isTimeout ? 'gatewayTimeout' : 'networkError',
+                    message: isTimeout
+                        ? 'Upstream Clash API gateway timed out. Please try again.'
+                        : 'Failed to reach upstream Clash API.'
                 });
             }
 
-            const stale = getCachedData(cacheKey, true);
-            if (stale && stale.data) {
-                console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE current war data for ${cleanedTag}`);
-                return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
-            }
+            if (isOkJson) {
+                markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag/currentwar', host: req.headers.host }).catch(() => {});
 
-            try {
-                const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
-                if (doc.exists) {
-                    const snap = doc.data();
-                    console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for current war ${cleanedTag}`);
-                    const actualStaleData = snap.warData;
-                    return sendStaleFallback(res, actualStaleData, { upstreamStatus: response.status });
+                setCachedData(cacheKey, data, 600);
+                const cachedItem = getCachedData(cacheKey);
+
+                db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).set({
+                    tag: cleanedTag.toUpperCase(),
+                    warData: data,
+                    cachedAt: new Date().toISOString()
+                }).catch(err => console.error(`[Firestore Cache] Error saving current war snapshot for ${cleanedTag}:`, err));
+
+                if (data.state && data.state !== 'notInWar' && data.opponent) {
+                    const oppTag = data.opponent.tag;
+                    const warId = `${cleanedTag.toUpperCase()}_${oppTag.substring(1).toUpperCase()}_${data.endTime}`;
+                    db.collection('classicWars').doc(warId).set({
+                        warId,
+                        clanTag: `#${cleanedTag.toUpperCase()}`,
+                        opponentTag: oppTag,
+                        endTime: data.endTime,
+                        state: data.state,
+                        lastFetchTime: new Date().toISOString(),
+                        isPrivate: false
+                    }).catch(err => console.error(`[Scraper] Error registering classic war for ${cleanedTag}:`, err));
                 }
-            } catch (dbError) {
-                console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
-            }
 
-            return await sendStandardizedUpstreamError(res, response, 'Current War');
+                res.setHeader('Cache-Control', 'public, max-age=600');
+                if (cachedItem && cachedItem.etag) {
+                    res.setHeader('ETag', `"${cachedItem.etag}"`);
+                }
+                res.status(response.status).json(data);
+            } else {
+                if (response.status === 403) {
+                    cancelResponseBody(response);
+                    db.collection('clanMetadata').doc(cleanedTag.toUpperCase()).set({
+                        tag: cleanedTag.toUpperCase(),
+                        isPrivateWarLog: true,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true }).catch(err => console.error("Error setting private war log metadata: ", err));
+
+                    let fallbackData = null;
+                    try {
+                        const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
+                        if (doc.exists) {
+                            fallbackData = doc.data().warData;
+                        }
+                    } catch (dbError) {
+                        console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
+                    }
+
+                    setCachedData(cacheKey, fallbackData, 600, { isPrivateWarLog: true });
+
+                    if (fallbackData) {
+                        console.warn(`[Cache] Clash API returned status 403. Serving Firestore fallback for current war ${cleanedTag}`);
+                        res.setHeader('Cache-Control', 'public, max-age=600');
+                        return res.json(fallbackData);
+                    } else {
+                        console.warn(`[Cache] Clash API returned status 403. No fallback found for current war ${cleanedTag}`);
+                        return res.status(403).json({ reason: 'privateWarLog', message: 'Clan war log is private' });
+                    }
+                }
+
+                if (response.status === 503) {
+                    tripCircuitBreaker(503, {
+                        endpoint: '/api/proxy/clans/:clanTag/currentwar',
+                        url,
+                        tag: cleanedTag,
+                        host: req.headers.host
+                    });
+                }
+
+                const stale = getCachedData(cacheKey, true);
+                if (stale && stale.data) {
+                    cancelResponseBody(response);
+                    console.warn(`[Cache] Clash API returned status ${response.status}. Serving STALE current war data for ${cleanedTag}`);
+                    return sendStaleFallback(res, stale.data, { etag: stale.etag, upstreamStatus: response.status });
+                }
+
+                try {
+                    const doc = await db.collection('classicWarsCache').doc(cleanedTag.toUpperCase()).get();
+                    if (doc.exists) {
+                        const snap = doc.data();
+                        cancelResponseBody(response);
+                        console.warn(`[Firestore Cache] Clash API error status ${response.status}. Serving Firestore snapshot for current war ${cleanedTag}`);
+                        const actualStaleData = snap.warData;
+                        return sendStaleFallback(res, actualStaleData, { upstreamStatus: response.status });
+                    }
+                } catch (dbError) {
+                    console.error(`[Firestore Cache] Failed to load snapshot for current war ${cleanedTag}:`, dbError);
+                }
+
+                return await sendStandardizedUpstreamError(res, response, 'Current War');
+            }
+        } finally {
+            clearTimeout(timeoutId);
         }
     } catch (error) {
         console.error(`[GET] Error in proxy/clans/${cleanedTag}/currentwar:`, error);

@@ -1,8 +1,13 @@
 node_modules/
-.env
-.env.local
+.env*
+!.env.example
 *sa-key.json
+*.pem
+*.key
 tests/
 .DS_Store
 *.log
 cloudbuild.backend.yaml
+Dockerfile
+jsconfig.json
+modsecurity.conf

@@ -1,5 +1,5 @@
 const { db, Timestamp } = require('./firebase.js');
-const { httpsAgent } = require('./clashApiService.js');
+const { cancelResponseBody } = require('./clashApiService.js');
 const { isValidTag, normalizeTag } = require('../utils/validation.js');
 
 const WAR_FETCH_TIMEOUT_MS = 10000;
@@ -52,7 +52,6 @@ async function fetchWarFromApi(warTag) {
     if (!isValidTag(warTag)) {
         throw new Error('Invalid war tag format');
     }
-    const fetch = (await import('node-fetch')).default;
     const cleanedTag = normalizeTag(warTag);
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
@@ -62,10 +61,10 @@ async function fetchWarFromApi(warTag) {
         headers: {
             'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
         },
-        agent: httpsAgent,
         signal: AbortSignal.timeout(WAR_FETCH_TIMEOUT_MS)
     });
     if (!response.ok) {
+        cancelResponseBody(response);
         throw new Error(`CoC API status ${response.status}`);
     }
     return await response.json();
@@ -81,7 +80,6 @@ async function fetchClassicWarFromApi(clanTag) {
     if (!isValidTag(clanTag)) {
         throw new Error('Invalid clan tag format');
     }
-    const fetch = (await import('node-fetch')).default;
     const cleanedTag = normalizeTag(clanTag);
     const encodedTag = encodeURIComponent(`#${cleanedTag}`);
     const baseUrl = process.env.COC_API_BASE_URL || 'https://cocproxy.royaleapi.dev/v1';
@@ -91,10 +89,10 @@ async function fetchClassicWarFromApi(clanTag) {
         headers: {
             'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
         },
-        agent: httpsAgent,
         signal: AbortSignal.timeout(WAR_FETCH_TIMEOUT_MS)
     });
     if (!response.ok) {
+        cancelResponseBody(response);
         throw new Error(`CoC API status ${response.status}`);
     }
     return await response.json();

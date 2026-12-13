@@ -1,16 +1,8 @@
-const https = require('https');
 const { db } = require('./firebase.js');
 const { getCachedData, setCachedData, getRemainingTTL } = require('./cacheService.js');
 const { checkCircuitBreaker, tripCircuitBreaker, markClashApiHealthy } = require('./circuitBreaker.js');
 const { outageState } = require('./alertThrottle.js');
 const { isValidTag } = require('../utils/validation.js');
-
-const httpsAgent = /** @type {any} */ (new https.Agent({
-    keepAlive: true,
-    maxSockets: 64,
-    keepAliveMsecs: 30000,
-        timeout: 60000
-}));
 
 /**
  * Builds response headers for stale or Firestore fallback payloads,
@@ -50,16 +42,26 @@ function sendStaleFallback(res, data, { etag = null, upstreamStatus = null } = {
 }
 
 /**
+ * Cancels an unconsumed Fetch Response stream so underlying sockets return to the pool immediately.
+ *
+ * @param {Response | null | undefined} response - Fetch Response instance.
+ */
+function cancelResponseBody(response) {
+    response?.body?.cancel?.().catch(() => {});
+}
+
+/**
  * Formats and sends standardized error JSON responses for upstream Supercell API failures.
  *
  * @param {import('express').Response} res - Express response object.
- * @param {any} response - Node-fetch response object.
+ * @param {Response} response - Fetch Response object.
  * @param {string} [defaultEntityName='Resource'] - Resource name for 404 messages.
  */
 async function sendStandardizedUpstreamError(res, response, defaultEntityName = 'Resource') {
     const status = response.status;
     if (status === 429) {
         const retryAfter = response.headers.get('retry-after') || '60';
+        cancelResponseBody(response);
         res.setHeader('Retry-After', retryAfter);
         return res.status(429).json({
             reason: 'rateLimit',
@@ -68,6 +70,7 @@ async function sendStandardizedUpstreamError(res, response, defaultEntityName = 
     }
 
     if (status === 503) {
+        cancelResponseBody(response);
         return res.status(503).json({
             reason: 'inMaintenance',
             message: 'Clash of Clans API is currently in maintenance.'
@@ -78,6 +81,7 @@ async function sendStandardizedUpstreamError(res, response, defaultEntityName = 
     try {
         parsedBody = await response.json();
     } catch {
+        cancelResponseBody(response);
     }
 
     if (status === 404) {
@@ -189,18 +193,23 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        let response;
+        let response = null;
+        let data = null;
+        let isOkJson = false;
         try {
-            const fetch = (await import('node-fetch')).default;
             response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${process.env.CLASH_OF_CLANS_API_TOKEN}`
                 },
-                agent: httpsAgent,
                 signal: controller.signal
             });
+            if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+                data = await response.json();
+                isOkJson = true;
+            }
         } catch (fetchError) {
+            cancelResponseBody(response);
             const stale = getCachedData(cacheKey, true);
             if (stale) {
                 const actualStaleData = stale.isPrivateWarLog ? stale.data : (stale.data || stale);
@@ -226,9 +235,8 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
             clearTimeout(timeoutId);
         }
 
-        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+        if (isOkJson) {
             markClashApiHealthy({ endpoint: '/api/proxy/clans/:clanTag/warlog' }).catch(() => {});
-            const data = await response.json();
             setCachedData(cacheKey, data, 600);
             const cachedItem = getCachedData(cacheKey);
 
@@ -241,7 +249,11 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                 }
             };
         } else {
-            if (response.status === 403) {
+            const upstreamStatus = response.status;
+            const retryAfterHeader = response.headers.get('retry-after') || '60';
+            cancelResponseBody(response);
+
+            if (upstreamStatus === 403) {
                 const stale = getCachedData(cacheKey, true);
                 const oldData = stale ? (stale.isPrivateWarLog ? stale.data : (stale.data || stale)) : null;
 
@@ -268,7 +280,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                 }
             }
 
-            if (response.status === 503) {
+            if (upstreamStatus === 503) {
                 tripCircuitBreaker(503, {
                     endpoint: '/api/proxy/clans/:clanTag/warlog',
                     url,
@@ -283,34 +295,34 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
                     return {
                         status: 200,
                         body: actualStaleData,
-                        headers: buildStaleFallbackHeaders(stale.etag, response.status)
+                        headers: buildStaleFallbackHeaders(stale.etag, upstreamStatus)
                     };
                 }
             }
 
-            if (response.status === 429) {
+            if (upstreamStatus === 429) {
                 return {
                     status: 429,
                     body: { reason: 'rateLimit', message: 'Too many requests.' },
-                    headers: { 'Retry-After': response.headers.get('retry-after') || '60' }
+                    headers: { 'Retry-After': retryAfterHeader }
                 };
             }
 
-            if (response.status === 503) {
+            if (upstreamStatus === 503) {
                 return {
                     status: 503,
                     body: { reason: 'inMaintenance', message: 'Clash of Clans API is currently in maintenance.' }
                 };
             }
 
-            if (response.status === 404) {
+            if (upstreamStatus === 404) {
                 return {
                     status: 404,
                     body: { reason: 'notFound', message: 'Clan not found.' }
                 };
             }
 
-            const safeStatus = (typeof response.status === 'number' && response.status >= 400 && response.status <= 599) ? response.status : 502;
+            const safeStatus = (typeof upstreamStatus === 'number' && upstreamStatus >= 400 && upstreamStatus <= 599) ? upstreamStatus : 502;
             return {
                 status: safeStatus,
                 body: { reason: 'upstreamError', message: `Upstream error HTTP ${safeStatus}` }
@@ -326,7 +338,7 @@ async function getClanWarLogInternal(clanTag, { userId = null, clientETag = null
 }
 
 module.exports = {
-    httpsAgent,
+    cancelResponseBody,
     sendStaleFallback,
     sendStandardizedUpstreamError,
     getClanWarLogInternal

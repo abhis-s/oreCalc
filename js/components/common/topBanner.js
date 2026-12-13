@@ -54,7 +54,9 @@ function applyBannerVariant(bannerEl, variant = 'default') {
     Object.values(TOP_BANNER_VARIANT_CLASSES).forEach((cls) => {
         bannerEl.classList.remove(cls);
     });
-    const modifierClass = TOP_BANNER_VARIANT_CLASSES[variant];
+    const modifierClass = Object.hasOwn(TOP_BANNER_VARIANT_CLASSES, variant)
+        ? TOP_BANNER_VARIANT_CLASSES[variant]
+        : '';
     if (modifierClass) {
         bannerEl.classList.add(modifierClass);
     }

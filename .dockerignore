@@ -7,10 +7,13 @@ assets/
 .git
 .github
 .vscode
-.env
-.env.local
-server/.env
+.env*
+!.env.example
+server/.env*
+!server/.env.example
 *sa-key.json
+*.pem
+*.key
 pnpm-debug.log
 npm-debug.log
 yarn-debug.log
@@ -20,3 +23,7 @@ server/tests/
 scratch/
 .agents/
 docs/
+server/Dockerfile
+server/jsconfig.json
+server/modsecurity.conf
+server/cloudbuild.backend.yaml

@@ -1,19 +1,24 @@
-FROM node:26-slim AS deps
+FROM node:26-alpine AS deps
 
-WORKDIR /app
+WORKDIR /repo
 
 RUN npm install -g pnpm@11.3.0
 
-COPY package.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY scripts/ensure-pnpm.js ./scripts/
+COPY server/package.json ./server/
 
-RUN pnpm install --prod --ignore-scripts
+RUN pnpm --filter clashcalc-server deploy --prod --frozen-lockfile --ignore-scripts --legacy /prod
 
-FROM node:26-slim
+FROM node:26-alpine
 
 WORKDIR /app
 
-COPY --from=deps --chown=node:node /app/node_modules ./node_modules
-COPY --chown=node:node . .
+# Strip runtime package managers not needed to execute node main.js
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
+COPY --from=deps /prod/node_modules ./node_modules
+COPY server/ ./
 
 # Cloud Run injects the PORT environment variable, defaulting to 8080
 ENV NODE_ENV=production
