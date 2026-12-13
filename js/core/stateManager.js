@@ -131,9 +131,15 @@ export function handleStateUpdate(updateFn, silent = false, options = {}) {
 export function switchActivePlayer(newTag, options = {}) {
     handleStateUpdate(() => {
         const cleanTag = normalizePlayerTag(newTag);
+        if (!state.allPlayersData || typeof state.allPlayersData !== 'object') {
+            state.allPlayersData = {};
+        }
+        if (!Array.isArray(state.savedPlayerTags)) {
+            state.savedPlayerTags = [];
+        }
         let newPlayerData = state.allPlayersData[cleanTag] || state.allPlayersData[newTag];
         if (!newPlayerData) {
-            if (cleanTag === 'DEFAULT0' || (Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.some(t => normalizePlayerTag(t) === cleanTag))) {
+            if (cleanTag === 'DEFAULT0' || state.savedPlayerTags.some(t => normalizePlayerTag(t) === cleanTag)) {
                 newPlayerData = getDefaultPlayerState();
                 state.allPlayersData[cleanTag] = newPlayerData;
             } else {
@@ -187,6 +193,9 @@ export function switchActivePlayer(newTag, options = {}) {
         state.onboardingTimestamp = newPlayerData.onboardingTimestamp ?? null;
         state.sliceTimestamps = newPlayerData.sliceTimestamps || ensureDefaultPlayer().sliceTimestamps;
 
+        if (!state.uiSettings || typeof state.uiSettings !== 'object') {
+            state.uiSettings = {};
+        }
         if (newPlayerData.currency && typeof newPlayerData.currency === 'object') {
             state.uiSettings.currency = {
                 code: newPlayerData.currency.code || 'USD'
