@@ -87,6 +87,9 @@ export async function mount(options = {}) {
     }
 
     activeMountPromise = (async () => {
+        if (typeof window !== 'undefined') {
+            window.__SET_BOOT_STAGE__?.('module-loaded');
+        }
         isMounted = true;
         appLifecycleScope?.dispose();
         const lifecycleScope = new RouteLifecycleScope();
@@ -288,15 +291,17 @@ export async function mount(options = {}) {
             persistAppSettings({ language: pathLang });
         }
         syncLanguageUrl(initialLang, true);
+        if (typeof window !== 'undefined') {
+            window.__SET_BOOT_STAGE__?.('i18n-loading');
+        }
         try {
-            await loadTranslations('en');
+            await loadTranslations(initialLang);
             if (!isMounted || !lifecycleScope.active) return;
-            if (initialLang !== 'en') {
-                await loadTranslations(initialLang);
-                if (!isMounted || !lifecycleScope.active) return;
-            }
         } catch (err) {
             logger.warn('Preloading translations failed:', err);
+        }
+        if (typeof window !== 'undefined') {
+            window.__SET_BOOT_STAGE__?.('i18n-loaded');
         }
 
         const hasUrlTagParam = urlParams.has('tag') || urlParams.has('p') || urlParams.has('player');

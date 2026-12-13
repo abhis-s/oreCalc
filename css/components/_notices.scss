@@ -186,6 +186,12 @@
         align-items: center;
         gap: $spacing-sm;
         flex: 1;
+        min-width: 0;
+    }
+
+    .compatibility-notice-text {
+        flex: 1;
+        min-width: 0;
     }
 
     .compatibility-notice-icon {

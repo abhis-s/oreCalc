@@ -101,12 +101,12 @@ function autoDetectCurrency() {
  */
 export async function bootstrapUIComponents(initialLang, lifecycleScope = null) {
     try {
-        await loadTranslations('en');
-        if (initialLang !== 'en') {
-            await loadTranslations(initialLang);
-        }
+        await loadTranslations(initialLang);
     } catch (e) {
         console.error('Failed loading initial translations:', e);
+    }
+    if (typeof window !== 'undefined') {
+        window.__SET_BOOT_STAGE__?.('ui-bootstrapping');
     }
     state.uiSettings.language = initialLang;
     setDefaultDateLocale(initialLang);

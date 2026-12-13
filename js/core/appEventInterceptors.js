@@ -20,9 +20,15 @@ import '../services/hapticService.js';
  * @returns {boolean}
  */
 function handleDynamicImportError(err) {
+    if (typeof window !== 'undefined' && typeof window.handleChunkError === 'function') {
+        return Boolean(window.handleChunkError(err));
+    }
     const errorMsg = String(err?.message || err?.reason?.message || err?.reason || err || '');
     if (errorMsg.includes('dynamically imported module') || errorMsg.includes('Importing a module script failed')) {
         logger.warn('Dynamic import chunk missing due to app update. Triggering self-healing reload...');
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            return false;
+        }
         const lastReload = Number(sessionStorage.getItem('orecalc_module_reload_triggered') || 0);
         const now = Date.now();
         if (!lastReload || (now - lastReload > 15000)) {
@@ -200,6 +206,9 @@ export function initializeGlobalInterceptors() {
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' || event.key === 'Esc') {
+            const loadFailureScreen = document.getElementById('load-failure-screen');
+            if (loadFailureScreen && !loadFailureScreen.hidden) return;
+
             const activeModal = getTopDismissibleModal();
             if (activeModal && !activeModal.classList.contains('closing')) {
                 closeModalAnimated(activeModal);

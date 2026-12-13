@@ -1,189 +1,834 @@
+<style>
+    :where(#browser-compatibility-notice[hidden], #load-failure-screen[hidden], #load-failure-screen [hidden]) {
+        display: none;
+    }
+    :where(#browser-compatibility-notice:not([hidden])) {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 32px);
+        max-width: 680px;
+        z-index: 9998;
+        background: #2b2416;
+        border: 1px solid #f59e0b;
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+    :where(#browser-compatibility-notice .compatibility-notice-content) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+    }
+    :where(#browser-compatibility-notice svg) {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex-shrink: 0;
+    }
+    :where(#browser-compatibility-notice .compatibility-notice-close) {
+        background: transparent;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        padding: 4px;
+    }
+    :where(#load-failure-screen:not([hidden])) {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 20px;
+        background-color: #121417;
+        color: #f1f3f5;
+        font-family: system-ui, -apple-system, sans-serif;
+        z-index: 9999;
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+    :where(#load-failure-screen .load-failure-card) {
+        width: 100%;
+        max-width: 500px;
+        margin: auto 0;
+        background-color: #1e2228;
+        border: 1px solid #3c4043;
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+    :where(#load-failure-screen .sr-only) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+    :where(#load-failure-screen .load-failure-header) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    :where(#load-failure-screen .load-failure-icon-container) {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background-color: rgba(239, 68, 68, 0.14);
+        color: #ef4444;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    :where(#load-failure-screen[data-state="slow"] .load-failure-icon-container) {
+        background-color: rgba(96, 165, 250, 0.14);
+        color: #60a5fa;
+    }
+    :where(#load-failure-screen[data-state="offline"] .load-failure-icon-container, #load-failure-screen[data-state="timeout"] .load-failure-icon-container) {
+        background-color: rgba(245, 158, 11, 0.14);
+        color: #f59e0b;
+    }
+    :where(#load-failure-screen .load-failure-icon) {
+        width: 32px;
+        height: 32px;
+        fill: currentColor;
+        display: none;
+    }
+    :where(#load-failure-screen[data-state="crash"] .load-failure-icon--crash,
+           #load-failure-screen[data-state="slow"] .load-failure-icon--slow,
+           #load-failure-screen[data-state="timeout"] .load-failure-icon--slow,
+           #load-failure-screen[data-state="offline"] .load-failure-icon--offline) {
+        display: block;
+    }
+    :where(#load-failure-screen h1, #load-failure-screen h2, #load-failure-screen p) {
+        margin: 0;
+    }
+    :where(#load-failure-screen p) {
+        color: #cbd5e1;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    :where(#load-failure-screen .load-failure-details-section) {
+        text-align: left;
+    }
+    :where(#load-failure-screen .details-toggle-btn) {
+        background: none;
+        border: none;
+        color: #60a5fa;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 8px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+    :where(#load-failure-screen .chevron-icon) {
+        width: 12px;
+        height: 12px;
+        fill: currentColor;
+        transition: transform 150ms ease;
+    }
+    :where(#load-failure-screen .details-toggle-btn.is-active .chevron-icon) {
+        transform: rotate(180deg);
+    }
+    :where(#load-failure-screen .load-failure-details:not([hidden])) {
+        display: block;
+        margin-top: 8px;
+        padding: 12px;
+        background-color: #14171c;
+        border: 1px solid #3c4043;
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 12px;
+        max-height: 150px;
+        overflow-y: auto;
+    }
+    :where(#load-failure-screen .load-failure-details pre) {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+    :where(#load-failure-screen .load-failure-report-form:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        text-align: left;
+        border-top: 1px solid #3c4043;
+        padding-top: 16px;
+    }
+    :where(#load-failure-screen .form-group) {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    :where(#load-failure-screen .input-style) {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #5f6368;
+        border-radius: 8px;
+        background-color: #14171c;
+        color: #f1f3f5;
+        font: inherit;
+        box-sizing: border-box;
+    }
+    :where(#load-failure-screen .load-failure-actions) {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+        flex-wrap: wrap;
+    }
+    :where(#load-failure-screen .btn) {
+        flex: 1;
+        min-width: 120px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 16px;
+        border-radius: 10px;
+        border: 1px solid #5f6368;
+        background-color: transparent;
+        color: #f1f3f5;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    :where(#load-failure-screen .btn--primary) {
+        background-color: #4c8bf5;
+        border-color: #4c8bf5;
+        color: #ffffff;
+    }
+    :where(#load-failure-screen[data-state="crash"] .load-failure-actions .load-failure-reload-btn,
+           #load-failure-screen[data-state="timeout"] .load-failure-actions .load-failure-action-btn) {
+        background-color: transparent;
+        border-color: #5f6368;
+        color: #f1f3f5;
+    }
+    :where(#load-failure-screen[data-reporting="true"] .load-failure-actions .load-failure-action-btn) {
+        background-color: #4c8bf5;
+        border-color: #4c8bf5;
+        color: #ffffff;
+    }
+    :where(#load-failure-screen .btn--danger) {
+        background-color: #ef4444;
+        border-color: #ef4444;
+        color: #ffffff;
+    }
+    :where(#load-failure-screen .input-error-msg) {
+        color: #ef4444;
+        font-size: 12px;
+        text-align: left;
+    }
+    :where(#load-failure-screen .load-failure-report-status:not([hidden])) {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #3c4043;
+        background-color: #14171c;
+        font-size: 13px;
+        text-align: left;
+    }
+    :where(#load-failure-screen .load-failure-report-status[data-status="success"]) {
+        background-color: rgba(34, 197, 94, 0.14);
+        border-color: #22c55e;
+    }
+    :where(#load-failure-screen .load-failure-report-status[data-status="error"]) {
+        background-color: rgba(239, 68, 68, 0.14);
+        border-color: #ef4444;
+    }
+    :where(#load-failure-screen .load-failure-troubleshooting) {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        border-top: 1px solid #3c4043;
+        padding-top: 12px;
+    }
+    :where(#load-failure-screen .load-failure-troubleshooting-links) {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    :where(#load-failure-screen .load-failure-link-btn) {
+        background: none;
+        border: none;
+        color: #9aa0a6;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        text-decoration: underline;
+    }
+    :where(#load-failure-screen .load-failure-link-btn--danger) {
+        color: #ef4444;
+    }
+    :where(#load-failure-screen .load-failure-reset-confirm:not([hidden]),
+           #load-failure-screen .load-failure-recovered-banner:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 8px;
+        background-color: #14171c;
+        border: 1px solid #3c4043;
+    }
+    :where(#load-failure-screen .load-failure-reset-confirm-actions) {
+        display: flex;
+        gap: 8px;
+    }
+    :where(#load-failure-screen .load-failure-wait-btn,
+           #load-failure-screen .load-failure-cancel-report-btn,
+           #load-failure-screen[data-state="slow"] .load-failure-action-btn,
+           #load-failure-screen[data-state="offline"] .load-failure-action-btn,
+           #load-failure-screen[data-state="slow"] .load-failure-details-section,
+           #load-failure-screen[data-state="offline"] .load-failure-details-section,
+           #load-failure-screen[data-state="slow"] .load-failure-troubleshooting,
+           #load-failure-screen[data-state="offline"] .load-failure-troubleshooting,
+           #load-failure-screen[data-reporting="true"] .load-failure-reload-btn,
+           #load-failure-screen[data-reporting="true"] .load-failure-wait-btn) {
+        display: none;
+    }
+    :where(#load-failure-screen[data-state="slow"]:not([data-reporting="true"]) .load-failure-wait-btn,
+           #load-failure-screen[data-reporting="true"] .load-failure-cancel-report-btn) {
+        display: inline-flex;
+    }
+</style>
+
 <div id="browser-compatibility-notice" class="browser-compatibility-notice" hidden role="alert">
     <div class="compatibility-notice-content">
-        <clashcalc-assets-svg name="warning" class="compatibility-notice-icon" aria-hidden="true"></clashcalc-assets-svg>
-        <span class="compatibility-notice-text" data-i18n="errors.compatibilityNoticeFallback">Storage access is restricted or your browser is outdated. Please enable cookies/local storage or update your browser for OreCalc to function properly.</span>
+        <svg class="compatibility-notice-icon" aria-hidden="true">
+            <use href="#icon-warning"></use>
+        </svg>
+        <span class="compatibility-notice-text" data-i18n="errors.compatibilityNoticeFallback">Storage access is restricted or your browser is outdated. Please enable cookies/local storage or update your browser for ClashCalc to function properly.</span>
     </div>
-    <button type="button" class="compatibility-notice-close" onclick="var el = document.getElementById('browser-compatibility-notice'); if (el) { el.hidden = true; el.style.display = 'none'; }" aria-label="Dismiss" data-i18n-aria-label="actions.close">
-        <clashcalc-assets-svg name="close" class="compatibility-notice-close-icon" aria-hidden="true"></clashcalc-assets-svg>
+    <button type="button" id="browser-compatibility-close-btn" class="compatibility-notice-close" aria-label="Dismiss" data-i18n-aria-label="actions.close">
+        <svg class="compatibility-notice-close-icon" aria-hidden="true">
+            <use href="#icon-close"></use>
+        </svg>
     </button>
 </div>
 
-<div id="load-failure-screen" class="load-failure-screen" hidden>
+<div id="load-failure-screen" class="load-failure-screen" hidden role="alertdialog" aria-modal="true" aria-labelledby="load-failure-title" aria-describedby="load-failure-message" data-state="crash">
     <div class="load-failure-card">
+        <div id="load-failure-copy-map" hidden aria-hidden="true">
+            <span data-copy-key="slow.title" data-i18n="errors.loadSlowTitle">Taking Longer Than Usual</span>
+            <span data-copy-key="slow.message" data-i18n="errors.loadSlowMessage">Your connection appears slow. ClashCalc is still loading in the background.</span>
+            <span data-copy-key="offline.title" data-i18n="errors.loadOfflineTitle">No Internet Connection</span>
+            <span data-copy-key="offline.message" data-i18n="errors.loadOfflineMessage">You appear to be offline. ClashCalc will retry automatically once your connection returns.</span>
+            <span data-copy-key="timeout.title" data-i18n="errors.loadTimeoutTitle">Still Having Trouble Loading</span>
+            <span data-copy-key="timeout.message" data-i18n="errors.loadTimeoutMessage">ClashCalc is still taking too long to respond. Try reloading or clearing the cache.</span>
+            <span data-copy-key="crash.title" data-i18n="errors.loadFailureTitle">Initialization Failed</span>
+            <span data-copy-key="crash.message" data-i18n="errors.loadFailureMessage">ClashCalc could not start because of a critical error during initialization.</span>
+            <span data-copy-key="form.reportBug" data-i18n="views.settings.bugReport.title">Bug Report</span>
+            <span data-copy-key="form.submit" data-i18n="errors.submitReport">Submit Report</span>
+            <span data-copy-key="form.submitting" data-i18n="errors.submittingReport">Submitting...</span>
+            <span data-copy-key="form.success" data-i18n="alerts.bugReportSuccess">Bug report submitted successfully! Thank you for your feedback.</span>
+            <span data-copy-key="form.failure" data-i18n="alerts.bugReportFailure">Failed to submit bug report. Please try again later.</span>
+            <span data-copy-key="form.invalidEmail" data-i18n="errors.invalidEmail">Please enter a valid email address or leave it empty.</span>
+            <span data-copy-key="details.noStackTrace" data-i18n="errors.noStackTrace">No stack trace available.</span>
+        </div>
+
+        <div id="load-failure-a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+        <div id="load-failure-recovered-banner" class="load-failure-recovered-banner" hidden>
+            <span class="load-failure-recovered-text" data-i18n="errors.loadRecoveredMessage">ClashCalc finished loading in the background.</span>
+            <button type="button" id="load-failure-dismiss-btn" class="btn btn--secondary load-failure-dismiss-btn" data-i18n="actions.dismiss">Dismiss</button>
+        </div>
+
         <div class="load-failure-header">
-            <div class="load-failure-icon-container">
-                <clashcalc-assets-svg name="warning" width="32" height="32" fill="var(--color-danger)"></clashcalc-assets-svg>
+            <div class="load-failure-icon-container" aria-hidden="true">
+                <svg class="load-failure-icon load-failure-icon--crash" aria-hidden="true">
+                    <use href="#icon-warning"></use>
+                </svg>
+                <svg class="load-failure-icon load-failure-icon--slow" aria-hidden="true">
+                    <use href="#icon-timer"></use>
+                </svg>
+                <svg class="load-failure-icon load-failure-icon--offline" aria-hidden="true">
+                    <use href="#icon-cloud-off"></use>
+                </svg>
             </div>
-            <h1 data-i18n="errors.loadFailureTitle"></h1>
-            <p data-i18n="errors.loadFailureMessage"></p>
+            <h1 id="load-failure-title" data-i18n="errors.loadFailureTitle">Initialization Failed</h1>
+            <p id="load-failure-message" data-i18n="errors.loadFailureMessage">ClashCalc could not start because of a critical error during initialization.</p>
         </div>
 
         <div class="load-failure-details-section">
-            <button type="button" id="load-failure-details-btn" class="details-toggle-btn">
-                <span data-i18n="errors.showDetails"></span>
-                <clashcalc-assets-svg name="chevron-down" class="chevron-icon" width="12" height="12"></clashcalc-assets-svg>
+            <button type="button" id="load-failure-details-btn" class="details-toggle-btn" aria-expanded="false" aria-controls="load-failure-details">
+                <span data-i18n="errors.showDetails">Show Error Details</span>
+                <svg class="chevron-icon" aria-hidden="true">
+                    <use href="#icon-chevron-down"></use>
+                </svg>
             </button>
             <div id="load-failure-details" class="load-failure-details" hidden>
                 <div class="error-meta">
-                    <strong data-i18n="status.error">Error:</strong> <span id="load-failure-error-msg">N/A</span>
+                    <strong data-i18n="status.error">Error</strong>: <span id="load-failure-error-msg">N/A</span>
                 </div>
-                <pre id="load-failure-error-stack" data-i18n="errors.noStackTrace">No stack trace available.</pre>
+                <pre id="load-failure-error-stack">No stack trace available.</pre>
             </div>
         </div>
 
         <div id="load-failure-report-form" class="load-failure-report-form" hidden>
-            <h2 data-i18n="views.settings.bugReport.title"></h2>
+            <h2 data-i18n="views.settings.bugReport.title">Bug Report</h2>
             <div class="form-group">
                 <label for="load-failure-email" class="input-label"
-                    data-i18n="views.settings.options.contactEmail"></label>
+                    data-i18n="views.settings.options.contactEmail">Contact Email (Optional)</label>
                 <input type="email" id="load-failure-email" class="input-style"
                     autocomplete="email" placeholder="your-email@example.com"
                     data-i18n-placeholder="views.settings.options.emailPlaceholder">
+                <span id="load-failure-email-error" class="input-error-msg" role="alert" hidden></span>
             </div>
             <div class="form-group">
                 <label for="load-failure-desc" class="input-label"
-                    data-i18n="views.settings.options.bugDescriptionOptional"></label>
+                    data-i18n="views.settings.options.bugDescriptionOptional">Description (Optional)</label>
                 <textarea id="load-failure-desc" class="input-style" rows="3"
-                    placeholder="Please describe what you did before the crash..."
+                    placeholder="Please describe the issue in detail..."
                     data-i18n-placeholder="views.settings.options.bugDescPlaceholder"></textarea>
-                <div class="textarea-footer">
-                    <span id="load-failure-desc-error" class="input-error-msg"></span>
-                </div>
             </div>
             <div class="form-group">
                 <label class="checkbox-group">
                     <input type="checkbox" id="load-failure-attach-checkbox" checked>
-                    <span class="checkbox-label" data-i18n="views.settings.options.userDataAttachment"></span>
+                    <span class="checkbox-label" data-i18n="views.settings.options.userDataAttachment">Attach User Data (Optional)</span>
                 </label>
             </div>
         </div>
 
+        <div id="load-failure-report-status" class="load-failure-report-status" hidden></div>
+
         <div class="load-failure-actions">
-            <button type="button" id="load-failure-reset-btn" class="btn btn--secondary" onclick="window.resetApplication()" data-i18n="actions.reset">
-                Reset
+            <button type="button" id="load-failure-wait-btn" class="btn btn--secondary load-failure-wait-btn" data-i18n="errors.keepWaiting">
+                Keep Waiting
             </button>
-            <button type="button" id="load-failure-action-btn" class="btn btn--primary" data-i18n="views.settings.bugReport.title">
-                Report Bug
+            <button type="button" id="load-failure-reload-btn" class="btn btn--primary load-failure-reload-btn" data-i18n="actions.reload">
+                Reload
             </button>
+            <button type="button" id="load-failure-cancel-report-btn" class="btn btn--secondary load-failure-cancel-report-btn" data-i18n="actions.cancel">
+                Cancel
+            </button>
+            <button type="button" id="load-failure-action-btn" class="btn btn--primary load-failure-action-btn" data-i18n="views.settings.bugReport.title">
+                Bug Report
+            </button>
+        </div>
+
+        <div class="load-failure-troubleshooting">
+            <div class="load-failure-troubleshooting-links">
+                <button type="button" id="load-failure-clear-cache-btn" class="load-failure-link-btn" data-i18n="errors.clearCacheAndReload">
+                    Clear Cache &amp; Reload
+                </button>
+                <button type="button" id="load-failure-reset-btn" class="load-failure-link-btn load-failure-link-btn--danger" aria-expanded="false" aria-controls="load-failure-reset-confirm" data-i18n="errors.resetAppData">
+                    Reset App Data
+                </button>
+            </div>
+            <div id="load-failure-reset-confirm" class="load-failure-reset-confirm" hidden>
+                <p class="load-failure-reset-warning" data-i18n="errors.resetAppDataWarning">This will clear saved local villages, settings, and sign you out. Continue?</p>
+                <div class="load-failure-reset-confirm-actions">
+                    <button type="button" id="load-failure-reset-cancel-btn" class="btn btn--secondary" data-i18n="actions.cancel">
+                        Cancel
+                    </button>
+                    <button type="button" id="load-failure-reset-confirm-btn" class="btn btn--danger" data-i18n="actions.confirm">
+                        Confirm
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
     (function () {
+        function getCopy(copyKey, fallbackText) {
+            var copyMap = document.getElementById('load-failure-copy-map');
+            if (copyMap) {
+                var el = copyMap.querySelector('[data-copy-key="' + copyKey + '"]');
+                if (el && el.textContent && el.textContent.trim()) {
+                    return el.textContent.trim();
+                }
+            }
+            return fallbackText;
+        }
+
         function setupLoadFailureUI() {
+            var screen = document.getElementById('load-failure-screen');
+            if (!screen || screen.dataset.initialized === 'true') return;
+            screen.dataset.initialized = 'true';
+
+            var compatCloseBtn = document.getElementById('browser-compatibility-close-btn');
+            if (compatCloseBtn) {
+                compatCloseBtn.addEventListener('click', function () {
+                    var notice = document.getElementById('browser-compatibility-notice');
+                    if (notice) {
+                        notice.hidden = true;
+                        notice.style.display = 'none';
+                    }
+                });
+            }
+
             var toggleBtn = document.getElementById('load-failure-details-btn');
             var detailsContainer = document.getElementById('load-failure-details');
             if (toggleBtn && detailsContainer) {
                 toggleBtn.addEventListener('click', function () {
-                    var isHidden = detailsContainer.hidden || detailsContainer.style.display === 'none';
-                    detailsContainer.hidden = !isHidden;
-                    detailsContainer.style.display = isHidden ? 'block' : 'none';
-                    toggleBtn.classList.toggle('is-active', isHidden);
-                    var chevron = toggleBtn.querySelector('.chevron-icon');
-                    if (chevron) {
-                        chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+                    var shouldShow = Boolean(detailsContainer.hidden);
+                    detailsContainer.hidden = !shouldShow;
+                    toggleBtn.classList.toggle('is-active', shouldShow);
+                    toggleBtn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
+                });
+            }
+
+            var reloadBtn = document.getElementById('load-failure-reload-btn');
+            if (reloadBtn) {
+                reloadBtn.addEventListener('click', function () {
+                    try {
+                        window.location.reload();
+                    } catch (_) {}
+                });
+            }
+
+            var waitBtn = document.getElementById('load-failure-wait-btn');
+            if (waitBtn) {
+                waitBtn.addEventListener('click', function () {
+                    if (typeof window.__WATCHDOG_DISMISS_SLOW__ === 'function') {
+                        window.__WATCHDOG_DISMISS_SLOW__();
+                    } else {
+                        screen.hidden = true;
+                    }
+                });
+            }
+
+            var dismissBtn = document.getElementById('load-failure-dismiss-btn');
+            if (dismissBtn) {
+                dismissBtn.addEventListener('click', function () {
+                    screen.hidden = true;
+                    if (screen.style) {
+                        screen.style.display = '';
+                    }
+                });
+            }
+
+            var clearCacheBtn = document.getElementById('load-failure-clear-cache-btn');
+            if (clearCacheBtn) {
+                clearCacheBtn.addEventListener('click', function () {
+                    if (typeof window.__EMERGENCY_CLEAR_CACHE__ === 'function') {
+                        window.__EMERGENCY_CLEAR_CACHE__();
+                    } else {
+                        window.location.reload();
+                    }
+                });
+            }
+
+            var resetBtn = document.getElementById('load-failure-reset-btn');
+            var resetConfirmBox = document.getElementById('load-failure-reset-confirm');
+            var resetCancelBtn = document.getElementById('load-failure-reset-cancel-btn');
+            var resetConfirmBtn = document.getElementById('load-failure-reset-confirm-btn');
+
+            function setResetConfirmOpen(open) {
+                if (resetConfirmBox) {
+                    resetConfirmBox.hidden = !open;
+                }
+                if (resetBtn) {
+                    resetBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                }
+            }
+
+            if (resetBtn && resetConfirmBox) {
+                resetBtn.addEventListener('click', function () {
+                    setResetConfirmOpen(Boolean(resetConfirmBox.hidden));
+                });
+            }
+            if (resetCancelBtn && resetConfirmBox) {
+                resetCancelBtn.addEventListener('click', function () {
+                    setResetConfirmOpen(false);
+                    if (resetBtn && typeof resetBtn.focus === 'function') {
+                        try { resetBtn.focus(); } catch (_) {}
+                    }
+                });
+            }
+            if (resetConfirmBtn) {
+                resetConfirmBtn.addEventListener('click', function () {
+                    if (typeof window.__EMERGENCY_RESET__ === 'function') {
+                        window.__EMERGENCY_RESET__();
+                    } else if (typeof window.resetApplication === 'function') {
+                        window.resetApplication();
                     }
                 });
             }
 
             var actionBtn = document.getElementById('load-failure-action-btn');
+            var cancelReportBtn = document.getElementById('load-failure-cancel-report-btn');
             var reportForm = document.getElementById('load-failure-report-form');
-            var resetBtn = document.getElementById('load-failure-reset-btn');
+            var reportStatus = document.getElementById('load-failure-report-status');
+            var a11yStatus = document.getElementById('load-failure-a11y-status');
+            var emailInputField = document.getElementById('load-failure-email');
+            var emailErrorField = document.getElementById('load-failure-email-error');
             var formVisible = false;
+
+            function announceA11yStatus(message) {
+                if (!a11yStatus) return;
+                a11yStatus.textContent = message || '';
+            }
+
+            function clearEmailError() {
+                if (emailErrorField) {
+                    emailErrorField.textContent = '';
+                    emailErrorField.hidden = true;
+                }
+                if (emailInputField) {
+                    emailInputField.classList.remove('input-error');
+                    emailInputField.removeAttribute('aria-invalid');
+                }
+            }
+
+            if (emailInputField) {
+                emailInputField.addEventListener('input', clearEmailError);
+            }
+
+            function setActionBtnState(modeKey, copyKey, fallbackLabel) {
+                if (!actionBtn) return;
+                actionBtn.setAttribute('data-i18n', modeKey);
+                actionBtn.textContent = getCopy(copyKey, fallbackLabel);
+            }
+
+            function setReportStatus(message, isError) {
+                if (!reportStatus) return;
+                reportStatus.textContent = message;
+                if (message) {
+                    reportStatus.setAttribute('data-status', isError ? 'error' : 'success');
+                } else {
+                    reportStatus.removeAttribute('data-status');
+                }
+                reportStatus.hidden = !message;
+                announceA11yStatus(message);
+            }
+
+            function setReportFormOpen(open) {
+                formVisible = open;
+                if (reportForm) {
+                    reportForm.hidden = !open;
+                }
+                if (open) {
+                    screen.setAttribute('data-reporting', 'true');
+                    clearEmailError();
+                } else {
+                    screen.removeAttribute('data-reporting');
+                    clearEmailError();
+                }
+                setActionBtnState(
+                    open ? 'errors.submitReport' : 'views.settings.bugReport.title',
+                    open ? 'form.submit' : 'form.reportBug',
+                    open ? 'Submit Report' : 'Bug Report'
+                );
+            }
+
+            if (cancelReportBtn) {
+                cancelReportBtn.addEventListener('click', function () {
+                    setReportFormOpen(false);
+                    if (actionBtn && typeof actionBtn.focus === 'function') {
+                        try { actionBtn.focus(); } catch (_) {}
+                    }
+                });
+            }
+
+            function isFocusableVisible(el) {
+                if (!el || el.hidden || el.disabled) return false;
+                var node = el;
+                while (node && node !== screen) {
+                    if (node.hidden) return false;
+                    if (typeof getComputedStyle === 'function') {
+                        var cs = getComputedStyle(node);
+                        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                    }
+                    node = node.parentElement;
+                }
+                return true;
+            }
+
+            document.addEventListener('keydown', function (event) {
+                if (!screen || screen.hidden || (screen.style && screen.style.display === 'none')) return;
+
+                if (event.key === 'Escape' || event.key === 'Esc') {
+                    if (typeof event.preventDefault === 'function') event.preventDefault();
+                    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+
+                    if (resetConfirmBox && !resetConfirmBox.hidden) {
+                        setResetConfirmOpen(false);
+                        if (resetBtn && typeof resetBtn.focus === 'function') {
+                            try { resetBtn.focus(); } catch (_) {}
+                        }
+                        return;
+                    }
+                    if (formVisible) {
+                        if (actionBtn && actionBtn.disabled) return;
+                        setReportFormOpen(false);
+                        if (actionBtn && typeof actionBtn.focus === 'function') {
+                            try { actionBtn.focus(); } catch (_) {}
+                        }
+                        return;
+                    }
+                    if (screen.getAttribute('data-state') === 'slow') {
+                        if (typeof window.__WATCHDOG_DISMISS_SLOW__ === 'function') {
+                            window.__WATCHDOG_DISMISS_SLOW__();
+                        } else {
+                            screen.hidden = true;
+                        }
+                        return;
+                    }
+                    if (window.__APP_LOADED_STATUS__) {
+                        screen.hidden = true;
+                        if (screen.style) {
+                            screen.style.display = '';
+                        }
+                    }
+                    return;
+                }
+
+                if (event.key === 'Tab' && typeof screen.querySelectorAll === 'function') {
+                    var candidates = screen.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])');
+                    var focusables = [];
+                    for (var i = 0; i < candidates.length; i++) {
+                        if (isFocusableVisible(candidates[i])) {
+                            focusables.push(candidates[i]);
+                        }
+                    }
+                    if (focusables.length === 0) return;
+
+                    var first = focusables[0];
+                    var last = focusables[focusables.length - 1];
+                    var active = document.activeElement;
+                    if (event.shiftKey) {
+                        if (active === first || focusables.indexOf(active) === -1) {
+                            if (typeof event.preventDefault === 'function') event.preventDefault();
+                            try { last.focus(); } catch (_) {}
+                        }
+                    } else if (active === last || focusables.indexOf(active) === -1) {
+                        if (typeof event.preventDefault === 'function') event.preventDefault();
+                        try { first.focus(); } catch (_) {}
+                    }
+                }
+            }, true);
 
             if (actionBtn && reportForm) {
                 actionBtn.addEventListener('click', async function () {
                     if (!formVisible) {
-                        reportForm.hidden = false;
-                        reportForm.style.display = 'flex';
-                        actionBtn.textContent = 'Submit Report';
-                        if (resetBtn) {
-                            resetBtn.textContent = 'Cancel';
-                            resetBtn.onclick = function (e) {
-                                e.preventDefault();
-                                reportForm.hidden = true;
-                                reportForm.style.display = 'none';
-                                actionBtn.textContent = 'Report Bug';
-                                resetBtn.textContent = 'Reset App';
-                                resetBtn.onclick = function () { window.resetApplication(); };
-                                formVisible = false;
-                            };
+                        setReportStatus('', false);
+                        setReportFormOpen(true);
+                        if (emailInputField && typeof emailInputField.focus === 'function') {
+                            try { emailInputField.focus(); } catch (_) {}
                         }
-                        formVisible = true;
-                    } else {
-                        var emailInput = document.getElementById('load-failure-email');
-                        var descInput = document.getElementById('load-failure-desc');
-                        var errorEl = document.getElementById('load-failure-desc-error');
+                        return;
+                    }
 
-                        var email = emailInput ? emailInput.value.trim() : '';
-                        var description = descInput ? descInput.value.trim() : '';
+                    var descInput = document.getElementById('load-failure-desc');
+                    var email = emailInputField ? emailInputField.value.trim() : '';
+                    var description = descInput ? descInput.value.trim() : '';
 
-                        if (errorEl) errorEl.textContent = '';
-                        if (descInput) descInput.classList.remove('input-error');
+                    clearEmailError();
+                    setReportStatus('', false);
 
-                        var origText = actionBtn.textContent;
-                        actionBtn.disabled = true;
-                        actionBtn.textContent = 'Submitting...';
-                        if (resetBtn) resetBtn.disabled = true;
+                    var emailValid = !email || (
+                        emailInputField && typeof emailInputField.checkValidity === 'function'
+                            ? emailInputField.checkValidity()
+                            : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                    );
+                    if (!emailValid) {
+                        var invalidEmailMsg = getCopy('form.invalidEmail', 'Please enter a valid email address or leave it empty.');
+                        if (emailInputField) {
+                            emailInputField.classList.add('input-error');
+                            emailInputField.setAttribute('aria-invalid', 'true');
+                            if (typeof emailInputField.focus === 'function') {
+                                try { emailInputField.focus(); } catch (_) {}
+                            }
+                        }
+                        if (emailErrorField) {
+                            emailErrorField.textContent = invalidEmailMsg;
+                            emailErrorField.hidden = false;
+                        }
+                        return;
+                    }
 
+                    actionBtn.disabled = true;
+                    setActionBtnState('errors.submittingReport', 'form.submitting', 'Submitting...');
+                    if (cancelReportBtn) cancelReportBtn.disabled = true;
+
+                    try {
+                        var currentUserId = 'unknown';
                         try {
-                            var currentUserId = localStorage.getItem('clashCalc_userId') || localStorage.getItem('oreCalc_userId') || localStorage.getItem('oreCalcUserId') || 'unknown';
-                            var errorMsg = document.getElementById('load-failure-error-msg')?.textContent || 'Unknown Load Error';
-                            var errorStack = document.getElementById('load-failure-error-stack')?.textContent || '';
+                            currentUserId = localStorage.getItem('clashCalc_userId') || localStorage.getItem('oreCalc_userId') || localStorage.getItem('oreCalcUserId') || 'unknown';
+                        } catch (_) {}
 
-                            var attachedData = null;
-                            var attachCheckbox = document.getElementById('load-failure-attach-checkbox');
-                            if (attachCheckbox && attachCheckbox.checked) {
-                                try {
-                                    var savedState = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalculatorState');
-                                    if (savedState) {
-                                        attachedData = JSON.parse(savedState);
-                                    }
-                                } catch (e) {
-                                    console.error('Failed to parse localStorage state for bug report:', e);
+                        var errorMsg = document.getElementById('load-failure-error-msg')?.textContent || 'Unknown Load Error';
+                        var errorStack = document.getElementById('load-failure-error-stack')?.textContent || '';
+
+                        var attachedData = null;
+                        var attachCheckbox = document.getElementById('load-failure-attach-checkbox');
+                        if (attachCheckbox && attachCheckbox.checked) {
+                            try {
+                                var savedState = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalculatorState');
+                                if (savedState) {
+                                    attachedData = JSON.parse(savedState);
                                 }
+                            } catch (e) {
+                                console.error('Failed to parse localStorage state for bug report:', e);
                             }
-
-                            var payload = {
-                                email: email,
-                                description: `[Catastrophic Load Failure]\nError: ${errorMsg}\n\nUser Description:\n${description}\n\nStack:\n${errorStack}`,
-                                attachData: attachedData,
-                                userId: currentUserId
-                            };
-
-                            var baseUrl = window.__ENV__?.PUBLIC_API_BASE_URL || "https://api.clashcalc.com";
-                            var response = await fetch(baseUrl + '/api/support/bug-report', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify(payload)
-                            });
-
-                            if (!response.ok) {
-                                throw new Error('Server returned status ' + response.status);
-                            }
-
-                            alert('Bug report submitted successfully! Thank you.');
-                            location.reload();
-                        } catch (err) {
-                            console.error('Failed to submit load failure report:', err);
-                            alert('Failed to submit bug report. ' + err.message);
-                        } finally {
-                            actionBtn.disabled = false;
-                            actionBtn.textContent = origText;
-                            if (resetBtn) resetBtn.disabled = false;
                         }
+
+                        var payload = {
+                            email: email,
+                            description: '[Catastrophic Load Failure]\nError: ' + errorMsg + '\n\nUser Description:\n' + description + '\n\nStack:\n' + errorStack,
+                            attachData: attachedData,
+                            userId: currentUserId
+                        };
+
+                        var baseUrl = window.__ENV__?.PUBLIC_API_BASE_URL || 'https://api.clashcalc.com';
+                        var response = await fetch(baseUrl + '/api/support/bug-report', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Server returned status ' + response.status);
+                        }
+
+                        setReportFormOpen(false);
+                        setReportStatus(getCopy('form.success', 'Bug report submitted successfully! Thank you for your feedback.'), false);
+                    } catch (err) {
+                        console.error('Failed to submit load failure report:', err);
+                        var failurePrefix = getCopy('form.failure', 'Failed to submit bug report. Please try again later.');
+                        setReportStatus(failurePrefix + ' (' + (err && err.message ? err.message : 'Error') + ')', true);
+                    } finally {
+                        actionBtn.disabled = false;
+                        setActionBtnState(
+                            formVisible ? 'errors.submitReport' : 'views.settings.bugReport.title',
+                            formVisible ? 'form.submit' : 'form.reportBug',
+                            formVisible ? 'Submit Report' : 'Bug Report'
+                        );
+                        if (cancelReportBtn) cancelReportBtn.disabled = false;
                     }
                 });
             }
         }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', setupLoadFailureUI);
-        } else {
+        if (document.getElementById('load-failure-screen')) {
             setupLoadFailureUI();
+        } else {
+            document.addEventListener('DOMContentLoaded', setupLoadFailureUI);
         }
     })();
 </script>

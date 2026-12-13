@@ -11,11 +11,17 @@ declare global {
             PUBLIC_TURNSTILE_SITE_KEY?: string;
             [key: string]: any;
         };
+        __APP_BOOT_STAGE__?: string;
         __APP_INITIALIZED__?: boolean;
         __APP_LOADED_STATUS__?: boolean;
         __APP_LOADED__?: any;
         __DOM_CONTENT_LOADED_REGISTERED__?: boolean;
+        __EMERGENCY_CLEAR_CACHE__?: () => void;
+        __EMERGENCY_RESET__?: () => void;
         __FORCE_SYNC_RENDER__?: boolean;
+        __REPORT_INIT_FAILURE__?: (error: any, context?: string) => void;
+        __SET_BOOT_STAGE__?: (stage: string) => void;
+        __WATCHDOG_DISMISS_SLOW__?: () => void;
         __WB__?: any;
         isAppStartingUp?: boolean;
         isTourPending?: boolean;

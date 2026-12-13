@@ -38,6 +38,9 @@ import { initScreenWakeLock } from '../services/appManagementService.js';
  * @returns {Promise<{ targetLang: string, appSettings: ReturnType<typeof getAppSettings> }>}
  */
 export async function bootstrapShellLanguageAndStorage(options = {}) {
+    if (typeof window !== 'undefined') {
+        window.__SET_BOOT_STAGE__?.('module-loaded');
+    }
     registerGlobalErrorBoundaries();
     initializeGlobalInterceptors();
     if (!options.hydrateState) {
@@ -97,10 +100,16 @@ export async function bootstrapShellLanguageAndStorage(options = {}) {
         syncLanguageUrl(targetLang, true);
     }
 
+    if (typeof window !== 'undefined') {
+        window.__SET_BOOT_STAGE__?.('i18n-loading');
+    }
     if (options.preloadPromise) {
         await Promise.all([loadTranslations(targetLang), options.preloadPromise]);
     } else {
         await loadTranslations(targetLang);
+    }
+    if (typeof window !== 'undefined') {
+        window.__SET_BOOT_STAGE__?.('i18n-loaded');
     }
     updateUIWithTranslations(true);
 
@@ -210,6 +219,9 @@ export function mountWhenReady(mountFn) {
         if (isNavigatorTransitioning()) return;
         mountFn().catch((err) => {
             console.error('Error bootstrapping route:', err);
+            if (typeof window !== 'undefined' && !window.__APP_LOADED_STATUS__) {
+                window.__REPORT_INIT_FAILURE__?.(err, 'Route bootstrap failed');
+            }
         });
     };
     if (document.readyState === 'loading') {

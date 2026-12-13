@@ -7,10 +7,10 @@
     height: 100%;
     background-color: $bg-app;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     z-index: $z-index-load-failure;
-    padding: 20px;
+    padding: $spacing-xl;
     box-sizing: border-box;
     overflow-y: auto;
 
@@ -18,19 +18,46 @@
         background-color: $bg-surface-primary;
         border: 1px solid $border-primary;
         border-radius: $shape-corner-xl;
-        padding: 30px;
-        max-width: 500px;
+        padding: $spacing-xl;
+        max-width: $modal-width-standard;
         width: 100%;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        margin: auto 0;
+        box-shadow: $elevation-4;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: $spacing-lg;
         text-align: center;
         backdrop-filter: blur(10px);
 
         @media (max-width: $breakpoint-modal) {
-            padding: 20px;
+            padding: $spacing-lg;
+        }
+    }
+
+    .load-failure-recovered-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: $spacing-md;
+        padding: $spacing-sm $spacing-md;
+        border-radius: $card-radius;
+        background-color: $color-success-soft;
+        border: 1px solid $color-success;
+        color: $text-primary;
+        text-align: left;
+        font-size: $font-size-sm;
+
+        .load-failure-recovered-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .load-failure-dismiss-btn {
+            flex: 0 0 auto;
+            padding: $spacing-xs $spacing-md;
+            font-size: $font-size-xs;
         }
     }
 
@@ -43,31 +70,146 @@
         .load-failure-icon-container {
             width: 64px;
             height: 64px;
-            border-radius: 50%;
-            background-color: color-mix(in srgb, #{$color-danger} 10%, transparent);
+            border-radius: $shape-corner-full;
+            background-color: $color-danger-soft;
+            color: $color-danger;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: $spacing-sm;
+            margin-bottom: $spacing-xs;
+        }
 
-            svg {
-                width: 32px;
-                height: 32px;
-            }
+        .load-failure-icon {
+            width: 32px;
+            height: 32px;
+            fill: currentColor;
+            display: none;
         }
 
         h1 {
-            font-size: 22px;
+            font-size: $font-size-2xl;
             font-weight: $font-weight-bold;
             color: $text-primary;
             margin: 0;
         }
 
         p {
-            font-size: 14px;
+            font-size: $font-size-base;
             color: $text-secondary;
             margin: 0;
             line-height: 1.5;
+        }
+    }
+
+    .load-failure-icon--crash,
+    .load-failure-icon--slow,
+    .load-failure-icon--offline {
+        display: none;
+    }
+
+    &[data-state="crash"] {
+        .load-failure-icon--crash {
+            display: block;
+        }
+
+        .load-failure-actions .load-failure-reload-btn {
+            background-color: transparent;
+            border: 1px solid $border-primary;
+            color: $text-primary;
+
+            &:hover {
+                background-color: $bg-surface-secondary;
+            }
+        }
+    }
+
+    &[data-state="slow"] {
+        .load-failure-icon-container {
+            background-color: $color-info-soft;
+            color: $color-info;
+        }
+
+        .load-failure-icon--slow {
+            display: block;
+        }
+
+        .load-failure-details-section,
+        .load-failure-action-btn,
+        .load-failure-troubleshooting {
+            display: none;
+        }
+    }
+
+    &[data-state="offline"] {
+        .load-failure-icon-container {
+            background-color: $color-warning-soft;
+            color: $color-warning;
+        }
+
+        .load-failure-icon--offline {
+            display: block;
+        }
+
+        .load-failure-details-section,
+        .load-failure-wait-btn,
+        .load-failure-action-btn,
+        .load-failure-troubleshooting {
+            display: none;
+        }
+    }
+
+    &[data-state="timeout"] {
+        .load-failure-icon-container {
+            background-color: $color-warning-soft;
+            color: $color-warning;
+        }
+
+        .load-failure-icon--slow {
+            display: block;
+        }
+
+        .load-failure-wait-btn {
+            display: none;
+        }
+
+        .load-failure-actions .load-failure-action-btn {
+            background-color: transparent;
+            border: 1px solid $border-primary;
+            color: $text-primary;
+
+            &:hover {
+                background-color: $bg-surface-secondary;
+            }
+        }
+    }
+
+    .load-failure-wait-btn,
+    .load-failure-cancel-report-btn {
+        display: none;
+    }
+
+    &[data-state="slow"]:not([data-reporting="true"]) .load-failure-wait-btn {
+        display: inline-flex;
+    }
+
+    &[data-reporting="true"] {
+        .load-failure-wait-btn,
+        .load-failure-reload-btn {
+            display: none;
+        }
+
+        .load-failure-cancel-report-btn {
+            display: inline-flex;
+        }
+
+        .load-failure-actions .load-failure-action-btn {
+            background-color: $accent-primary;
+            border: none;
+            color: $text-on-accent;
+
+            &:hover {
+                background-color: $accent-primary-hover;
+            }
         }
     }
 
@@ -79,7 +221,7 @@
             background: none;
             border: none;
             color: $accent-primary;
-            font-size: 14px;
+            font-size: $font-size-base;
             font-weight: $font-weight-semibold;
             cursor: pointer;
             padding: $spacing-sm 0;
@@ -94,8 +236,10 @@
             }
 
             .chevron-icon {
+                width: 12px;
+                height: 12px;
+                fill: currentColor;
                 transition: transform $duration-fast $ease-smooth;
-                font-size: 10px;
             }
 
             &.is-active .chevron-icon {
@@ -104,26 +248,27 @@
         }
 
         .load-failure-details {
-            margin-top: 10px;
+            margin-top: $spacing-sm;
             background-color: $bg-surface-secondary;
             border: 1px solid $border-secondary;
             border-radius: $card-radius;
             padding: $spacing-md;
             font-family: monospace;
-            font-size: 12px;
+            font-size: $font-size-xs;
             max-height: 150px;
             overflow-y: auto;
-            white-space: pre-wrap;
-            word-break: break-all;
 
             .error-meta {
                 margin-bottom: $spacing-sm;
                 color: $text-primary;
+                word-break: break-word;
             }
 
             pre {
                 margin: 0;
                 color: $text-secondary;
+                white-space: pre-wrap;
+                word-break: break-word;
             }
         }
     }
@@ -137,9 +282,8 @@
         flex-direction: column;
         gap: $spacing-md;
 
-        h2,
-        h3 {
-            font-size: 16px;
+        h2 {
+            font-size: $font-size-lg;
             font-weight: $font-weight-semibold;
             color: $text-primary;
             margin: 0 0 $spacing-xs 0;
@@ -148,22 +292,22 @@
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: $spacing-xs;
             width: 100%;
         }
 
         .input-label {
-            font-size: 12px;
+            font-size: $font-size-xs;
             font-weight: $font-weight-medium;
             color: $text-secondary;
         }
 
         .input-style {
             width: 100%;
-            padding: 10px 14px;
+            padding: $spacing-sm $spacing-md;
             border: 1px solid $border-primary;
             border-radius: $card-radius;
-            font-size: 14px;
+            font-size: $font-size-base;
             background-color: $bg-surface-secondary;
             color: $text-primary;
             box-sizing: border-box;
@@ -181,7 +325,7 @@
 
         .input-error-msg {
             color: $color-danger;
-            font-size: 12px;
+            font-size: $font-size-xs;
             font-weight: $font-weight-medium;
         }
 
@@ -191,7 +335,7 @@
             gap: $spacing-sm;
             cursor: pointer;
             user-select: none;
-            font-size: 12px;
+            font-size: $font-size-xs;
             color: $text-secondary;
 
             input[type="checkbox"] {
@@ -203,16 +347,41 @@
         }
     }
 
+    .load-failure-report-status {
+        padding: $spacing-sm $spacing-md;
+        border-radius: $card-radius;
+        font-size: $font-size-sm;
+        text-align: left;
+        border: 1px solid $border-secondary;
+        background-color: $bg-surface-secondary;
+        color: $text-primary;
+
+        &[data-status="success"] {
+            background-color: $color-success-soft;
+            border-color: $color-success;
+        }
+
+        &[data-status="error"] {
+            background-color: $color-danger-soft;
+            border-color: $color-danger;
+        }
+    }
+
     .load-failure-actions {
         display: flex;
         gap: $spacing-md;
         width: 100%;
 
+        @media (max-width: $breakpoint-modal) {
+            flex-wrap: wrap;
+        }
+
         button {
             flex: 1;
+            min-width: $btn-min-width;
             padding: $spacing-md;
             border-radius: $shape-corner-medium;
-            font-size: 14px;
+            font-size: $font-size-base;
             font-weight: $font-weight-semibold;
             cursor: pointer;
             transition: background-color $duration-fast $ease-smooth, transform $duration-instant $ease-smooth;
@@ -249,8 +418,74 @@
         }
     }
 
-    .compatibility-notice-text {
-        flex: 1;
-        min-width: 0;
+    .load-failure-troubleshooting {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-md;
+        border-top: 1px solid $border-secondary;
+        padding-top: $spacing-md;
+    }
+
+    .load-failure-troubleshooting-links {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-lg;
+        flex-wrap: wrap;
+    }
+
+    .load-failure-link-btn {
+        background: none;
+        border: none;
+        padding: $spacing-xs 0;
+        color: $text-secondary;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-medium;
+        cursor: pointer;
+        text-decoration: underline;
+        transition: color $duration-fast $ease-smooth;
+
+        &:hover {
+            color: $text-primary;
+        }
+
+        &--danger {
+            color: $color-danger;
+
+            &:hover {
+                color: $color-danger;
+                opacity: 0.85;
+            }
+        }
+    }
+
+    .load-failure-reset-confirm {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-sm;
+        padding: $spacing-md;
+        border-radius: $card-radius;
+        background-color: $color-danger-soft;
+        border: 1px solid $border-danger;
+        text-align: left;
+
+        .load-failure-reset-warning {
+            margin: 0;
+            font-size: $font-size-xs;
+            color: $text-primary;
+            line-height: 1.4;
+        }
+
+        .load-failure-reset-confirm-actions {
+            display: flex;
+            gap: $spacing-sm;
+
+            button {
+                flex: 1;
+                padding: $spacing-xs $spacing-md;
+                border-radius: $shape-corner-small;
+                font-size: $font-size-xs;
+            }
+        }
     }
 }

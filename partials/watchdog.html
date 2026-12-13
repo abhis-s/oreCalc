@@ -190,64 +190,88 @@
             }
         }
 
-        function triggerSelfHealingChunkReload() {
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        function isModuleChunkMessage(msg) {
+            if (typeof msg !== 'string') return false;
+            return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg);
+        }
+
+        function isOptionalScriptUrl(url) {
+            return /\/workbox-window\.js(?:$|\?)|\/qr-code-styling\.js(?:$|\?)/i.test(String(url || ''));
+        }
+
+        function isSameOriginUrl(url) {
+            if (!url || typeof url !== 'string') return false;
+            try {
+                var baseOrigin = new URL(window.location.href).origin;
+                return new URL(url, window.location.href).origin === baseOrigin;
+            } catch (_) {
                 return false;
+            }
+        }
+
+        function isOfflineNow() {
+            return typeof navigator !== 'undefined' && navigator.onLine === false;
+        }
+
+        function isNetworkFetchMessage(msg) {
+            return /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(String(msg || ''));
+        }
+
+        function purgeCachesAndReload(options) {
+            var cacheBust = Boolean(options && options.cacheBust);
+            var cleanupTasks = [];
+
+            // Purge CacheStorage caches
+            if ('caches' in window && window.caches) {
+                cleanupTasks.push(
+                    caches.keys().then(function (names) {
+                        return Promise.all(names.map(function (name) { return caches.delete(name); }));
+                    }).catch(function () {})
+                );
+            }
+
+            // Unregister all Service Workers
+            if ('serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+                cleanupTasks.push(
+                    navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                        return Promise.all(registrations.map(function (reg) { return reg.unregister(); }));
+                    }).catch(function () {})
+                );
+            }
+
+            var reloadOnce = false;
+            var doReload = function () {
+                if (reloadOnce) return;
+                reloadOnce = true;
+                if (cacheBust) {
+                    try {
+                        var url = new URL(window.location.href);
+                        url.searchParams.set('reload', String(Date.now()));
+                        window.location.href = url.toString();
+                        return;
+                    } catch (_) {}
+                }
+                try {
+                    window.location.reload();
+                } catch (_) {}
+            };
+            setTimeout(doReload, 1500);
+            Promise.all(cleanupTasks).then(doReload, doReload);
+        }
+
+        function triggerSelfHealingChunkReload() {
+            if (isOfflineNow()) {
+                return false;
+            }
+            if (didScheduleAutoReload) {
+                return true;
             }
             if (!claimAutoReloadSlot(15000)) {
                 return false;
             }
-            var now = Date.now();
-
-            // Purge browser CacheStorage (clears cached 404 responses & stale JS chunks)
-            if (window.caches) {
-                try {
-                    caches.keys().then(function (names) {
-                        names.forEach(function (name) { caches.delete(name); });
-                    });
-                } catch (e) {}
-            }
-
-            // Unregister active Service Workers to clear stale network proxies
-            if ('serviceWorker' in navigator) {
-                try {
-                    navigator.serviceWorker.getRegistrations().then(function (regs) {
-                        regs.forEach(function (r) { r.unregister(); });
-                    });
-                } catch (e) {}
-            }
-
-            // Hard cache-busting reload
-            setTimeout(function () {
-                var url = new URL(window.location.href);
-                url.searchParams.set('reload', now.toString());
-                window.location.href = url.toString();
-            }, 150);
+            purgeCachesAndReload({ cacheBust: true });
             return true;
         }
-
-        window.addEventListener('error', function (event) {
-            if (event && event.message) {
-                var isModuleError = /Load failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(event.message);
-                if (isModuleError && triggerSelfHealingChunkReload()) {
-                    return;
-                }
-                reportClientError(event.message, event.filename, event.lineno, event.colno, event.error ? event.error.stack : '');
-            }
-        });
-
-        window.addEventListener('unhandledrejection', function (event) {
-            if (event && event.reason) {
-                var reason = event.reason;
-                var msg = reason.message || String(reason);
-                var isModuleError = /Load failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg);
-                if (isModuleError && triggerSelfHealingChunkReload()) {
-                    return;
-                }
-                var stack = reason.stack || '';
-                reportClientError('Unhandled Promise Rejection: ' + msg, '', 0, 0, stack);
-            }
-        });
 
         var origConsoleError = console.error;
         console.error = function () {
@@ -258,8 +282,7 @@
                     return (a && typeof a === 'object') ? (a.message || String(a)) : String(a);
                 }).join(' ');
 
-                var isModuleError = /Load failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg);
-                if (isModuleError && triggerSelfHealingChunkReload()) {
+                if (isModuleChunkMessage(msg) && triggerSelfHealingChunkReload()) {
                     return;
                 }
 
@@ -297,118 +320,356 @@
             });
         }
 
+        var OFFLINE_GRACE_MS = 5000;
+        var SLOW_THRESHOLD_MS = 10000;
+        var TIMEOUT_THRESHOLD_MS = 30000;
+        var TOTAL_TIMEOUT_THRESHOLD_MS = 60000;
+        var STATE_PRIORITY = { slow: 1, offline: 2, timeout: 3, crash: 4 };
+
         var appLoaded = false;
+        var bootStage = 'html-parsed';
+        var seenBootStages = { 'html-parsed': true };
         var initializationError = null;
+        var currentScreenMode = null;
+        var slowDismissed = false;
+        var offlineResourceFailed = false;
+        var pendingFailureScreen = null;
+        var hasPendingDomListener = false;
+        var watchdogTimer = null;
+        var stageVisibleElapsedMs = 0;
+        var totalVisibleElapsedMs = 0;
+        var visibleSince = null;
+
+        var MODE_COPY_FALLBACKS = {
+            slow: {
+                titleKey: 'errors.loadSlowTitle',
+                messageKey: 'errors.loadSlowMessage',
+                titleCopyKey: 'slow.title',
+                messageCopyKey: 'slow.message',
+                title: 'Taking Longer Than Usual',
+                message: 'Your connection appears slow. ClashCalc is still loading in the background.'
+            },
+            offline: {
+                titleKey: 'errors.loadOfflineTitle',
+                messageKey: 'errors.loadOfflineMessage',
+                titleCopyKey: 'offline.title',
+                messageCopyKey: 'offline.message',
+                title: 'No Internet Connection',
+                message: 'You appear to be offline. ClashCalc will retry automatically once your connection returns.'
+            },
+            timeout: {
+                titleKey: 'errors.loadTimeoutTitle',
+                messageKey: 'errors.loadTimeoutMessage',
+                titleCopyKey: 'timeout.title',
+                messageCopyKey: 'timeout.message',
+                title: 'Still Having Trouble Loading',
+                message: 'ClashCalc is still taking too long to respond. Try reloading or clearing the cache.'
+            },
+            crash: {
+                titleKey: 'errors.loadFailureTitle',
+                messageKey: 'errors.loadFailureMessage',
+                titleCopyKey: 'crash.title',
+                messageCopyKey: 'crash.message',
+                title: 'Initialization Failed',
+                message: 'ClashCalc could not start because of a critical error during initialization.'
+            }
+        };
 
         window.__APP_LOADED_STATUS__ = false;
+        window.__APP_BOOT_STAGE__ = bootStage;
 
-        window.resetApplication = function () {
+        function isDocumentVisible() {
+            return typeof document === 'undefined' || document.visibilityState !== 'hidden';
+        }
+
+        visibleSince = isDocumentVisible() ? Date.now() : null;
+
+        function flushVisibleDelta() {
+            if (visibleSince !== null) {
+                var delta = Math.max(0, Date.now() - visibleSince);
+                stageVisibleElapsedMs += delta;
+                totalVisibleElapsedMs += delta;
+                visibleSince = isDocumentVisible() ? Date.now() : null;
+            }
+        }
+
+        function getStageVisibleElapsedMs() {
+            return stageVisibleElapsedMs + (visibleSince !== null ? Math.max(0, Date.now() - visibleSince) : 0);
+        }
+
+        function getTotalVisibleElapsedMs() {
+            return totalVisibleElapsedMs + (visibleSince !== null ? Math.max(0, Date.now() - visibleSince) : 0);
+        }
+
+        function clearWatchdogTimer() {
+            if (watchdogTimer !== null) {
+                clearTimeout(watchdogTimer);
+                watchdogTimer = null;
+            }
+        }
+
+        function readCopyEntry(copyKey, fallbackText) {
+            var copyMap = document.getElementById('load-failure-copy-map');
+            if (copyMap) {
+                var entry = copyMap.querySelector('[data-copy-key="' + copyKey + '"]');
+                if (entry && entry.textContent && entry.textContent.trim()) {
+                    return entry.textContent.trim();
+                }
+            }
+            return fallbackText;
+        }
+
+        function isReportFormOpen() {
+            var screen = document.getElementById('load-failure-screen');
+            var reportForm = document.getElementById('load-failure-report-form');
+            return Boolean(
+                (screen && screen.getAttribute('data-reporting') === 'true') ||
+                (reportForm && !reportForm.hidden && (!reportForm.style || reportForm.style.display !== 'none'))
+            );
+        }
+
+        window.__EMERGENCY_CLEAR_CACHE__ = function () {
             try {
-                localStorage.removeItem('clashCalc_authToken');
-                localStorage.removeItem('clashCalc_username');
-                localStorage.removeItem('clashCalc_avatar');
-                localStorage.removeItem('clashCalc_hasPassword');
-                localStorage.removeItem('oreCalculatorState');
-                localStorage.removeItem('clashCalc_appSettings');
-                localStorage.removeItem('oreCalc_appSettings');
-                localStorage.removeItem('clashCalc_players');
-                localStorage.removeItem('oreCalc_players');
-                localStorage.removeItem('clashCalc_playerTags');
-                localStorage.removeItem('oreCalc_playerTags');
-                localStorage.removeItem('clashCalc_userId');
-                localStorage.removeItem('oreCalc_userId');
-                localStorage.removeItem('clashCalc_SWUpdatedTime');
-                localStorage.removeItem('oreCalc_SWUpdatedTime');
-                localStorage.removeItem('oreCalcSWUpdatedTime');
+                purgeCachesAndReload({ cacheBust: true });
+                return;
+            } catch (e) {
+                console.error('Cache clear failed:', e);
+            }
+            setTimeout(function () {
+                try {
+                    window.location.reload();
+                } catch (_) {}
+            }, 500);
+        };
+
+        window.__EMERGENCY_RESET__ = function () {
+            try {
                 if (typeof sessionStorage !== 'undefined') {
                     sessionStorage.clear();
                 }
 
-                // Remove all player profile keys
+                // Snapshot localStorage keys before deleting all app storage keys
+                var allKeys = [];
                 for (var i = 0; i < localStorage.length; i++) {
                     var key = localStorage.key(i);
-                    if (key && (key.indexOf('oreCalc_player_') === 0 || key.indexOf('clashCalc_player_') === 0)) {
-                        localStorage.removeItem(key);
-                        i--; // Adjust index as key removal shifts array
+                    if (key) allKeys.push(key);
+                }
+                for (var j = 0; j < allKeys.length; j++) {
+                    var pKey = allKeys[j];
+                    if (
+                        pKey.indexOf('clashCalc_') === 0 ||
+                        pKey.indexOf('oreCalc_') === 0 ||
+                        pKey === 'oreCalculatorState' ||
+                        pKey === 'OreCalculatorState' ||
+                        pKey === 'oreCalcUserId' ||
+                        pKey === 'oreCalcSWUpdatedTime'
+                    ) {
+                        localStorage.removeItem(pKey);
                     }
                 }
 
-                var cleanupTasks = [];
-
-                // Purge CacheStorage caches
-                if ('caches' in window) {
-                    cleanupTasks.push(
-                        caches.keys().then(function (names) {
-                            return Promise.all(names.map(function (name) { return caches.delete(name); }));
-                        }).catch(function () {})
-                    );
-                }
-
-                // Unregister all Service Workers
-                if ('serviceWorker' in navigator) {
-                    cleanupTasks.push(
-                        navigator.serviceWorker.getRegistrations().then(function (registrations) {
-                            return Promise.all(registrations.map(function (reg) { return reg.unregister(); }));
-                        }).catch(function () {})
-                    );
-                }
-
-                var reloadOnce = false;
-                var doReload = function () {
-                    if (reloadOnce) return;
-                    reloadOnce = true;
-                    window.location.reload();
-                };
-                setTimeout(doReload, 1500);
-                Promise.all(cleanupTasks).then(doReload, doReload);
+                purgeCachesAndReload({ cacheBust: true });
                 return;
             } catch (e) {
                 console.error('Reset failed:', e);
             }
             setTimeout(function () {
-                window.location.reload();
+                try {
+                    window.location.reload();
+                } catch (_) {}
             }, 500);
         };
 
+        window.resetApplication = window.__EMERGENCY_RESET__;
+
         window.handleChunkError = function (error) {
             if (!error) return false;
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+            if (isOfflineNow()) return false;
             var msg = error.message || error.toString() || '';
-            var isChunk = msg.indexOf('Failed to fetch dynamically imported module') !== -1 ||
-                         msg.indexOf('Importing a module script failed') !== -1 ||
-                         msg.indexOf('error loading dynamically imported module') !== -1;
-            if (isChunk) {
-                if (triggerSelfHealingChunkReload()) {
+            if (isModuleChunkMessage(msg)) {
+                if (didScheduleAutoReload || triggerSelfHealingChunkReload()) {
                     console.warn('Watchdog: Chunk import error handled. Reloading page...');
+                    return true;
                 }
-                return true;
             }
             return false;
         };
 
         function isFailureScreenVisible(screen) {
-            return Boolean(screen && (!screen.hidden || (screen.style.display && screen.style.display !== 'none')));
+            return Boolean(screen && (!screen.hidden || (screen.style && screen.style.display && screen.style.display !== 'none')));
+        }
+
+        function queuePreDomFailureScreen(mode, errorMsg, stackInfo) {
+            if (
+                !pendingFailureScreen ||
+                (STATE_PRIORITY[mode] || 0) >= (STATE_PRIORITY[pendingFailureScreen.mode] || 0)
+            ) {
+                pendingFailureScreen = { mode: mode, errorMsg: errorMsg, stackInfo: stackInfo };
+            }
+            if (!hasPendingDomListener && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+                hasPendingDomListener = true;
+                document.addEventListener('DOMContentLoaded', function onReady() {
+                    document.removeEventListener('DOMContentLoaded', onReady);
+                    hasPendingDomListener = false;
+                    var queued = pendingFailureScreen;
+                    pendingFailureScreen = null;
+                    if (!queued || appLoaded || window.__APP_LOADED_STATUS__) return;
+                    if (queued.mode === 'offline' && !isOfflineNow()) {
+                        if (offlineResourceFailed && !isReportFormOpen()) {
+                            try {
+                                window.location.reload();
+                            } catch (_) {}
+                        }
+                        return;
+                    }
+                    showFailureScreen(queued.mode, queued.errorMsg, queued.stackInfo);
+                });
+            }
+        }
+
+        function showFailureScreen(mode, errorMsg, stackInfo) {
+            if (appLoaded || window.__APP_LOADED_STATUS__) return;
+
+            var screen = document.getElementById('load-failure-screen');
+            if (!screen) {
+                queuePreDomFailureScreen(mode, errorMsg, stackInfo);
+                return;
+            }
+
+            if (currentScreenMode && (STATE_PRIORITY[mode] || 0) < (STATE_PRIORITY[currentScreenMode] || 0)) {
+                return;
+            }
+            if (isReportFormOpen() && mode !== 'crash') {
+                return;
+            }
+
+            currentScreenMode = mode;
+            var meta = MODE_COPY_FALLBACKS[mode] || MODE_COPY_FALLBACKS.crash;
+            screen.setAttribute('data-state', mode);
+
+            var titleEl = document.getElementById('load-failure-title');
+            var messageEl = document.getElementById('load-failure-message');
+            if (titleEl) {
+                titleEl.setAttribute('data-i18n', meta.titleKey);
+                titleEl.textContent = readCopyEntry(meta.titleCopyKey, meta.title);
+            }
+            if (messageEl) {
+                messageEl.setAttribute('data-i18n', meta.messageKey);
+                messageEl.textContent = readCopyEntry(meta.messageCopyKey, meta.message);
+            }
+
+            var msgEl = document.getElementById('load-failure-error-msg');
+            var stackEl = document.getElementById('load-failure-error-stack');
+            if (msgEl) msgEl.textContent = errorMsg || 'Unknown Error';
+            if (stackEl) {
+                stackEl.removeAttribute('data-i18n');
+                var fallbackNoStack = readCopyEntry('details.noStackTrace', 'No stack trace available.');
+                var baseStack = stackInfo || fallbackNoStack;
+                stackEl.textContent = baseStack.indexOf('Boot stage:') === -1
+                    ? baseStack + '\nBoot stage: ' + bootStage
+                    : baseStack;
+            }
+
+            var preloader = document.getElementById('preloader');
+            if (preloader) preloader.style.display = 'none';
+            screen.hidden = false;
+            if (screen.style && screen.style.display === 'none') {
+                screen.style.display = '';
+            }
+
+            if (!isReportFormOpen()) {
+                var primarySelector = mode === 'crash' ? '#load-failure-action-btn' : '#load-failure-reload-btn';
+                var focusTarget = document.querySelector(primarySelector) || screen.querySelector('button:not([hidden])');
+                if (focusTarget && typeof focusTarget.focus === 'function') {
+                    try {
+                        focusTarget.focus();
+                    } catch (_) {}
+                }
+            }
+        }
+
+        function cleanupWatchdogMonitoring() {
+            clearWatchdogTimer();
+            if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+            }
+            window.removeEventListener('online', onOnline);
+            window.removeEventListener('offline', onOffline);
         }
 
         window.__APP_LOADED__ = function () {
             appLoaded = true;
             window.__APP_LOADED_STATUS__ = true;
+            bootStage = 'ready';
+            window.__APP_BOOT_STAGE__ = 'ready';
+            pendingFailureScreen = null;
+            cleanupWatchdogMonitoring();
 
-            // Self-healing recovery: If load failure screen was shown due to network latency, hide it when app finishes loading
             var screen = document.getElementById('load-failure-screen');
             if (isFailureScreenVisible(screen)) {
+                if (isReportFormOpen()) {
+                    var recoveredBanner = document.getElementById('load-failure-recovered-banner');
+                    if (recoveredBanner) {
+                        recoveredBanner.hidden = false;
+                        var a11yStatus = document.getElementById('load-failure-a11y-status');
+                        var bannerTextEl = typeof recoveredBanner.querySelector === 'function'
+                            ? recoveredBanner.querySelector('.load-failure-recovered-text')
+                            : null;
+                        if (a11yStatus) {
+                            a11yStatus.textContent = (bannerTextEl && bannerTextEl.textContent)
+                                ? bannerTextEl.textContent.trim()
+                                : 'ClashCalc finished loading in the background.';
+                        }
+                    }
+                    console.info('Watchdog: Application recovered in background while bug report form was open.');
+                    return;
+                }
                 screen.hidden = true;
-                screen.style.display = 'none';
+                if (screen.style) {
+                    screen.style.display = '';
+                }
+                currentScreenMode = null;
                 console.info('Watchdog: Application successfully recovered and initialized in background.');
             }
         };
 
-        function handleCatastrophicError(error, stack) {
-            if (appLoaded) return;
-            initializationError = { error: error, stack: stack };
+        window.__WATCHDOG_DISMISS_SLOW__ = function () {
+            slowDismissed = true;
+            if (currentScreenMode === 'slow') {
+                currentScreenMode = null;
+            }
+            var screen = document.getElementById('load-failure-screen');
+            if (screen) {
+                screen.hidden = true;
+                if (screen.style) {
+                    screen.style.display = '';
+                }
+            }
+        };
 
-            // Force service worker update on catastrophic failure so it can self-heal
-            if ('serviceWorker' in navigator) {
+        window.__SET_BOOT_STAGE__ = function (stage) {
+            if (appLoaded || window.__APP_LOADED_STATUS__ || initializationError) return;
+            if (!stage || typeof stage !== 'string' || stage === bootStage) return;
+            bootStage = stage;
+            window.__APP_BOOT_STAGE__ = stage;
+            if (!seenBootStages[stage]) {
+                seenBootStages[stage] = true;
+                flushVisibleDelta();
+                stageVisibleElapsedMs = 0;
+                if (isDocumentVisible()) {
+                    visibleSince = Date.now();
+                }
+                checkWatchdogMilestones();
+            }
+        };
+
+        function handleCatastrophicError(error, stack) {
+            if (appLoaded || window.__APP_LOADED_STATUS__ || initializationError) return;
+            initializationError = { error: error, stack: stack };
+            cleanupWatchdogMonitoring();
+
+            // Force service worker update on actual catastrophic crash so it can self-heal
+            if ('serviceWorker' in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
                 navigator.serviceWorker.getRegistration().then(function (reg) {
                     if (reg) {
                         reg.update().catch(function (err) {
@@ -419,74 +680,186 @@
                             reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                         }
                     }
-                });
+                }).catch(function () {});
             }
 
             setTimeout(function () {
                 if (appLoaded || window.__APP_LOADED_STATUS__) return;
-                var screen = document.getElementById('load-failure-screen');
-                var preloader = document.getElementById('preloader');
-                if (screen) {
-                    var msgEl = document.getElementById('load-failure-error-msg');
-                    var stackEl = document.getElementById('load-failure-error-stack');
-                    if (msgEl) msgEl.textContent = error || 'Unknown Error';
-                    if (stackEl) stackEl.textContent = stack || 'No stack trace available.';
-
-                    if (preloader) preloader.style.display = 'none';
-                    screen.hidden = false;
-                    screen.style.display = 'flex';
-                }
+                showFailureScreen('crash', error, stack);
             }, 100);
         }
 
-        // Continuous Background Watchdog Health Poller: Check every 500ms if app initialized in background
-        var backgroundPoller = setInterval(function () {
-            if (appLoaded || window.__APP_LOADED_STATUS__) {
-                var screen = document.getElementById('load-failure-screen');
-                if (isFailureScreenVisible(screen)) {
-                    screen.hidden = true;
-                    screen.style.display = 'none';
+        window.__REPORT_INIT_FAILURE__ = function (err, context) {
+            if (appLoaded || window.__APP_LOADED_STATUS__) return;
+            if (window.handleChunkError && window.handleChunkError(err)) {
+                return;
+            }
+            var msg = 'Initialization failed.';
+            var stack = '';
+            if (typeof err === 'string') {
+                msg = err;
+            } else if (err && typeof err === 'object') {
+                msg = err.message || String(err);
+                stack = err.stack || '';
+            }
+            if (context) {
+                stack = context + (stack ? '\n' + stack : '');
+            }
+            if (isOfflineNow()) {
+                offlineResourceFailed = true;
+                showFailureScreen('offline', msg, stack);
+                return;
+            }
+            handleCatastrophicError(msg, stack);
+        };
+
+        function checkWatchdogMilestones() {
+            clearWatchdogTimer();
+            if (appLoaded || window.__APP_LOADED_STATUS__ || initializationError) return;
+            if (currentScreenMode === 'timeout' || currentScreenMode === 'crash') return;
+            if (!isDocumentVisible()) return;
+
+            var stageElapsed = getStageVisibleElapsedMs();
+            var totalElapsed = getTotalVisibleElapsedMs();
+            var isOffline = isOfflineNow();
+
+            if (isOffline) {
+                if (stageElapsed >= OFFLINE_GRACE_MS) {
+                    if (currentScreenMode !== 'offline') {
+                        showFailureScreen(
+                            'offline',
+                            'Offline: No internet connection detected.',
+                            'Browser reported navigator.onLine === false after ' + stageElapsed + 'ms visible time.'
+                        );
+                    }
+                    return;
                 }
-                clearInterval(backgroundPoller);
+                watchdogTimer = setTimeout(checkWatchdogMilestones, OFFLINE_GRACE_MS - stageElapsed);
+                return;
             }
-        }, 500);
 
-        // Watchdog Hard Timeout: 15 seconds for slow network connections
-        setTimeout(function () {
-            if (!appLoaded && !window.__APP_LOADED_STATUS__ && !initializationError) {
-                handleCatastrophicError('Timeout: Application initialization took too long.', 'Watchdog triggered after 15000ms on slow network connection.');
+            if (currentScreenMode === 'offline') {
+                if (offlineResourceFailed && !isReportFormOpen()) {
+                    try {
+                        window.location.reload();
+                        return;
+                    } catch (_) {}
+                }
+                if (!isReportFormOpen()) {
+                    var screen = document.getElementById('load-failure-screen');
+                    if (screen) {
+                        screen.hidden = true;
+                    }
+                    currentScreenMode = null;
+                }
             }
-        }, 15000);
 
+            if (stageElapsed >= TIMEOUT_THRESHOLD_MS || totalElapsed >= TOTAL_TIMEOUT_THRESHOLD_MS) {
+                showFailureScreen(
+                    'timeout',
+                    'Timeout: Application initialization took too long.',
+                    'Watchdog escalated after ' + stageElapsed + 'ms stage time (' + totalElapsed + 'ms total visible time) without reaching ready.'
+                );
+                return;
+            }
+
+            var nextTimeoutDelay = Math.min(TIMEOUT_THRESHOLD_MS - stageElapsed, TOTAL_TIMEOUT_THRESHOLD_MS - totalElapsed);
+            if (stageElapsed >= SLOW_THRESHOLD_MS) {
+                if (currentScreenMode !== 'slow' && !slowDismissed) {
+                    showFailureScreen(
+                        'slow',
+                        'Slow Connection: Application is still loading.',
+                        'Watchdog slow-network threshold reached after ' + stageElapsed + 'ms visible time.'
+                    );
+                }
+                watchdogTimer = setTimeout(checkWatchdogMilestones, Math.max(0, nextTimeoutDelay));
+                return;
+            }
+
+            var nextSlowDelay = Math.min(SLOW_THRESHOLD_MS - stageElapsed, nextTimeoutDelay);
+            watchdogTimer = setTimeout(checkWatchdogMilestones, Math.max(0, nextSlowDelay));
+        }
+
+        function onVisibilityChange() {
+            if (appLoaded || window.__APP_LOADED_STATUS__ || initializationError) return;
+            if (!isDocumentVisible()) {
+                flushVisibleDelta();
+                visibleSince = null;
+                clearWatchdogTimer();
+            } else {
+                if (visibleSince === null) {
+                    visibleSince = Date.now();
+                }
+                checkWatchdogMilestones();
+            }
+        }
+
+        function onOnline() {
+            if (appLoaded || window.__APP_LOADED_STATUS__) return;
+            if (currentScreenMode === 'offline' || offlineResourceFailed) {
+                if (isReportFormOpen()) return;
+                try {
+                    window.location.reload();
+                } catch (_) {}
+            } else {
+                checkWatchdogMilestones();
+            }
+        }
+
+        function onOffline() {
+            if (appLoaded || window.__APP_LOADED_STATUS__ || initializationError) return;
+            checkWatchdogMilestones();
+        }
+
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+            document.addEventListener('visibilitychange', onVisibilityChange);
+        }
+        window.addEventListener('online', onOnline);
+        window.addEventListener('offline', onOffline);
+        checkWatchdogMilestones();
+
+        // Unified capture-phase error listener (script/link resources, dynamic chunk imports, runtime crashes, telemetry)
         window.addEventListener('error', function (event) {
-            var target = event.target;
+            var target = event && event.target;
             if (target && (target.tagName === 'LINK' || target.tagName === 'SCRIPT')) {
                 var url = target.src || target.href || '';
-                if (url.indexOf('.js') !== -1) {
+                if (url.indexOf('.js') !== -1 && isSameOriginUrl(url) && !isOptionalScriptUrl(url)) {
                     if (triggerSelfHealingChunkReload()) {
                         console.warn('Watchdog: Chunk resource failed to load. Reloading page...');
                         return;
                     }
+                    if (!appLoaded && !window.__APP_LOADED_STATUS__) {
+                        if (isOfflineNow()) {
+                            offlineResourceFailed = true;
+                            showFailureScreen(
+                                'offline',
+                                'Offline: Failed to load application script.',
+                                'Resource failed to load while offline: ' + url
+                            );
+                        } else {
+                            handleCatastrophicError(
+                                'Failed to load application script.',
+                                'Resource failed to load: ' + url
+                            );
+                        }
+                    }
                 }
+                return;
             }
+
+            if (!event || !(event.error || event.message)) return;
 
             var errorMsg = event.error ? event.error.message : event.message;
+            var errorStack = event.error ? event.error.stack : '';
 
-            // If a dynamic import fails (chunk mismatch due to new deployment), reload the page to load fresh assets
-            if (typeof errorMsg === 'string' && (
-                errorMsg.indexOf('Failed to fetch dynamically imported module') !== -1 ||
-                errorMsg.indexOf('Importing a module script failed') !== -1 ||
-                errorMsg.indexOf('error loading dynamically imported module') !== -1
-            )) {
-                if (triggerSelfHealingChunkReload()) {
-                    console.warn('Watchdog: Dynamic import failed. Reloading page...');
-                    return;
-                }
+            if (isModuleChunkMessage(String(errorMsg || '')) && triggerSelfHealingChunkReload()) {
+                console.warn('Watchdog: Dynamic import failed. Reloading page...');
+                return;
             }
 
-            // Only trigger catastrophic failure screen for actual JS execution/runtime errors
-            if (!appLoaded && (event.error || event.message) && (!target || (target.tagName !== 'LINK' && target.tagName !== 'SCRIPT'))) {
-                var errorStack = event.error ? event.error.stack : '';
+            reportClientError(event.message, event.filename, event.lineno, event.colno, errorStack);
+
+            if (!appLoaded && !window.__APP_LOADED_STATUS__) {
                 if (isInjectedClientNoise(errorMsg, event.filename, event.lineno, event.colno, errorStack)) {
                     return;
                 }
@@ -494,24 +867,33 @@
             }
         }, true);
 
+        // Unified unhandledrejection listener
         window.addEventListener('unhandledrejection', function (event) {
-            var errorMsg = event.reason ? (event.reason.message || event.reason || '') : '';
+            if (!event || !event.reason) return;
 
-            // If a dynamic import fails (chunk mismatch due to new deployment), reload the page to load fresh assets
-            if (typeof errorMsg === 'string' && (
-                errorMsg.indexOf('Failed to fetch dynamically imported module') !== -1 ||
-                errorMsg.indexOf('Importing a module script failed') !== -1 ||
-                errorMsg.indexOf('error loading dynamically imported module') !== -1
-            )) {
-                if (triggerSelfHealingChunkReload()) {
-                    console.warn('Watchdog: Dynamic import failed. Reloading page...');
-                    return;
-                }
+            var reason = event.reason;
+            var errorMsg = (typeof reason === 'object' ? reason.message : '') || String(reason);
+            var errorStack = (typeof reason === 'object' && reason.stack) ? reason.stack : '';
+
+            var isModuleError = isModuleChunkMessage(errorMsg);
+            if (isModuleError && triggerSelfHealingChunkReload()) {
+                console.warn('Watchdog: Dynamic import failed. Reloading page...');
+                return;
             }
 
-            if (!appLoaded) {
-                var errorStack = event.reason ? event.reason.stack : '';
+            reportClientError('Unhandled Promise Rejection: ' + errorMsg, '', 0, 0, errorStack);
+
+            if (!appLoaded && !window.__APP_LOADED_STATUS__) {
                 if (isInjectedClientNoise(errorMsg, '', 0, 0, errorStack)) {
+                    return;
+                }
+                if (isOfflineNow() && (isModuleError || isNetworkFetchMessage(errorMsg))) {
+                    offlineResourceFailed = true;
+                    showFailureScreen(
+                        'offline',
+                        'Offline: Failed to load application module.',
+                        errorStack || errorMsg
+                    );
                     return;
                 }
                 handleCatastrophicError(errorMsg || 'Unhandled promise rejection', errorStack);
