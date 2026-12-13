@@ -27,8 +27,8 @@ function applyTimerColor(element, timeLeft) {
 export function updateNavigationBadges() {
     const pwaState = getPwaUpdateState();
     const detectedAtRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('oreCalcUpdateDetectedAt') : null;
-    const hasPending = pwaState === 'waiting' || Boolean(detectedAtRaw);
-    const isInProgress = !hasPending && (pwaState === 'downloading' || pwaState === 'installing');
+    const isInProgress = pwaState === 'downloading' || pwaState === 'installing';
+    const hasPending = !isInProgress && (pwaState === 'waiting' || Boolean(detectedAtRaw));
     const showPopoverRow = hasPending || isInProgress;
 
     const headerAccountBtn = document.getElementById('header-account-btn');

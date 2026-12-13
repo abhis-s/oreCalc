@@ -17,18 +17,19 @@ import { logger } from '../../utils/logger.js';
 
 /** @type {Promise<import('../../core/types.js').ServerResponseResult> | null} */
 let activeRefreshPromise = null;
+let activeRefreshTag = '';
+let activeRefreshErrorToastClaimed = false;
+let activeRefreshSuccessToastClaimed = false;
 let isAutoRefreshInitialized = false;
 
 /**
- * Executes a headless refresh for the active or targeted player tag.
+ * Resolves the active or targeted player tag from explicit argument, URL query parameter,
+ * global saved tags state, or persisted player profiles.
  *
- * @param {Object} [options={}] - Execution options.
- * @param {boolean} [options.background=false] - When true, suppresses user-facing success toasts and non-blocking error popups.
- * @param {boolean} [options.force=false] - When true, bypasses the 10-minute staleness check.
- * @param {string | null} [options.targetTag=null] - Specific player tag to refresh (defaults to active player tag).
- * @returns {Promise<import('../../core/types.js').ServerResponseResult>}
+ * @param {string | null} [targetTag=null] - Specific player tag override.
+ * @returns {string} Normalized player tag (or '' / 'DEFAULT0' if none active).
  */
-export async function refreshActivePlayerData({ background = false, force = false, targetTag = null } = {}) {
+export function resolveActivePlayerTag(targetTag = null) {
     let rawTag = targetTag;
     if (!rawTag) {
         if (typeof window !== 'undefined') {
@@ -45,7 +46,21 @@ export async function refreshActivePlayerData({ background = false, force = fals
             rawTag = saved[0]?.cleanTag;
         }
     }
-    const cleanTag = normalizePlayerTag(rawTag);
+    return normalizePlayerTag(rawTag);
+}
+
+/**
+ * Executes a headless refresh for the active or targeted player tag.
+ *
+ * @param {Object} [options={}] - Execution options.
+ * @param {boolean} [options.background=false] - When true, suppresses user-facing success toasts and non-blocking error popups.
+ * @param {boolean} [options.force=false] - When true, bypasses the 10-minute staleness check.
+ * @param {string | null} [options.targetTag=null] - Specific player tag to refresh (defaults to active player tag).
+ * @param {boolean} [options.suppressSuccessToast=false] - When true, skips the success toast while preserving error feedback.
+ * @returns {Promise<import('../../core/types.js').ServerResponseResult>}
+ */
+export async function refreshActivePlayerData({ background = false, force = false, targetTag = null, suppressSuccessToast = false } = {}) {
+    const cleanTag = resolveActivePlayerTag(targetTag);
 
     if (!cleanTag || cleanTag === 'DEFAULT0') {
         return { success: false, message: translate('alerts.noPlayerToRefresh') || 'No player to refresh', isNetworkError: false };
@@ -55,11 +70,35 @@ export async function refreshActivePlayerData({ background = false, force = fals
         return { success: true, cleanTag, skipped: true };
     }
 
-    if (activeRefreshPromise) {
-        return activeRefreshPromise;
+    if (activeRefreshPromise && activeRefreshTag === cleanTag) {
+        if (background) {
+            return activeRefreshPromise;
+        }
+        const shouldShowError = !activeRefreshErrorToastClaimed;
+        const shouldShowSuccess = !suppressSuccessToast && !activeRefreshSuccessToastClaimed;
+        if (shouldShowError) activeRefreshErrorToastClaimed = true;
+        if (shouldShowSuccess) activeRefreshSuccessToastClaimed = true;
+
+        if (!shouldShowError && !shouldShowSuccess) {
+            return activeRefreshPromise;
+        }
+        return activeRefreshPromise.then((result) => {
+            if (result?.success) {
+                if (shouldShowSuccess) {
+                    showToast(translate('actions.synced'), 'success');
+                }
+            } else if (shouldShowError && result?.errorType !== 'apiErrors.protectedTag') {
+                showApiErrorToast(result?.message || result);
+            }
+            return result;
+        });
     }
 
-    activeRefreshPromise = (async () => {
+    activeRefreshTag = cleanTag;
+    activeRefreshErrorToastClaimed = !background;
+    activeRefreshSuccessToastClaimed = !background && !suppressSuccessToast;
+
+    const refreshPromise = (async () => {
         try {
             startTopProgressBar();
             const result = await loadAndProcessPlayerData(cleanTag, {
@@ -73,7 +112,7 @@ export async function refreshActivePlayerData({ background = false, force = fals
                 if (typeof document !== 'undefined') {
                     document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
                 }
-                if (!background) {
+                if (!background && !suppressSuccessToast) {
                     showToast(translate('actions.synced'), 'success');
                 }
             } else {
@@ -95,10 +134,16 @@ export async function refreshActivePlayerData({ background = false, force = fals
             }
             return { success: false, message: String(error), isNetworkError: true };
         } finally {
-            activeRefreshPromise = null;
+            if (activeRefreshPromise === refreshPromise) {
+                activeRefreshPromise = null;
+                activeRefreshTag = '';
+                activeRefreshErrorToastClaimed = false;
+                activeRefreshSuccessToastClaimed = false;
+            }
         }
     })();
 
+    activeRefreshPromise = refreshPromise;
     return activeRefreshPromise;
 }
 

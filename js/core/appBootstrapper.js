@@ -139,7 +139,7 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     }
 
     initializeHeader();
-    initializePullToRefresh();
+    initializePullToRefresh(lifecycleScope);
     initializeGlobalHaptics();
     initializeViewportHandler();
     initializeTabs();

@@ -1,18 +1,40 @@
 @use '../abstracts/variables' as *;
 
+@mixin ptr-state-tone($tone, $surface-mix: 8%, $glow-alpha: 40%, $scale: null) {
+    .ptr-content {
+        border-color: $tone;
+        background-color: color-mix(in srgb, $bg-surface-secondary #{100% - $surface-mix}, $tone $surface-mix);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 22px color-mix(in srgb, $tone $glow-alpha, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        @if $scale != null {
+            transform: scale($scale);
+        }
+    }
+
+    .ptr-icon-wrapper {
+        background-color: $tone;
+        color: $text-on-accent;
+        @if $scale != null {
+            transform: scale(1.2);
+        }
+    }
+
+    .ptr-label {
+        color: $tone;
+    }
+}
+
 .pull-to-refresh-container {
     position: fixed;
-    top: 0;
+    top: calc(#{$header-height-desktop} + #{$header-top-desktop} + #{$spacing-xs} + env(safe-area-inset-top, 0px));
     left: 50%;
-    transform: translate3d(-50%, -100%, 0);
-    z-index: #{$z-index-layout + 5};
+    transform: translate3d(-50%, -150%, 0);
+    z-index: #{$z-index-layout - 1};
     pointer-events: none;
     display: flex;
     justify-content: center;
     align-items: center;
     width: 100%;
-    max-width: 400px;
-    padding-top: 80px;
+    max-width: $modal-width-compact;
     opacity: 0;
     isolation: isolate;
     transition: none;
@@ -21,40 +43,40 @@
     &.ptr-releasing,
     &.ptr-refreshing,
     &.ptr-resetting {
-        transition: transform 350ms $ease-bounce, opacity $duration-moderate $ease-smooth;
+        transition: transform $duration-moderate $ease-bounce, opacity $duration-moderate $ease-smooth;
     }
 
     .ptr-content {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: $spacing-sm;
         isolation: isolate;
         transform: translateZ(0);
         background-color: color-mix(in srgb, $bg-surface-secondary 95%, $accent-primary 5%);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border: 1px solid color-mix(in srgb, $accent-primary 35%, $border-primary);
+        border: $spacing-hairline solid color-mix(in srgb, $accent-primary 35%, $border-primary);
         border-radius: $shape-corner-full;
-        padding: 9px 20px;
+        padding: $spacing-sm $spacing-lg;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 15px color-mix(in srgb, $accent-primary 20%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-        transition: border-color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth, transform $duration-fast $ease-smooth;
+        transition: border-color $duration-fast $ease-smooth, background-color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth, transform $duration-fast $ease-smooth;
     }
 
     .ptr-icon-wrapper {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 26px;
-        height: 26px;
+        width: $spacing-xl;
+        height: $spacing-xl;
         border-radius: 50%;
-        background-color: var(--accent-soft);
+        background-color: $accent-primary-soft;
         color: $accent-primary;
-        transition: transform $duration-fast $ease-spring, background-color $duration-fast $ease-smooth;
+        transition: transform $duration-fast $ease-spring, background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 
         svg {
-            width: 15px;
-            height: 15px;
-            fill: $accent-primary;
+            width: $spacing-lg;
+            height: $spacing-lg;
+            fill: currentColor;
             transition: transform $duration-instant linear;
         }
     }
@@ -68,46 +90,11 @@
     }
 
     &.ptr-threshold {
-        .ptr-content {
-            border-color: $accent-primary;
-            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 22px color-mix(in srgb, $accent-primary 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-            transform: scale(1.04);
-        }
-
-        .ptr-icon-wrapper {
-            background-color: $accent-primary;
-            transform: scale(1.2);
-
-            svg {
-                fill: $text-on-accent;
-            }
-        }
-
-        .ptr-label {
-            color: $accent-primary;
-        }
+        @include ptr-state-tone($accent-primary, 6%, 45%, 1.04);
     }
 
     &.ptr-stage2 {
-        .ptr-content {
-            border-color: #8b5cf6;
-            background-color: color-mix(in srgb, $bg-surface-secondary 90%, #8b5cf6 10%);
-            box-shadow: 0 14px 40px rgba(139, 92, 246, 0.4), 0 0 25px rgba(139, 92, 246, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            transform: scale(1.08);
-        }
-
-        .ptr-icon-wrapper {
-            background-color: #8b5cf6;
-            transform: scale(1.25);
-
-            svg {
-                fill: $color-white-const;
-            }
-        }
-
-        .ptr-label {
-            color: #a78bfa;
-        }
+        @include ptr-state-tone($accent-tertiary, 10%, 48%, 1.08);
     }
 
     &.ptr-refreshing {
@@ -117,27 +104,59 @@
     }
 
     &.ptr-success {
-        .ptr-content {
-            border-color: #10b981;
-            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(16, 185, 129, 0.4);
-        }
-
-        .ptr-icon-wrapper {
-            background-color: #10b981;
-
-            svg {
-                fill: $color-white-const;
-            }
-        }
-
-        .ptr-label {
-            color: #10b981;
-        }
+        @include ptr-state-tone($color-success, 6%, 40%);
     }
+
+    &.ptr-warning {
+        @include ptr-state-tone($color-warning, 8%, 40%);
+    }
+
+    &.ptr-error {
+        @include ptr-state-tone($color-danger, 8%, 40%);
+    }
+}
+
+.ptr-main-settling {
+    transition: transform $duration-moderate $ease-bounce;
 }
 
 @media (max-width: #{$breakpoint-desktop - 1px}) {
     .pull-to-refresh-container {
-        padding-top: 66px;
+        top: calc(#{$header-height-mobile} + #{$header-top-mobile} + #{$spacing-xs} + env(safe-area-inset-top, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pull-to-refresh-container {
+        &.ptr-releasing,
+        &.ptr-refreshing,
+        &.ptr-resetting {
+            transition: opacity $duration-fast linear;
+        }
+
+        .ptr-content,
+        .ptr-icon-wrapper,
+        .ptr-icon-wrapper svg,
+        .ptr-label {
+            transition: none;
+        }
+
+        &.ptr-threshold,
+        &.ptr-stage2 {
+            .ptr-content,
+            .ptr-icon-wrapper {
+                transform: none;
+            }
+        }
+
+        &.ptr-refreshing {
+            .ptr-icon-wrapper svg {
+                animation: none;
+            }
+        }
+    }
+
+    .ptr-main-settling {
+        transition: none;
     }
 }

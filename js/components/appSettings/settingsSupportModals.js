@@ -9,7 +9,7 @@ import { getAppLastUpdatedDateFormatted } from '../../utils/dateUtils.js';
 
 import { openPrivacyModal } from './settingsLegalModals.js';
 import { submitBugReport } from '../../services/apiService.js';
-import { forceHardCacheBypassReload, getPwaUpdateState } from '../../services/pwaService.js';
+import { applyPendingUpdateOrHardReload, getPwaUpdateState, isPwaReloadInProgress } from '../../services/pwaService.js';
 import { showAlert } from '../../ui/noticeModal.js';
 
 /**
@@ -20,8 +20,9 @@ import { showAlert } from '../../ui/noticeModal.js';
 function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? document.getElementById('bug-report-modal') : null)) {
     if (!modal || typeof document === 'undefined') return;
     const pwaState = getPwaUpdateState();
-    const hasPending = pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt')));
-    const isInProgress = !hasPending && (pwaState === 'downloading' || pwaState === 'installing');
+    const isInProgress = pwaState === 'downloading' || pwaState === 'installing';
+    const hasPending = !isInProgress && (pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt'))));
+    const reloadingNow = isPwaReloadInProgress();
     const box = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-box'));
     const titleEl = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-title'));
     const descEl = /** @type {HTMLElement | null} */ (document.getElementById('support-sw-troubleshoot-desc'));
@@ -39,7 +40,7 @@ function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? 
         setTranslatedText(descEl, 'views.settings.bugReport.updateAvailableDesc');
         iconEl.setAttribute('name', 'update');
         setTranslatedText(labelEl, 'views.settings.bugReport.updateNowLabel');
-        if (resetSWBtn) resetSWBtn.disabled = false;
+        if (resetSWBtn) resetSWBtn.disabled = reloadingNow;
     } else if (isInProgress) {
         setTranslatedText(titleEl, 'status.updateAvailable');
         setTranslatedText(descEl, 'status.updateDownloading');
@@ -51,7 +52,7 @@ function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? 
         setTranslatedText(descEl, 'views.settings.bugReport.swDesc');
         iconEl.setAttribute('name', 'sync');
         setTranslatedText(labelEl, 'views.settings.bugReport.forceUpdateLabel');
-        if (resetSWBtn) resetSWBtn.disabled = false;
+        if (resetSWBtn) resetSWBtn.disabled = reloadingNow;
     }
 }
 
@@ -223,49 +224,27 @@ export function openBugReportModal(initialMode = 'bug', options = {}) {
     if (resetSWBtn) {
         resetSWBtn.onclick = async (e) => {
             e.preventDefault();
-            if (resetSWBtn.disabled) return;
+            if (resetSWBtn.disabled || isPwaReloadInProgress()) return;
 
             const pwaState = getPwaUpdateState();
             if (pwaState === 'downloading' || pwaState === 'installing') return;
 
             resetSWBtn.disabled = true;
-
-            const hasPending = pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt')));
-
-            if (hasPending) {
-                let didTriggerSkipWaiting = false;
-                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-                    const controllerChanged = new Promise((resolve) => {
-                        const timer = setTimeout(resolve, 1500);
-                        navigator.serviceWorker.addEventListener('controllerchange', () => {
-                            clearTimeout(timer);
-                            resolve(undefined);
-                        }, { once: true });
-                    });
-                    try {
-                        const reg = await navigator.serviceWorker.getRegistration();
-                        if (reg?.waiting) {
-                            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-                            didTriggerSkipWaiting = true;
-                        } else if (typeof window !== 'undefined' && window.__WB__) {
-                            window.__WB__.messageSkipWaiting();
-                            didTriggerSkipWaiting = true;
-                        }
-                    } catch (err) {
-                        logger.error('Failed to notify waiting service worker:', err);
-                    }
-                    if (didTriggerSkipWaiting) {
-                        await controllerChanged;
-                    }
+            let didFail = false;
+            try {
+                await applyPendingUpdateOrHardReload();
+            } catch (err) {
+                didFail = true;
+                logger.error('Failed to apply update or hard reload:', err);
+            } finally {
+                if (didFail) {
+                    syncTroubleshootUpdateState();
+                } else {
+                    setTimeout(() => {
+                        syncTroubleshootUpdateState();
+                    }, 2500);
                 }
-                try {
-                    sessionStorage.removeItem('oreCalcUpdateDetectedAt');
-                } catch (_) {}
-                window.location.reload();
-                return;
             }
-
-            await forceHardCacheBypassReload();
         };
     }
 

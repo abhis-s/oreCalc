@@ -289,7 +289,7 @@ function cleanupTransientReloadParam() {
  * same-origin page/assets to overwrite HTTP disk cache, and performs a cache-busted reload.
  * @returns {Promise<void>}
  */
-export async function forceHardCacheBypassReload() {
+async function forceHardCacheBypassReload() {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
         try {
             const registrations = await navigator.serviceWorker.getRegistrations();
@@ -351,6 +351,76 @@ export async function forceHardCacheBypassReload() {
             window.location.reload();
         }
     }
+}
+
+/** @type {Promise<void> | null} */
+let activeReloadPromise = null;
+
+/**
+ * Returns true if a Service Worker update activation or cache-bypass reload is currently in flight.
+ * @returns {boolean}
+ */
+export function isPwaReloadInProgress() {
+    return activeReloadPromise !== null;
+}
+
+/**
+ * Activates a pending waiting Service Worker update if present, or falls back
+ * to unregistering Service Workers, clearing Cache Storage, and performing a cache-busted reload.
+ * @returns {Promise<void>}
+ */
+export function applyPendingUpdateOrHardReload() {
+    if (activeReloadPromise) {
+        return activeReloadPromise;
+    }
+
+    activeReloadPromise = (async () => {
+        const pwaState = getPwaUpdateState();
+        const hasDetectedUpdate = Boolean(safeSessionGet('oreCalcUpdateDetectedAt'));
+
+        if (pwaState === 'waiting' || hasDetectedUpdate) {
+            let reg = null;
+            if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistration === 'function') {
+                try {
+                    reg = await navigator.serviceWorker.getRegistration();
+                } catch (err) {
+                    logger.error('Failed to inspect service worker registration:', err);
+                }
+            }
+
+            if (reg?.waiting) {
+                let didControllerChange = false;
+                const controllerChanged = new Promise((resolve) => {
+                    const timer = setTimeout(resolve, 1500);
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        didControllerChange = true;
+                        clearTimeout(timer);
+                        resolve(undefined);
+                    }, { once: true });
+                });
+                try {
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    await controllerChanged;
+                } catch (err) {
+                    logger.error('Failed to notify waiting service worker:', err);
+                }
+                safeSessionRemove('oreCalcUpdateDetectedAt');
+                setPwaUpdateState('idle');
+                if (!(didControllerChange && typeof window !== 'undefined' && window.__WB__)) {
+                    if (typeof window !== 'undefined' && window.location?.reload) {
+                        window.location.reload();
+                    }
+                }
+                return;
+            }
+        }
+
+        await forceHardCacheBypassReload();
+    })().finally(() => {
+        activeReloadPromise = null;
+    });
+
+    return activeReloadPromise;
 }
 
 /**

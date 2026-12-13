@@ -333,6 +333,24 @@ function scanCodebaseKeys(files, enKeysMap) {
                 }
             }
         }
+
+        // F. Match explicit i18n key object properties across stripped production JS (supports multiline & backticks)
+        const isTestFile = filePath.includes('/tests/') || filePath.includes('\\tests\\');
+        if (!isTestFile && filePath.endsWith('.js')) {
+            const strippedJs = content.replace(
+                /\/\*[\s\S]*?\*\/|\/\/.*$|(['"`])(?:\\.|(?!\1)[^\\])*\1/gm,
+                (m, quote) => (quote ? m : ' ')
+            );
+            const propKeyMatches = strippedJs.matchAll(
+                /\b(?:label|toast|title|message|desc|description|i18n|okBtn|cancelBtn|confirmBtn|placeholder|subtitle|tooltip|ariaLabel)Key\s*:\s*(['"`])([a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+)\1/g
+            );
+            for (const match of propKeyMatches) {
+                const k = match[2];
+                if (k && k !== 'key.name' && !k.endsWith('.') && !/\.(css|js|png|html|svg|json|webp|avif)$/i.test(k)) {
+                    usedKeysInCode.add(k);
+                }
+            }
+        }
     }
 
     return { usedKeysInCode, dynamicPatterns, errors };
