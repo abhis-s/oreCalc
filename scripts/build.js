@@ -23,7 +23,6 @@ const { execFileSync, execSync } = require('child_process');
 const esbuild = require('esbuild');
 const { replaceInFile } = require('replace-in-file');
 
-const { optimizeImages } = require('./build/imageOptimizer.js');
 const { generateLocalizedHtml } = require('./build/htmlLocalizer.js');
 const { generateSitemapXml } = require('./build/sitemapGenerator.js');
 const { loadAndSyncChangelog } = require('./build/changelogParser.js');
@@ -315,7 +314,6 @@ function resolveApiBaseUrl(options = {}) {
  * Orchestrates the production build pipeline.
  *
  * @param {Object} [options={}] - Build execution options.
- * @param {boolean} [options.noCache=false] - Skip reading/writing the local image optimizer disk cache.
  * @param {boolean} [options.dev=false] - Target local development API base URL when PUBLIC_API_BASE_URL is unset.
  * @returns {Promise<void>}
  */
@@ -396,7 +394,6 @@ async function build(options = {}) {
         console.log(`[OK] Injected build parameters (v${appVersion}) into HTML heads.`);
 
         const copyEntries = [
-            { src: 'assets', dest: 'assets' },
             { src: 'js/i18n', dest: 'js/i18n' },
             { src: 'js/data', dest: 'js/data' },
             { src: 'sitemap.xml', dest: 'sitemap.xml' },
@@ -633,9 +630,6 @@ async function build(options = {}) {
         }
         console.log('File copying complete.');
 
-        console.log('\n--- Optimizing images ---');
-        await optimizeImages(distDir, verbose, { noCache: Boolean(options.noCache) });
-
         console.log('\n--- Updating HTML for production ---');
         await replaceInFile({
             files: [path.join(distDir, 'index.html'), path.join(distDir, '**/index.html')],
@@ -679,12 +673,11 @@ async function build(options = {}) {
 }
 
 /**
- * CLI entrypoint parsing cache/mode flags and orchestrating optional full pipeline steps.
+ * CLI entrypoint parsing mode flags and orchestrating optional full pipeline steps.
  *
  * @returns {Promise<void>}
  */
 async function runBuildCli() {
-    const noCache = process.argv.includes('--no-cache') || process.env.IMAGE_OPTIMIZER_CACHE === 'false';
     const runPipeline = process.argv.includes('--pipeline');
     const runDev = process.argv.includes('--dev');
 
@@ -693,7 +686,7 @@ async function runBuildCli() {
         execFileSync(process.execPath, [path.join(projectRoot, 'scripts/validate-i18n.js')], { stdio: 'inherit' });
     }
 
-    await build({ noCache, dev: runDev });
+    await build({ dev: runDev });
 
     if (runPipeline) {
         execSync('pnpm run build:css', { stdio: 'inherit' });

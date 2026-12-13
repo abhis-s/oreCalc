@@ -1,3 +1,5 @@
+const assetManifest = require('./asset-manifest.json');
+
 module.exports = {
     globDirectory: 'dist/',
     globPatterns: [
@@ -16,14 +18,12 @@ module.exports = {
         'js/data/equipment/*.json',
         'js/data/equipmentRecommendations.json',
         'js/data/targets/*.json',
-        'manifest.json',
-        // Both image formats go into the manifest. The service worker (service-worker-src.js)
-        // detects AVIF support at install time and drops the unsupported format before
-        // caching anything — so only ~half the images ever touch the cache.
-        'assets/*.{png,ico,webp,avif}',
-        // Core Visual Game Assets (guarantees 100% offline capability across OreCalc, Hero Journey & Damage Calc)
-        'assets/{equipment,heroes,th,resources,magicItems,avatars,spells,heroJourney}/**/*.{png,webp,avif}'
+        'manifest.json'
     ],
+    // Core visual game assets and root icons are injected from asset-manifest.json.
+    // The service worker (service-worker-src.js) probes AVIF support at install time
+    // and drops the unsupported format before caching anything.
+    additionalManifestEntries: assetManifest.precache || [],
     globIgnores: [
         '**/404.html',
         '**/privacy/**',

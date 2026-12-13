@@ -4,7 +4,7 @@
 
 > **Notice**: ClashCalc was previously hosted at `orecalc.tech`. All player profiles, stored data, and configurations migrate seamlessly to `clashcalc.com`.
 
-![ClashCalc Suite Overview](assets/screenshot_desktop.png)
+![ClashCalc Suite Overview](https://clashcalc.com/assets/screenshot_desktop.png)
 
 A high-performance, privacy-first web application suite engineered for Clash of Clans planning, upgrade forecasting, and tactical attack calculation. Completely ad-free, open-source, and fully functional offline as a Progressive Web App (PWA).
 
@@ -34,15 +34,15 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 
 | Multi-Village Portal (Desktop) | Mobile Responsive Layout |
 | :---: | :---: |
-| ![ClashCalc Desktop Hub](assets/screenshot_desktop.png) | ![ClashCalc Mobile Overview](assets/screenshot_mobile.png) |
+| ![ClashCalc Desktop Hub](https://clashcalc.com/assets/screenshot_desktop.png) | ![ClashCalc Mobile Overview](https://clashcalc.com/assets/screenshot_mobile.png) |
 
-| Ore Calculator & Upgrade Forecasting | Damage Calculator & Cluster Planner |
-| :---: | :---: |
-| ![Ore Calculator Interface](assets/screenshot_ore_calc.png) | ![Damage Calculator Interface](assets/screenshot_damage_calc.png) |
-
-| Hero's Journey Milestone Tracker |
+| Ore Calculator & Upgrade Forecasting |
 | :---: |
-| ![Hero's Journey Interface](assets/screenshot_hero_journey.png) |
+| ![Ore Calculator Interface](https://clashcalc.com/assets/screenshot_ore_calc.png) |
+
+| Hero's Journey Milestone Tracker | Damage Calculator & Cluster Planner |
+| :---: | :---: |
+| ![Hero's Journey Interface](https://clashcalc.com/assets/screenshot_hero_journey.png) | ![Damage Calculator Interface](https://clashcalc.com/assets/screenshot_damage_calc.png) |
 
 </details>
 
@@ -194,7 +194,7 @@ The application is structured into a 4-tier unidirectional dependency architectu
 
 ```text
 OreCalc/
-├── assets/              # Optimized game assets (buildings, equipment, heroes, spells)
+├── asset-manifest.json  # Canonical GCS/Cloud CDN asset manifest & Workbox precache list
 ├── css/                 # Sass design system (palette tokens, components, pages)
 ├── js/
 │   ├── landingApp.js    # Multi-tool landing portal and village switcher

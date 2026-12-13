@@ -156,7 +156,7 @@ self.addEventListener('fetch', event => {
             } catch (_) {}
 
             try {
-                const networkRes = await fetch(targetUrl);
+                const networkRes = await fetch(event.request);
                 if (networkRes) return networkRes;
             } catch (_) {}
 

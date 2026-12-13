@@ -347,7 +347,7 @@ export const incomeData = Object.freeze({
         name: 'Craft Pass',
         type: 'craftPass',
         className: 'craft-pass',
-        iconUrl: 'assets/resources/eventPass.png',
+        iconUrl: 'assets/resources/craftPass.png',
         isSingleEvent: true,
         schedule: craftPassScheduleData,
         cardConfig: {
@@ -363,7 +363,7 @@ export const incomeData = Object.freeze({
         ),
         getResourceMeta: (state) => ({
             icon: state.income?.craftPass?.craftPass
-                ? 'assets/resources/eventPass.png'
+                ? 'assets/resources/craftPass.png'
                 : 'assets/resources/eventPassSilver.png',
             text: state.income?.craftPass?.craftPass
                 ? getCostString(state, 'craftPass')

@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '../..');
+const assetManifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'asset-manifest.json'), 'utf8'));
+const manifestAssets = new Set([
+    ...(Array.isArray(assetManifest.originals) ? assetManifest.originals : []),
+    ...Object.values(assetManifest.outputs || {}).flat()
+]);
 
 describe('Native HTMLDialogElement Overlay Architecture', () => {
     describe('HTML Partial Templates Verification', () => {
@@ -179,14 +184,14 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
                     assert.ok(hrefMatch, `${relPath}: ${linkTag}`);
                     const hrefVal = hrefMatch[1];
                     assert.ok(hrefVal.startsWith('/assets/'), `${relPath}: ${hrefVal}`);
-                    assert.ok(fs.existsSync(path.join(projectRoot, hrefVal)), `${relPath}: ${hrefVal}`);
+                    assert.ok(manifestAssets.has(hrefVal.replace(/^\/+/, '')), `${relPath}: ${hrefVal}`);
                 }
 
                 const ogImageMatch = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i);
                 if (ogImageMatch) {
                     const ogUrl = ogImageMatch[1];
-                    const assetRel = ogUrl.replace(/^https:\/\/clashcalc\.com/, '');
-                    assert.ok(fs.existsSync(path.join(projectRoot, assetRel)), `${relPath}: ${ogUrl}`);
+                    const assetRel = ogUrl.replace(/^https:\/\/clashcalc\.com/, '').replace(/^\/+/, '');
+                    assert.ok(manifestAssets.has(assetRel), `${relPath}: ${ogUrl}`);
                 }
             }
         });
@@ -248,7 +253,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
                 let results = [];
                 for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                     const full = path.join(dir, entry.name);
-                    if (entry.isDirectory() && !['node_modules', 'dist', '.git', '.gemini', 'scratch'].includes(entry.name)) {
+                    if (entry.isDirectory() && !['node_modules', 'dist', '.git', '.gemini', '.cache', 'scratch'].includes(entry.name)) {
                         results.push(...scanHtmlFiles(full));
                     } else if (entry.name.endsWith('.html')) {
                         results.push(full);
@@ -277,12 +282,12 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
             );
         });
 
-        test('All static asset paths in JavaScript modules physically exist on disk', () => {
+        test('All static asset paths in JavaScript modules exist in asset-manifest.json', () => {
             const scanJsFiles = (dir) => {
                 let results = [];
                 for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                     const full = path.join(dir, entry.name);
-                    if (entry.isDirectory() && !['node_modules', 'dist', '.git', '.gemini', 'scratch'].includes(entry.name)) {
+                    if (entry.isDirectory() && !['node_modules', 'dist', '.git', '.gemini', '.cache', 'scratch'].includes(entry.name)) {
                         results.push(...scanJsFiles(full));
                     } else if (entry.name.endsWith('.js')) {
                         results.push(full);
@@ -303,8 +308,8 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
                     if (raw.includes('${') || raw.includes('http')) continue;
                     const clean = raw.startsWith('/') ? raw.slice(1) : raw;
                     const assetPath = clean.split('?')[0].split('#')[0];
-                    if (!fs.existsSync(path.join(projectRoot, assetPath))) {
-                        missing.push(`${rel}: "${raw}" -> ${assetPath} not found`);
+                    if (!manifestAssets.has(assetPath)) {
+                        missing.push(`${rel}: "${raw}" -> ${assetPath} not found in asset-manifest.json`);
                     }
                 }
             }
@@ -358,8 +363,7 @@ describe('Native HTMLDialogElement Overlay Architecture', () => {
                 const icon512 = shortcut.icons.find(i => i.sizes === '512x512');
                 assert.ok(icon512, `${shortcut.name} 512x512`);
 
-                const fullPath = path.join(projectRoot, icon512.src);
-                assert.ok(fs.existsSync(fullPath), `${shortcut.name}: ${icon512.src}`);
+                assert.ok(manifestAssets.has(icon512.src.replace(/^\/+/, '')), `${shortcut.name}: ${icon512.src}`);
             }
         });
     });

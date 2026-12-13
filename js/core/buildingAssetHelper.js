@@ -40,6 +40,10 @@ export function getBuildingAssetUrl(buildingKey, level = 1) {
     const maxLvl = def.maxLevel || 1;
     const clampedLevel = Math.max(1, Math.min(Math.floor(Number(level) || 1), maxLvl));
 
+    if (buildingKey === 'town_hall') {
+        return `/assets/th/th${clampedLevel}.png`;
+    }
+
     if (def.subCategory === 'crafted') {
         // Crafted seasonal defenses unlock 4 visual tier models at HP levels 1, 4, 7, and 10.
         // Intermediate levels fall back to the preceding tier anchor level.

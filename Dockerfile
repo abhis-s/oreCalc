@@ -18,8 +18,7 @@ ARG COMMIT_SHA
 ENV TAG_NAME=$TAG_NAME
 ENV COMMIT_SHA=$COMMIT_SHA
 ENV VERBOSE=true
-ENV IMAGE_OPTIMIZER_CACHE=false
-RUN pnpm run build -- --no-cache
+RUN pnpm run build
 
 FROM nginx:stable-alpine
 

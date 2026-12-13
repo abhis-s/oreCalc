@@ -36,7 +36,7 @@ describe('Image Manager & Asset Normalization Suite', () => {
         assert.match(equipMarkup, /<picture class="equip-img">/);
         assert.match(equipMarkup, /type="image\/avif"/);
         assert.match(equipMarkup, /type="image\/webp"/);
-        assert.match(equipMarkup, /src="\/assets\/equipment\/archer_queen\/AQ_giant_arrow-100\.webp"/);
+        assert.match(equipMarkup, /src="\/assets\/equipment\/archer_queen\/AQ_giant_arrow-100\.webp\?v=[0-9a-f]{8}"/);
     });
 
     it('escapes special characters in alt text, class names, and attributes', () => {
@@ -50,7 +50,7 @@ describe('Image Manager & Asset Normalization Suite', () => {
     it('renders standalone img tags for pre-compiled emote WebPs and runtime blob URLs', () => {
         const emoteMarkup = getImage('assets/avatars/emotes/barbarian_laugh-100-static.webp', 'avatar-img', 'thumbnail', 'Emote');
         assert.doesNotMatch(emoteMarkup, /<picture/);
-        assert.match(emoteMarkup, /src="\/assets\/avatars\/emotes\/barbarian_laugh-100-static\.webp"/);
+        assert.match(emoteMarkup, /src="\/assets\/avatars\/emotes\/barbarian_laugh-100-static\.webp\?v=[0-9a-f]{8}"/);
 
         const blobUrl = 'blob:https://clashcalc.com/12345678-1234-1234-1234-123456789abc';
         const blobMarkup = getImage(blobUrl, 'avatar-img', 'thumbnail', 'Animated Emote');

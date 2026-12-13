@@ -22,7 +22,7 @@ function scanDir(dir, filter = () => true) {
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) {
-            if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'cache' || entry.name === '.agents') {
+            if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'cache' || entry.name === '.cache' || entry.name === '.agents') {
                 continue;
             }
             results = results.concat(scanDir(fullPath, filter));
@@ -37,7 +37,7 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
     const candidateFiles = scanDir(projectRoot, f => {
         const rel = path.relative(projectRoot, f).replace(/\\/g, '/');
         const base = path.basename(f);
-        if (base === '.DS_Store' || rel.startsWith('.git/') || rel.startsWith('node_modules/') || rel.startsWith('dist/') || rel.startsWith('scratch/') || rel.startsWith('.agents/')) {
+        if (base === '.DS_Store' || rel.startsWith('.git/') || rel.startsWith('node_modules/') || rel.startsWith('dist/') || rel.startsWith('scratch/') || rel.startsWith('.agents/') || rel.startsWith('.cache/')) {
             return false;
         }
         if (rel === '.env' || rel.endsWith('/.env')) {
@@ -277,7 +277,7 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
         const allImageFiles = scanDir(projectRoot, f => {
             const rel = path.relative(projectRoot, f).replace(/\\/g, '/');
             const base = path.basename(f);
-            if (base === '.DS_Store' || rel.startsWith('.git/') || rel.startsWith('node_modules/') || rel.startsWith('dist/') || rel.startsWith('scratch/') || rel.startsWith('.agents/')) {
+            if (base === '.DS_Store' || rel.startsWith('.git/') || rel.startsWith('node_modules/') || rel.startsWith('dist/') || rel.startsWith('scratch/') || rel.startsWith('.agents/') || rel.startsWith('.cache/')) {
                 return false;
             }
             return imageExtensionRegex.test(f);
@@ -297,7 +297,9 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
 
     test('zero AI-generated, SynthID-watermarked, C2PA-manifested, or generative AI metadata in image assets', () => {
         const assetsDir = path.join(projectRoot, 'assets');
-        const assetFiles = scanDir(assetsDir, f => /\.(png|jpg|jpeg|webp|avif|gif|ico)$/i.test(f));
+        const assetFiles = fs.existsSync(assetsDir)
+            ? scanDir(assetsDir, f => /\.(png|jpg|jpeg|webp|avif|gif|ico)$/i.test(f))
+            : [];
         const violations = [];
 
         const AI_KEYWORDS = [
@@ -368,13 +370,26 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
     });
 
     test('zero orphaned image assets in assets/ directory', () => {
-        const assetsDir = path.join(projectRoot, 'assets');
-        const assetFiles = scanDir(assetsDir, f => /\.(png|jpg|jpeg|webp|avif|gif|ico)$/i.test(f));
+        const manifestPath = path.join(projectRoot, 'asset-manifest.json');
+        const assetManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        const assetEntries = Array.isArray(assetManifest.originals) ? assetManifest.originals : [];
+        assert.ok(assetEntries.length > 0, 'asset-manifest.json originals list must not be empty');
 
         const sourceFiles = scanDir(projectRoot, f => {
             const rel = path.relative(projectRoot, f).replace(/\\/g, '/');
             const base = path.basename(f);
-            if (base === '.DS_Store' || rel.startsWith('.git/') || rel.startsWith('node_modules/') || rel.startsWith('dist/') || rel.startsWith('scratch/') || rel.startsWith('.agents/') || rel.startsWith('tests/')) {
+            if (
+                base === '.DS_Store' ||
+                rel === 'asset-manifest.json' ||
+                rel === 'js/data/assetVersionsData.js' ||
+                rel.startsWith('.git/') ||
+                rel.startsWith('node_modules/') ||
+                rel.startsWith('dist/') ||
+                rel.startsWith('scratch/') ||
+                rel.startsWith('.agents/') ||
+                rel.startsWith('.cache/') ||
+                rel.startsWith('tests/')
+            ) {
                 return false;
             }
             return /\.(js|mjs|cjs|ts|scss|css|html|json|xml|txt)$/.test(f);
@@ -387,11 +402,10 @@ describe('Repository Invariants & Code Hygiene Compliance', () => {
 
         const orphans = [];
 
-        for (const file of assetFiles) {
-            const filename = path.basename(file);
-            const basename = path.parse(file).name;
-            const relFromAssets = path.relative(assetsDir, file).replace(/\\/g, '/');
-            const relFromRoot = path.relative(projectRoot, file).replace(/\\/g, '/');
+        for (const relFromRoot of assetEntries) {
+            const filename = path.basename(relFromRoot);
+            const basename = path.parse(relFromRoot).name;
+            const relFromAssets = relFromRoot.replace(/^assets\//, '');
 
             const isDynamicTH = filename.startsWith('th') && !isNaN(Number(filename.slice(2, -4)));
             const isDynamicBuilding = relFromAssets.startsWith('buildings/') && filename.startsWith('level_');

@@ -3,6 +3,8 @@
  * Centralized registry and helper functions for classic and animated emote avatars.
  */
 
+import { ASSET_VERSIONS } from '../data/assetVersionsData.js';
+
 export const CLASSIC_AVATARS = Object.freeze([
     'archer',
     'builder',
@@ -217,29 +219,43 @@ export const EMOTE_ANIMATION_DURATION_MS = 2417;
 const emoteBlobCache = new Map();
 
 /**
+ * Appends a ?v=<hash> query param from ASSET_VERSIONS to an emote WebP path when available.
+ *
+ * @param {string} url - Emote WebP path.
+ * @returns {string}
+ */
+function appendEmoteVersion(url) {
+    if (!url || url.includes('?')) return url;
+    const versionKey = url.replace(/-(?:100|200)(?:-static)?\.webp$/, '');
+    if (!Object.hasOwn(ASSET_VERSIONS, versionKey)) return url;
+    return `${url}?v=${ASSET_VERSIONS[versionKey]}`;
+}
+
+/**
  * Fetches and caches an animated emote WebP as a Blob so repeated playback never re-downloads over the network.
  *
  * @param {string} animSrc - Canonical URL of the animated WebP asset.
  * @returns {Promise<Blob | null>}
  */
 function fetchEmoteBlob(animSrc) {
-    const cached = emoteBlobCache.get(animSrc);
+    const versionedSrc = appendEmoteVersion(animSrc);
+    const cached = emoteBlobCache.get(versionedSrc);
     if (cached) return cached;
 
-    const promise = fetch(animSrc)
+    const promise = fetch(versionedSrc)
         .then((res) => {
             if (!res.ok) {
-                emoteBlobCache.delete(animSrc);
+                emoteBlobCache.delete(versionedSrc);
                 return null;
             }
             return res.blob();
         })
         .catch(() => {
-            emoteBlobCache.delete(animSrc);
+            emoteBlobCache.delete(versionedSrc);
             return null;
         });
 
-    emoteBlobCache.set(animSrc, promise);
+    emoteBlobCache.set(versionedSrc, promise);
     return promise;
 }
 
@@ -269,11 +285,12 @@ function revokeTrackedBlobUrl(hostEl, imgEl) {
  * @param {string} srcUrl
  */
 function applyAvatarImageSrc(imgEl, srcUrl) {
+    const resolvedSrc = srcUrl.startsWith('blob:') ? srcUrl : appendEmoteVersion(srcUrl);
     const innerImg = imgEl.querySelector?.('img');
     if (innerImg) {
-        innerImg.src = srcUrl;
+        innerImg.src = resolvedSrc;
     } else {
-        imgEl.setAttribute('src', srcUrl);
+        imgEl.setAttribute('src', imgEl.tagName === 'IMG' ? resolvedSrc : srcUrl);
     }
 }
 
@@ -448,8 +465,8 @@ export function stopAvatarAnimation(targetEl, avatar, size = '100') {
     const staticSrc = getAvatarSrc(avatar, { animated: false, size });
     imgEl.setAttribute('src', staticSrc);
     const innerImg = imgEl.querySelector?.('img');
-    if (innerImg) {
-        innerImg.src = staticSrc;
+    if (innerImg && isEmoteAvatar(avatar)) {
+        innerImg.src = appendEmoteVersion(staticSrc);
     }
     revokeTrackedBlobUrl(hostEl, imgEl);
 }

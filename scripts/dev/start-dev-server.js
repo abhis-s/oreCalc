@@ -277,9 +277,11 @@ function createDevServerParams(overrides = {}) {
             path.join(process.cwd(), 'dist'),
             'node_modules',
             'scratch',
-            'tests'
+            'tests',
+            '.cache',
+            '.cache/**'
         ],
-        ignorePattern: /(?:^|[\\/])(dist|node_modules|scratch|tests)(?:[\\/]|$)/,
+        ignorePattern: /(?:^|[\\/])(dist|node_modules|scratch|tests|\.cache)(?:[\\/]|$)/,
         ...overrides,
         middleware: [
         function(req, res, next) {
@@ -300,7 +302,10 @@ function createDevServerParams(overrides = {}) {
             if (langPrefixMatch) {
                 const candidateRel = langPrefixMatch[2].split('?')[0];
                 const potentialAssetPath = path.resolve(process.cwd(), candidateRel);
-                if (isWithinDir(process.cwd(), potentialAssetPath) && fs.existsSync(potentialAssetPath) && fs.statSync(potentialAssetPath).isFile()) {
+                if (
+                    candidateRel.startsWith('assets/') ||
+                    (isWithinDir(process.cwd(), potentialAssetPath) && fs.existsSync(potentialAssetPath) && fs.statSync(potentialAssetPath).isFile())
+                ) {
                     req.url = '/' + langPrefixMatch[2];
                 }
             }
@@ -599,16 +604,105 @@ function createDevServerParams(overrides = {}) {
                 return res.end('Bad Request');
             }
 
-            if (decodedPathname.startsWith('/assets/avatars/emotes/') && decodedPathname.endsWith('.webp')) {
-                const emotesRoot = path.resolve(process.cwd(), 'dist', 'assets', 'avatars', 'emotes');
-                const distEmotePath = path.resolve(process.cwd(), 'dist', decodedPathname.replace(/^\/+/, ''));
-                if (isWithinDir(emotesRoot, distEmotePath) && fs.existsSync(distEmotePath) && fs.statSync(distEmotePath).isFile()) {
-                    res.writeHead(200, {
-                        'Content-Type': 'image/webp',
-                        'Cache-Control': 'public, max-age=3600'
-                    });
-                    return res.end(fs.readFileSync(distEmotePath));
+            if (decodedPathname.startsWith('/assets/')) {
+                const ASSET_MIME_TYPES = {
+                    '.avif': 'image/avif',
+                    '.webp': 'image/webp',
+                    '.png': 'image/png',
+                    '.ico': 'image/x-icon',
+                    '.svg': 'image/svg+xml'
+                };
+                const workspaceRoot = path.resolve(process.cwd());
+                const localAssetsRoot = path.resolve(workspaceRoot, 'assets');
+                const devCacheRoot = path.resolve(workspaceRoot, '.cache', 'assets-dev');
+                const relAsset = decodedPathname.replace(/^\/+assets\/+/, '');
+                const ext = path.extname(relAsset).toLowerCase();
+                const contentType = ASSET_MIME_TYPES[ext] || 'application/octet-stream';
+
+                // 1. Exact local file in assets/ (reject path traversal immediately)
+                const exactLocalPath = path.resolve(localAssetsRoot, relAsset);
+                if (!isWithinDir(localAssetsRoot, exactLocalPath)) {
+                    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+                    return res.end('Bad Request');
                 }
+                if (fs.existsSync(exactLocalPath) && fs.statSync(exactLocalPath).isFile()) {
+                    res.writeHead(200, {
+                        'Content-Type': contentType,
+                        'Cache-Control': 'no-cache'
+                    });
+                    return res.end(fs.readFileSync(exactLocalPath));
+                }
+
+                // 2. Preview brand-new local raw PNGs before running assets:sync
+                if (ext === '.avif' || ext === '.webp') {
+                    const rawPngCandidates = [];
+                    if (relAsset.startsWith('avatars/emotes/')) {
+                        const baseName = relAsset.slice('avatars/emotes/'.length).replace(/-(?:100|200)(?:-static)?\.(?:avif|webp)$/, '');
+                        if (relAsset.includes('-static.')) {
+                            rawPngCandidates.push(`avatars/emotes/static/${baseName}.png`);
+                        }
+                        rawPngCandidates.push(`avatars/emotes/${baseName}.png`);
+                    } else {
+                        const rawRel = relAsset.replace(/(?:-(?:100|200))?\.(?:avif|webp)$/, '.png');
+                        rawPngCandidates.push(rawRel);
+                    }
+                    for (const candidateRel of rawPngCandidates) {
+                        const rawCandidatePath = path.resolve(localAssetsRoot, candidateRel);
+                        if (isWithinDir(localAssetsRoot, rawCandidatePath) && fs.existsSync(rawCandidatePath) && fs.statSync(rawCandidatePath).isFile()) {
+                            res.writeHead(200, {
+                                'Content-Type': 'image/png',
+                                'Cache-Control': 'no-cache'
+                            });
+                            return res.end(fs.readFileSync(rawCandidatePath));
+                        }
+                    }
+                }
+
+                // 3. Cached optimized asset in .cache/assets-dev/ (honoring ?v=<hash> sidecar)
+                const cachedPath = path.resolve(devCacheRoot, relAsset);
+                const versionParam = query ? new URLSearchParams(query.slice(1)).get('v') : null;
+                if (isWithinDir(devCacheRoot, cachedPath) && fs.existsSync(cachedPath) && fs.statSync(cachedPath).isFile()) {
+                    const cachedVersion = fs.existsSync(`${cachedPath}.v`) ? fs.readFileSync(`${cachedPath}.v`, 'utf8').trim() : null;
+                    if (!versionParam || cachedVersion === versionParam) {
+                        res.writeHead(200, {
+                            'Content-Type': contentType,
+                            'Cache-Control': 'public, max-age=3600'
+                        });
+                        return res.end(fs.readFileSync(cachedPath));
+                    }
+                }
+
+                // 4. Write-through proxy fallback to production CDN
+                const upstreamOrigin = process.env.ASSETS_PROXY_ORIGIN || 'https://clashcalc.com';
+                const upstreamUrl = `${upstreamOrigin}${pathname}${query}`;
+                fetch(upstreamUrl)
+                    .then(async (upstreamRes) => {
+                        if (!upstreamRes.ok) {
+                            res.writeHead(upstreamRes.status, { 'Content-Type': 'text/plain; charset=utf-8' });
+                            return res.end('Asset not found');
+                        }
+                        const body = Buffer.from(await upstreamRes.arrayBuffer());
+                        const upstreamType = upstreamRes.headers.get('content-type') || contentType;
+                        if (isWithinDir(devCacheRoot, cachedPath)) {
+                            try {
+                                fs.mkdirSync(path.dirname(cachedPath), { recursive: true });
+                                fs.writeFileSync(cachedPath, body);
+                                if (versionParam) {
+                                    fs.writeFileSync(`${cachedPath}.v`, versionParam, 'utf8');
+                                }
+                            } catch (_) {}
+                        }
+                        res.writeHead(200, {
+                            'Content-Type': upstreamType,
+                            'Cache-Control': 'public, max-age=3600'
+                        });
+                        return res.end(body);
+                    })
+                    .catch(() => {
+                        res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+                        return res.end('Upstream asset fetch failed');
+                    });
+                return;
             }
 
             // Check if the requested path corresponds to an existing static file on disk

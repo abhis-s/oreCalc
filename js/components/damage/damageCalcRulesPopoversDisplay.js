@@ -23,7 +23,7 @@ import {
  */
 function getTownHallPopoverAssetUrl() {
     const thMaxLvl = getDefensesData().town_hall?.maxLevel || MAX_TOWN_HALL;
-    return getBuildingAssetUrl('town_hall', thMaxLvl) || `/assets/buildings/town_hall/level_${thMaxLvl}.png`;
+    return getBuildingAssetUrl('town_hall', thMaxLvl) || `/assets/th/th${thMaxLvl}.png`;
 }
 
 /**

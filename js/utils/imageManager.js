@@ -5,6 +5,21 @@
  */
 
 import { escapeHTML } from './stringUtils.js';
+import { ASSET_VERSIONS } from '../data/assetVersionsData.js';
+
+/**
+ * Appends a ?v=<hash> cache-busting query string when the asset exists in ASSET_VERSIONS.
+ *
+ * @param {string} url - Asset URL path.
+ * @param {string} versionKey - Canonical base path without extension (e.g. "/assets/shiny_ore").
+ * @returns {string}
+ */
+function appendAssetVersion(url, versionKey) {
+    if (!Object.hasOwn(ASSET_VERSIONS, versionKey) || url.includes('?')) {
+        return url;
+    }
+    return `${url}?v=${ASSET_VERSIONS[versionKey]}`;
+}
 
 /**
  * Returns the HTML <picture> markup for a given image source path.
@@ -46,25 +61,17 @@ export function getImage(src, className = '', size = 'standard', alt = '', width
     // Emote assets in assets/avatars/emotes/ are pre-compiled standalone animated and static WebP files
     if (src.includes('assets/avatars/emotes/')) {
         const cleanSrc = src.startsWith('/') ? src : `/${src}`;
-        const safeSrc = escapeHTML(cleanSrc);
+        const versionKey = cleanSrc.replace(/-(?:100|200)(?:-static)?\.webp(?:\?.*)?$/, '');
+        const safeSrc = escapeHTML(appendAssetVersion(cleanSrc, versionKey));
         return `<img src="${safeSrc}" alt="${safeAlt}" class="${safeClass}" width="${imgWidth}" height="${imgHeight}" ${loadingAttr}${priorityAttr} decoding="async" draggable="false">`;
     }
 
-    let base = src;
-    if (src.endsWith('.png') || src.endsWith('.webp') || src.endsWith('.avif')) {
-        base = src.substring(0, src.lastIndexOf('.'));
+    let base = src.split('?')[0];
+    if (base.endsWith('.png') || base.endsWith('.webp') || base.endsWith('.avif')) {
+        base = base.substring(0, base.lastIndexOf('.'));
     }
     if (!base.startsWith('/')) {
         base = `/${base}`;
-    }
-
-    // In local dev run (live-server on port 8080 serving the root directory),
-    // optimized WebP/AVIF copies and resized thumbnails do not exist.
-    // We serve the original raw PNG file directly.
-    const isDev = typeof location !== 'undefined' && location.port === '8080';
-    if (isDev) {
-        const pngUrl = escapeHTML(`${base}.png`);
-        return `<img src="${pngUrl}" alt="${safeAlt}" class="${safeClass}" width="${imgWidth}" height="${imgHeight}" ${loadingAttr}${priorityAttr} decoding="async" draggable="false">`;
     }
 
     // Sub-folder assets (equipment, heroes, guardians, supercharge, etc.) are resized and get suffixes.
@@ -73,8 +80,8 @@ export function getImage(src, className = '', size = 'standard', alt = '', width
 
     const suffix = isSubfolderAsset ? (size === 'thumbnail' ? '-100' : '-200') : '';
 
-    const avifUrl = escapeHTML(`${base}${suffix}.avif`);
-    const webpUrl = escapeHTML(`${base}${suffix}.webp`);
+    const avifUrl = escapeHTML(appendAssetVersion(`${base}${suffix}.avif`, base));
+    const webpUrl = escapeHTML(appendAssetVersion(`${base}${suffix}.webp`, base));
 
     return `<picture class="${safeClass}">
         <source srcset="${avifUrl}" type="image/avif">

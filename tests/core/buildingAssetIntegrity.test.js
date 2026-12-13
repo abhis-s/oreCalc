@@ -9,7 +9,6 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,10 +28,12 @@ await preloadDefensesData();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
-const BUILDINGS_ASSETS_DIR = path.join(REPO_ROOT, 'assets/buildings');
+const ASSET_MANIFEST = JSON.parse(readFileSync(path.join(REPO_ROOT, 'asset-manifest.json'), 'utf8'));
+const MANIFEST_ORIGINALS = Array.isArray(ASSET_MANIFEST.originals) ? ASSET_MANIFEST.originals : [];
+const MANIFEST_SIZES = ASSET_MANIFEST.sizes && typeof ASSET_MANIFEST.sizes === 'object' ? ASSET_MANIFEST.sizes : {};
 
 test('Building Assets - Directory exists for all 31 canonical defenses and structures', () => {
-    assert.ok(fs.existsSync(BUILDINGS_ASSETS_DIR));
+    assert.ok(MANIFEST_ORIGINALS.length > 0);
 
     const buildingEntries = Object.entries(getDefensesData()).filter(([_, d]) => d.category !== 'hero' && d.category !== 'guardian');
     assert.strictEqual(buildingEntries.length, 31);
@@ -40,10 +41,12 @@ test('Building Assets - Directory exists for all 31 canonical defenses and struc
     assert.strictEqual(Object.hasOwn(getDefensesData(), 'walls'), false);
 
     for (const [key] of buildingEntries) {
-        const dirPath = path.join(BUILDINGS_ASSETS_DIR, key);
-        assert.ok(fs.existsSync(dirPath), dirPath);
-        const stat = fs.statSync(dirPath);
-        assert.ok(stat.isDirectory(), key);
+        if (key === 'town_hall') {
+            assert.ok(MANIFEST_ORIGINALS.some(p => p.startsWith('assets/th/th')), 'assets/th/th');
+            continue;
+        }
+        const prefix = `assets/buildings/${key}/`;
+        assert.ok(MANIFEST_ORIGINALS.some(p => p.startsWith(prefix)), prefix);
     }
 });
 
@@ -55,11 +58,9 @@ test('Building Assets - Every level from 1 to maxLevel resolves to a non-zero si
         for (let lvl = 1; lvl <= maxLvl; lvl++) {
             const assetUrl = getBuildingAssetUrl(key, lvl);
             assert.ok(assetUrl, `${key} L${lvl}`);
-            const filePath = path.join(REPO_ROOT, assetUrl.replace(/^\//, ''));
-            assert.ok(fs.existsSync(filePath), `${key} L${lvl}: ${filePath}`);
-
-            const stat = fs.statSync(filePath);
-            assert.ok(stat.size > 0, `${key} L${lvl}: size=${stat.size}`);
+            const assetKey = assetUrl.replace(/^\//, '');
+            const size = MANIFEST_SIZES[assetKey];
+            assert.ok(Number.isFinite(size) && size > 0, `${key} L${lvl}: ${assetKey} size=${size}`);
         }
     }
 });
@@ -86,9 +87,8 @@ test('Hero & Guardian Assets - All hero and guardian assets exist with non-zero 
         assert.ok(getDefensesData()[key], key);
         const url = getBuildingAssetUrl(key, 1);
         assert.ok(url.startsWith('/assets/heroes/'), `${key}: ${url}`);
-        const fullPath = path.join(REPO_ROOT, url.replace(/^\//, ''));
-        assert.ok(fs.existsSync(fullPath), fullPath);
-        assert.ok(fs.statSync(fullPath).size > 0, fullPath);
+        const assetKey = url.replace(/^\//, '');
+        assert.ok(Number.isFinite(MANIFEST_SIZES[assetKey]) && MANIFEST_SIZES[assetKey] > 0, assetKey);
     }
 
     const guardianKeys = ['smasher', 'logger', 'longshot'];
@@ -96,8 +96,7 @@ test('Hero & Guardian Assets - All hero and guardian assets exist with non-zero 
         assert.ok(getDefensesData()[key], key);
         const url = getBuildingAssetUrl(key, 1);
         assert.ok(url.startsWith('/assets/guardians/'), `${key}: ${url}`);
-        const fullPath = path.join(REPO_ROOT, url.replace(/^\//, ''));
-        assert.ok(fs.existsSync(fullPath), fullPath);
-        assert.ok(fs.statSync(fullPath).size > 0, fullPath);
+        const assetKey = url.replace(/^\//, '');
+        assert.ok(Number.isFinite(MANIFEST_SIZES[assetKey]) && MANIFEST_SIZES[assetKey] > 0, assetKey);
     }
 });
