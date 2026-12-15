@@ -69,7 +69,7 @@
     "tests/core/stateManager.test.js": "96c3bd1c0166b084ebab138bd741a0e9048c904de8bb1d5e0089032e66f06de3",
     "tests/core/steppedSlider.test.js": "56906d6b43776f2c4d8be87a6f9fd34ae8a62a3842f85b8a59d4c4b989a7f869",
     "tests/core/stringUtils.test.js": "d2f4c24499322fcddf827a13b1d4fbd092c9ececccbd35b3181aec48030c5de6",
-    "tests/core/svgSpriteIntegrity.test.js": "8e874b85e5048fc1f84514d0656232e14a9dfbc8630d031b159534a966857446",
+    "tests/core/svgSpriteIntegrity.test.js": "6fd705f724bb5358a93950597570a69d76ba379e7b7aefe6793b770510eddb4d",
     "tests/core/tabRouting.test.js": "ded2ac53dae1f3205e019cadb2a7c5338de301904a5679455ff1769e86063f50",
     "tests/core/translator.test.js": "6988be122609d67e339cd3bd2089c750665f1b49319c8e9bab2fdb15115db10b",
     "tests/core/turnstileIntegration.test.js": "545449e4edc807d8cf0ba6d656f166e371b56fdaa057515dd75e2752e31421c6",

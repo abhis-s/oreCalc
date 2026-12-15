@@ -274,7 +274,7 @@ function applyPopoverConfiguration({ applyInitialExpansion = true } = {}) {
                 customPanel.id = `account-popover-panel-${customDef.id}`;
 
                 const safeId = escapeHTML(customDef.id);
-                const icon = escapeHTML(customDef.icon || 'settings-filled');
+                const icon = escapeHTML(customDef.icon || 'settings');
                 const i18nAttr = customDef.i18nKey ? ` data-i18n="${escapeHTML(customDef.i18nKey)}"` : '';
                 const titleText = escapeHTML(customDef.title || customDef.id);
 

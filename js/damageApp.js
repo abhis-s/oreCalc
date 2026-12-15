@@ -27,6 +27,7 @@ import { safeJsonParse } from './utils/jsonUtils.js';
 import { showApiErrorToast } from './ui/toast.js';
 import { fetchPlayerData, isMaintenanceFallbackPayload, saveSinglePlayerData } from './services/apiService.js';
 import './utils/imageManager.js';
+import './utils/svgManager.js';
 import './console.js';
 import { preloadDefensesData } from './data/defenseTargetsData.js';
 import { renderPlayerDropdown } from './components/player/playerDropdownDisplay.js';

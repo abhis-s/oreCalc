@@ -147,7 +147,7 @@ export const APP_ROUTES = Object.freeze([
         showInDrawerDock: false,
         brandLabelKey: 'auth.account',
         brandDefaultLabel: 'Account',
-        brandIcon: 'user-filled',
+        brandIcon: 'user',
         dockLabelKey: null,
         dockDefaultLabel: null,
         dockIconActive: null,

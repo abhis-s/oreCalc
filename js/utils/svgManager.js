@@ -1,10 +1,11 @@
 /**
  * svgManager.js
- * Centralized registry for all SVG icon path data used in the application.
- * Provides a helper to generate <svg><use></use></svg> markup.
+ * Centralized helper for rendering external SVG sprite <use> markup and
+ * registering <orecalc-assets-svg> / <clashcalc-assets-svg> custom elements.
  */
 
 import { escapeHTML } from './stringUtils.js';
+import { SVG_ICON_IDS } from '../data/svgIconIdsData.js';
 
 const DEFAULT_VIEWBOX = '0 0 24 24';
 
@@ -12,6 +13,23 @@ const SVG_VIEWBOXES = {
     'github': '0 0 496 512',
     'bmc': '0 0 884 1279'
 };
+
+/**
+ * Resolves the active SVG sprite sheet URL across bundled production builds,
+ * injected window.__ENV__ metadata, and unbundled development servers.
+ *
+ * @returns {string} Root-relative sprite sheet URL.
+ */
+function resolveSpriteUrl() {
+    const bundled = typeof globalThis !== 'undefined' ? globalThis.__SVG_SPRITE_URL__ : undefined;
+    if (typeof bundled === 'string' && bundled.trim()) {
+        return bundled.trim();
+    }
+    if (typeof window !== 'undefined' && typeof window.__ENV__?.SVG_SPRITE_URL === 'string' && window.__ENV__.SVG_SPRITE_URL.trim()) {
+        return window.__ENV__.SVG_SPRITE_URL.trim();
+    }
+    return '/icons/sprite.svg';
+}
 
 /**
  * Returns the SVG markup for a given icon ID.
@@ -25,15 +43,14 @@ const SVG_VIEWBOXES = {
 export function getSVG(id, className = '', height = 24, width = 24, fill = 'currentColor') {
     if (!id) return '';
     const viewBox = SVG_VIEWBOXES[id] || DEFAULT_VIEWBOX;
-    const safeId = escapeHTML(id);
     const safeClassName = escapeHTML(className);
     const safeHeight = escapeHTML(height);
     const safeWidth = escapeHTML(width);
     const safeFill = escapeHTML(fill);
+    const safeHref = escapeHTML(`${resolveSpriteUrl()}#icon-${id}`);
 
-    // Use <use> tag to reference the sprite sheet defined in index.html
     return `<svg class="${safeClassName}" height="${safeHeight}" width="${safeWidth}" viewBox="${viewBox}" fill="${safeFill}">
-        <use href="#icon-${safeId}" xlink:href="#icon-${safeId}"></use>
+        <use href="${safeHref}"></use>
     </svg>`;
 }
 
@@ -46,19 +63,26 @@ export function getSVG(id, className = '', height = 24, width = 24, fill = 'curr
  */
 export function renderExternalLinkHtml(url, label, className = 'theme-link') {
     const classAttr = className ? ` class="${escapeHTML(className)}"` : '';
-    return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"${classAttr}>${escapeHTML(label)}<svg class="open-in-new-icon"><use href="#icon-open-in-new" xlink:href="#icon-open-in-new"></use></svg></a>`;
+    const safeHref = escapeHTML(`${resolveSpriteUrl()}#icon-open-in-new`);
+    return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"${classAttr}>${escapeHTML(label)}<svg class="open-in-new-icon" viewBox="${DEFAULT_VIEWBOX}"><use href="${safeHref}"></use></svg></a>`;
 }
 
 /**
- * Checks whether an SVG symbol exists in the current document's DOM.
+ * Checks whether an SVG symbol exists in the canonical sprite registry or current document DOM.
  * @param {string} id - The symbol ID to inspect (with or without 'icon-' prefix or leading '#').
- * @returns {boolean} True if the element exists in document.
+ * @returns {boolean} True if the icon is available.
  */
 export function symbolExists(id) {
-    if (!id || typeof document === 'undefined') return false;
-    const clean = id.startsWith('#') ? id.substring(1) : id;
-    const symbolId = clean.startsWith('icon-') ? clean : `icon-${clean}`;
-    return Boolean(document.getElementById(symbolId));
+    if (!id) return false;
+    const clean = id.startsWith('#') ? id.slice(1) : id;
+    const iconName = clean.startsWith('icon-') ? clean.slice(5) : clean;
+    if (SVG_ICON_IDS.has(iconName)) {
+        return true;
+    }
+    if (typeof document !== 'undefined') {
+        return Boolean(document.getElementById(`icon-${iconName}`));
+    }
+    return false;
 }
 
 if (typeof HTMLElement !== 'undefined') {

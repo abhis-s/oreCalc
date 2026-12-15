@@ -278,7 +278,7 @@ export function updatePairingTimer(remainingSeconds, state = 'normal') {
  * Resolves appropriate SVG icon name based on client device platform.
  *
  * @param {string} [platform] - Client device platform name.
- * @returns {string} Icon identifier in partials/svg-sprites.html.
+ * @returns {string} Icon identifier in icons/icons-registry.json.
  */
 function getDeviceIconName(platform) {
     const p = (platform || '').toLowerCase();

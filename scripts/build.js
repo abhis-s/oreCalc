@@ -26,6 +26,7 @@ const { replaceInFile } = require('replace-in-file');
 const { generateLocalizedHtml } = require('./build/htmlLocalizer.js');
 const { generateSitemapXml } = require('./build/sitemapGenerator.js');
 const { loadAndSyncChangelog } = require('./build/changelogParser.js');
+const { syncSvgArtifacts } = require('./build/iconSpriteBuilder.js');
 
 const USER_FACING_COMMIT_TYPES = new Set([
     'milestone',
@@ -336,6 +337,8 @@ async function build(options = {}) {
             }
         });
         console.log(`[OK] Parsed CHANGELOG.md (${parsedChangelog.length} releases).`);
+        const svgSpriteResult = syncSvgArtifacts(projectRoot, { writeFiles: true });
+        console.log(`[OK] Built SVG sprite (${svgSpriteResult.iconIds.length} icons -> ${svgSpriteResult.spriteFilename}).`);
         const { appVersion, commitsSinceTag } = await resolveBuildMetadata(packageJson);
         const userFacingCommits = filterUserFacingCommits(commitsSinceTag);
         const baseUrl = resolveApiBaseUrl(options);
@@ -346,7 +349,8 @@ async function build(options = {}) {
             PUBLIC_API_BASE_URL: baseUrl,
             PUBLIC_TURNSTILE_SITE_KEY: turnstileSiteKey,
             APP_VERSION: appVersion,
-            BUILD_TIME: buildTime
+            BUILD_TIME: buildTime,
+            SVG_SPRITE_URL: svgSpriteResult.spriteUrl
         }).replace(/</g, '\\u003c');
         const envScript = `<meta charset="UTF-8">\n    <meta name="build-version" content="${escapedVersionAttr}">\n    <script>window.__ENV__ = ${serializedEnv};</script>`;
 
@@ -430,6 +434,21 @@ async function build(options = {}) {
             }
         }
 
+        const iconsDestDir = path.join(distDir, 'icons');
+        fs.mkdirSync(iconsDestDir, { recursive: true });
+        fs.writeFileSync(path.join(iconsDestDir, svgSpriteResult.spriteFilename), svgSpriteResult.svgContent, 'utf8');
+
+        for (const standaloneRel of ['404.html', 'legal/legal.js']) {
+            const distFile = path.join(distDir, standaloneRel);
+            if (fs.existsSync(distFile)) {
+                const rawStandalone = fs.readFileSync(distFile, 'utf8');
+                const versionedStandalone = rawStandalone.replace(/\/icons\/sprite\.svg/g, svgSpriteResult.spriteUrl);
+                if (versionedStandalone !== rawStandalone) {
+                    fs.writeFileSync(distFile, versionedStandalone, 'utf8');
+                }
+            }
+        }
+
         const jsDestDir = path.join(distDir, 'js');
         if (!fs.existsSync(jsDestDir)) {
             fs.mkdirSync(jsDestDir, { recursive: true });
@@ -440,7 +459,8 @@ async function build(options = {}) {
             'globalThis.__APP_BUNDLE_VERSION__': JSON.stringify(appVersion),
             'globalThis.__APP_BUNDLE_TIME__': JSON.stringify(buildTime),
             'globalThis.__APP_BUNDLE_COMMITS__': JSON.stringify(userFacingCommits),
-            'globalThis.__APP_CHANGELOG_DATA__': JSON.stringify(parsedChangelog)
+            'globalThis.__APP_CHANGELOG_DATA__': JSON.stringify(parsedChangelog),
+            'globalThis.__SVG_SPRITE_URL__': JSON.stringify(svgSpriteResult.spriteUrl)
         };
         await esbuild.build({
             entryPoints: [
@@ -580,7 +600,8 @@ async function build(options = {}) {
         for (const page of legalPages) {
             const srcPathEn = path.join(projectRoot, page.srcEn);
             if (fs.existsSync(srcPathEn)) {
-                let htmlEn = fs.readFileSync(srcPathEn, 'utf8');
+                let htmlEn = fs.readFileSync(srcPathEn, 'utf8')
+                    .replace(/\/icons\/sprite\.svg/g, svgSpriteResult.spriteUrl);
                 const canonicalUrlEn = `https://clashcalc.com/${page.name}/`;
                 if (htmlEn.includes('<link rel="canonical"')) {
                     htmlEn = htmlEn.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${canonicalUrlEn}">`);
@@ -596,7 +617,8 @@ async function build(options = {}) {
             if (page.srcDe) {
                 const srcPathDe = path.join(projectRoot, page.srcDe);
                 if (fs.existsSync(srcPathDe)) {
-                    let htmlDe = fs.readFileSync(srcPathDe, 'utf8');
+                    let htmlDe = fs.readFileSync(srcPathDe, 'utf8')
+                        .replace(/\/icons\/sprite\.svg/g, svgSpriteResult.spriteUrl);
                     const canonicalUrlDe = `https://clashcalc.com/de/${page.name}/`;
                     if (htmlDe.includes('<link rel="canonical"')) {
                         htmlDe = htmlDe.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${canonicalUrlDe}">`);

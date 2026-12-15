@@ -26,8 +26,11 @@
 /css/*.css
   Cache-Control: public, max-age=0, must-revalidate
 
-# 180-day immutable caching for static assets
+# 180-day immutable caching for static assets and content-hashed SVG sprites
 /assets/*
+  Cache-Control: public, max-age=15552000, immutable
+
+/icons/*
   Cache-Control: public, max-age=15552000, immutable
 
 # Zero-cache for standalone legal and policy pages

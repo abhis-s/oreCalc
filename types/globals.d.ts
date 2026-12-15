@@ -9,6 +9,7 @@ declare global {
             API_BASE_URL?: string;
             PUBLIC_API_BASE_URL?: string;
             PUBLIC_TURNSTILE_SITE_KEY?: string;
+            SVG_SPRITE_URL?: string;
             [key: string]: any;
         };
         __APP_BOOT_STAGE__?: string;
@@ -42,11 +43,13 @@ declare global {
     var __APP_BUNDLE_TIME__: string | undefined;
     var __APP_BUNDLE_COMMITS__: Array<{ hash: string; subject: string }> | undefined;
     var __APP_CHANGELOG_DATA__: Array<{ version: string; date: string; changes: Array<{ type: string; text: string }> }> | undefined;
+    var __SVG_SPRITE_URL__: string | undefined;
     const __ENV__: {
         APP_VERSION?: string;
         API_BASE_URL?: string;
         PUBLIC_API_BASE_URL?: string;
         PUBLIC_TURNSTILE_SITE_KEY?: string;
+        SVG_SPRITE_URL?: string;
         [key: string]: any;
     } | undefined;
 

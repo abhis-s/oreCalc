@@ -27,6 +27,7 @@ import { initAccountPageInputs, refreshInlinePasskeys } from './components/accou
 import { loadAndRenderSessions } from './components/account/accountPageSessions.js';
 import { openAuthModal } from './components/auth/authModalInputs.js';
 import './utils/imageManager.js';
+import './utils/svgManager.js';
 import './console.js';
 
 /** @type {RouteLifecycleScope | null} */

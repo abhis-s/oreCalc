@@ -107,7 +107,7 @@ export function createIncomeChip(text, className, data, month, year, id = null) 
                 svgContainer.style.display = 'flex';
                 svgContainer.style.alignItems = 'center';
                 svgContainer.style.justifyContent = 'center';
-                svgContainer.innerHTML = getSVG('settings-filled', 'chip-icon svg-icon', 16, 16, 'currentColor');
+                svgContainer.innerHTML = getSVG('settings', 'chip-icon svg-icon', 16, 16, 'currentColor');
                 chip.appendChild(svgContainer);
                 iconRendered = true;
             } else if (incomeSource) {

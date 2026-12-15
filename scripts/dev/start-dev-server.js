@@ -108,6 +108,7 @@ import('../../js/data/languagesData.js').then(mod => {
 const { generateLocalizedHtml } = require('../build/htmlLocalizer.js');
 const { filterUserFacingCommits } = require('../build.js');
 const { formatChangelogModule, loadAndSyncChangelog } = require('../build/changelogParser.js');
+const { buildSvgSprite, syncSvgArtifacts } = require('../build/iconSpriteBuilder.js');
 
 function getDevEnvironmentData() {
     const packageJson = require(path.join(process.cwd(), 'package.json'));
@@ -175,7 +176,8 @@ function getDevEnvScript(appVersion, buildTime) {
         PUBLIC_API_BASE_URL: devApiBaseUrl,
         PUBLIC_TURNSTILE_SITE_KEY: devTurnstileSiteKey,
         APP_VERSION: appVersion,
-        BUILD_TIME: buildTime
+        BUILD_TIME: buildTime,
+        SVG_SPRITE_URL: '/icons/sprite.svg'
     }).replace(/</g, '\\u003c');
     const safeVersionAttr = String(appVersion).replace(/"/g, '&quot;');
     return `<meta charset="UTF-8">\n    <meta name="build-version" content="${safeVersionAttr}">\n    <script>window.__ENV__ = ${envPayload};</script>`;
@@ -304,6 +306,7 @@ function createDevServerParams(overrides = {}) {
                 const potentialAssetPath = path.resolve(process.cwd(), candidateRel);
                 if (
                     candidateRel.startsWith('assets/') ||
+                    candidateRel === 'icons/sprite.svg' ||
                     (isWithinDir(process.cwd(), potentialAssetPath) && fs.existsSync(potentialAssetPath) && fs.statSync(potentialAssetPath).isFile())
                 ) {
                     req.url = '/' + langPrefixMatch[2];
@@ -329,6 +332,24 @@ function createDevServerParams(overrides = {}) {
                     'Cache-Control': 'no-cache'
                 });
                 return res.end(JSON.stringify(commitsSinceTag, null, 2) + '\n');
+            }
+
+            if (pathname === '/icons/sprite.svg') {
+                const { svgContent } = buildSvgSprite(process.cwd());
+                res.writeHead(200, {
+                    'Content-Type': 'image/svg+xml; charset=utf-8',
+                    'Cache-Control': 'no-cache'
+                });
+                return res.end(svgContent);
+            }
+
+            if (pathname === '/js/data/svgIconIdsData.js') {
+                const { iconIdsModuleContent } = syncSvgArtifacts(process.cwd(), { writeFiles: false });
+                res.writeHead(200, {
+                    'Content-Type': 'application/javascript; charset=utf-8',
+                    'Cache-Control': 'no-cache'
+                });
+                return res.end(iconIdsModuleContent);
             }
 
             if (pathname === '/js/data/changelogData.js') {

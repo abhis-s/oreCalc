@@ -5,6 +5,7 @@ import { showApiErrorToast, showToast } from './ui/toast.js';
 import { state } from './core/state.js';
 import { MAX_TOWN_HALL, STORAGE_KEY_MAP } from './core/constants.js';
 import './utils/imageManager.js';
+import './utils/svgManager.js';
 import './console.js';
 import { initHeroJourneyTooltips, initHeroJourneyTableTooltips } from './components/home/heroJourneyPopovers.js';
 import { setupMountainClusterTouchInteractions } from './components/home/heroJourneyInputs.js';

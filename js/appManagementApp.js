@@ -24,6 +24,7 @@ import {
 } from './components/appManagement/appManagementDisplay.js';
 import { initAppManagementInputs } from './components/appManagement/appManagementInputs.js';
 import './utils/imageManager.js';
+import './utils/svgManager.js';
 import './console.js';
 
 let isMounted = false;

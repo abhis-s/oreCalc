@@ -18,8 +18,11 @@ module.exports = {
         'js/data/equipment/*.json',
         'js/data/equipmentRecommendations.json',
         'js/data/targets/*.json',
-        'manifest.json'
+        'manifest.json',
+        // Versioned external SVG sprite sheet precached once across all routes and locales
+        'icons/sprite.*.svg'
     ],
+    dontCacheBustURLsMatching: /(?:^|\/)icons\/sprite\.[0-9a-f]{8}\.svg$/,
     // Core visual game assets and root icons are injected from asset-manifest.json.
     // The service worker (service-worker-src.js) probes AVIF support at install time
     // and drops the unsupported format before caching anything.

@@ -311,7 +311,7 @@ export function buildSpotrightRegistry() {
             id: 'action-settings', type: 'action', parent: 'global', scopes: ['settings'],
             title: settingsTitle, canonicalTitle: 'settings', canonicalTokens: 'app settings options preferences',
             normalizedTitle: `${settingsTitle.toLowerCase()} optionen einstellungen`,
-            category: settingsCategory, icon: 'settings-filled', iconType: 'svg', acronym: 'as', priorityTier: 15,
+            category: settingsCategory, icon: 'settings', iconType: 'svg', acronym: 'as', priorityTier: 15,
             execute: executeSettingsAction
         },
         {
@@ -319,7 +319,7 @@ export function buildSpotrightRegistry() {
             title: manageVillagesTitle, canonicalTitle: 'manage villages',
             canonicalTokens: 'player & village manager accounts switch profiles',
             normalizedTitle: `${manageVillagesTitle.toLowerCase()} dörfer verwalten dorf spieler konten`,
-            category: settingsCategory, icon: 'user-filled', iconType: 'svg', acronym: 'pm', priorityTier: 15,
+            category: settingsCategory, icon: 'user', iconType: 'svg', acronym: 'pm', priorityTier: 15,
             execute: executeManageVillagesAction
         },
         {

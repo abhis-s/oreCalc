@@ -2,101 +2,43 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
-describe('SVG Sprite Sheet Integrity & Symbol Completeness Suite', () => {
+import { SVG_ICON_IDS } from '../../js/data/svgIconIdsData.js';
+import { getSVG, renderExternalLinkHtml, symbolExists } from '../../js/utils/svgManager.js';
+
+const require = createRequire(import.meta.url);
+const {
+    loadIconRegistry,
+    collectReferencedIcons,
+    buildSvgSprite
+} = require('../../scripts/build/iconSpriteBuilder.js');
+
+describe('SVG Sprite Integrity, Registry Parity & Symbol Completeness Suite', () => {
     const projectRoot = process.cwd();
-    const spritePath = path.join(projectRoot, 'partials/svg-sprites.html');
 
-    test('statically asserts every SVG icon name referenced across codebase is defined in sprite sheet', () => {
-        assert.ok(fs.existsSync(spritePath));
-        const spriteContent = fs.readFileSync(spritePath, 'utf8');
+    test('icons/icons-registry.json keys are sorted alphabetically and build cleanly into an optimized sprite', () => {
+        const registry = loadIconRegistry(projectRoot);
+        const keys = Object.keys(registry);
+        assert.ok(keys.length > 50);
+
+        const sortedKeys = [...keys].sort((a, b) => a.localeCompare(b));
+        assert.deepEqual(keys, sortedKeys, 'icons/icons-registry.json keys must remain sorted A-Z');
+
+        const sprite = buildSvgSprite(projectRoot);
+        assert.equal(sprite.iconIds.length, keys.length);
+        assert.match(sprite.spriteFilename, /^sprite\.[0-9a-f]{8}\.svg$/);
+
         const definedSymbols = new Set(
-            [...spriteContent.matchAll(/id="icon-([a-zA-Z0-9_-]+)"/g)].map(m => m[1])
+            [...sprite.svgContent.matchAll(/<symbol id="icon-([a-zA-Z0-9_-]+)"/g)].map(m => m[1])
         );
+        assert.deepEqual([...definedSymbols].sort(), sortedKeys);
+    });
 
-        assert.ok(definedSymbols.size > 50);
-
-        const scanDirs = ['js', 'partials', 'legal', 'ore-calculator', 'hero-journey', 'damage-calculator', 'account', 'app-management'];
-        const rootFiles = ['index.html', '404.html'];
-        const referencedIcons = new Map();
-
-        function scanFile(filePath) {
-            const content = fs.readFileSync(filePath, 'utf8');
-            const relPath = path.relative(projectRoot, filePath);
-
-            function recordIcon(iconName) {
-                if (!iconName) return;
-                if (!referencedIcons.has(iconName)) {
-                    referencedIcons.set(iconName, []);
-                }
-                referencedIcons.get(iconName).push(relPath);
-            }
-
-            // 1. Match static <clashcalc-assets-svg name="icon-name"> or legacy <orecalc-assets-svg name="icon-name">
-            for (const match of content.matchAll(/<(?:orecalc|clashcalc)-assets-svg[^>]+name=['"]([a-zA-Z0-9_-]+)['"]/g)) {
-                recordIcon(match[1]);
-            }
-
-            // 2. Match getSVG('icon-name', ...)
-            for (const match of content.matchAll(/getSVG\(\s*['"]([a-zA-Z0-9_-]+)['"]/g)) {
-                recordIcon(match[1]);
-            }
-
-            // 3. Match dynamic template ternaries: name="${cond ? 'icon1' : 'icon2'}"
-            for (const match of content.matchAll(/name=['"]\$\{[^}]*?\?\s*['"]([a-zA-Z0-9_-]+)['"]\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g)) {
-                recordIcon(match[1]);
-                recordIcon(match[2]);
-            }
-
-            // 4. Match static setAttribute('name', 'icon-name')
-            for (const match of content.matchAll(/setAttribute\(\s*['"]name['"]\s*,\s*['"]([a-zA-Z0-9_-]+)['"]\)/g)) {
-                recordIcon(match[1]);
-            }
-
-            // 5. Match dynamic setAttribute ternaries: setAttribute('name', cond ? 'icon1' : 'icon2')
-            for (const match of content.matchAll(/setAttribute\(\s*['"]name['"]\s*,\s*[^,\n]+\?\s*['"]([a-zA-Z0-9_-]+)['"]\s*:\s*['"]([a-zA-Z0-9_-]+)['"]\)/g)) {
-                recordIcon(match[1]);
-                recordIcon(match[2]);
-            }
-
-            // 6. Match #icon-name references (e.g. navigation registry or <use href="#icon-...">)
-            for (const match of content.matchAll(/#icon-([a-zA-Z0-9_-]+)/g)) {
-                recordIcon(match[1]);
-            }
-
-            // 7. Match ternaries assigned to icon variables: const iconName = cond ? 'icon1' : 'icon2'
-            for (const match of content.matchAll(/(?:let|const|var)\s+[a-zA-Z0-9_]*[iI]con[a-zA-Z0-9_]*\s*=\s*[^;\n]+\?\s*['"]([a-zA-Z0-9_-]+)['"]\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g)) {
-                recordIcon(match[1]);
-                recordIcon(match[2]);
-            }
-        }
-
-        function scanDirectory(dir) {
-            const fullDir = path.join(projectRoot, dir);
-            if (!fs.existsSync(fullDir)) return;
-
-            const entries = fs.readdirSync(fullDir, { withFileTypes: true });
-            for (const entry of entries) {
-                const fullPath = path.join(fullDir, entry.name);
-                if (entry.isDirectory()) {
-                    if (['node_modules', 'dist', 'scratch', '.git', 'temp'].includes(entry.name)) continue;
-                    scanDirectory(path.relative(projectRoot, fullPath));
-                } else if (entry.isFile() && (entry.name.endsWith('.js') || entry.name.endsWith('.html'))) {
-                    scanFile(fullPath);
-                }
-            }
-        }
-
-        for (const file of rootFiles) {
-            const fullPath = path.join(projectRoot, file);
-            if (fs.existsSync(fullPath)) {
-                scanFile(fullPath);
-            }
-        }
-
-        for (const dir of scanDirs) {
-            scanDirectory(dir);
-        }
+    test('every SVG icon referenced across codebase is defined in the generated sprite and zero unused symbols remain', () => {
+        const sprite = buildSvgSprite(projectRoot);
+        const definedSymbols = new Set(sprite.iconIds);
+        const referencedIcons = collectReferencedIcons(projectRoot);
 
         const missingIcons = [];
         for (const [iconName, locations] of referencedIcons.entries()) {
@@ -108,7 +50,58 @@ describe('SVG Sprite Sheet Integrity & Symbol Completeness Suite', () => {
         assert.strictEqual(
             missingIcons.length,
             0,
-            `Missing SVG symbols in partials/svg-sprites.html:\n${JSON.stringify(missingIcons, null, 2)}`
+            `Missing SVG symbols in icons/icons-registry.json:\n${JSON.stringify(missingIcons, null, 2)}`
         );
+
+        const unusedIcons = [];
+        for (const definedId of definedSymbols) {
+            if (!referencedIcons.has(definedId)) {
+                unusedIcons.push(definedId);
+            }
+        }
+
+        assert.strictEqual(
+            unusedIcons.length,
+            0,
+            `Found unused SVG icons in icons/icons-registry.json:\n${JSON.stringify(unusedIcons, null, 2)}`
+        );
+    });
+
+    test('partials/load-failure-screen.html uses self-contained inline <svg> paths with zero external or #icon- sprite dependencies', () => {
+        const failureScreenPath = path.join(projectRoot, 'partials/load-failure-screen.html');
+        assert.ok(fs.existsSync(failureScreenPath));
+
+        const content = fs.readFileSync(failureScreenPath, 'utf8');
+        assert.equal(/<use\b/i.test(content), false, 'load-failure-screen.html must not depend on external or hidden <use> sprites');
+        assert.equal(/#icon-/i.test(content), false, 'load-failure-screen.html must not reference #icon- fragments');
+
+        const inlineSvgs = [...content.matchAll(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi)];
+        assert.equal(inlineSvgs.length, 6);
+        for (const [svgTag] of inlineSvgs) {
+            assert.match(svgTag, /viewBox="0 0 24 24"/);
+            assert.match(svgTag, /<path\s+d="/);
+        }
+    });
+
+    test('js/data/svgIconIdsData.js and svgManager runtime helpers stay synchronized with icons/icons-registry.json', () => {
+        const registry = loadIconRegistry(projectRoot);
+        const registryIds = Object.keys(registry).sort();
+        assert.deepEqual([...SVG_ICON_IDS].sort(), registryIds);
+
+        assert.equal(symbolExists('settings'), true);
+        assert.equal(symbolExists('#icon-user'), true);
+        assert.equal(symbolExists('icon-bmc'), true);
+        assert.equal(symbolExists('nonexistent-icon-id'), false);
+
+        const bmcSvg = getSVG('bmc', 'brand-icon', 16, 16);
+        assert.ok(bmcSvg.includes('viewBox="0 0 884 1279"'));
+        assert.ok(bmcSvg.includes('/icons/sprite.svg#icon-bmc'));
+
+        const settingsSvg = getSVG('settings', '', 20, 20);
+        assert.ok(settingsSvg.includes('viewBox="0 0 24 24"'));
+        assert.ok(settingsSvg.includes('/icons/sprite.svg#icon-settings'));
+
+        const extLink = renderExternalLinkHtml('https://clashcalc.com', 'ClashCalc');
+        assert.ok(extLink.includes('/icons/sprite.svg#icon-open-in-new'));
     });
 });
