@@ -18,11 +18,28 @@
     <script>
         (function() {
             const params = new URLSearchParams(window.location.search);
-            let theme = params.get('theme');
+            const queryTheme = params.get('theme');
+            let theme = (queryTheme === 'light' || queryTheme === 'dark') ? queryTheme : '';
+            if (!theme) {
+                try {
+                    const isLegacyHost = window.location.hostname.toLowerCase().includes('orecalc.tech');
+                    const raw = isLegacyHost
+                        ? (localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('orecalc_state'))
+                        : (localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state'));
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        const stored = parsed && (parsed.theme || (parsed.settings && parsed.settings.theme));
+                        if (stored === 'light' || stored === 'dark') {
+                            theme = stored;
+                        }
+                    }
+                } catch (_) {}
+            }
             if (!theme) {
                 theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
             }
             document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.style.colorScheme = theme;
         })();
     </script>
 </head>
@@ -75,6 +92,7 @@
 
             function updateTheme(newTheme) {
                 document.documentElement.setAttribute('data-theme', newTheme);
+                document.documentElement.style.colorScheme = newTheme;
                 if (themeBtn) {
                     themeBtn.innerHTML = newTheme === 'light' ? MOON_ICON : SUN_ICON;
                     themeBtn.setAttribute('aria-label', newTheme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode');

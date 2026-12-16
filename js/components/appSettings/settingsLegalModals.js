@@ -2,7 +2,7 @@ import { licensesData } from '../../data/licensesData.js';
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
-import { getAppSettings, toggleAppTheme } from '../common/appSettingsManager.js';
+import { getAppSettings } from '../common/appSettingsManager.js';
 
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 
@@ -11,7 +11,7 @@ const SUPPORTED_LEGAL_LANGS = Object.freeze(['de']);
 /** @type {WeakSet<Document>} */
 const boundPolicyThemeDocs = new WeakSet();
 
-/** @type {Map<string, { themeBtn: HTMLElement | null, iframe: any, getTargetUrl: () => string }>} */
+/** @type {Map<string, (nextTheme: 'light' | 'dark') => void>} */
 const activePolicyContexts = new Map();
 
 /**
@@ -56,9 +56,8 @@ function updatePolicyThemeBtnIcon(themeBtn, currentTheme) {
  */
 function syncPolicyIframeTheme(iframe, theme, fallbackUrl) {
     if (!iframe) return;
-    const targetOrigin = (typeof window !== 'undefined' && window.location?.origin)
-        ? window.location.origin
-        : '*';
+    const rawOrigin = typeof window !== 'undefined' ? window.location?.origin : '';
+    const targetOrigin = (rawOrigin && rawOrigin !== 'null') ? rawOrigin : '*';
 
     try {
         const doc = iframe.contentDocument;
@@ -94,12 +93,11 @@ function ensurePolicyThemeSyncListener() {
             ? eventTheme
             : getActivePolicyTheme();
 
-        for (const [modalId, ctx] of activePolicyContexts.entries()) {
+        for (const [modalId, applyContextTheme] of activePolicyContexts.entries()) {
             const modal = document.getElementById(modalId);
             const isOpen = Boolean(modal && (modal.classList?.contains('show') || /** @type {HTMLDialogElement} */ (modal).open));
             if (!isOpen) continue;
-            updatePolicyThemeBtnIcon(ctx.themeBtn, nextTheme);
-            syncPolicyIframeTheme(ctx.iframe, nextTheme, ctx.getTargetUrl());
+            applyContextTheme(nextTheme);
         }
     });
 }
@@ -111,12 +109,23 @@ export function openLicensesModal() {
     const modal = document.getElementById('licenses-modal');
     if (!modal) return;
 
+    ensurePolicyThemeSyncListener();
+
     if (!modal.hasAttribute('role')) modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
 
     const closeBtn = document.getElementById('close-licenses-footer-btn') || document.getElementById('close-licenses-modal-btn');
     const closeHeaderBtn = document.getElementById('close-licenses-header-btn') || (closeBtn !== document.getElementById('close-licenses-modal-btn') ? document.getElementById('close-licenses-modal-btn') : null);
+    const externalBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('licenses-open-external-btn'));
     const container = document.getElementById('licenses-container');
+
+    const syncLicensesExternalHref = (theme) => {
+        if (externalBtn) {
+            externalBtn.href = `/licenses/?theme=${theme}`;
+        }
+    };
+    syncLicensesExternalHref(getActivePolicyTheme());
+    activePolicyContexts.set('licenses-modal', syncLicensesExternalHref);
 
     const closeModal = () => {
         closeModalAnimated(modal);
@@ -283,9 +292,23 @@ function openPolicyModal({
     const currentLang = state.uiSettings?.language || 'en';
     const hasTranslation = currentLang !== 'en' && SUPPORTED_LEGAL_LANGS.includes(currentLang);
     let showingEnglish = !hasTranslation;
+    let modalTheme = getActivePolicyTheme();
     const getTargetUrl = () => (showingEnglish ? `/${slug}/` : `/${currentLang}/${slug}/`);
 
-    activePolicyContexts.set(modalId, { themeBtn, iframe, getTargetUrl });
+    const syncExternalHref = () => {
+        if (externalBtn) {
+            externalBtn.href = `${getTargetUrl()}?theme=${modalTheme}`;
+        }
+    };
+
+    const applyModalTheme = (nextTheme) => {
+        modalTheme = nextTheme;
+        updatePolicyThemeBtnIcon(themeBtn, modalTheme);
+        syncExternalHref();
+        syncPolicyIframeTheme(iframe, modalTheme, getTargetUrl());
+    };
+
+    activePolicyContexts.set(modalId, applyModalTheme);
 
     if (translateBtn) {
         translateBtn.hidden = !hasTranslation;
@@ -294,13 +317,10 @@ function openPolicyModal({
                 e.preventDefault();
                 showingEnglish = !showingEnglish;
                 const targetUrl = getTargetUrl();
-                const currentTheme = getActivePolicyTheme();
                 if (iframe) {
-                    iframe.src = `${targetUrl}?theme=${currentTheme}`;
+                    iframe.src = `${targetUrl}?theme=${modalTheme}`;
                 }
-                if (externalBtn) {
-                    externalBtn.href = targetUrl;
-                }
+                syncExternalHref();
             };
         }
     }
@@ -331,28 +351,24 @@ function openPolicyModal({
         acceptBtn.hidden = true;
     }
 
-    const activeTheme = getActivePolicyTheme();
-    updatePolicyThemeBtnIcon(themeBtn, activeTheme);
+    updatePolicyThemeBtnIcon(themeBtn, modalTheme);
+    syncExternalHref();
 
     if (iframe) {
         const initialUrl = getTargetUrl();
         iframe.onload = () => {
-            const latestTheme = getActivePolicyTheme();
-            updatePolicyThemeBtnIcon(themeBtn, latestTheme);
-            syncPolicyIframeTheme(iframe, latestTheme);
+            updatePolicyThemeBtnIcon(themeBtn, modalTheme);
+            syncExternalHref();
+            syncPolicyIframeTheme(iframe, modalTheme);
         };
-        iframe.src = `${initialUrl}?theme=${activeTheme}`;
-        if (externalBtn) {
-            externalBtn.href = initialUrl;
-        }
+        iframe.src = `${initialUrl}?theme=${modalTheme}`;
     }
 
     if (themeBtn) {
         themeBtn.onclick = (e) => {
             e.preventDefault();
-            const newTheme = toggleAppTheme();
-            updatePolicyThemeBtnIcon(themeBtn, newTheme);
-            syncPolicyIframeTheme(iframe, newTheme, getTargetUrl());
+            const nextTheme = modalTheme === 'light' ? 'dark' : 'light';
+            applyModalTheme(nextTheme);
         };
     }
 

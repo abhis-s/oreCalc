@@ -26,9 +26,29 @@
     <link rel="stylesheet" href="/legal/legal.css">
     <script>
         (function() {
-            const p = new URLSearchParams(window.location.search);
-            const t = p.get('theme') || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
-            document.documentElement.setAttribute('data-theme', t);
+            const params = new URLSearchParams(window.location.search);
+            const queryTheme = params.get('theme');
+            let theme = (queryTheme === 'light' || queryTheme === 'dark') ? queryTheme : '';
+            if (!theme) {
+                try {
+                    const isLegacyHost = window.location.hostname.toLowerCase().includes('orecalc.tech');
+                    const raw = isLegacyHost
+                        ? (localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('orecalc_state'))
+                        : (localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state'));
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        const stored = parsed && (parsed.theme || (parsed.settings && parsed.settings.theme));
+                        if (stored === 'light' || stored === 'dark') {
+                            theme = stored;
+                        }
+                    }
+                } catch (_) {}
+            }
+            if (!theme) {
+                theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.style.colorScheme = theme;
             if (window.self !== window.top) document.documentElement.classList.add('is-embedded');
         })();
     </script>
