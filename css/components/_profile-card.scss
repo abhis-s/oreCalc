@@ -34,6 +34,14 @@
     svg {
         display: block;
     }
+
+    .collapse-chevron-icon {
+        transition: transform $duration-fast $ease-smooth;
+    }
+
+    &[aria-expanded="true"] .collapse-chevron-icon {
+        transform: rotate(180deg);
+    }
 }
 
 .home-profile-card,

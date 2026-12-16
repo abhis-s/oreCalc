@@ -56,7 +56,7 @@ function getDropdownElements() {
 }
 
 /**
- * Opens the player selection dropdown menu and flips chevron icon up.
+ * Opens the player selection dropdown menu.
  * @param {boolean} [shouldFocusItem=false] - Whether to focus active item.
  */
 export function openDropdown(shouldFocusItem = false) {
@@ -68,8 +68,6 @@ export function openDropdown(shouldFocusItem = false) {
     if (dropdownButton) {
         dropdownButton.classList.add('is-open');
         dropdownButton.setAttribute('aria-expanded', 'true');
-        const arrow = dropdownButton.querySelector('.dropdown-arrow');
-        if (arrow) arrow.setAttribute('name', 'chevron-up');
     }
     if (shouldFocusItem && playerItemsContainer) {
         const activeItem = playerItemsContainer.querySelector('.player-dropdown-item.is-active, .player-dropdown-item.active')
@@ -82,7 +80,7 @@ export function openDropdown(shouldFocusItem = false) {
 }
 
 /**
- * Closes the player selection dropdown menu and resets chevron icon down.
+ * Closes the player selection dropdown menu.
  */
 export function closeDropdown() {
     const { dropdownButton, dropdownList } = getDropdownElements();
@@ -93,8 +91,6 @@ export function closeDropdown() {
     if (dropdownButton) {
         dropdownButton.classList.remove('is-open');
         dropdownButton.setAttribute('aria-expanded', 'false');
-        const arrow = dropdownButton.querySelector('.dropdown-arrow');
-        if (arrow) arrow.setAttribute('name', 'chevron-down');
     }
 }
 
@@ -471,10 +467,6 @@ export function initPlayerDropdown(options = {}) {
                         const label = willBeCollapsed ? translate('views.home.profile.expandStats') : translate('views.home.profile.collapseStats');
                         collapseBtn.setAttribute('aria-label', label);
                         collapseBtn.setAttribute('title', label);
-                        const icon = collapseBtn.querySelector('.collapse-chevron-icon, clashcalc-assets-svg, orecalc-assets-svg');
-                        if (icon) {
-                            icon.setAttribute('name', willBeCollapsed ? 'chevron-down' : 'chevron-up');
-                        }
                         persistAppSettings({ hideProfileStats: willBeCollapsed });
                     }
                 }

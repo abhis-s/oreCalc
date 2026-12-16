@@ -65,7 +65,6 @@ function initAppHeaderPlayerDropdownInteractions(dropdownContainer) {
 
     const dropdownButton = dropdownContainer.querySelector('#player-dropdown-btn, #player-dropdown-button, .player-dropdown__btn, .player-dropdown-button');
     const dropdownList = dropdownContainer.querySelector('.player-dropdown-list, #player-dropdown-list');
-    const chevron = dropdownContainer.querySelector('.dropdown-arrow');
 
     if (!dropdownButton || !dropdownList) return () => {};
 
@@ -77,26 +76,12 @@ function initAppHeaderPlayerDropdownInteractions(dropdownContainer) {
         dropdownList.classList.add('show');
         dropdownButton.classList.add('is-open');
         dropdownButton.setAttribute('aria-expanded', 'true');
-        if (chevron) {
-            const useEl = chevron.querySelector('use');
-            if (useEl) {
-                useEl.setAttribute('href', '#icon-chevron-up');
-                useEl.setAttribute('xlink:href', '#icon-chevron-up');
-            }
-        }
     };
 
     const closeDropdown = () => {
         dropdownList.classList.remove('show');
         dropdownButton.classList.remove('is-open');
         dropdownButton.setAttribute('aria-expanded', 'false');
-        if (chevron) {
-            const useEl = chevron.querySelector('use');
-            if (useEl) {
-                useEl.setAttribute('href', '#icon-chevron-down');
-                useEl.setAttribute('xlink:href', '#icon-chevron-down');
-            }
-        }
     };
 
     const scheduleClose = () => {

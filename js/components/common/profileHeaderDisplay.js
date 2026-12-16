@@ -218,10 +218,9 @@ export function renderProfileHeaderHtml({
     } else if (hasCollapsibleStats) {
         if (!resolvedActionsHtml.includes('profile-collapse-toggle-btn')) {
             const collapseLabel = isCollapsed ? translate('views.home.profile.expandStats') : translate('views.home.profile.collapseStats');
-            const chevronIcon = isCollapsed ? 'chevron-down' : 'chevron-up';
             resolvedActionsHtml += `
                 <button id="home-profile-collapse-btn" class="profile-collapse-toggle-btn" type="button" aria-expanded="${!isCollapsed}" aria-label="${collapseLabel}" title="${collapseLabel}">
-                    <clashcalc-assets-svg name="${chevronIcon}" height="16" width="16" class="collapse-chevron-icon"></clashcalc-assets-svg>
+                    <clashcalc-assets-svg name="chevron-down" height="16" width="16" class="collapse-chevron-icon"></clashcalc-assets-svg>
                 </button>
             `;
         }

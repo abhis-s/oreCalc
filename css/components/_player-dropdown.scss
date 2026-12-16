@@ -47,6 +47,13 @@
         }
     }
 
+    &.is-open,
+    &[aria-expanded="true"] {
+        .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+    }
+
     &::after {
         content: '';
         position: absolute;
@@ -62,6 +69,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        transition: transform $duration-fast $ease-smooth;
 
         svg {
             fill: $text-primary;

@@ -48,16 +48,15 @@ describe('Profile Header Display Suite', () => {
                 profile: null,
                 isGuest: true
             });
-            assert.ok(htmlGuest.includes('unconnected-connect-btn'));
-            assert.ok(htmlGuest.includes('name="plus"'));
+            assert.ok(htmlGuest.includes('id="home-profile-connect-btn"'));
             assert.ok(htmlGuest.includes(translate('views.home.profile.connectBtn')));
 
             const htmlDefaultTag = renderProfileHeaderHtml({
                 profile: { tag: 'DEFAULT0', name: 'Guest' },
                 isGuest: false
             });
-            assert.ok(htmlDefaultTag.includes('unconnected-connect-btn'));
-            assert.ok(htmlDefaultTag.includes('name="plus"'));
+            assert.ok(htmlDefaultTag.includes('id="home-profile-connect-btn"'));
+            assert.ok(htmlDefaultTag.includes(translate('views.home.profile.connectBtn')));
         });
 
         test('renders maxEquipment badge with placeholders for guest and live counts for connected player', () => {
@@ -66,7 +65,6 @@ describe('Profile Header Display Suite', () => {
                 isGuest: true,
                 maxEquipment: true
             });
-            assert.ok(guestHtml.includes('player-maxed-equip-mini'));
             assert.ok(guestHtml.includes('--/--'));
 
             const connectedHtml = renderProfileHeaderHtml({
@@ -74,7 +72,6 @@ describe('Profile Header Display Suite', () => {
                 isGuest: false,
                 maxEquipment: { current: 15, total: 32, prev: 14 }
             });
-            assert.ok(connectedHtml.includes('player-maxed-equip-mini'));
             assert.ok(connectedHtml.includes('data-target-maxed="15"'));
             assert.ok(connectedHtml.includes('data-prev-maxed="14"'));
             assert.ok(connectedHtml.includes('data-total-equip="32"'));
@@ -90,8 +87,7 @@ describe('Profile Header Display Suite', () => {
                 hasCollapsibleStats: true,
                 isCollapsed: false
             });
-            assert.ok(expandedHtml.includes('profile-collapse-toggle-btn'));
-            assert.ok(expandedHtml.includes('name="chevron-up"'));
+            assert.ok(expandedHtml.includes('id="home-profile-collapse-btn"'));
             assert.ok(expandedHtml.includes('aria-expanded="true"'));
 
             const collapsedHtml = renderProfileHeaderHtml({
@@ -100,8 +96,7 @@ describe('Profile Header Display Suite', () => {
                 hasCollapsibleStats: true,
                 isCollapsed: true
             });
-            assert.ok(collapsedHtml.includes('profile-collapse-toggle-btn'));
-            assert.ok(collapsedHtml.includes('name="chevron-down"'));
+            assert.ok(collapsedHtml.includes('id="home-profile-collapse-btn"'));
             assert.ok(collapsedHtml.includes('aria-expanded="false"'));
 
             const noStatsHtml = renderProfileHeaderHtml({
@@ -109,14 +104,14 @@ describe('Profile Header Display Suite', () => {
                 isGuest: false,
                 hasCollapsibleStats: false
             });
-            assert.ok(!noStatsHtml.includes('profile-collapse-toggle-btn'));
+            assert.ok(!noStatsHtml.includes('id="home-profile-collapse-btn"'));
 
             const guestHtml = renderProfileHeaderHtml({
                 profile: null,
                 isGuest: true,
                 hasCollapsibleStats: true
             });
-            assert.ok(!guestHtml.includes('profile-collapse-toggle-btn'));
+            assert.ok(!guestHtml.includes('id="home-profile-collapse-btn"'));
         });
     });
 

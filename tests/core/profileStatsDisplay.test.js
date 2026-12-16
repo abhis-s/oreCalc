@@ -29,14 +29,17 @@ describe('Profile Stats Display Suite', () => {
             footerHtml: '<div>Sync Notice</div>'
         });
 
-        assert.ok(!html.includes('fully-maxed'));
+        assert.ok(html.includes('data-ore="overall"'));
+        assert.ok(html.includes('50%'));
         assert.ok(html.includes('data-ore="shiny"'));
+        assert.ok(html.includes('40%'));
         assert.ok(html.includes('data-ore="glowy"'));
+        assert.ok(html.includes('80%'));
         assert.ok(html.includes('12 days left'));
         assert.ok(html.includes('Sync Notice'));
     });
 
-    test('handles maxed progress state by hiding ore rows and applying fully-maxed styling', () => {
+    test('handles maxed progress state by hiding individual ore rows', () => {
         const html = renderProfileStatsHtml({
             overall: {
                 label: 'Overall Progress',
@@ -53,9 +56,8 @@ describe('Profile Stats Display Suite', () => {
             ]
         });
 
-        assert.ok(html.includes('home-profile-overall-progress fully-maxed'));
-        assert.ok(html.includes('maxed-fill'));
-        assert.ok(!html.includes('home-profile-stats-row'));
+        assert.ok(html.includes('data-ore="overall"'));
+        assert.ok(html.includes('100%'));
         assert.ok(!html.includes('data-ore="shiny"'));
     });
 

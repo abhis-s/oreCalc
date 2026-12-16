@@ -90,7 +90,7 @@
 
     &__chevron {
         color: $text-muted;
-        transition: transform $transition-fast ease-in-out;
+        transition: transform $duration-fast $ease-smooth;
     }
 
     &.is-open {

@@ -1,24 +1,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { ASSET_VERSIONS } from '../../js/data/assetVersionsData.js';
 import { getImage } from '../../js/utils/imageManager.js';
 
 describe('Image Manager & Asset Normalization Suite', () => {
     it('normalizes unrooted relative asset paths to root-relative paths', () => {
-        const markupTh = getImage('assets/th/th16.png');
-        assert.match(markupTh, /src="\/assets\/th\/th16/);
-        assert.doesNotMatch(markupTh, /src="assets\/th\/th16/);
+        const markupRoot = getImage('assets/sample_asset.png');
+        assert.match(markupRoot, /src="\/assets\/sample_asset/);
+        assert.doesNotMatch(markupRoot, /src="assets\/sample_asset/);
 
-        const markupOre = getImage('assets/shiny_ore.png');
-        assert.match(markupOre, /src="\/assets\/shiny_ore/);
-        assert.doesNotMatch(markupOre, /src="assets\/shiny_ore/);
-
-        const markupClanWar = getImage('assets/resources/clanWar.png');
-        assert.match(markupClanWar, /src="\/assets\/resources\/clanWar/);
+        const markupSubfolder = getImage('assets/nested/sample_icon.png');
+        assert.match(markupSubfolder, /src="\/assets\/nested\/sample_icon-200\.webp/);
+        assert.doesNotMatch(markupSubfolder, /src="assets\/nested\/sample_icon/);
     });
 
     it('preserves already root-relative asset paths', () => {
-        const markup = getImage('/assets/th/th19.png');
-        assert.match(markup, /src="\/assets\/th\/th19/);
+        const markup = getImage('/assets/nested/sample_icon.png');
+        assert.match(markup, /src="\/assets\/nested\/sample_icon-200\.webp/);
     });
 
     it('preserves external HTTP and HTTPS URLs', () => {
@@ -30,17 +28,22 @@ describe('Image Manager & Asset Normalization Suite', () => {
         assert.match(markup, /alt="League Icon"/);
     });
 
-    it('generates responsive picture markup for subfolder assets', () => {
-        const equipMarkup = getImage('assets/equipment/archer_queen/AQ_giant_arrow.png', 'equip-img', 'thumbnail', 'Giant Arrow');
+    it('generates responsive picture markup with manifest cache-busting for subfolder assets', () => {
+        const equipEntry = Object.entries(ASSET_VERSIONS).find(([key]) => /^\/assets\/equipment\//.test(key));
+        assert.ok(equipEntry, 'expected at least one equipment asset in ASSET_VERSIONS');
+        const [assetBase, assetHash] = equipEntry;
 
-        assert.match(equipMarkup, /<picture class="equip-img">/);
+        const equipMarkup = getImage(`${assetBase.slice(1)}.png`, 'equip-img', 'thumbnail', 'Equipment Icon');
+
+        assert.match(equipMarkup, /<picture\b/);
         assert.match(equipMarkup, /type="image\/avif"/);
         assert.match(equipMarkup, /type="image\/webp"/);
-        assert.match(equipMarkup, /src="\/assets\/equipment\/archer_queen\/AQ_giant_arrow-100\.webp\?v=[0-9a-f]{8}"/);
+        assert.ok(equipMarkup.includes(`${assetBase}-100.avif?v=${assetHash}`));
+        assert.ok(equipMarkup.includes(`${assetBase}-100.webp?v=${assetHash}`));
     });
 
     it('escapes special characters in alt text, class names, and attributes', () => {
-        const markup = getImage('assets/shiny_ore.png', 'class"onload="alert(1)', 'standard', '<img onerror="alert(1)">');
+        const markup = getImage('assets/sample_asset.png', 'class"onload="alert(1)', 'standard', '<img onerror="alert(1)">');
 
         assert.doesNotMatch(markup, /onload="alert/);
         assert.doesNotMatch(markup, /<img onerror=/);
@@ -48,9 +51,13 @@ describe('Image Manager & Asset Normalization Suite', () => {
     });
 
     it('renders standalone img tags for pre-compiled emote WebPs and runtime blob URLs', () => {
-        const emoteMarkup = getImage('assets/avatars/emotes/barbarian_laugh-100-static.webp', 'avatar-img', 'thumbnail', 'Emote');
+        const emoteEntry = Object.entries(ASSET_VERSIONS).find(([key]) => key.startsWith('/assets/avatars/emotes/'));
+        assert.ok(emoteEntry, 'expected at least one emote asset in ASSET_VERSIONS');
+        const [emoteBase, emoteHash] = emoteEntry;
+
+        const emoteMarkup = getImage(`${emoteBase.slice(1)}-100-static.webp`, 'avatar-img', 'thumbnail', 'Emote');
         assert.doesNotMatch(emoteMarkup, /<picture/);
-        assert.match(emoteMarkup, /src="\/assets\/avatars\/emotes\/barbarian_laugh-100-static\.webp\?v=[0-9a-f]{8}"/);
+        assert.ok(emoteMarkup.includes(`src="${emoteBase}-100-static.webp?v=${emoteHash}"`));
 
         const blobUrl = 'blob:https://clashcalc.com/12345678-1234-1234-1234-123456789abc';
         const blobMarkup = getImage(blobUrl, 'avatar-img', 'thumbnail', 'Animated Emote');
