@@ -5,31 +5,39 @@ const { isValidUserId } = require('../utils/validation.js');
 
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-if (!process.env.FIRESTORE_SA_KEY) {
-    console.error("Error: FIRESTORE_SA_KEY environment variable is not set.");
-    process.exit(1);
+const rawSaKey = typeof process.env.FIRESTORE_SA_KEY === 'string'
+    ? process.env.FIRESTORE_SA_KEY.trim()
+    : '';
+
+/** @type {import('@google-cloud/firestore').Settings} */
+const firestoreOptions = { ignoreUndefinedProperties: true };
+
+if (rawSaKey) {
+    const serviceAccount = safeJsonParse(rawSaKey);
+    if (
+        !serviceAccount ||
+        typeof serviceAccount !== 'object' ||
+        typeof serviceAccount.project_id !== 'string' ||
+        !serviceAccount.project_id ||
+        typeof serviceAccount.client_email !== 'string' ||
+        !serviceAccount.client_email ||
+        typeof serviceAccount.private_key !== 'string' ||
+        !serviceAccount.private_key
+    ) {
+        console.error('Error: FIRESTORE_SA_KEY must be valid service account JSON containing project_id, client_email, and private_key.');
+        process.exit(1);
+    }
+    firestoreOptions.projectId = serviceAccount.project_id;
+    firestoreOptions.credentials = serviceAccount;
+} else {
+    firestoreOptions.projectId =
+        process.env.FIRESTORE_PROJECT_ID ||
+        process.env.GOOGLE_CLOUD_PROJECT ||
+        process.env.GCLOUD_PROJECT ||
+        'orecalc';
 }
 
-const serviceAccount = safeJsonParse(process.env.FIRESTORE_SA_KEY);
-if (
-    !serviceAccount ||
-    typeof serviceAccount !== 'object' ||
-    typeof serviceAccount.project_id !== 'string' ||
-    !serviceAccount.project_id ||
-    typeof serviceAccount.client_email !== 'string' ||
-    !serviceAccount.client_email ||
-    typeof serviceAccount.private_key !== 'string' ||
-    !serviceAccount.private_key
-) {
-    console.error("Error: FIRESTORE_SA_KEY must be valid service account JSON containing project_id, client_email, and private_key.");
-    process.exit(1);
-}
-
-const db = new Firestore({
-    projectId: serviceAccount.project_id,
-    credentials: serviceAccount,
-    ignoreUndefinedProperties: true
-});
+const db = new Firestore(firestoreOptions);
 
 /**
  * Checks whether a given user UUID has been marked as deleted (tombstone).

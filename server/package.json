@@ -13,6 +13,7 @@
     "typecheck": "tsc --project jsconfig.json --noEmit",
     "start": "node main.js",
     "prune": "node scripts/prune-inactive-users.js",
+    "hourly-maintenance": "node scripts/run-hourly-maintenance.js",
     "mint-supporter": "node scripts/mint-supporter-code.js"
   },
   "keywords": [],

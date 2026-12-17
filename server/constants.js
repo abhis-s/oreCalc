@@ -10,12 +10,8 @@ const BILLING_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ALLOWED_ORIGINS = deepFreeze([
     'https://orecalc.tech',
     'https://www.orecalc.tech',
-    'https://beta.orecalc.tech',
     'https://clashcalc.com',
     'https://www.clashcalc.com',
-    'https://beta.clashcalc.com',
-    'https://clashcalc-beta.pages.dev',
-    'https://orecalc-beta.pages.dev',
     'http://localhost:8080',
     'http://127.0.0.1:8080',
     'http://localhost:8081',
@@ -224,5 +220,6 @@ module.exports = {
     VALID_LEAGUE_MODIFIERS,
     VALID_LANGUAGES,
     getRandomAvatar,
+    isTrustedCloudflareRequest,
     getClientIp
 };

@@ -46,7 +46,18 @@ const firestoreSyncState = {
  */
 function getFirestoreDb(explicitDb = null) {
     if (explicitDb) return explicitDb;
-    if (!process.env.FIRESTORE_SA_KEY || process.env.NODE_TEST_CONTEXT) {
+    if (process.env.NODE_TEST_CONTEXT) {
+        return null;
+    }
+    const hasSaKey = Boolean(typeof process.env.FIRESTORE_SA_KEY === 'string' && process.env.FIRESTORE_SA_KEY.trim());
+    const hasCloudAdc = Boolean(
+        process.env.K_SERVICE ||
+        process.env.CLOUD_RUN_JOB ||
+        process.env.GOOGLE_CLOUD_PROJECT ||
+        process.env.GCLOUD_PROJECT ||
+        process.env.FIRESTORE_PROJECT_ID
+    );
+    if (!hasSaKey && !hasCloudAdc) {
         return null;
     }
     try {

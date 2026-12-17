@@ -19,7 +19,8 @@ require('./services/firebase.js');
 const {
     ALLOWED_ORIGINS,
     RATE_LIMIT_DEFAULTS,
-    SERVER_CONSTANTS
+    SERVER_CONSTANTS,
+    isTrustedCloudflareRequest
 } = require('./constants.js');
 
 const proxyRoutes = require('./routes/proxyRoutes.js');
@@ -30,11 +31,8 @@ const supportRoutes = require('./routes/supportRoutes.js');
 const billingRoutes = require('./routes/billingRoutes.js');
 const webhookRoutes = require('./routes/webhookRoutes.js');
 
-const { pruneInactiveUsers } = require('./scripts/prune-inactive-users.js');
-const { getClashApiBannerStatus, pruneStaleCircuitBreakerStatus } = require('./services/circuitBreaker.js');
-const { startCwlBackgroundScraper } = require('./services/warScraperService.js');
+const { getClashApiBannerStatus } = require('./services/circuitBreaker.js');
 const { getOrUpdateBillingCache } = require('./services/billingService.js');
-const { pruneExpiredAuthChallenges } = require('./services/authService.js');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -45,19 +43,35 @@ app.use(helmet());
 // @ts-ignore
 app.use(compression());
 
+app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ ok: true });
+});
+
+app.use((req, res, next) => {
+    const originSecret = typeof process.env.CF_ORIGIN_SECRET === 'string'
+        ? process.env.CF_ORIGIN_SECRET.trim()
+        : '';
+    if (originSecret && !isTrustedCloudflareRequest(req, process.env)) {
+        return res.status(403).json({
+            reason: 'forbidden',
+            message: 'Direct origin access is forbidden.'
+        });
+    }
+    return next();
+});
+
 // @ts-ignore
 const generalLimiter = rateLimit(RATE_LIMIT_DEFAULTS.general);
 app.use(generalLimiter);
 
 const allowedOrigins = ALLOWED_ORIGINS;
 
-const ALLOWED_PAGES_PREVIEW_REGEX = /^https:\/\/([a-z0-9-]+\.)?(clashcalc|orecalc)-beta\.pages\.dev$/;
-
 app.use(cors({
     origin: function (origin, callback) {
         // Allow requests with no origin (like mobile apps, curl, or server-to-server)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || ALLOWED_PAGES_PREVIEW_REGEX.test(origin) || process.env.NODE_ENV === 'development') {
+        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
             return callback(null, true);
         } else {
             return callback(new Error('Not allowed by CORS'));
@@ -68,11 +82,6 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version', 'x-app-attest-key-id', 'x-app-attest-assertion', 'x-app-attest-challenge'],
     exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'X-Clash-Api-Status']
 }));
-
-app.get('/api/health', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json({ ok: true });
-});
 
 app.get('/api/status', async (_req, res) => {
     res.setHeader('Cache-Control', 'private, max-age=15');
@@ -123,36 +132,6 @@ app.use((err, _req, res, next) => {
     console.error('[Server] Unhandled Express error:', err);
     return res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
 });
-
-// Background schedulers
-const challengePruneTimer = setTimeout(() => {
-    pruneExpiredAuthChallenges().catch(err => console.error('[CHALLENGE PRUNE] Initial run failed:', err));
-}, 30 * 1000);
-challengePruneTimer.unref();
-
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-const inactivePruneTimer = setTimeout(() => {
-    pruneInactiveUsers().catch(err => console.error('[SCHEDULED PRUNE] Initial run failed:', err));
-
-    const recurringPrune = setInterval(() => {
-        pruneInactiveUsers().catch(err => console.error('[SCHEDULED PRUNE] Run failed:', err));
-    }, SEVEN_DAYS_MS);
-    recurringPrune.unref();
-}, 60 * 1000);
-inactivePruneTimer.unref();
-
-const ONE_HOUR_MS = 60 * 60 * 1000;
-const statusPruneTimer = setTimeout(() => {
-    pruneStaleCircuitBreakerStatus().catch(err => console.error('[STATUS PRUNE] Initial run failed:', err));
-
-    const recurringStatusPrune = setInterval(() => {
-        pruneStaleCircuitBreakerStatus().catch(err => console.error('[STATUS PRUNE] Run failed:', err));
-    }, ONE_HOUR_MS);
-    recurringStatusPrune.unref();
-}, 45 * 1000);
-statusPruneTimer.unref();
-
-startCwlBackgroundScraper();
 
 getOrUpdateBillingCache().then(() => {
     console.log('[Billing Cache] Startup cache warm-up complete.');

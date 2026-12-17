@@ -233,126 +233,129 @@ async function registerGroupWarsBackground(groupData) {
 }
 
 /**
- * Starts background scraper interval running hourly to update active wars and prune 90-day-old records.
+ * Runs a single war-scraper & retention cycle across active CWL and classic wars,
+ * deleting records older than 90 days. Designed for deterministic execution by Cloud Run Jobs.
+ *
+ * @returns {Promise<{ deletedOldWars: number, processedCwlWars: number, processedClassicWars: number }>}
  */
-function startCwlBackgroundScraper() {
-    console.log("[Scraper] Starting background scraper (1-hour interval)");
+async function runWarScraperCycle() {
+    const now = new Date();
+    console.log(`[Scraper] Running war fetch cycle at ${now.toISOString()}`);
 
-    setInterval(async () => {
-        try {
-            const now = new Date();
-            console.log(`[Scraper] Running periodic war fetch checks at ${now.toISOString()}`);
+    const ninetyDaysAgo = new Date();
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
 
-            const ninetyDaysAgo = new Date();
-            ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+    const oldWarsSnapshot = await db.collection('cwlWars')
+        .where('endTimestamp', '<', Timestamp.fromDate(ninetyDaysAgo))
+        .get();
 
-            const oldWarsSnapshot = await db.collection('cwlWars')
-                .where('endTimestamp', '<', Timestamp.fromDate(ninetyDaysAgo))
-                .get();
+    let deletedOldWars = 0;
+    for (const oldDoc of oldWarsSnapshot.docs) {
+        await oldDoc.ref.delete();
+        deletedOldWars++;
+        console.log(`[Scraper] Pruned old war document: ${oldDoc.id}`);
+    }
 
-            for (const oldDoc of oldWarsSnapshot.docs) {
-                await oldDoc.ref.delete();
-                console.log(`[Scraper] Pruned old war document: ${oldDoc.id}`);
+    const snapshot = await db.collection('cwlWars')
+        .where('state', '!=', 'warEnded')
+        .get();
+
+    let processedCwlWars = 0;
+    for (const doc of snapshot.docs) {
+        const war = /** @type {any} */ (doc.data());
+        const endTime = parseCocDate(war.endTime);
+        if (!endTime) continue;
+
+        if (now.getTime() >= endTime.getTime() + 5 * 60 * 1000) {
+            processedCwlWars++;
+            console.log(`[Scraper] CWL War ${war.warTag} endTime passed. Fetching final stats...`);
+            try {
+                const freshWarData = /** @type {any} */ (await fetchWarFromApi(war.warTag));
+                if (freshWarData) {
+                    const parsedEndTime = parseCocDate(freshWarData.endTime);
+                    await doc.ref.update({
+                        state: freshWarData.state || 'warEnded',
+                        endTimestamp: parsedEndTime ? Timestamp.fromDate(parsedEndTime) : null,
+                        warData: freshWarData,
+                        lastFetchTime: new Date().toISOString()
+                    });
+                    console.log(`[Scraper] Updated CWL war ${war.warTag} state to: ${freshWarData.state}`);
+                    if ((freshWarData.state || 'warEnded') === 'warEnded') {
+                        await recordWarResult(freshWarData);
+                    }
+                }
+            } catch (err) {
+                console.error(`[Scraper] Failed to update CWL war ${war.warTag}:`, err.message);
             }
+        }
+    }
 
-            const snapshot = await db.collection('cwlWars')
-                .where('state', '!=', 'warEnded')
-                .get();
+    const classicSnapshot = await db.collection('classicWars')
+        .where('state', '!=', 'warEnded')
+        .get();
 
-            for (const doc of snapshot.docs) {
-                const war = /** @type {any} */ (doc.data());
-                const endTime = parseCocDate(war.endTime);
-                if (!endTime) continue;
+    let processedClassicWars = 0;
+    for (const doc of classicSnapshot.docs) {
+        const war = /** @type {any} */ (doc.data());
+        const clanTag = war.clanTag;
+        const cleanedClanTag = clanTag.startsWith('#') ? clanTag.substring(1) : clanTag;
 
-                if (now.getTime() >= endTime.getTime() + 5 * 60 * 1000) {
-                    console.log(`[Scraper] CWL War ${war.warTag} endTime passed. Fetching final stats...`);
-                    try {
-                        const freshWarData = /** @type {any} */ (await fetchWarFromApi(war.warTag));
-                        if (freshWarData) {
-                            const parsedEndTime = parseCocDate(freshWarData.endTime);
+        const metaDoc = await db.collection('clanMetadata').doc(cleanedClanTag.toUpperCase()).get();
+        const isPrivate = metaDoc.exists && metaDoc.data().isPrivateWarLog === true;
+
+        const nowTime = now.getTime();
+        const endTime = parseCocDate(war.endTime);
+        if (!endTime) continue;
+
+        // Respect the 4-hour check interval for private war log clans, 1-hour for public
+        const lastFetch = war.lastFetchTime ? new Date(war.lastFetchTime) : new Date(0);
+
+        if (nowTime >= endTime.getTime() + 5 * 60 * 1000) {
+            const cooldown = isPrivate ? 4 * 60 * 60 * 1000 : 1 * 60 * 60 * 1000;
+            if (nowTime - lastFetch.getTime() >= cooldown) {
+                processedClassicWars++;
+                console.log(`[Scraper] Updating classic war ${doc.id} for clan ${clanTag} (Private: ${isPrivate})`);
+                try {
+                    const freshWarData = /** @type {any} */ (await fetchClassicWarFromApi(clanTag));
+
+                    if (freshWarData) {
+                        if (freshWarData.state === 'warEnded' || freshWarData.state === 'notInWar') {
                             await doc.ref.update({
-                                state: freshWarData.state || 'warEnded',
-                                endTimestamp: parsedEndTime ? Timestamp.fromDate(parsedEndTime) : null,
-                                warData: freshWarData,
+                                state: 'warEnded',
                                 lastFetchTime: new Date().toISOString()
                             });
-                            console.log(`[Scraper] Updated CWL war ${war.warTag} state to: ${freshWarData.state}`);
-                            if ((freshWarData.state || 'warEnded') === 'warEnded') {
+                            if (freshWarData.state === 'warEnded') {
                                 await recordWarResult(freshWarData);
                             }
+                            console.log(`[Scraper] Classic war ${doc.id} ended. Outcome recorded.`);
+                        } else {
+                            await doc.ref.update({
+                                state: freshWarData.state,
+                                lastFetchTime: new Date().toISOString()
+                            });
                         }
-                    } catch (err) {
-                        console.error(`[Scraper] Failed to update CWL war ${war.warTag}:`, err.message);
+                    }
+                } catch (err) {
+                    if (err.message.includes('403') || err.message.includes('Forbidden')) {
+                        await db.collection('clanMetadata').doc(cleanedClanTag.toUpperCase()).set({
+                            tag: cleanedClanTag.toUpperCase(),
+                            isPrivateWarLog: true,
+                            updatedAt: new Date().toISOString()
+                        }, { merge: true });
+
+                        await doc.ref.update({
+                            lastFetchTime: new Date().toISOString()
+                        });
+                        console.warn(`[Scraper] Classic war ${doc.id} returned 403. Set metadata to Private.`);
+                    } else {
+                        console.error(`[Scraper] Failed to update classic war ${doc.id}:`, err.message);
                     }
                 }
             }
-
-            const classicSnapshot = await db.collection('classicWars')
-                .where('state', '!=', 'warEnded')
-                .get();
-
-            for (const doc of classicSnapshot.docs) {
-                const war = /** @type {any} */ (doc.data());
-                const clanTag = war.clanTag;
-                const cleanedClanTag = clanTag.startsWith('#') ? clanTag.substring(1) : clanTag;
-
-                const metaDoc = await db.collection('clanMetadata').doc(cleanedClanTag.toUpperCase()).get();
-                const isPrivate = metaDoc.exists && metaDoc.data().isPrivateWarLog === true;
-
-                const nowTime = now.getTime();
-                const endTime = parseCocDate(war.endTime);
-                if (!endTime) continue;
-
-                // Respect the 4-hour check interval for private war log clans, 1-hour for public
-                const lastFetch = war.lastFetchTime ? new Date(war.lastFetchTime) : new Date(0);
-
-                if (nowTime >= endTime.getTime() + 5 * 60 * 1000) {
-                    const cooldown = isPrivate ? 4 * 60 * 60 * 1000 : 1 * 60 * 60 * 1000;
-                    if (nowTime - lastFetch.getTime() >= cooldown) {
-                        console.log(`[Scraper] Updating classic war ${doc.id} for clan ${clanTag} (Private: ${isPrivate})`);
-                        try {
-                            const freshWarData = /** @type {any} */ (await fetchClassicWarFromApi(clanTag));
-
-                            if (freshWarData) {
-                                if (freshWarData.state === 'warEnded' || freshWarData.state === 'notInWar') {
-                                    await doc.ref.update({
-                                        state: 'warEnded',
-                                        lastFetchTime: new Date().toISOString()
-                                    });
-                                    if (freshWarData.state === 'warEnded') {
-                                        await recordWarResult(freshWarData);
-                                    }
-                                    console.log(`[Scraper] Classic war ${doc.id} ended. Outcome recorded.`);
-                                } else {
-                                    await doc.ref.update({
-                                        state: freshWarData.state,
-                                        lastFetchTime: new Date().toISOString()
-                                    });
-                                }
-                            }
-                        } catch (err) {
-                            if (err.message.includes('403') || err.message.includes('Forbidden')) {
-                                await db.collection('clanMetadata').doc(cleanedClanTag.toUpperCase()).set({
-                                    tag: cleanedClanTag.toUpperCase(),
-                                    isPrivateWarLog: true,
-                                    updatedAt: new Date().toISOString()
-                                }, { merge: true });
-
-                                await doc.ref.update({
-                                    lastFetchTime: new Date().toISOString()
-                                });
-                                console.warn(`[Scraper] Classic war ${doc.id} returned 403. Set metadata to Private.`);
-                            } else {
-                                console.error(`[Scraper] Failed to update classic war ${doc.id}:`, err.message);
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (err) {
-            console.error("[Scraper] Error in background scraper interval:", err);
         }
-    }, 60 * 60 * 1000);
+    }
+
+    return { deletedOldWars, processedCwlWars, processedClassicWars };
 }
 
 module.exports = {
@@ -361,5 +364,5 @@ module.exports = {
     fetchClassicWarFromApi,
     recordWarResult,
     registerGroupWarsBackground,
-    startCwlBackgroundScraper
+    runWarScraperCycle
 };
