@@ -9,7 +9,8 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY server/package.json ./server/
 COPY scripts/ensure-pnpm.js ./scripts/
 
-RUN pnpm install --frozen-lockfile
+# Only frontend dependencies are needed here because Stage 2 serves built static assets
+RUN pnpm install --filter . --prod --frozen-lockfile
 
 COPY . .
 

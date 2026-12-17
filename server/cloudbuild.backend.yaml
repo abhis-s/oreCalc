@@ -1,39 +1,75 @@
+# REFERENCE ONLY: Auto-deploys run via inline GCP Cloud Build trigger `clashcalc-api-deploy` on push to `main`.
+# Cloud Build does not execute this file directly; it is a 1:1 copy of the live trigger configuration.
+# Trigger SA: clashcalc-cloudbuild-sa@orecalc.iam.gserviceaccount.com
+
 steps:
-- name: 'gcr.io/cloud-builders/docker'
+- id: Build
+  name: 'gcr.io/cloud-builders/docker'
   args:
   - 'build'
   - '--no-cache'
   - '-t'
-  - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-api:$COMMIT_SHA'
+  - '$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
   - '.'
   - '-f'
   - 'server/Dockerfile'
-  id: Build
 
-- name: 'gcr.io/cloud-builders/docker'
+- id: Push
+  name: 'gcr.io/cloud-builders/docker'
   args:
   - 'push'
-  - 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-api:$COMMIT_SHA'
-  id: Push
+  - '$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
 
-- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+- id: Deploy
+  name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
   entrypoint: gcloud
   args:
   - 'run'
   - 'services'
   - 'update'
-  - 'clashcalc-api'
+  - '$_SERVICE_NAME'
   - '--platform=managed'
-  - '--image=europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-api:$COMMIT_SHA'
-  - '--labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID,gcb-trigger-id=$TRIGGER_ID'
-  - '--region=europe-west1'
+  - '--image=$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
+  - '--labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID,gcb-trigger-id=$_TRIGGER_ID'
+  - '--region=$_DEPLOY_REGION'
   - '--quiet'
-  - '--update-secrets=CLASH_OF_CLANS_API_TOKEN=clash-of-clans-api-token:latest,FIRESTORE_SA_KEY=orecalc-firestore-sa-key:latest,SMTP_PASS=smtp-password:latest,JWT_SECRET=jwt-secret:latest,TURNSTILE_SECRET_KEY=turnstile-secret-key:latest,BMC_WEBHOOK_SECRET=bmc-webhook-secret:latest,CF_ORIGIN_SECRET=cf-origin-secret:latest'
-  - '--update-env-vars=NODE_ENV=production,SMTP_HOST=smtp.zoho.eu,SMTP_PORT=465,SMTP_SECURE=true,SMTP_USER=admin@clashcalc.com,EMAIL_FROM=noreply@clashcalc.com,RECIPIENT_EMAIL_LEGAL=legal@clashcalc.com,RECIPIENT_EMAIL_SUPPORT=support@clashcalc.com,RECIPIENT_EMAIL_SECURITY=security@clashcalc.com,RECIPIENT_EMAIL_ALERTS=alerts@clashcalc.com,RP_NAME=ClashCalc,RP_ID=clashcalc.com,RP_ORIGIN=https://clashcalc.com,TURNSTILE_ENABLED=true,TURNSTILE_SITE_KEY=0x4AAAAAAFKe1o6aVU7iEWw7'
-  id: Deploy
+
+- id: UpdateHourlyJob
+  name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+  entrypoint: gcloud
+  args:
+  - 'run'
+  - 'jobs'
+  - 'update'
+  - 'clashcalc-hourly-maintenance'
+  - '--image=$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
+  - '--region=$_DEPLOY_REGION'
+  - '--quiet'
+
+- id: UpdateWeeklyJob
+  name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+  entrypoint: gcloud
+  args:
+  - 'run'
+  - 'jobs'
+  - 'update'
+  - 'clashcalc-weekly-user-prune'
+  - '--image=$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
+  - '--region=$_DEPLOY_REGION'
+  - '--quiet'
 
 images:
-- 'europe-west1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/orecalc/clashcalc-api:$COMMIT_SHA'
+- '$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
+
+substitutions:
+  REPO_NAME: orecalc
+  _AR_HOSTNAME: europe-west1-docker.pkg.dev
+  _AR_PROJECT_ID: orecalc
+  _AR_REPOSITORY: cloud-run-source-deploy
+  _DEPLOY_REGION: europe-west1
+  _PLATFORM: managed
+  _SERVICE_NAME: clashcalc-api
+  _TRIGGER_ID: $TRIGGER_ID
 
 options:
   machineType: 'E2_STANDARD_2'

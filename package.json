@@ -1,8 +1,14 @@
 {
   "dependencies": {
+    "@iconify-json/material-symbols": "^1.2.103",
     "@simplewebauthn/browser": "^14.0.0",
     "compression": "^1.8.2",
+    "esbuild": "^0.28.2",
     "express": "^5.3.0",
+    "replace-in-file": "^9.0.0",
+    "sass": "^1.106.1",
+    "svgo": "^4.1.0",
+    "workbox-cli": "^7.4.1",
     "workbox-window": "^7.4.1"
   },
   "packageManager": "pnpm@11.3.0",
@@ -68,23 +74,17 @@
   "type": "commonjs",
   "devDependencies": {
     "@crowdin/cli": "^5.6.1",
-    "@iconify-json/material-symbols": "^1.2.103",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
     "concurrently": "^10.0.6",
     "dotenv": "^18.0.9",
-    "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
     "live-server": "^1.2.2",
     "modern-web-guidance": "^1.0.3",
-    "replace-in-file": "^9.0.0",
-    "sass": "^1.106.1",
     "sharp": "^0.35.5",
-    "svgo": "^4.1.0",
     "terser": "^5.51.2",
     "typescript": "^7.0.2",
-    "workbox-cli": "^7.4.1",
     "wrangler": "^4.157.0"
   }
 }

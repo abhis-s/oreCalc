@@ -296,6 +296,30 @@ async function resolveBuildMetadata(packageJson) {
 }
 
 /**
+ * Compiles an HTML entrypoint by resolving includes, injecting build metadata,
+ * and attaching cache-busting query versions to script, stylesheet, and manifest URLs.
+ *
+ * @param {string} relPath - Path relative to projectRoot.
+ * @param {string} envScript - Serialized runtime metadata script tag.
+ * @param {string} appVersion - Semantic version with optional commit SHA suffix.
+ * @returns {string} Compiled HTML markup.
+ */
+function compileHtmlEntrypoint(relPath, envScript, appVersion) {
+    const encodedVersion = encodeURIComponent(appVersion);
+    return processHtmlIncludes(fs.readFileSync(path.join(projectRoot, relPath), 'utf8'))
+        .replace('<meta charset="UTF-8">', envScript)
+        .replace(
+            /(src="\/js\/(?:landingApp|app|heroJourneyApp|damageApp|accountApp|appManagementApp|workbox-window|qr-code-styling)\.js)(?:\?v=[^"]+)?"/g,
+            `$1?v=${encodedVersion}"`
+        )
+        .replace(
+            /href="\/css\/(main|landing|hero-journey|damage-calculator|account|management)(?:\.min)?\.css(?:\?v=[^"]+)?"/g,
+            `href="/css/$1.min.css?v=${encodedVersion}"`
+        )
+        .replace(/(href="\/manifest\.json)(?:\?v=[^"]+)?"/g, `$1?v=${encodedVersion}"`);
+}
+
+/**
  * Resolves the target backend API base URL from environment overrides or CLI build mode.
  *
  * @param {{ dev?: boolean }} [options={}]
@@ -357,44 +381,12 @@ async function build(options = {}) {
         fs.writeFileSync(path.join(distDir, 'commits.json'), JSON.stringify(userFacingCommits, null, 2) + '\n', 'utf8');
         console.log(`[OK] Generated commits.json (${userFacingCommits.length} user-facing commits from ${commitsSinceTag.length}) in dist/.`);
 
-        const landingHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/landingApp\.js(?:\?v=[^"]+)?"/g, `src="/js/landingApp.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/landing(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/landing.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/manifest\.json(?:\?v=[^"]+)?"/g, `href="/manifest.json?v=${encodeURIComponent(appVersion)}"`);
-
-        const clashCalcHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'ore-calculator/index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/app\.js(?:\?v=[^"]+)?"/g, `src="/js/app.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/manifest\.json(?:\?v=[^"]+)?"/g, `href="/manifest.json?v=${encodeURIComponent(appVersion)}"`);
-
-        const hjHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'hero-journey/index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/heroJourneyApp\.js(?:\?v=[^"]+)?"/g, `src="/js/heroJourneyApp.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/hero-journey(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/hero-journey.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`);
-
-        const damageCalcHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'damage-calculator/index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/damageApp\.js(?:\?v=[^"]+)?"/g, `src="/js/damageApp.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/damage-calculator(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/damage-calculator.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`);
-
-        const accountHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'account/index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/accountApp\.js(?:\?v=[^"]+)?"/g, `src="/js/accountApp.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/management(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/management.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/account(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/account.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`);
-
-        const appManagementHtml = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, 'app-management/index.html'), 'utf8'))
-            .replace('<meta charset="UTF-8">', envScript)
-            .replace(/src="\/js\/appManagementApp\.js(?:\?v=[^"]+)?"/g, `src="/js/appManagementApp.js?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/management(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/management.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/css\/main(?:\.min)?\.css(?:\?v=[^"]+)?"/g, `href="/css/main.min.css?v=${encodeURIComponent(appVersion)}"`)
-            .replace(/href="\/manifest\.json(?:\?v=[^"]+)?"/g, `href="/manifest.json?v=${encodeURIComponent(appVersion)}"`);
+        const landingHtml = compileHtmlEntrypoint('index.html', envScript, appVersion);
+        const clashCalcHtml = compileHtmlEntrypoint('ore-calculator/index.html', envScript, appVersion);
+        const hjHtml = compileHtmlEntrypoint('hero-journey/index.html', envScript, appVersion);
+        const damageCalcHtml = compileHtmlEntrypoint('damage-calculator/index.html', envScript, appVersion);
+        const accountHtml = compileHtmlEntrypoint('account/index.html', envScript, appVersion);
+        const appManagementHtml = compileHtmlEntrypoint('app-management/index.html', envScript, appVersion);
 
         console.log(`[OK] Injected build parameters (v${appVersion}) into HTML heads.`);
 
