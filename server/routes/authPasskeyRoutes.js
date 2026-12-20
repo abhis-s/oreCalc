@@ -20,6 +20,7 @@ const {
     appendSession
 } = require('../services/sessionService.js');
 const { verifyAuthBotCheck } = require('../services/botCheckService.js');
+const { getUuidBan, buildBannedResponse, normalizeBanReason } = require('../services/banService.js');
 
 const router = express.Router();
 
@@ -42,6 +43,11 @@ router.post('/register-passkey-options', async (req, res) => {
         const accountDoc = await db.collection('accounts').doc(cleanUsername).get();
         if (accountDoc.exists) {
             return res.status(409).json({ reason: 'usernameTaken', message: 'This username is already taken.' });
+        }
+
+        const candidateBan = await getUuidBan(currentUserId);
+        if (candidateBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', candidateBan.reason, currentUserId));
         }
 
         const finalUserId = await resolveCleanRegistrationUserId(currentUserId, cleanUsername);
@@ -81,6 +87,10 @@ router.post('/register-passkey-verify', async (req, res) => {
         const credential = await verifyPasskeyRegister(attestationResponse, stored.challenge, req);
 
         const candidateUserId = stored.userId || currentUserId;
+        const candidateBan = await getUuidBan(candidateUserId);
+        if (candidateBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', candidateBan.reason, candidateUserId));
+        }
         let finalUserId = await resolveCleanRegistrationUserId(candidateUserId, cleanUsername);
         const accountRef = db.collection('accounts').doc(cleanUsername);
         const displayUsername = stored.username || username.trim();
@@ -229,8 +239,18 @@ router.post('/login-passkey-verify', async (req, res) => {
         const storedPasskey = passkeys[passkeyIndex];
         const newCounter = await verifyPasskeyLogin(assertionResponse, stored.challenge, storedPasskey, req);
 
-        if (await isUserDeleted(account.userId)) {
+        const [deleted, uuidBan] = await Promise.all([
+            isUserDeleted(account.userId),
+            getUuidBan(account.userId)
+        ]);
+        if (deleted) {
             return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        }
+        if (uuidBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', uuidBan.reason, account.userId));
+        }
+        if (account.banned === true) {
+            return res.status(403).json(buildBannedResponse('account', normalizeBanReason(account.banReason), account.userId));
         }
 
         const sessionId = generateSessionId();

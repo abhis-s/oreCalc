@@ -15,6 +15,31 @@ const {
     requireMinAppVersion,
     sendAccountDeletionNotice
 } = require('../services/userDataSanitizer.js');
+const { getUuidBan, buildBannedResponse } = require('../services/banService.js');
+
+/**
+ * Checks deleted and banned status in parallel for a userId.
+ * Writes HTTP 410 or 403 directly when blocked and returns true.
+ *
+ * @param {string} userId
+ * @param {import('express').Response} res
+ * @returns {Promise<boolean>} True if request was rejected.
+ */
+async function rejectIfDeletedOrBanned(userId, res) {
+    const [deleted, uuidBan] = await Promise.all([
+        isUserDeleted(userId),
+        getUuidBan(userId)
+    ]);
+    if (deleted) {
+        res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        return true;
+    }
+    if (uuidBan.banned) {
+        res.status(403).json(buildBannedResponse('uuid', uuidBan.reason, userId));
+        return true;
+    }
+    return false;
+}
 
 const router = express.Router();
 // @ts-ignore
@@ -49,8 +74,8 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
             return res.status(413).json({ reason: 'payloadTooLarge', message: 'User state data exceeds the maximum 1MB storage limit.' });
         }
 
-        if (await isUserDeleted(userId)) {
-            return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        if (await rejectIfDeletedOrBanned(userId, res)) {
+            return;
         }
 
         if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {
@@ -229,8 +254,8 @@ async function handleUpdatePreferences(req, res) {
     }
 
     try {
-        if (await isUserDeleted(userId)) {
-            return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        if (await rejectIfDeletedOrBanned(userId, res)) {
+            return;
         }
 
         if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {
@@ -314,8 +339,8 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
     }
 
     try {
-        if (await isUserDeleted(userId)) {
-            return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        if (await rejectIfDeletedOrBanned(userId, res)) {
+            return;
         }
 
         if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {
@@ -394,8 +419,8 @@ router.get('/load/:userId', async (req, res) => {
     }
 
     try {
-        if (await isUserDeleted(userId)) {
-            return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        if (await rejectIfDeletedOrBanned(userId, res)) {
+            return;
         }
 
         if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {
@@ -503,6 +528,11 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
     }
 
     try {
+        const deleteBan = await getUuidBan(userId);
+        if (deleteBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', deleteBan.reason, userId));
+        }
+
         const userRef = db.collection('userStates').doc(userId);
         const userDoc = await userRef.get();
         if (userDoc.exists && isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(userDoc.data())) {
@@ -554,8 +584,8 @@ router.post('/mark-migrated', async (req, res) => {
     }
 
     try {
-        if (await isUserDeleted(userId)) {
-            return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        if (await rejectIfDeletedOrBanned(userId, res)) {
+            return;
         }
 
         if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {

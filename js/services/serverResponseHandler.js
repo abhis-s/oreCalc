@@ -69,7 +69,12 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
         if (error.name === 'TypeError' || errorKey === 'Failed to fetch' || (typeof errorKey === 'string' && errorKey.includes('Failed to fetch'))) {
             errorKey = 'apiErrors.serverOffline';
         }
-        const errorMessage = translate(errorKey);
+        const cleanBanReason = errorKey === 'apiErrors.accountBanned' && typeof error.banReason === 'string'
+            ? error.banReason.trim()
+            : '';
+        const errorMessage = cleanBanReason
+            ? `${translate('apiErrors.accountBanned')} ${translate('auth.accessSuspendedReasonLabel')}: ${cleanBanReason}`
+            : translate(errorKey);
 
         // Network-level failures: timeout, server errors (5xx), or no network at all.
         // These indicate the API itself may be down — count toward circuit-breaker.
@@ -81,6 +86,19 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
             errorKey === 'apiErrors.serverOffline' ||
             errorKey === 'apiErrors.offline' ||
             error.name === 'TypeError';
+
+        if (errorKey === 'apiErrors.accountBanned') {
+            if (typeof document !== 'undefined') {
+                document.dispatchEvent(new CustomEvent('auth:account-banned', {
+                    detail: {
+                        bannedScope: error.bannedScope === 'uuid' ? 'uuid' : 'account',
+                        banReason: typeof error.banReason === 'string' ? error.banReason.trim() : '',
+                        bannedUserId: typeof error.bannedUserId === 'string' ? error.bannedUserId.trim() : ''
+                    }
+                }));
+            }
+            return { success: false, message: errorMessage, errorType: errorKey, isNetworkError: false };
+        }
 
         // Special handling for protected tags found during refresh/load
         if (errorKey === 'apiErrors.protectedTag' || errorKey === 'apiErrors.invalidToken') {

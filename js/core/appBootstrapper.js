@@ -56,6 +56,7 @@ import { handleSpotrightDeepLink } from '../components/spotright/spotrightNaviga
 import { initializeGlobalHaptics } from '../services/hapticService.js';
 import { initializeCloudSaveButtons, registerCloudSaveDialogHandler } from '../services/cloudSaveService.js';
 import { showAlert, showConfirm } from '../ui/noticeModal.js';
+import { initBanNoticeListener } from '../ui/banNoticeController.js';
 import { applyCardLayout, initCardLayoutManager, destroyCardLayoutManager } from '../ui/cardLayoutManager.js';
 
 /**
@@ -192,6 +193,7 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     applyCardLayout(layoutMode || 'cozy', false, false);
 
     registerCloudSaveDialogHandler({ showAlert, showConfirm });
+    initBanNoticeListener();
     initializeCloudSaveButtons();
 
     validateAllInputs();

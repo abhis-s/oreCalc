@@ -1,0 +1,122 @@
+@use '../abstracts/variables' as *;
+
+.suspended-access {
+    position: fixed;
+    inset: 0;
+    z-index: $z-index-load-failure;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-lg;
+    background-color: $bg-overlay;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overscroll-behavior: contain;
+    touch-action: none;
+    color: $text-primary;
+}
+
+.suspended-access__card {
+    width: 100%;
+    max-width: min(#{$modal-width-compact}, 92vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-lg;
+    padding: $spacing-2xl $spacing-xl;
+    text-align: center;
+    background-color: $bg-surface-primary;
+    border: 1px solid $border-danger;
+    border-radius: $modal-radius-card;
+    box-shadow: $elevation-4;
+}
+
+.suspended-access__title {
+    margin: 0;
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-bold;
+    color: $text-primary;
+}
+
+.suspended-access__message {
+    margin: 0;
+    font-size: $font-size-base;
+    line-height: 1.5;
+    color: $text-secondary;
+    word-break: break-word;
+}
+
+.suspended-access__reason {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    padding: $spacing-md $spacing-lg;
+    text-align: left;
+    background-color: $color-danger-soft;
+    border: 1px solid $border-danger;
+    border-radius: $card-radius-inner;
+}
+
+.suspended-access__reason-label {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    letter-spacing: $letter-spacing-caps;
+    text-transform: uppercase;
+    color: $color-danger;
+}
+
+.suspended-access__reason-text {
+    margin: 0;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    line-height: 1.45;
+    color: $text-primary;
+    word-break: break-word;
+}
+
+.suspended-access__email {
+    font-size: $font-size-xs;
+    color: $text-muted;
+    user-select: all;
+}
+
+.suspended-access__links {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-md;
+}
+
+.suspended-access__legal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+}
+
+.suspended-access__sep {
+    color: $text-muted;
+    user-select: none;
+}
+
+.suspended-access__link {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
+    text-decoration: underline;
+}
+
+.suspended-access__link--primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: $btn-min-height;
+    padding: $spacing-sm $spacing-xl;
+    border-radius: $btn-radius;
+    background-color: $accent-primary;
+    color: $text-on-accent;
+    text-decoration: none;
+}

@@ -17,6 +17,7 @@ export const CANONICAL_PLAYER_PREFIX = 'clashCalc_player_';
 export const SPOTRIGHT_RECENTS_KEY = 'clashCalc_spotrightRecentSearches';
 export const CANONICAL_HAS_PASSWORD_KEY = 'clashCalc_hasPassword';
 export const CANONICAL_IS_SUPPORTER_KEY = 'clashCalc_isSupporter';
+const CANONICAL_BAN_STATUS_KEY = 'clashCalc_banStatus';
 
 export const ALLOWED_STATIC_STORAGE_KEYS = Object.freeze(new Set([
     'clashCalc_appSettings',
@@ -28,6 +29,7 @@ export const ALLOWED_STATIC_STORAGE_KEYS = Object.freeze(new Set([
     'clashCalc_username',
     'clashCalc_avatar',
     'clashCalc_hasPassword',
+    'clashCalc_banStatus',
     'clashCalc_isSupporter',
     'clashCalc_damageCalcState',
     'clashCalc_spotrightRecentSearches',
@@ -210,6 +212,57 @@ export function formatDisplayTag(tag) {
     const clean = normalizePlayerTag(tag);
     if (!clean || clean === 'DEFAULT0') return '';
     return `#${clean}`;
+}
+
+/**
+ * Reads the persisted local ban status record if present.
+ * Always treats `banned: true` as active regardless of current `clashCalc_userId`.
+ *
+ * @returns {{ banned: true, userId: string, banReason: string } | null}
+ */
+export function readStoredBanStatus() {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+        const raw = localStorage.getItem(CANONICAL_BAN_STATUS_KEY);
+        if (!raw) return null;
+        const parsed = safeJsonParse(raw, null);
+        if (!parsed || typeof parsed !== 'object' || parsed.banned !== true) return null;
+        return {
+            banned: true,
+            userId: typeof parsed.userId === 'string' ? parsed.userId.trim() : '',
+            banReason: typeof parsed.banReason === 'string' ? parsed.banReason.trim() : ''
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Persists a local ban status record containing the original banned UUID for safe unban checks.
+ *
+ * @param {{ userId?: string | null, banReason?: string }} [params={}]
+ */
+export function saveStoredBanStatus({ userId = '', banReason = '' } = {}) {
+    if (typeof localStorage === 'undefined') return;
+    try {
+        const cleanUserId = typeof userId === 'string' ? userId.trim() : '';
+        const cleanReason = typeof banReason === 'string' ? banReason.trim() : '';
+        localStorage.setItem(CANONICAL_BAN_STATUS_KEY, JSON.stringify({
+            banned: true,
+            userId: cleanUserId,
+            ...(cleanReason ? { banReason: cleanReason } : {})
+        }));
+    } catch (_) {}
+}
+
+/**
+ * Removes the persisted local ban status record after server-confirmed unban.
+ */
+export function clearStoredBanStatus() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+        localStorage.removeItem(CANONICAL_BAN_STATUS_KEY);
+    } catch (_) {}
 }
 
 /**

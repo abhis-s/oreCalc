@@ -5,9 +5,11 @@
  */
 
 import { detectOperatingSystem } from '../utils/devicePlatform.js';
+import { getActiveUserId, saveStoredBanStatus } from '../core/storageKeys.js';
 import { getApiBaseUrl } from './apiService.js';
 import {
     applyAuthSession,
+    clearAuthCredentialsOnly,
     decodeJwtPayload,
     getAuthenticatedUser,
     getRequestHeaders,
@@ -151,6 +153,30 @@ export async function validateAndRenewSession(options = {}) {
 
             if (getAuthenticatedUser()?.token !== requestToken) {
                 return { status: getAuthenticatedUser() ? /** @type {'valid'} */ ('valid') : /** @type {'guest'} */ ('guest'), renewed: false };
+            }
+
+            if (response.status === 403) {
+                let errorData = null;
+                try {
+                    errorData = await response.json();
+                } catch (_) {}
+                if (errorData?.reason === 'accountBanned') {
+                    clearSessionVerificationTimestamp();
+                    const bannedScope = errorData.bannedScope === 'uuid' ? 'uuid' : 'account';
+                    const banReason = typeof errorData.banReason === 'string' ? errorData.banReason.trim() : '';
+                    const bannedUserId = typeof errorData.bannedUserId === 'string' && errorData.bannedUserId.trim()
+                        ? errorData.bannedUserId.trim()
+                        : getActiveUserId();
+                    saveStoredBanStatus({ userId: bannedUserId, banReason });
+                    clearAuthCredentialsOnly();
+                    if (typeof document !== 'undefined') {
+                        document.dispatchEvent(new CustomEvent('auth:account-banned', {
+                            detail: { bannedScope, banReason, bannedUserId }
+                        }));
+                    }
+                    return { status: /** @type {'expired'} */ ('expired') };
+                }
+                return { status: /** @type {'offline'} */ ('offline') };
             }
 
             if (response.status === 401 || response.status === 410) {

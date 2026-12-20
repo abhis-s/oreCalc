@@ -93,6 +93,7 @@
         "500": "Unknown error occurred on the Clash of Clans servers.",
         "525": "SSL Handshake Failed. Connection between the server and Clash of Clans API failed.",
         "accessDenied": "Access denied. Missing or incorrect API Token.",
+        "accountBanned": "This account or device ID has been suspended. If you believe this is a mistake, reach out to our support team.",
         "accountMigratedToClashCalc": "This account has been migrated to ClashCalc and cannot be accessed from OreCalc.",
         "avatarLocked": "This avatar requires completing its milestone before equipping.",
         "badRequest": "Incorrect parameters provided.",
@@ -154,6 +155,9 @@
         "version": "Version"
     },
     "auth": {
+        "accessSuspendedContact": "Contact Support",
+        "accessSuspendedReasonLabel": "Reason",
+        "accessSuspendedTitle": "Access Suspended",
         "account": "Account",
         "accountAndDataManagement": "Account & Data Management",
         "accountCardDesc": "Sign in to synchronize and protect your village progress across all devices.",

@@ -13,6 +13,7 @@ import { setResettingState } from '../../core/localStorageManager.js';
 import { logger } from '../../utils/logger.js';
 import { safeJsonParse } from '../../utils/jsonUtils.js';
 import { isClashCalcHost, rotateActiveUserId } from '../../core/storageKeys.js';
+import { resolveErrorMessage } from '../auth/authModalInputs.js';
 import { getResetVillageDataCopy, hasRealPlayerProfile, renderAccountErasureCard, toggleDeleteStepUp } from './accountPageDisplay.js';
 
 /**
@@ -135,7 +136,7 @@ async function handleExecuteDeleteAccount() {
         }
     } catch (err) {
         logger.error('[Account] Failed to delete account:', err);
-        showToast(err.message || translate('alerts.deleteAccountFailed'), 'error');
+        showToast(err?.message ? resolveErrorMessage(err) : translate('alerts.deleteAccountFailed'), 'error');
         if (executeBtn) executeBtn.disabled = false;
     }
 }

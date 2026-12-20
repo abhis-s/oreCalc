@@ -22,6 +22,7 @@ import { initAppHeader } from '../components/common/appHeader.js';
 import { getAppSettings, initAppSettings, persistAppSettings } from '../components/common/appSettingsManager.js';
 import { setupNavigatorUiHooks } from '../components/common/appShellNavigatorHooks.js';
 import { initExternalLinkCatcher } from '../components/common/externalLinkCatcher.js';
+import { initBanNoticeListener } from '../ui/banNoticeController.js';
 import { initNavigationDrawer } from '../components/common/navigationDrawer.js';
 import { initializePlayerModal } from '../components/player/playerModal.js';
 import { initShortcutsModalListener } from '../components/shortcuts/shortcutsModal.js';
@@ -145,6 +146,7 @@ export function initSharedShellChrome(options = {}) {
 
     initAppSettings();
     initPwaUiListeners();
+    initBanNoticeListener();
     initializeViewportHandler();
     initializePwaService();
     initializeModalHistoryManager();

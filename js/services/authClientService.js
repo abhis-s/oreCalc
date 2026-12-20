@@ -170,6 +170,15 @@ export async function throwApiError(response) {
     if (errorData?.message) {
         /** @type {any} */ (err).serverMessage = errorData.message;
     }
+    if (errorData?.reason === 'accountBanned') {
+        if (typeof errorData.banReason === 'string' && errorData.banReason.trim()) {
+            /** @type {any} */ (err).banReason = errorData.banReason.trim();
+        }
+        if (typeof errorData.bannedUserId === 'string' && errorData.bannedUserId.trim()) {
+            /** @type {any} */ (err).bannedUserId = errorData.bannedUserId.trim();
+        }
+        /** @type {any} */ (err).bannedScope = errorData.bannedScope === 'uuid' ? 'uuid' : 'account';
+    }
     throw err;
 }
 
@@ -496,6 +505,23 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
         if (!keepResetLock) {
             setResettingState(false);
         }
+    }
+}
+
+/**
+ * Clears authentication credentials without rotating the active userId.
+ * Used when a UUID is banned so the client does not auto-generate a fresh unbanned ID.
+ */
+export function clearAuthCredentialsOnly() {
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_USERNAME_KEY);
+        localStorage.removeItem(AUTH_AVATAR_KEY);
+        localStorage.removeItem(AUTH_HAS_PASSWORD_KEY);
+        localStorage.removeItem(AUTH_IS_SUPPORTER_KEY);
+    }
+    if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('auth:state-change', { detail: { action: 'logout' } }));
     }
 }
 

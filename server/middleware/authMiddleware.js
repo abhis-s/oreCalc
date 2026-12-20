@@ -1,6 +1,7 @@
 const { verifyToken } = require('../services/authService.js');
 const { db, isUserDeleted } = require('../services/firebase.js');
 const { pruneExpiredSessions } = require('../services/sessionService.js');
+const { getUuidBan, buildBannedResponse, normalizeBanReason } = require('../services/banService.js');
 
 /**
  * Extracts and decodes Bearer JWT token if present.
@@ -39,7 +40,7 @@ function extractAuthUser(req, res, next) {
  * @param {any} authUser - Decoded JWT payload attached to request.
  * @param {any} [dbInstance=db] - Firestore instance (injectable for unit tests).
  * @param {(userId: string) => Promise<boolean>} [checkDeleted=isUserDeleted] - Deleted-user check.
- * @returns {Promise<{ valid: boolean, status?: number, reason?: string, message?: string }>}
+ * @returns {Promise<{ valid: boolean, status?: number, reason?: string, message?: string, bannedScope?: 'account'|'uuid', banReason?: string, bannedUserId?: string }>}
  */
 async function validateAuthSession(authUser, dbInstance = db, checkDeleted = isUserDeleted) {
     if (!authUser || !authUser.userId || !authUser.username) {
@@ -52,12 +53,25 @@ async function validateAuthSession(authUser, dbInstance = db, checkDeleted = isU
     }
 
     try {
-        if (await checkDeleted(authUser.userId)) {
+        const [deleted, uuidBan] = await Promise.all([
+            checkDeleted(authUser.userId),
+            getUuidBan(authUser.userId, dbInstance)
+        ]);
+
+        if (deleted) {
             return {
                 valid: false,
                 status: 410,
                 reason: 'deletedUser',
                 message: 'This user account has been permanently deleted.'
+            };
+        }
+
+        if (uuidBan.banned) {
+            return {
+                valid: false,
+                status: 403,
+                ...buildBannedResponse('uuid', uuidBan.reason, authUser.userId)
             };
         }
 
@@ -73,6 +87,14 @@ async function validateAuthSession(authUser, dbInstance = db, checkDeleted = isU
         }
 
         const account = doc.data() || {};
+        if (account.banned === true) {
+            return {
+                valid: false,
+                status: 403,
+                ...buildBannedResponse('account', normalizeBanReason(account.banReason), authUser.userId)
+            };
+        }
+
         const activeSessions = pruneExpiredSessions(account.sessions, Date.now());
 
         if (authUser.sid) {
@@ -123,7 +145,10 @@ async function requireAuth(req, res, next) {
     if (!result.valid) {
         return res.status(result.status).json({
             reason: result.reason,
-            message: result.message
+            message: result.message,
+            ...(result.bannedScope ? { bannedScope: result.bannedScope } : {}),
+            ...(result.banReason ? { banReason: result.banReason } : {}),
+            ...(result.bannedUserId ? { bannedUserId: result.bannedUserId } : {})
         });
     }
     next();
@@ -131,7 +156,7 @@ async function requireAuth(req, res, next) {
 
 /**
  * Allows anonymous requests through, but rejects any request presenting a revoked,
- * deleted, or invalidated Bearer session token with HTTP 401/410/503.
+ * deleted, banned, or invalidated Bearer session token with HTTP 401/403/410/503.
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
@@ -146,7 +171,10 @@ async function rejectRevokedSession(req, res, next) {
     if (!result.valid) {
         return res.status(result.status).json({
             reason: result.reason,
-            message: result.message
+            message: result.message,
+            ...(result.bannedScope ? { bannedScope: result.bannedScope } : {}),
+            ...(result.banReason ? { banReason: result.banReason } : {}),
+            ...(result.bannedUserId ? { bannedUserId: result.bannedUserId } : {})
         });
     }
     next();

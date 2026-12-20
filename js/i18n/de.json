@@ -93,6 +93,7 @@
         "500": "Unbekannter Fehler auf den Clash of Clans-Servern aufgetreten.",
         "525": "SSL-Handshake fehlgeschlagen. Die Verbindung zwischen dem Server und der Clash of Clans-API ist fehlgeschlagen.",
         "accessDenied": "Zugriff verweigert. Fehlendes oder falsches API-Token.",
+        "accountBanned": "Dieses Konto oder diese Geräte-ID wurde gesperrt. Wenn du glaubst, dass dies ein Fehler ist, wende dich an unseren Support.",
         "accountMigratedToClashCalc": "Dieses Konto wurde zu ClashCalc migriert und kann nicht mehr über OreCalc aufgerufen werden.",
         "avatarLocked": "Für diesen Avatar muss zuerst der zugehörige Meilenstein abgeschlossen werden.",
         "badRequest": "Falsche Parameter angegeben.",
@@ -154,6 +155,9 @@
         "version": "Version"
     },
     "auth": {
+        "accessSuspendedContact": "Support kontaktieren",
+        "accessSuspendedReasonLabel": "Grund",
+        "accessSuspendedTitle": "Zugriff gesperrt",
         "account": "Konto",
         "accountAndDataManagement": "Konto- & Datenverwaltung",
         "accountCardDesc": "Melde dich an, um deinen Dorffortschritt auf allen Geräten zu synchronisieren und zu schützen.",

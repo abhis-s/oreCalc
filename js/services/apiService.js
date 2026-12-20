@@ -133,11 +133,12 @@ const HTTP_STATUS_ERROR_MAP = Object.freeze({
 });
 
 /**
- * Helper to construct standard and rate-limiting error messages from HTTP responses.
+ * Helper to construct standard and rate-limiting error objects from HTTP responses.
+ * Preserves optional `banReason` and `bannedScope` metadata for suspended responses.
  *
  * @param {Response} response - The Fetch API Response object.
  * @param {{ isClashProxy?: boolean }} [options={}] - Request classification options.
- * @returns {Promise<string>} The resolved error translation key or raw message.
+ * @returns {Promise<Error>} The constructed error carrying a translation key message.
  */
 async function handleResponseError(response, { isClashProxy = false } = {}) {
     if (response.status === 429) {
@@ -150,30 +151,30 @@ async function handleResponseError(response, { isClashProxy = false } = {}) {
             }
         }
         setApiBlock(seconds);
-        return `apiErrors.rateLimitedWithTime:${seconds}`;
+        return new Error(`apiErrors.rateLimitedWithTime:${seconds}`);
     }
 
     if (response.status === 503) {
         if (isClashProxy) {
             setClashApiBlock();
             notifyClashApiMaintenance();
-            return 'apiErrors.inMaintenance';
+            return new Error('apiErrors.inMaintenance');
         }
         try {
             const errorData = await response.json();
             if (errorData?.reason === 'inMaintenance') {
                 setClashApiBlock();
                 notifyClashApiMaintenance();
-                return 'apiErrors.inMaintenance';
+                return new Error('apiErrors.inMaintenance');
             }
         } catch {
             // Non-JSON backend 503 falls back to backend unavailable status
         }
-        return 'apiErrors.serverOffline';
+        return new Error('apiErrors.serverOffline');
     }
 
     if (response.status === 410) {
-        return 'apiErrors.deletedUser';
+        return new Error('apiErrors.deletedUser');
     }
 
     if (response.status === 426) {
@@ -181,12 +182,13 @@ async function handleResponseError(response, { isClashProxy = false } = {}) {
             sessionStorage.setItem('oreCalcUpdateDetectedAt', Date.now().toString());
         }
         document.dispatchEvent(new CustomEvent('app:api-version-force-update'));
-        return 'apiErrors.updateRequired';
+        return new Error('apiErrors.updateRequired');
     }
 
     let errorKey = `apiErrors.${HTTP_STATUS_ERROR_MAP[response.status] || response.status}`;
+    let errorData = null;
     try {
-        const errorData = await response.json();
+        errorData = await response.json();
         if (errorData.reason) {
             if (errorData.reason === 'inMaintenance') {
                 setClashApiBlock();
@@ -200,7 +202,17 @@ async function handleResponseError(response, { isClashProxy = false } = {}) {
     } catch (jsonErr) {
         // Keep default status key if not JSON
     }
-    return errorKey;
+    const err = new Error(errorKey);
+    if (errorData?.reason === 'accountBanned') {
+        if (typeof errorData.banReason === 'string' && errorData.banReason.trim()) {
+            /** @type {any} */ (err).banReason = errorData.banReason.trim();
+        }
+        if (typeof errorData.bannedUserId === 'string' && errorData.bannedUserId.trim()) {
+            /** @type {any} */ (err).bannedUserId = errorData.bannedUserId.trim();
+        }
+        /** @type {any} */ (err).bannedScope = errorData.bannedScope === 'uuid' ? 'uuid' : 'account';
+    }
+    return err;
 }
 
 /**
@@ -240,7 +252,7 @@ export async function fetchPlayerData(playerTag, token = null, timeoutMs = null)
         const response = await fetch(url, { headers, signal: controller?.signal });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
 
         return await parseProxyResponseJson(response);
@@ -276,7 +288,7 @@ export async function saveUserData(userId, data) {
     });
 
     if (!response.ok) {
-        throw new Error(await handleResponseError(response));
+        throw await handleResponseError(response);
     }
 
     return await response.json();
@@ -304,7 +316,7 @@ export async function saveSinglePlayerData(userId, tag, playerData) {
     });
 
     if (!response.ok) {
-        throw new Error(await handleResponseError(response));
+        throw await handleResponseError(response);
     }
 
     return await response.json();
@@ -331,7 +343,7 @@ export async function saveUserPreferences(userId, preferences) {
     });
 
     if (!response.ok) {
-        throw new Error(await handleResponseError(response));
+        throw await handleResponseError(response);
     }
 
     return await response.json();
@@ -391,7 +403,7 @@ export async function loadUserData(userId) {
         if (response.status === 404) {
             return null;
         }
-        throw new Error(await handleResponseError(response));
+        throw await handleResponseError(response);
     }
 
     return await response.json();
@@ -417,7 +429,7 @@ export async function deleteUserData(userId) {
         });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
 
         return await parseProxyResponseJson(response);
@@ -452,7 +464,7 @@ export async function submitBugReport(email, description, attachData = null, use
         });
 
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
 
         return await parseProxyResponseJson(response);
@@ -484,7 +496,7 @@ export async function fetchClanWarLog(clanTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
         return await parseProxyResponseJson(response);
     } catch (error) {
@@ -515,7 +527,7 @@ export async function fetchCwlLeagueGroup(clanTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
         return await parseProxyResponseJson(response);
     } catch (error) {
@@ -546,7 +558,7 @@ export async function fetchCwlWar(warTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response, { isClashProxy: true }));
+            throw await handleResponseError(response, { isClashProxy: true });
         }
         return await parseProxyResponseJson(response);
     } catch (error) {
@@ -577,7 +589,7 @@ export async function fetchCwlWarsFromServer(clanTag) {
     try {
         const response = await fetch(url, { headers });
         if (!response.ok) {
-            throw new Error(await handleResponseError(response));
+            throw await handleResponseError(response);
         }
         return await response.json();
     } catch (error) {

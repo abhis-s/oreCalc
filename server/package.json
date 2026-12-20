@@ -14,7 +14,8 @@
     "start": "node main.js",
     "prune": "node scripts/prune-inactive-users.js",
     "hourly-maintenance": "node scripts/run-hourly-maintenance.js",
-    "mint-supporter": "node scripts/mint-supporter-code.js"
+    "mint-supporter": "node scripts/mint-supporter-code.js",
+    "ban": "node scripts/ban-account.js"
   },
   "keywords": [],
   "author": "",

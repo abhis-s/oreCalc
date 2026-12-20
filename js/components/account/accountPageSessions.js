@@ -19,6 +19,7 @@ import { showConfirm } from '../../ui/noticeModal.js';
 import { showToast } from '../../ui/toast.js';
 import { logger } from '../../utils/logger.js';
 import { renderPairingQRCode } from '../../utils/qrCodeHelper.js';
+import { resolveErrorMessage } from '../auth/authModalInputs.js';
 import {
     renderActiveSessionsList,
     setPairingQRLoading,
@@ -60,7 +61,7 @@ export async function loadAndRenderSessions() {
         renderActiveSessionsList(cachedSessions, newlyPairedSessionId, isSessionsListExpanded);
     } catch (err) {
         logger.warn('[Sessions] Failed to fetch sessions:', err);
-        if (err?.message === 'sessionRevoked' || err?.message === 'unauthenticated') {
+        if (err?.message === 'sessionRevoked' || err?.message === 'unauthenticated' || err?.message === 'accountBanned') {
             await validateAndRenewSession({ force: true });
         }
     }
@@ -87,7 +88,7 @@ async function handleRevokeSession(sessionId) {
         await loadAndRenderSessions();
     } catch (err) {
         logger.error('[Sessions] Revoke session failed:', err);
-        showToast(translate('apiErrors.default'), 'error');
+        showToast(resolveErrorMessage(err), 'error');
     } finally {
         isSessionRevoking = false;
     }
@@ -108,7 +109,7 @@ async function handleRevokeOtherSessions() {
         await loadAndRenderSessions();
     } catch (err) {
         logger.error('[Sessions] Revoke other sessions failed:', err);
-        showToast(translate('apiErrors.default'), 'error');
+        showToast(resolveErrorMessage(err), 'error');
     } finally {
         isSessionRevoking = false;
     }

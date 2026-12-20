@@ -22,6 +22,7 @@ const {
     getPairingTokenStatus,
     cancelPairingToken
 } = require('../services/pairingService.js');
+const { getUuidBan, buildBannedResponse, normalizeBanReason } = require('../services/banService.js');
 
 const router = express.Router();
 
@@ -96,6 +97,9 @@ router.post('/session/refresh', requireAuth, async (req, res) => {
             }
 
             const account = doc.data() || {};
+            if (account.banned === true) {
+                return { status: 403, body: buildBannedResponse('account', normalizeBanReason(account.banReason), account.userId) };
+            }
             const validation = validateAndRefreshSession(
                 account.sessions,
                 candidateSession,
@@ -303,9 +307,17 @@ router.post('/pairing/claim', async (req, res) => {
         const cleanUsername = challenge.username.toLowerCase();
         const accountRef = db.collection('accounts').doc(cleanUsername);
 
-        if (await isUserDeleted(challenge.userId)) {
+        const [deleted, uuidBan] = await Promise.all([
+            isUserDeleted(challenge.userId),
+            getUuidBan(challenge.userId)
+        ]);
+        if (deleted) {
             cancelPairingToken(pairingToken);
             return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        }
+        if (uuidBan.banned) {
+            cancelPairingToken(pairingToken);
+            return res.status(403).json(buildBannedResponse('uuid', uuidBan.reason, challenge.userId));
         }
 
         const candidateSession = createSessionRecord(req, generateSessionId());
@@ -321,6 +333,13 @@ router.post('/pairing/claim', async (req, res) => {
             }
 
             const account = doc.data() || {};
+            if (account.banned === true) {
+                return {
+                    status: 403,
+                    body: buildBannedResponse('account', normalizeBanReason(account.banReason), account.userId),
+                    cancelToken: true
+                };
+            }
             const { sessions: updatedSessions, sessionId, alreadyLinked } = resolveClaimSession(
                 account.sessions,
                 candidateSession,

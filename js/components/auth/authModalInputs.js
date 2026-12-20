@@ -187,9 +187,34 @@ async function initConditionalAutofill() {
  * @param {any} err
  * @returns {string}
  */
+/**
+ * Dispatches the unified ban overlay event if an authentication error indicates suspension.
+ *
+ * @param {any} err
+ */
+function notifyIfAccountBanned(err) {
+    if (err?.message === 'accountBanned' || err?.message === 'apiErrors.accountBanned') {
+        document.dispatchEvent(new CustomEvent('auth:account-banned', {
+            detail: {
+                bannedScope: err.bannedScope === 'uuid' ? 'uuid' : 'account',
+                banReason: typeof err.banReason === 'string' ? err.banReason.trim() : '',
+                bannedUserId: typeof err.bannedUserId === 'string' ? err.bannedUserId.trim() : ''
+            }
+        }));
+    }
+}
+
 export function resolveErrorMessage(err) {
     if (!err) return translate('apiErrors.unknown');
     const msg = err.message || '';
+    const isBanned = msg === 'accountBanned' || msg === 'apiErrors.accountBanned';
+    if (isBanned) {
+        const base = translate('apiErrors.accountBanned');
+        const cleanReason = typeof err.banReason === 'string' ? err.banReason.trim() : '';
+        return cleanReason
+            ? `${base} ${translate('auth.accessSuspendedReasonLabel')}: ${cleanReason}`
+            : base;
+    }
     if (msg.startsWith('apiErrors.')) {
         return translate(msg);
     }
@@ -256,6 +281,7 @@ async function handleSignInSubmit(e) {
         const syncedState = await initializeAppData();
         await applySyncedAccountState(syncedState);
     } catch (err) {
+        notifyIfAccountBanned(err);
         setSignInStatus(resolveErrorMessage(err), true);
         resetTurnstileWidget(signinWidgetId);
         signinToken = '';
@@ -284,6 +310,7 @@ async function handlePasskeyLoginClick() {
         const syncedState = await initializeAppData();
         await applySyncedAccountState(syncedState);
     } catch (err) {
+        notifyIfAccountBanned(err);
         if (err.message !== 'passkeyCancelled') {
             setSignInStatus(resolveErrorMessage(err), true);
         } else {
@@ -345,6 +372,7 @@ async function handlePasskeyRegisterClick() {
             showAddPlayerModal();
         }
     } catch (err) {
+        notifyIfAccountBanned(err);
         if (err.message !== 'passkeyCancelled') {
             setRegisterStatus(resolveErrorMessage(err), true);
         } else {
@@ -403,6 +431,7 @@ async function handlePasswordRegisterSubmit(e) {
             showAddPlayerModal();
         }
     } catch (err) {
+        notifyIfAccountBanned(err);
         setRegisterStatus(resolveErrorMessage(err), true);
         resetTurnstileWidget(registerWidgetId);
         registerToken = '';

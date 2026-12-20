@@ -192,6 +192,19 @@ export function normalizeRoutePath(pathname) {
 }
 
 /**
+ * Checks whether a URL or pathname targets a standalone legal route in any language.
+ * Registry-driven via APP_LEGAL_ROUTES so new legal routes and languages are covered automatically.
+ *
+ * @param {string | null | undefined} pathname
+ * @returns {boolean}
+ */
+export function isLegalRoute(pathname) {
+    if (typeof pathname !== 'string' || !pathname.trim()) return false;
+    const normalized = normalizeRoutePath(pathname);
+    return APP_LEGAL_ROUTES.some(route => route.path === normalized);
+}
+
+/**
  * Finds the matching canonical application route descriptor for a given URL or pathname.
  *
  * @param {string | null | undefined} pathname

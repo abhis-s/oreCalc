@@ -32,6 +32,8 @@ const {
 } = require('../services/avatarLockService.js');
 const { redeemSupporterCodeAtomic } = require('../services/supporterCodeService.js');
 const { sendSupporterRedeemedAdminEmail } = require('../services/supporterMailService.js');
+const { getUuidBan, buildBannedResponse, normalizeBanReason } = require('../services/banService.js');
+const { isValidUserId } = require('../utils/validation.js');
 
 /**
  * Identifies JWT-authenticated self-service management routes that should use
@@ -79,6 +81,35 @@ router.use((_req, res, next) => {
     next();
 });
 
+// @ts-ignore
+const accessStatusLimiter = rateLimit({
+    ...RATE_LIMIT_DEFAULTS.authManage,
+    skip: () => process.env.NODE_ENV === 'development'
+});
+
+router.get('/access-status', accessStatusLimiter, async (req, res) => {
+    const rawUserId = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+    if (!isValidUserId(rawUserId)) {
+        return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });
+    }
+    try {
+        const ban = await getUuidBan(rawUserId);
+        if (ban.banned) {
+            return res.status(200).json({
+                banned: true,
+                ...(ban.reason ? { banReason: ban.reason } : {})
+            });
+        }
+        return res.status(200).json({ banned: false });
+    } catch (err) {
+        console.error('[Auth] Access status check failed:', err);
+        return res.status(503).json({
+            reason: 'serviceUnavailable',
+            message: 'Unable to verify access status. Please try again.'
+        });
+    }
+});
+
 router.get('/turnstile-config', (req, res) => {
     const isAllowlisted = isIpAllowlisted(getClientIp(req));
     const enabled = isTurnstileEnabled() && !isAllowlisted;
@@ -123,6 +154,11 @@ router.post('/register-password', async (req, res) => {
         return res.status(400).json({ reason: 'invalidPassword', message: 'Password must be at least 6 characters.' });
     }
     try {
+        const candidateBan = await getUuidBan(currentUserId);
+        if (candidateBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', candidateBan.reason, currentUserId));
+        }
+
         let finalUserId = await resolveCleanRegistrationUserId(currentUserId, cleanUsername);
         const accountRef = db.collection('accounts').doc(cleanUsername);
         const passwordHash = await hashPassword(password);
@@ -219,8 +255,18 @@ router.post('/login-password', async (req, res) => {
             return res.status(401).json({ reason: 'invalidCredentials', message: 'Incorrect username or password.' });
         }
 
-        if (await isUserDeleted(account.userId)) {
+        const [deleted, uuidBan] = await Promise.all([
+            isUserDeleted(account.userId),
+            getUuidBan(account.userId)
+        ]);
+        if (deleted) {
             return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        }
+        if (uuidBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', uuidBan.reason, account.userId));
+        }
+        if (account.banned === true) {
+            return res.status(403).json(buildBannedResponse('account', normalizeBanReason(account.banReason), account.userId));
         }
 
         const sessionId = generateSessionId();
@@ -294,8 +340,18 @@ router.get('/account', requireAuth, async (req, res) => {
         }
 
         const account = accountResult.account;
-        if (await isUserDeleted(account.userId)) {
+        const [deleted, uuidBan] = await Promise.all([
+            isUserDeleted(account.userId),
+            getUuidBan(account.userId)
+        ]);
+        if (deleted) {
             return res.status(410).json({ reason: 'deletedUser', message: 'This user account has been permanently deleted.' });
+        }
+        if (uuidBan.banned) {
+            return res.status(403).json(buildBannedResponse('uuid', uuidBan.reason, account.userId));
+        }
+        if (account.banned === true) {
+            return res.status(403).json(buildBannedResponse('account', normalizeBanReason(account.banReason), account.userId));
         }
 
         const { avatar: reconciledAvatar } = await reconcileEquippedAvatar(account, accountRef, db);

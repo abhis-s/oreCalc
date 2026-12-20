@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translator.js';
 
 import { loadState, persistStoredAppSettings, saveState } from '../core/localStorageManager.js';
-import { getActivePlayerPrefix, getActiveUserId, getPlayerStorageKey, isClashCalcHost, normalizePlayerTag } from '../core/storageKeys.js';
+import { getActivePlayerPrefix, getActiveUserId, getPlayerStorageKey, isClashCalcHost, normalizePlayerTag, readStoredBanStatus, saveStoredBanStatus } from '../core/storageKeys.js';
 import { initializeState, state } from '../core/state.js';
 import { mergeAppStatesLWW, stripDeviceLocalUiSettings } from '../core/stateSliceSync.js';
 
@@ -13,8 +13,34 @@ import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from '../core/pla
 import { normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
 
 import { getApiBaseUrl, loadUserData, markUserMigrated, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
-import { isAuthenticated, purgeAccountDataOnLogout } from './authClientService.js';
+import { clearAuthCredentialsOnly, isAuthenticated, purgeAccountDataOnLogout } from './authClientService.js';
 import { validateAndRenewSession } from './authSessionClientService.js';
+
+let isCloudSyncSuspended = false;
+
+/**
+ * Handles account or UUID ban errors without rotating the active userId.
+ * Clears auth credentials cleanly and broadcasts the unified ban overlay event.
+ *
+ * @param {any} error
+ */
+function handleAccountBannedError(error) {
+    isCloudSyncSuspended = true;
+    const bannedScope = error?.bannedScope === 'uuid' ? 'uuid' : 'account';
+    const banReason = typeof error?.banReason === 'string' ? error.banReason.trim() : '';
+    const bannedUserId = typeof error?.bannedUserId === 'string' && error.bannedUserId.trim()
+        ? error.bannedUserId.trim()
+        : getActiveUserId();
+    saveStoredBanStatus({ userId: bannedUserId, banReason });
+    if (isAuthenticated()) {
+        clearAuthCredentialsOnly();
+    }
+    if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('auth:account-banned', {
+            detail: { bannedScope, banReason, bannedUserId }
+        }));
+    }
+}
 
 /** @type {{ showAlert: (message: string, titleKey?: any, okBtnKey?: any) => Promise<boolean>, showConfirm: (message: string, titleKey?: any, okBtnKey?: any, cancelBtnKey?: any) => Promise<boolean> }} */
 let cloudDialogHandler = {
@@ -216,6 +242,11 @@ function hydrateMissingCloudPartitions(cloudData, { overwrite = false } = {}) {
  * @returns {Promise<any>} Restored cloud payload or null.
  */
 export async function initializeAppData() {
+    if (isCloudSyncSuspended || readStoredBanStatus()) {
+        isCloudSyncSuspended = true;
+        return null;
+    }
+
     let userId = getActiveUserId(true);
     const isAuthed = isAuthenticated();
     const localData = loadState();
@@ -240,6 +271,10 @@ export async function initializeAppData() {
         cloudData = await loadUserData(userId);
     } catch (error) {
         logger.error('Failed to load data from cloud, falling back to local storage:', error);
+        if (error.message === 'apiErrors.accountBanned') {
+            handleAccountBannedError(error);
+            return null;
+        }
         if (error.message === 'apiErrors.deletedUser') {
             const currentActiveId = getActiveUserId(false);
             if (currentActiveId && currentActiveId !== userId) {
@@ -525,6 +560,12 @@ export function flushPendingPreferencesSave({ keepalive = false } = {}) {
     const isAuthed = isAuthenticated();
     const hasRealPlayer = Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.some(t => t && t !== 'DEFAULT0');
     const cloudSyncEnabled = state.uiSettings?.cloudSync !== false;
+    if (isCloudSyncSuspended || readStoredBanStatus()) {
+        isCloudSyncSuspended = true;
+        resolvers.forEach(r => r(false));
+        return;
+    }
+
     const currentUserId = getActiveUserId();
     if (!currentUserId || (!isAuthed && (!hasRealPlayer || !cloudSyncEnabled))) {
         resolvers.forEach(r => r(false));
@@ -594,6 +635,11 @@ export async function triggerPreferencesSave(options = {}) {
         return false;
     }
 
+    if (isCloudSyncSuspended || readStoredBanStatus()) {
+        isCloudSyncSuspended = true;
+        return false;
+    }
+
     const currentUserId = getActiveUserId();
     if (!currentUserId) return false;
 
@@ -659,6 +705,11 @@ async function executeCloudSave(options = {}) {
         return false;
     }
 
+    if (isCloudSyncSuspended || readStoredBanStatus()) {
+        isCloudSyncSuspended = true;
+        return false;
+    }
+
     const currentUserId = getActiveUserId();
     if (currentUserId) {
         if (!silent) emitSavingStatus('saving');
@@ -687,6 +738,11 @@ async function executeCloudSave(options = {}) {
             return true;
         } catch (error) {
             logger.error('Failed to save data to cloud:', error);
+            if (error.message === 'apiErrors.accountBanned') {
+                handleAccountBannedError(error);
+                if (!silent) emitSavingStatus('error');
+                return false;
+            }
             if (error.message === 'apiErrors.deletedUser') {
                 const currentActiveId = getActiveUserId(false);
                 if (currentActiveId && currentActiveId !== currentUserId) {
