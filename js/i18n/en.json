@@ -219,7 +219,7 @@
         "deviceLinked": "Device Linked",
         "deviceLinkedSuccess": "Device linked successfully.",
         "devicePairedSuccess": "Device linked successfully! Signed in to your account.",
-        "disclaimer": "By creating an account, you agree to our <a href=\"#\" id=\"auth-terms-link\" class=\"theme-link\">Terms of Use</a> and acknowledge our <a href=\"#\" id=\"auth-privacy-link\" class=\"theme-link\">Privacy Policy</a>.",
+        "disclaimer": "By continuing, you agree to our <a href=\"#\" id=\"auth-terms-link\" class=\"theme-link\">Terms of Use</a> and acknowledge our <a href=\"#\" id=\"auth-privacy-link\" class=\"theme-link\">Privacy Policy</a>.",
         "dividerOr": "OR",
         "explanations": {
             "deleteAccount": "Permanently deletes your account, username, passkeys, and all associated cloud data.",
@@ -228,6 +228,7 @@
             "resetDefaults": "Resets all local calculations and preferences to defaults.",
             "resetTracked": "Wipes all village progress and calculations."
         },
+        "fieldRequired": "Required field",
         "generatingPairingCode": "Generating QR code...",
         "installPromptIos": "To install, tap the Share button in your browser and select 'Add to Home Screen'.",
         "installPromptMacSafari": "To install, select File > Add to Dock in Safari.",
@@ -301,8 +302,10 @@
             "ddLabel": "Supporter Status"
         },
         "username": "Username",
+        "usernameHintError": "3-20 letters, numbers, or _",
         "usernamePlaceholder": "3-20 characters (letters, numbers, _)",
-        "villagesConnected": "Villages Connected: {count}"
+        "villagesConnected": "Villages Connected: {count}",
+        "welcomeBackNotice": "Welcome back! Sign in to pick up your synced village and planner progress."
     },
     "colors": {
         "blue": "Blue Accent",
@@ -1138,6 +1141,7 @@
                 "emptyFilterTitle": "No Milestones Found",
                 "filterAll": "All",
                 "filterAllTypes": "All Types",
+                "filterByStatus": "Filter by claim status",
                 "filterByType": "Filter by type",
                 "filterItems": "Items & Resources",
                 "filterOres": "Ores / Quests",
@@ -1645,6 +1649,12 @@
                 "hintAlreadyUsing": "Already using ClashCalc on another device?",
                 "hintAlreadyUsingDesc": "If you already tracked village upgrades on another phone, tablet, or PC, you can enter that device's Sync Code to link them together.",
                 "placeholderSyncCode": "Paste Sync Code (e.g. f81d4fae-...)",
+                "step1Desc": "Go to Account > Link",
+                "step1Title": "1. Open other device",
+                "step2Desc": "Tap Copy or share URL",
+                "step2Title": "2. Copy Sync Code",
+                "step3Desc": "Data syncs immediately",
+                "step3Title": "3. Paste & Link",
                 "syncDisabledTitle": "Sync Disabled",
                 "tabEnterCode": "Enter Sync Code",
                 "yourSyncCode": "Your Sync Code"

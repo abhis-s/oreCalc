@@ -23,13 +23,13 @@
     }
 }
 
-.guided-setup-modal-content {
+#guided-setup-modal .guided-setup-modal-content {
     animation: none;
     transform: none;
     transition: opacity $duration-fast $ease-smooth, visibility $duration-fast $ease-smooth;
     max-width: min($modal-width-expanded, 100vw);
     width: 100%;
-    height: min(640px, calc(100dvh - 64px));
+    height: min($modal-height-standard, calc(100dvh - 64px));
     max-height: $modal-max-height;
     margin: auto;
     padding: 0;
@@ -281,14 +281,19 @@
     }
 
     .error-message {
-        display: none;
         color: $color-danger;
         font-size: $font-size-xs;
         font-weight: $font-weight-medium;
+        line-height: 1.4;
+        min-height: 2.8em;
+        margin-top: $spacing-2xs;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity $duration-fast $ease-smooth;
 
         &.show {
-            display: block;
-            margin-top: $spacing-2xs;
+            opacity: 1;
+            pointer-events: auto;
         }
     }
 }
@@ -356,7 +361,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $accent-primary;
+        outline: $focus-ring-width solid $accent-primary;
         outline-offset: 2px;
     }
 

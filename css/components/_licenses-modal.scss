@@ -28,6 +28,10 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 
             summary {
+                &:focus-visible {
+                    border-radius: calc(#{$shape-corner-medium} - 1px) calc(#{$shape-corner-medium} - 1px) 0 0;
+                }
+
                 &::after {
                     transform: rotate(180deg);
                     color: $accent-primary;
@@ -74,8 +78,9 @@
 
         &:focus-visible {
             background-color: color-mix(in srgb, #{$accent-primary} 5%, transparent);
-            outline: 2px solid $accent-primary;
-            outline-offset: -2px;
+            outline: $focus-ring-width solid $accent-primary;
+            outline-offset: $focus-ring-offset-inset;
+            border-radius: calc(#{$shape-corner-medium} - 1px);
         }
     }
 

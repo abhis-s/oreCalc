@@ -830,7 +830,7 @@ mark.spotright-match-highlight {
 
     &:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px $accent-primary-soft;
+        box-shadow: 0 0 0 $focus-ring-width $accent-primary-soft;
     }
 }
 
@@ -983,7 +983,7 @@ mark.spotright-match-highlight {
     &:focus-visible {
         outline: none;
         border-color: $accent-primary;
-        box-shadow: 0 0 0 2px $accent-primary-soft;
+        box-shadow: 0 0 0 $focus-ring-width $accent-primary-soft;
     }
 
     &.is-open {

@@ -63,6 +63,21 @@ export function toggleGuestPairingDrawer(forceState) {
         drawer.removeAttribute('hidden');
     } else {
         drawer.setAttribute('hidden', '');
+        const syncInput = /** @type {HTMLInputElement | null} */ (document.getElementById('account-guest-sync-input'));
+        const statusMsg = document.getElementById('account-guest-sync-status');
+        const confirmBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-guest-btn-confirm-sync'));
+        if (syncInput) {
+            syncInput.value = '';
+            syncInput.classList.remove('input-error', 'shake');
+            syncInput.removeAttribute('aria-invalid');
+        }
+        if (statusMsg) {
+            statusMsg.textContent = '';
+            statusMsg.className = 'account-input-status-pill';
+        }
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+        }
     }
     if (toggleBtn) {
         toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -88,29 +103,19 @@ export function setGuestPairingActiveTab(tab) {
         tabQr.classList.toggle('active', isQr);
         tabQr.classList.toggle('is-active', isQr);
         tabQr.setAttribute('aria-selected', String(isQr));
+        tabQr.setAttribute('tabindex', isQr ? '0' : '-1');
     }
     if (tabInput) {
         tabInput.classList.toggle('active', !isQr);
         tabInput.classList.toggle('is-active', !isQr);
         tabInput.setAttribute('aria-selected', String(!isQr));
+        tabInput.setAttribute('tabindex', !isQr ? '0' : '-1');
     }
     if (paneQr) {
-        if (isQr) {
-            paneQr.removeAttribute('hidden');
-            paneQr.classList.remove('is-hidden');
-        } else {
-            paneQr.setAttribute('hidden', '');
-            paneQr.classList.add('is-hidden');
-        }
+        paneQr.inert = !isQr;
     }
     if (paneInput) {
-        if (!isQr) {
-            paneInput.removeAttribute('hidden');
-            paneInput.classList.remove('is-hidden');
-        } else {
-            paneInput.setAttribute('hidden', '');
-            paneInput.classList.add('is-hidden');
-        }
+        paneInput.inert = isQr;
     }
 }
 

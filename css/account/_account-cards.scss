@@ -424,7 +424,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $outline-focus;
+        outline: $focus-ring-width solid $outline-focus;
         outline-offset: 2px;
     }
 

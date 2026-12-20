@@ -124,7 +124,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid $accent-primary;
+            outline: $focus-ring-width solid $accent-primary;
             outline-offset: 1px;
         }
     }
@@ -219,6 +219,10 @@
         .calc-target-combos-collapse__icon {
             transform: rotate(180deg);
         }
+
+        .calc-target-combos-collapse__summary:focus-visible {
+            border-radius: calc(#{$shape-corner-small} - 1px) calc(#{$shape-corner-small} - 1px) 0 0;
+        }
     }
 
     &__summary {
@@ -236,6 +240,12 @@
 
         &:hover {
             background-color: $bg-surface-tertiary;
+        }
+
+        &:focus-visible {
+            outline: $focus-ring-width solid $accent-primary;
+            outline-offset: $focus-ring-offset-inset;
+            border-radius: calc(#{$shape-corner-small} - 1px);
         }
     }
 

@@ -43,6 +43,8 @@ $border-prestige-muted: var(--border-prestige-muted);
 $border-card: color-mix(in srgb, $border-primary 70%, transparent);
 $border-card-hover: color-mix(in srgb, $accent-primary 35%, $border-primary);
 $outline-focus: var(--outline-focus);
+$focus-ring-width: 2px;
+$focus-ring-offset-inset: -2px;
 
 $spacing-2xs: 2px;
 $spacing-xs: 4px;
@@ -76,6 +78,9 @@ $modal-width-standard: 480px;
 $modal-width-expanded: 580px;
 $modal-width-large: 740px;
 $modal-width-workspace: 1080px;
+
+$modal-height-standard: 640px;
+$modal-height-tall: 760px;
 
 $modal-height-viewport-offset: 48px;
 $modal-max-height-fallback: calc(100vh - #{$modal-height-viewport-offset});
@@ -237,6 +242,7 @@ $duration-base: 250ms;
 $duration-moderate: 300ms;
 $duration-slow: 400ms;
 $duration-theme-switch: 2000ms;
+$motion-offset-xs: 4px;
 $transition-fast: $duration-fast $ease-standard;
 $transition-smooth: $duration-base $ease-smooth;
 $transition-card: border-color $duration-moderate $ease-smooth,

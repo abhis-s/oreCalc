@@ -4,24 +4,20 @@ import { normalizePlayerTag } from '../core/storageKeys.js';
 const tagValidChars = "CGJLOPQRUVY0289";
 const MAX_TAG_LENGTH = 14;
 const VALID_TAG_PATTERN = /^[0289CGJLOPQRUVY]{3,14}$/;
-let validationErrorTimeout;
 
 /**
  * Validates Clash of Clans player tag syntax, sanitizes disallowed characters, and renders error feedback.
  * @param {HTMLInputElement|any} inputElement - Input field element containing tag text.
  * @param {HTMLElement|any} errorElement - Container element to display validation messages.
+ * @param {{ allowEmpty?: boolean }} [options={}] - Validation options.
  * @returns {{ cleanedTag: string, isValid: boolean }} Validation result and cleaned tag.
  */
-export function validatePlayerTagInput(inputElement, errorElement) {
+export function validatePlayerTagInput(inputElement, errorElement, options = {}) {
     const rawValue = inputElement.value.trim().toUpperCase();
+    const allowEmpty = Boolean(options.allowEmpty);
 
     let isValid = true;
     let errorMessage = '';
-
-    if (validationErrorTimeout) {
-        clearTimeout(validationErrorTimeout);
-        validationErrorTimeout = null;
-    }
 
     const invalidCharRegex = new RegExp(`[^${tagValidChars}#]`, 'i');
     const match = rawValue.match(invalidCharRegex);
@@ -30,8 +26,10 @@ export function validatePlayerTagInput(inputElement, errorElement) {
         errorMessage = translate('errors.invalidChar', { char: match[0], validChars: tagValidChars });
         isValid = false;
     } else if (rawValue === '' || rawValue === '#') {
-        errorMessage = translate('errors.playerTagRequired');
-        isValid = false;
+        if (!allowEmpty) {
+            errorMessage = translate('errors.playerTagRequired');
+            isValid = false;
+        }
     }
 
     let cleanedTag = rawValue.replace(/#/g, '').replace(new RegExp(`[^${tagValidChars}]`, 'gi'), "");
@@ -50,9 +48,12 @@ export function validatePlayerTagInput(inputElement, errorElement) {
     inputElement.value = displayValue;
 
     if (!isValid) {
-        errorElement.textContent = errorMessage;
-        errorElement.classList.add('show');
+        if (errorElement) {
+            errorElement.textContent = errorMessage;
+            errorElement.classList.add('show');
+        }
         inputElement.classList.add('input-error');
+        inputElement.setAttribute?.('aria-invalid', 'true');
 
         // Visual Feedback: Shake
         inputElement.classList.remove('shake');
@@ -67,18 +68,14 @@ export function validatePlayerTagInput(inputElement, errorElement) {
         setTimeout(() => {
             inputElement.classList.remove('shake');
         }, 550);
-
-        validationErrorTimeout = setTimeout(() => {
+    } else {
+        if (errorElement) {
             errorElement.textContent = '';
             errorElement.classList.remove('show');
-            inputElement.classList.remove('input-error');
-            inputElement.classList.remove('shake');
-        }, 5000);
-    } else {
-        errorElement.textContent = '';
-        errorElement.classList.remove('show');
+        }
         inputElement.classList.remove('input-error');
         inputElement.classList.remove('shake');
+        inputElement.removeAttribute?.('aria-invalid');
     }
 
     return { cleanedTag, isValid };

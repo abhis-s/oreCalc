@@ -323,10 +323,27 @@
             }
         }
 
+        .load-failure-label-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: $spacing-sm;
+            min-width: 0;
+
+            .input-label {
+                flex-shrink: 0;
+            }
+        }
+
         .input-error-msg {
             color: $color-danger;
             font-size: $font-size-xs;
             font-weight: $font-weight-medium;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: right;
         }
 
         .checkbox-group {

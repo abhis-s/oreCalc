@@ -315,6 +315,10 @@
         &:hover:not(.is-active) {
             color: $text-primary;
         }
+
+        &:focus-visible {
+            outline-offset: $focus-ring-offset-inset;
+        }
     }
 }
 
@@ -579,7 +583,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid $accent-primary;
+            outline: $focus-ring-width solid $accent-primary;
             outline-offset: 2px;
         }
 
@@ -1216,8 +1220,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $outline-focus !important;
-        outline-offset: -2px !important;
+        outline-offset: $focus-ring-offset-inset;
     }
 
     &.beyond-th-limit {

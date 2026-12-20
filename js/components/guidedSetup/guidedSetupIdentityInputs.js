@@ -118,7 +118,8 @@ export function renderSavedProfilesList(onSelectProfile) {
         const selectCard = () => {
             if (input) {
                 input.value = cleanTag;
-                input.classList.remove('input-error');
+                input.classList.remove('input-error', 'shake');
+                input.removeAttribute('aria-invalid');
             }
             container.hidden = true;
             container.style.display = 'none';
@@ -240,7 +241,8 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
                     errorMsg.textContent = '';
                     errorMsg.classList.remove('show');
                 }
-                input.classList.remove('input-error');
+                input.classList.remove('input-error', 'shake');
+                input.removeAttribute('aria-invalid');
 
                 const playerData = await fetchPlayerData(cleanedTag);
                 if (playerData && playerData.tag) {
@@ -299,6 +301,7 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
                     errorMsg.classList.add('show');
                 }
                 input.classList.add('input-error');
+                input.setAttribute('aria-invalid', 'true');
                 input.classList.remove('shake');
                 void input.offsetWidth;
                 input.classList.add('shake');
@@ -327,6 +330,7 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
 
     if (input) {
         input.addEventListener('input', () => {
+            input.value = input.value.toUpperCase();
             guidedSetupState.isProfileLoaded = false;
             guidedSetupState.activeTag = null;
             if (previewContainer) {
@@ -338,11 +342,7 @@ export function initializeGuidedSetupIdentityInputs(modal, onIdentityComplete) {
                 nextBtn.hidden = true;
                 nextBtn.style.display = 'none';
             }
-            if (errorMsg) {
-                errorMsg.textContent = '';
-                errorMsg.classList.remove('show');
-            }
-            input.classList.remove('input-error');
+            validatePlayerTagInput(input, errorMsg, { allowEmpty: true });
 
             const val = input.value.trim();
             const savedContainer = document.getElementById('guided-setup-saved-profiles-container');

@@ -88,15 +88,9 @@
                 cursor: pointer;
                 transition: background-color $duration-fast $ease-smooth, transform $duration-instant $ease-smooth;
 
-                @keyframes trash-shake {
-                    0%, 100% { transform: scale(1.1) rotate(0deg); }
-                    25% { transform: scale(1.1) rotate(-8deg); }
-                    75% { transform: scale(1.1) rotate(8deg); }
-                }
-
                 &:hover {
                     background-color: $color-danger-soft-hover;
-                    animation: trash-shake $duration-moderate $ease-smooth infinite;
+                    animation: trash-shake $duration-slow $ease-smooth infinite;
                 }
 
                 &:active {

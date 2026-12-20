@@ -105,6 +105,7 @@ async function initAccountApp(scope) {
 
         if (!isNativeAuth || !isAuthedUser || !currentUser?.username) {
             ssoView.setAttribute('hidden', '');
+            setNativeSsoError('');
             return;
         }
 
@@ -135,10 +136,10 @@ async function initAccountApp(scope) {
         if (!errorEl) return;
         if (message) {
             if (textEl) textEl.textContent = message;
-            errorEl.removeAttribute('hidden');
+            errorEl.classList.add('show');
         } else {
             if (textEl) textEl.textContent = '';
-            errorEl.setAttribute('hidden', '');
+            errorEl.classList.remove('show');
         }
     };
 
@@ -191,6 +192,7 @@ async function initAccountApp(scope) {
     const ssoCancelBtn = document.getElementById('account-sso-cancel-btn');
     if (ssoCancelBtn) {
         scope.listen(ssoCancelBtn, 'click', () => {
+            setNativeSsoError('');
             window.location.replace('clashcalc://auth?cancel=1');
         });
     }

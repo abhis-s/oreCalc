@@ -6,14 +6,23 @@
 
     .support-modal__content {
         max-width: $modal-width-expanded;
+        height: min($modal-height-tall, #{$modal-max-height-fallback});
+        height: min($modal-height-tall, #{$modal-max-height});
 
         .modal-info-text {
-            margin-top: $spacing-lg;
+            margin-top: $spacing-md;
             padding: 0 $spacing-xl;
             flex-shrink: 0;
+            display: grid;
 
             p {
+                grid-area: 1 / 1;
                 margin: 0;
+
+                &[inert] {
+                    visibility: hidden;
+                    pointer-events: none;
+                }
             }
         }
 
@@ -28,13 +37,25 @@
 
             .privacy-notice {
                 margin-top: auto;
+                flex-shrink: 0;
+                display: grid;
+
+                p {
+                    grid-area: 1 / 1;
+                    margin: 0;
+
+                    &[inert] {
+                        visibility: hidden;
+                        pointer-events: none;
+                    }
+                }
             }
         }
     }
 
     .support-modal__tabs {
         display: grid;
-        margin: $spacing-lg $spacing-xl 0;
+        margin: $spacing-md $spacing-xl 0;
         flex-shrink: 0;
     }
 
@@ -43,6 +64,46 @@
         flex-direction: column;
         gap: $spacing-xs + $spacing-2xs;
         width: 100%;
+        flex-shrink: 0;
+    }
+
+    .support-modal__message-group {
+        flex: 1;
+        min-height: 128px;
+    }
+
+    .support-label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: $spacing-sm;
+        min-width: 0;
+
+        .input-label {
+            flex-shrink: 0;
+        }
+
+        .input-error-msg {
+            display: block;
+            margin-top: 0;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: right;
+            opacity: 0;
+            transform: translateX($motion-offset-xs);
+            pointer-events: none;
+
+            @media (prefers-reduced-motion: no-preference) {
+                transition: opacity $duration-fast $ease-smooth, transform $duration-fast $ease-smooth;
+            }
+
+            &.show {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
     }
 
     .input-label {
@@ -70,7 +131,9 @@
     }
 
     textarea.input-style {
-        resize: vertical;
+        flex: 1;
+        min-height: 90px;
+        resize: none;
         font-family: inherit;
     }
 
@@ -162,7 +225,7 @@
             &:focus-visible {
                 border-color: $accent-primary;
                 box-shadow: 0 0 0 3px $accent-primary-soft;
-                outline: 2px solid transparent;
+                outline: $focus-ring-width solid transparent;
                 outline-offset: 2px;
             }
 
@@ -189,69 +252,149 @@
 
     .sw-troubleshoot-box {
         background: color-mix(in srgb, $bg-surface-primary 50%, transparent);
-        padding: $spacing-md;
         border-radius: $card-radius;
         border: 1px solid $border-primary;
+        flex-shrink: 0;
+        overflow: hidden;
 
-        .sw-troubleshoot-content {
+        .sw-troubleshoot-summary {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: $spacing-sm;
+            padding: $spacing-sm $spacing-md;
+            color: $text-secondary;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color $duration-fast $ease-smooth;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            .sw-troubleshoot-chevron {
+                display: inline-flex;
+                flex-shrink: 0;
+                rotate: -90deg;
+
+                @media (prefers-reduced-motion: no-preference) {
+                    transition: rotate $duration-fast $ease-smooth;
+                }
+            }
+
+            &:dir(rtl) .sw-troubleshoot-chevron {
+                rotate: 90deg;
+            }
+
+            &:hover {
+                background-color: color-mix(in srgb, $bg-surface-tertiary 60%, transparent);
+            }
+
+            &:focus-visible {
+                outline: $focus-ring-width solid $accent-primary;
+                outline-offset: $focus-ring-offset-inset;
+                border-radius: calc(#{$card-radius} - 1px);
+            }
+        }
+
+        &[open] > .sw-troubleshoot-summary:focus-visible {
+            border-radius: calc(#{$card-radius} - 1px) calc(#{$card-radius} - 1px) 0 0;
+        }
+
+        &[open] > .sw-troubleshoot-summary .sw-troubleshoot-chevron {
+            rotate: 0deg;
+        }
+
+        &::details-content {
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            contain: layout;
+        }
+
+        &:not([open])::details-content {
+            block-size: 0;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            &::details-content {
+                transition: block-size, content-visibility, display;
+                transition-duration: $duration-base;
+                transition-timing-function: $ease-smooth;
+                transition-behavior: allow-discrete;
+            }
+        }
+
+        .sw-troubleshoot-body {
+            padding: $spacing-md;
+            border-top: 1px solid color-mix(in srgb, $border-primary 55%, transparent);
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: $spacing-md;
         }
 
-        .sw-troubleshoot-text {
+        .sw-troubleshoot-meta {
             display: flex;
             flex-direction: column;
-            gap: $spacing-2xs;
-            flex: 1;
+            gap: $spacing-xs;
+            min-width: 0;
         }
 
         .sw-troubleshoot-title {
             font-size: $font-size-sm;
             font-weight: $font-weight-semibold;
             color: $text-primary;
+            line-height: 1.25;
+            min-width: 0;
         }
 
         .sw-troubleshoot-desc {
             font-size: $font-size-2xs;
             color: $text-secondary;
-            line-height: 1.35;
-        }
-
-        .sw-troubleshoot-footer {
-            margin-top: $spacing-sm;
-            padding-top: $spacing-xs;
-            border-top: 1px solid $border-primary;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: $font-size-2xs;
-            color: $text-secondary;
-            opacity: 0.85;
-            flex-wrap: wrap;
-            gap: $spacing-xs;
+            line-height: 1.4;
+            text-wrap: pretty;
         }
 
         .sw-troubleshoot-version {
+            margin-inline-start: auto;
+            flex-shrink: 0;
+            font-size: $font-size-2xs;
             font-weight: $font-weight-medium;
             font-variant-numeric: tabular-nums;
+            color: $text-secondary;
         }
 
         .sw-troubleshoot-updated {
-            font-weight: $font-weight-medium;
+            font-size: $font-size-2xs;
+            color: $text-muted;
+            font-variant-numeric: tabular-nums;
         }
 
         &.has-update {
             border-color: color-mix(in srgb, $accent-primary 45%, $border-primary);
             background: color-mix(in srgb, $accent-primary 8%, $bg-surface-primary);
 
+            .sw-troubleshoot-summary {
+                color: $accent-primary;
+            }
+
             .sw-troubleshoot-title {
                 color: $accent-primary;
             }
 
-            .sw-troubleshoot-footer {
+            .sw-troubleshoot-body {
                 border-top: 1px solid color-mix(in srgb, $accent-primary 25%, $border-primary);
+            }
+
+            .support-sw-btn {
+                background-color: $accent-primary;
+                border-color: transparent;
+                color: $text-on-accent;
+
+                &:hover {
+                    background-color: color-mix(in srgb, $accent-primary 85%, black);
+                    border-color: transparent;
+                }
             }
         }
 
@@ -259,11 +402,15 @@
             border-color: color-mix(in srgb, $color-info 40%, $border-primary);
             background: color-mix(in srgb, $color-info 8%, $bg-surface-primary);
 
+            .sw-troubleshoot-summary {
+                color: $color-info;
+            }
+
             .sw-troubleshoot-title {
                 color: $color-info;
             }
 
-            .sw-troubleshoot-footer {
+            .sw-troubleshoot-body {
                 border-top: 1px solid color-mix(in srgb, $color-info 25%, $border-primary);
             }
         }
@@ -275,19 +422,20 @@
         justify-content: center;
         gap: $spacing-xs + $spacing-2xs;
         padding: $spacing-sm ($spacing-md + $spacing-2xs);
-        background-color: $accent-primary;
-        border: 1px solid $btn-border-blue;
+        background-color: $accent-primary-soft;
+        border: 1px solid color-mix(in srgb, $accent-primary 38%, transparent);
         border-radius: $card-radius;
         font-size: $font-size-xs;
         font-weight: $font-weight-semibold;
-        color: $text-on-accent;
+        color: $accent-primary;
         cursor: pointer;
-        transition: background-color $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
+        transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, opacity $duration-fast $ease-smooth;
         white-space: nowrap;
         flex-shrink: 0;
 
         &:hover {
-            background-color: color-mix(in srgb, $accent-primary 85%, black);
+            background-color: color-mix(in srgb, $accent-primary 22%, transparent);
+            border-color: color-mix(in srgb, $accent-primary 55%, transparent);
         }
 
         &:disabled {
@@ -342,20 +490,28 @@
         }
 
         .sw-troubleshoot-box {
-            .sw-troubleshoot-content {
+            .sw-troubleshoot-body {
                 flex-direction: column;
-                align-items: center;
-                text-align: center;
-                gap: $spacing-sm + $spacing-2xs;
+                align-items: stretch;
+                gap: $spacing-sm;
             }
 
-            .sw-troubleshoot-text {
-                text-align: center;
+            .sw-troubleshoot-meta {
+                display: contents;
+            }
+
+            .sw-troubleshoot-desc {
+                order: 1;
             }
 
             #support-reset-sw-btn {
-                align-self: center;
-                margin: 0 auto;
+                order: 2;
+                width: 100%;
+            }
+
+            .sw-troubleshoot-updated {
+                order: 3;
+                text-align: center;
             }
         }
     }

@@ -1168,11 +1168,11 @@
         }
 
         &:focus-visible::-webkit-slider-thumb {
-            box-shadow: 0 0 0 2px $accent-primary, 0 0 0 5px $accent-primary-soft;
+            box-shadow: 0 0 0 $focus-ring-width $accent-primary, 0 0 0 5px $accent-primary-soft;
         }
 
         &:focus-visible::-moz-range-thumb {
-            box-shadow: 0 0 0 2px $accent-primary, 0 0 0 5px $accent-primary-soft;
+            box-shadow: 0 0 0 $focus-ring-width $accent-primary, 0 0 0 5px $accent-primary-soft;
         }
 
         &::-webkit-slider-runnable-track {

@@ -95,13 +95,13 @@
                         <input type="text" id="landing-search-input" class="landing-search-input"
                             placeholder="Enter Player Tag (e.g. 8PJYGUJC)"
                             data-i18n-placeholder="views.heroJourney.page.searchPlaceholder"
-                            maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Player Tag" data-i18n-aria-label="player.tag">
+                            maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Player Tag" aria-describedby="landing-search-error-message" data-i18n-aria-label="player.tag">
                         <button type="button" id="landing-search-clear" class="landing-search-clear"
                             aria-label="Clear Search" data-i18n-aria-label="views.heroJourney.page.clearSearch" hidden>
                             <clashcalc-assets-svg name="close" width="14" height="14"></clashcalc-assets-svg>
                         </button>
                     </div>
-                    <div id="landing-search-error-message" class="error-message"></div>
+                    <div id="landing-search-error-message" class="error-message" role="alert" aria-live="polite"></div>
                 </div>
                 <div class="landing-search-actions">
                     <button type="button" id="landing-search-cancel-btn" class="btn btn--secondary landing-search-cancel-btn" hidden aria-label="Cancel" data-i18n-aria-label="actions.cancel">
@@ -113,7 +113,6 @@
                         <span class="landing-search-btn-text" data-i18n="views.landing.loadVillage">Load Village</span>
                     </button>
                 </div>
-                <div id="landing-search-feedback" class="landing-search-feedback" hidden role="alert" aria-live="polite"></div>
             </form>
 
             <div id="landing-accounts-list" class="landing-accounts-grid" role="listbox" aria-label="Select Active Village" data-i18n-aria-label="views.landing.selectActiveVillage" hidden>

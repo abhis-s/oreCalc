@@ -67,11 +67,11 @@ export function addCurrencyValidation(inputElement, currencyCode = 'USD') {
         const floatValue = parseFloat(normalized);
         if (!isNaN(floatValue)) {
             event.target.value = formatCurrency(floatValue, currencyCode);
-            inputElement.classList.remove('input-status-error', 'soft-shake');
+            inputElement.classList.remove('input-status-error', 'shake');
         } else {
-            inputElement.classList.remove('soft-shake');
+            inputElement.classList.remove('shake');
             void inputElement.offsetWidth; // Force reflow
-            inputElement.classList.add('input-status-error', 'soft-shake');
+            inputElement.classList.add('input-status-error', 'shake');
             notifyValidation(inputElement, translate('validation.invalidCurrency'), 'error');
         }
     });
@@ -109,25 +109,25 @@ export function addValidation(inputElement, options = {}) {
             if (inputElement.classList.contains('input-status-warning')) {
                 return;
             }
-            inputElement.classList.remove('input-status-error', 'input-status-success', 'success-glow-pulse', 'soft-shake');
+            inputElement.classList.remove('input-status-error', 'input-status-success', 'success-glow-pulse', 'shake');
             inputElement.classList.add('input-status-warning');
             if (warningTimeout) clearTimeout(warningTimeout);
             warningTimeout = setTimeout(() => {
                 inputElement.classList.remove('input-status-warning');
             }, duration);
         } else if (status === 'error') {
-            inputElement.classList.remove('input-status-warning', 'input-status-success', 'success-glow-pulse', 'soft-shake');
+            inputElement.classList.remove('input-status-warning', 'input-status-success', 'success-glow-pulse', 'shake');
 
             // Force reflow for shake animation
             void inputElement.offsetWidth;
 
-            inputElement.classList.add('input-status-error', 'soft-shake');
+            inputElement.classList.add('input-status-error', 'shake');
             if (errorTimeout) clearTimeout(errorTimeout);
             errorTimeout = setTimeout(() => {
-                inputElement.classList.remove('input-status-error', 'soft-shake');
+                inputElement.classList.remove('input-status-error', 'shake');
             }, duration);
         } else if (status === 'success') {
-            inputElement.classList.remove('input-status-warning', 'input-status-error', 'input-status-success', 'success-glow-pulse', 'soft-shake');
+            inputElement.classList.remove('input-status-warning', 'input-status-error', 'input-status-success', 'success-glow-pulse', 'shake');
 
             // Force reflow for success pulse
             void inputElement.offsetWidth;

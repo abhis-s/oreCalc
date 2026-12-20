@@ -21,7 +21,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $accent-primary;
+        outline: $focus-ring-width solid $accent-primary;
         outline-offset: 1px;
     }
 }
@@ -48,7 +48,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $accent-primary;
+        outline: $focus-ring-width solid $accent-primary;
         outline-offset: 1px;
     }
 }

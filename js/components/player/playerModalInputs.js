@@ -205,6 +205,8 @@ export function initializePlayerModal(scope = null) {
                 }
 
                 if (tokenInput) {
+                    tokenInput.classList.add('input-error');
+                    tokenInput.setAttribute('aria-invalid', 'true');
                     tokenInput.classList.remove('shake');
                     void tokenInput.offsetWidth; // Force reflow
                     tokenInput.classList.add('shake');
@@ -235,6 +237,7 @@ export function initializePlayerModal(scope = null) {
                     }
                     if (tokenInput) {
                         tokenInput.classList.add('input-error');
+                        tokenInput.setAttribute('aria-invalid', 'true');
                         tokenInput.classList.remove('shake');
                         void tokenInput.offsetWidth; // Force reflow
                         tokenInput.classList.add('shake');
@@ -247,6 +250,7 @@ export function initializePlayerModal(scope = null) {
                 }
                 if (tokenInput) {
                     tokenInput.classList.add('input-error');
+                    tokenInput.setAttribute('aria-invalid', 'true');
                     tokenInput.classList.remove('shake');
                     void tokenInput.offsetWidth; // Force reflow
                     tokenInput.classList.add('shake');
@@ -259,13 +263,14 @@ export function initializePlayerModal(scope = null) {
 
         playerTagInput?.addEventListener('input', (e) => {
             e.target.value = e.target.value.toUpperCase();
-            validatePlayerTagInput(playerTagInput, errorMessageElement);
+            validatePlayerTagInput(playerTagInput, errorMessageElement, { allowEmpty: true });
             updateLoadButtonState(playerTagInput, loadButton);
         });
 
         tokenInput?.addEventListener('input', (e) => {
             e.target.value = e.target.value.replace(/[^a-z0-9]/gi, '');
-            tokenInput.classList.remove('input-error');
+            tokenInput.classList.remove('input-error', 'shake');
+            tokenInput.removeAttribute('aria-invalid');
             if (errorMessageElement) {
                 errorMessageElement.textContent = '';
                 errorMessageElement.classList.remove('show');

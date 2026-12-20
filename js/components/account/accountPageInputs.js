@@ -259,25 +259,53 @@ function initGuestDeviceSync(scope = null) {
         enhanceClipboardInput(syncInput);
     }
 
-    toggleBtn?.addEventListener('click', () => {
+    const listen = (target, type, handler) => {
+        if (!target) return;
+        if (scope && typeof scope.listen === 'function') {
+            scope.listen(target, type, handler);
+        } else {
+            target.addEventListener(type, handler);
+        }
+    };
+
+    listen(toggleBtn, 'click', () => {
         toggleGuestPairingDrawer();
     });
 
-    tabQr?.addEventListener('click', () => {
+    listen(tabQr, 'click', () => {
         setGuestPairingActiveTab('qr');
     });
 
-    tabInput?.addEventListener('click', () => {
+    listen(tabInput, 'click', () => {
         setGuestPairingActiveTab('input');
         if (syncInput) void triggerAutoPaste(syncInput);
     });
 
-    gotoInputBtn?.addEventListener('click', () => {
+    [tabQr, tabInput].forEach((tab, index, list) => {
+        listen(tab, 'keydown', (e) => {
+            let nextIndex = -1;
+            if (e.key === 'ArrowRight') nextIndex = (index + 1) % list.length;
+            else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + list.length) % list.length;
+            else if (e.key === 'Home') nextIndex = 0;
+            else if (e.key === 'End') nextIndex = list.length - 1;
+            if (nextIndex === -1) return;
+            e.preventDefault();
+            if (nextIndex === 0) {
+                setGuestPairingActiveTab('qr');
+            } else {
+                setGuestPairingActiveTab('input');
+                if (syncInput) void triggerAutoPaste(syncInput);
+            }
+            list[nextIndex]?.focus();
+        });
+    });
+
+    listen(gotoInputBtn, 'click', () => {
         setGuestPairingActiveTab('input');
         if (syncInput) void triggerAutoPaste(syncInput);
     });
 
-    cancelInputBtn?.addEventListener('click', () => {
+    listen(cancelInputBtn, 'click', () => {
         setGuestPairingActiveTab('qr');
     });
 
@@ -292,10 +320,37 @@ function initGuestDeviceSync(scope = null) {
         }
     };
 
-    copyBtn?.addEventListener('click', handleCopy);
-    userIdDisplay?.addEventListener('click', handleCopy);
+    listen(copyBtn, 'click', handleCopy);
+    listen(userIdDisplay, 'click', handleCopy);
 
-    const validateSyncInput = () => {
+    const clearSyncStatus = () => {
+        if (statusMsg) {
+            statusMsg.textContent = '';
+            statusMsg.className = 'account-input-status-pill';
+        }
+        syncInput?.classList.remove('input-error', 'shake');
+        syncInput?.removeAttribute('aria-invalid');
+        if (confirmBtn) confirmBtn.disabled = true;
+    };
+
+    const showSyncError = (message, shake = false) => {
+        if (statusMsg) {
+            statusMsg.textContent = message;
+            statusMsg.className = 'account-input-status-pill show error';
+        }
+        if (syncInput) {
+            syncInput.classList.add('input-error');
+            syncInput.setAttribute('aria-invalid', 'true');
+            if (shake) {
+                syncInput.classList.remove('shake');
+                void syncInput.offsetWidth;
+                syncInput.classList.add('shake');
+            }
+        }
+        if (confirmBtn) confirmBtn.disabled = true;
+    };
+
+    const validateSyncInput = (showIncompleteError = false) => {
         if (!syncInput) return;
         let val = syncInput.value.trim();
 
@@ -322,41 +377,34 @@ function initGuestDeviceSync(scope = null) {
         const currentUserId = getActiveUserId();
 
         if (!val) {
-            if (statusMsg) {
-                statusMsg.textContent = '';
-                statusMsg.className = 'account-input-status-pill is-hidden';
-            }
-            syncInput.classList.remove('input-error');
-            if (confirmBtn) confirmBtn.disabled = true;
+            clearSyncStatus();
         } else if (isValidUUID(val)) {
             if (val === currentUserId) {
-                if (statusMsg) {
-                    statusMsg.textContent = translate('alerts.sameUserId');
-                    statusMsg.className = 'account-input-status-pill show error';
-                }
-                syncInput.classList.add('input-error');
-                if (confirmBtn) confirmBtn.disabled = true;
+                showSyncError(translate('alerts.sameUserId'), showIncompleteError);
             } else {
                 if (statusMsg) {
                     statusMsg.textContent = extractedFromUrl ? translate('alerts.uuidDetected') : translate('alerts.validUserId');
                     statusMsg.className = 'account-input-status-pill show success';
                 }
-                syncInput.classList.remove('input-error');
+                syncInput.classList.remove('input-error', 'shake');
+                syncInput.removeAttribute('aria-invalid');
                 if (confirmBtn) confirmBtn.disabled = false;
             }
         } else {
-            if (statusMsg) {
-                statusMsg.textContent = translate('alerts.invalidUserId');
-                statusMsg.className = 'account-input-status-pill show error';
+            const isPartialUuid = val.length < 36 && /^[a-f0-9-]+$/i.test(val);
+            const isPartialUrl = /^https?:\/\//i.test(val);
+            if (!showIncompleteError && (isPartialUuid || isPartialUrl)) {
+                clearSyncStatus();
+                return;
             }
-            syncInput.classList.add('input-error');
-            if (confirmBtn) confirmBtn.disabled = true;
+            showSyncError(translate('alerts.invalidUserId'), showIncompleteError);
         }
     };
 
-    syncInput?.addEventListener('input', validateSyncInput);
+    listen(syncInput, 'input', () => validateSyncInput(false));
+    listen(syncInput, 'blur', () => validateSyncInput(true));
 
-    confirmBtn?.addEventListener('click', async () => {
+    listen(confirmBtn, 'click', async () => {
         if (!syncInput) return;
         const val = syncInput.value.trim();
         if (!isValidUUID(val)) return;

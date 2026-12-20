@@ -162,7 +162,7 @@ body.open-fab {
     }
 
     &:focus-visible {
-        outline-offset: -3px !important;
+        outline-offset: -3px;
         border-radius: $shape-corner-medium;
     }
 

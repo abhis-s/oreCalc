@@ -38,7 +38,7 @@ body.open-drawer {
     }
 
     &:focus-visible {
-        outline-offset: -3px !important;
+        outline-offset: -3px;
     }
 
     &.nav-glide-active {

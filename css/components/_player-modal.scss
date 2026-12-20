@@ -101,12 +101,17 @@
         color: $color-danger;
         font-size: 12px;
         font-weight: $font-weight-medium;
+        line-height: 1.4;
+        min-height: 2.8em;
         margin-top: $spacing-sm;
         text-align: left;
-        display: none;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity $duration-fast $ease-smooth;
 
         &.show {
-            display: block;
+            opacity: 1;
+            pointer-events: auto;
         }
     }
 

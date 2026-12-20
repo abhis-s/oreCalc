@@ -1,5 +1,5 @@
 <dialog id="guided-setup-modal" class="modal modal-sheet-mobile" role="dialog" aria-modal="true" aria-labelledby="guided-setup-modal-title">
-    <div class="modal-content guided-setup-modal-content">
+    <div class="modal-content modal-expanded guided-setup-modal-content">
         <div class="modal-header guided-setup-header" id="guided-setup-header">
             <div class="guided-setup-header-titles">
                 <h2 id="guided-setup-modal-title" data-i18n="views.guidedSetup.title"></h2>
@@ -18,10 +18,10 @@
                 <div class="player-name-input-container" id="guided-setup-player-tag-section">
                     <label for="guided-setup-player-tag-input" data-i18n="views.guidedSetup.enterTag"></label>
                     <div class="input-with-button">
-                        <input type="text" id="guided-setup-player-tag-input" placeholder="8PJYGUJC" maxlength="12" data-clipboard-paste="player-tag" data-clipboard-auto="true" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+                        <input type="text" id="guided-setup-player-tag-input" placeholder="8PJYGUJC" maxlength="12" data-clipboard-paste="player-tag" data-clipboard-auto="true" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="guided-setup-player-tag-error">
                         <button type="button" id="guided-setup-load-btn" class="guided-setup-inline-btn" data-i18n="views.guidedSetup.loadProfile"></button>
                     </div>
-                    <div id="guided-setup-player-tag-error" class="error-message"></div>
+                    <div id="guided-setup-player-tag-error" class="error-message" role="alert" aria-live="polite"></div>
                 </div>
 
                 <div id="guided-setup-saved-profiles-container" class="guided-setup-saved-profiles" hidden>

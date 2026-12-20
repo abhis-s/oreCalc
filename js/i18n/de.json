@@ -219,7 +219,7 @@
         "deviceLinked": "Gerät verknüpft",
         "deviceLinkedSuccess": "Gerät erfolgreich verknüpft.",
         "devicePairedSuccess": "Gerät erfolgreich verknüpft! Angemeldet in deinem Konto.",
-        "disclaimer": "Durch das Erstellen eines Kontos stimmst du unseren <a href=\"#\" id=\"auth-terms-link\" class=\"theme-link\">Nutzungsbedingungen</a> zu und bestätigst, dass du unsere <a href=\"#\" id=\"auth-privacy-link\" class=\"theme-link\">Datenschutzrichtlinie</a> gelesen hast und ihr zustimmst.",
+        "disclaimer": "Indem du fortfährst, stimmst du unseren <a href=\"#\" id=\"auth-terms-link\" class=\"theme-link\">Nutzungsbedingungen</a> zu und bestätigst, dass du unsere <a href=\"#\" id=\"auth-privacy-link\" class=\"theme-link\">Datenschutzrichtlinie</a> gelesen hast und ihr zustimmst.",
         "dividerOr": "ODER",
         "explanations": {
             "deleteAccount": "Löscht dein Konto, deinen Benutzernamen, deine Passkeys und alle zugehörigen Cloud-Daten unwiderruflich.",
@@ -228,6 +228,7 @@
             "resetDefaults": "Setzt alle lokalen Berechnungen und Einstellungen auf Standardwerte zurück.",
             "resetTracked": "Löscht alle Dorffortschritte und Berechnungen."
         },
+        "fieldRequired": "Pflichtfeld",
         "generatingPairingCode": "QR-Code wird erstellt...",
         "installPromptIos": "Tippe im Teilen-Menü deines Browsers auf „Zum Home-Bildschirm“.",
         "installPromptMacSafari": "Wähle im Safari-Menü „Ablage“ > „Zum Dock hinzufügen“.",
@@ -301,8 +302,10 @@
             "ddLabel": "Unterstützer-Status"
         },
         "username": "Benutzername",
+        "usernameHintError": "3-20 Buchstaben, Zahlen oder _",
         "usernamePlaceholder": "3-20 Zeichen (Buchstaben, Zahlen, _)",
-        "villagesConnected": "Verbundene Dörfer: {count}"
+        "villagesConnected": "Verbundene Dörfer: {count}",
+        "welcomeBackNotice": "Willkommen zurück! Melde dich an, um mit deinem synchronisierten Dorf- und Planerfortschritt fortzufahren."
     },
     "colors": {
         "blue": "Blauer Akzent",
@@ -1138,6 +1141,7 @@
                 "emptyFilterTitle": "Keine Meilensteine gefunden",
                 "filterAll": "Alle",
                 "filterAllTypes": "Alle Typen",
+                "filterByStatus": "Nach Abholstatus filtern",
                 "filterByType": "Nach Typ filtern",
                 "filterItems": "Gegenstände & Ressourcen",
                 "filterOres": "Erze / Quests",
@@ -1645,6 +1649,12 @@
                 "hintAlreadyUsing": "Nutzt du ClashCalc bereits auf einem anderen Gerät?",
                 "hintAlreadyUsingDesc": "Wenn du deine Dorffortschritte bereits auf einem anderen Gerät erfasst hast, kannst du dessen Synchronisierungscode eingeben, um beide Geräte zu verbinden.",
                 "placeholderSyncCode": "Synchronisierungscode einfügen (z. B. f81d4fae-...)",
+                "step1Desc": "Öffne Konto > Verknüpfen",
+                "step1Title": "1. Anderes Gerät öffnen",
+                "step2Desc": "Kopieren oder Link teilen",
+                "step2Title": "2. Sync-Code kopieren",
+                "step3Desc": "Daten werden sofort synchronisiert",
+                "step3Title": "3. Einfügen & Verknüpfen",
                 "syncDisabledTitle": "Synchronisierung deaktiviert",
                 "tabEnterCode": "Code eingeben",
                 "yourSyncCode": "Dein Sync-Code"

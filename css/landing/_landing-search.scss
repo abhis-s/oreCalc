@@ -30,13 +30,22 @@
         color: $color-danger;
         font-size: $font-size-xs;
         font-weight: $font-weight-medium;
+        line-height: 1.4;
+        min-height: 2.8em;
         margin-top: $spacing-xs;
         padding-left: $spacing-xs;
         text-align: left;
-        display: none;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 
         &.show {
-            display: block;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        &.is-notice {
+            color: $palette-amber-500;
         }
     }
 }
@@ -66,10 +75,6 @@
     &:has(.input-error) {
         border-color: $color-danger;
         box-shadow: 0 0 0 $spacing-2xs color-mix(in srgb, $color-danger 20%, transparent);
-    }
-
-    &.shake {
-        animation: shake 500ms $ease-smooth;
     }
 }
 
@@ -227,30 +232,6 @@
             border-radius: $shape-corner-full;
             animation: landing-spin 0.6s linear infinite;
         }
-    }
-}
-
-.landing-search-feedback {
-    width: 100%;
-    padding: $spacing-xs $spacing-sm;
-    border-radius: $shape-corner-small;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-medium;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: $spacing-xs;
-
-    &.is-error {
-        color: $color-danger;
-        background-color: color-mix(in srgb, $color-danger 10%, transparent);
-        border: 1px solid color-mix(in srgb, $color-danger 30%, transparent);
-    }
-
-    &.is-notice {
-        color: $palette-amber-500;
-        background-color: color-mix(in srgb, $palette-amber-500 10%, transparent);
-        border: 1px solid color-mix(in srgb, $palette-amber-500 30%, transparent);
     }
 }
 

@@ -191,6 +191,7 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
         const isMatch = btnValue === unclaimedOnly;
         btn.classList.toggle('is-active', isMatch);
         btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', String(isMatch));
         if (isMatch && claimSwitchPill) {
             requestAnimationFrame(() => {
                 claimSwitchPill.style.width = `${btn.offsetWidth}px`;
@@ -205,6 +206,7 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
         const isMatch = btn.dataset.typeFilter === typeFilter;
         btn.classList.toggle('is-active', isMatch);
         btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', String(isMatch));
     });
 
     const typeSelect = document.getElementById('home-hj-type-select');

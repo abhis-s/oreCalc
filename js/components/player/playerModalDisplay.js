@@ -5,7 +5,6 @@ import { validatePlayerTagInput } from '../../utils/playerTagValidator.js';
 import { sanitizeHTML } from '../../utils/stringUtils.js';
 import { enhanceClipboardInput, triggerAutoPaste } from '../common/clipboardInputController.js';
 
-let errorTimeout;
 let isForcedVerification = false;
 
 /**
@@ -64,7 +63,8 @@ export function resetModalState() {
 
     if (playerTagInput) {
         playerTagInput.disabled = false;
-        playerTagInput.classList.remove('input-error');
+        playerTagInput.classList.remove('input-error', 'shake');
+        playerTagInput.removeAttribute('aria-invalid');
     }
     if (loadButton) {
         loadButton.hidden = false;
@@ -83,7 +83,8 @@ export function resetModalState() {
     }
     if (tokenInput) {
         tokenInput.value = '';
-        tokenInput.classList.remove('input-error');
+        tokenInput.classList.remove('input-error', 'shake');
+        tokenInput.removeAttribute('aria-invalid');
     }
     if (errorMessageElement) {
         errorMessageElement.textContent = '';
@@ -149,10 +150,12 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
             errorMessageElement.classList.remove('show');
         }
         if (playerTagInput) {
-            playerTagInput.classList.remove('input-error');
+            playerTagInput.classList.remove('input-error', 'shake');
+            playerTagInput.removeAttribute('aria-invalid');
         }
         if (tokenInput) {
-            tokenInput.classList.remove('input-error');
+            tokenInput.classList.remove('input-error', 'shake');
+            tokenInput.removeAttribute('aria-invalid');
         }
     }
 
@@ -188,15 +191,12 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
             errorMessageElement.innerHTML = sanitizedMsg;
             errorMessageElement.classList.add('show');
             playerTagInput.classList.add('input-error');
+            playerTagInput.setAttribute('aria-invalid', 'true');
 
             // Visual Feedback: Shake the modal content or input
             playerTagInput.classList.remove('shake');
             void playerTagInput.offsetWidth;
             playerTagInput.classList.add('shake');
-
-            // Don't auto-clear the error if it's a protection warning,
-            // the user needs time to see it and provide a token.
-            if (errorTimeout) clearTimeout(errorTimeout);
             return;
         }
 
@@ -204,23 +204,11 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
         errorMessageElement.innerHTML = sanitizedMsg;
         errorMessageElement.classList.add('show');
         playerTagInput.classList.add('input-error');
+        playerTagInput.setAttribute('aria-invalid', 'true');
 
         // Visual Feedback: Shake
         playerTagInput.classList.remove('shake');
         void playerTagInput.offsetWidth;
         playerTagInput.classList.add('shake');
-
-        if (errorTimeout) {
-            clearTimeout(errorTimeout);
-        }
-
-        if (errorType !== 'apiErrors.inMaintenance') {
-            errorTimeout = setTimeout(() => {
-                if (modal.classList.contains('show')) {
-                    errorMessageElement.classList.remove('show');
-                    playerTagInput.classList.remove('input-error');
-                }
-            }, 5000);
-        }
     }
 }

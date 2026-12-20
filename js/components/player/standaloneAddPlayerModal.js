@@ -55,7 +55,8 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
         if (!currentModal) return;
         if (currentInput) {
             currentInput.value = '';
-            currentInput.classList.remove('input-error');
+            currentInput.classList.remove('input-error', 'shake');
+            currentInput.removeAttribute('aria-invalid');
         }
         if (currentErrorEl) {
             currentErrorEl.textContent = '';
@@ -83,7 +84,8 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
             currentErrorEl.classList.remove('show');
         }
         if (currentInput) {
-            currentInput.classList.remove('input-error');
+            currentInput.classList.remove('input-error', 'shake');
+            currentInput.removeAttribute('aria-invalid');
         }
         closeModalAnimated(currentModal);
     };
@@ -94,7 +96,7 @@ export function initStandaloneAddPlayerModal({ onLoadPlayer, scope = null }) {
         tagInput.addEventListener('input', (e) => {
             const inputTarget = /** @type {HTMLInputElement} */ (e.target);
             inputTarget.value = inputTarget.value.toUpperCase();
-            validatePlayerTagInput(tagInput, errorEl);
+            validatePlayerTagInput(tagInput, errorEl, { allowEmpty: true });
             loadBtn.disabled = inputTarget.value.trim().length === 0;
         });
 

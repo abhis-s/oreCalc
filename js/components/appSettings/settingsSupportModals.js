@@ -208,7 +208,7 @@ export function openSupportModal(initialMode = 'bug', options = {}) {
     const charCount = document.getElementById('support-char-count');
     const attachGroup = document.getElementById('support-attach-group');
     const attachCheckbox = /** @type {HTMLInputElement | null} */ (document.getElementById('support-attach-checkbox'));
-    const troubleshootBox = document.getElementById('support-sw-troubleshoot-box');
+    const troubleshootBox = /** @type {HTMLDetailsElement | null} */ (document.getElementById('support-sw-troubleshoot-box'));
     const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('submit-support-btn'));
     const closeHeaderBtn = document.getElementById('close-support-modal-btn');
     const cancelBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('cancel-support-modal-btn'));
@@ -291,9 +291,9 @@ export function openSupportModal(initialMode = 'bug', options = {}) {
                 tab.setAttribute('tabindex', isActive ? '0' : '-1');
             }
             const infoPanel = infoPanels[modeKey];
-            if (infoPanel) infoPanel.hidden = !isActive;
+            if (infoPanel) infoPanel.inert = !isActive;
             const privacyPanel = privacyPanels[modeKey];
-            if (privacyPanel) privacyPanel.hidden = !isActive;
+            if (privacyPanel) privacyPanel.inert = !isActive;
         }
 
         if (modalTitle) setTranslatedText(modalTitle, config.titleKey);
@@ -307,7 +307,6 @@ export function openSupportModal(initialMode = 'bug', options = {}) {
             messageInput.setAttribute('data-i18n-placeholder', config.messagePlaceholderKey);
         }
         if (attachGroup) attachGroup.hidden = !config.showDiagnostics;
-        if (troubleshootBox) troubleshootBox.hidden = !config.showDiagnostics;
         if (submitBtn) setTranslatedText(submitBtn, config.submitLabelKey);
 
         setFieldError(emailInput, emailError, '');
@@ -366,6 +365,7 @@ export function openSupportModal(initialMode = 'bug', options = {}) {
 
     if (charCount) charCount.textContent = `0/${SUPPORT_MAX_MESSAGE_LENGTH}`;
     if (attachCheckbox) attachCheckbox.checked = true;
+    if (troubleshootBox) troubleshootBox.open = false;
 
     setSupportMode(currentMode);
 

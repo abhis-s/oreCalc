@@ -234,10 +234,24 @@
         border-color: #ef4444;
         color: #ffffff;
     }
+    :where(#load-failure-screen .load-failure-label-row) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+    }
+    :where(#load-failure-screen .load-failure-label-row .input-label) {
+        flex-shrink: 0;
+    }
     :where(#load-failure-screen .input-error-msg) {
         color: #ef4444;
         font-size: 12px;
-        text-align: left;
+        text-align: right;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     :where(#load-failure-screen .load-failure-report-status:not([hidden])) {
         padding: 10px 12px;
@@ -387,12 +401,15 @@
         <div id="load-failure-report-form" class="load-failure-report-form" hidden>
             <h2 data-i18n="views.settings.bugReport.title">Bug Report</h2>
             <div class="form-group">
-                <label for="load-failure-email" class="input-label"
-                    data-i18n="views.settings.options.contactEmail">Contact Email (Optional)</label>
+                <div class="load-failure-label-row">
+                    <label for="load-failure-email" class="input-label"
+                        data-i18n="views.settings.options.contactEmail">Contact Email (Optional)</label>
+                    <span id="load-failure-email-error" class="input-error-msg" role="alert" hidden></span>
+                </div>
                 <input type="email" id="load-failure-email" class="input-style"
                     autocomplete="email" placeholder="your-email@example.com"
+                    aria-describedby="load-failure-email-error"
                     data-i18n-placeholder="views.settings.options.emailPlaceholder">
-                <span id="load-failure-email-error" class="input-error-msg" role="alert" hidden></span>
             </div>
             <div class="form-group">
                 <label for="load-failure-desc" class="input-label"
@@ -588,7 +605,7 @@
                     emailErrorField.hidden = true;
                 }
                 if (emailInputField) {
-                    emailInputField.classList.remove('input-error');
+                    emailInputField.classList.remove('input-error', 'shake');
                     emailInputField.removeAttribute('aria-invalid');
                 }
             }
@@ -749,6 +766,9 @@
                         if (emailInputField) {
                             emailInputField.classList.add('input-error');
                             emailInputField.setAttribute('aria-invalid', 'true');
+                            emailInputField.classList.remove('shake');
+                            void emailInputField.offsetWidth;
+                            emailInputField.classList.add('shake');
                             if (typeof emailInputField.focus === 'function') {
                                 try { emailInputField.focus(); } catch (_) {}
                             }

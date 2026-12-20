@@ -108,10 +108,10 @@
 
                 <div class="hero-journey-filter-container">
                     <div class="hero-journey-filters-row">
-                        <div class="hj-segmented-control" id="home-hj-claim-control">
-                            <div class="hj-segmented-control__pill" id="home-hj-claim-pill"></div>
-                            <button type="button" class="hj-segmented-control__btn is-active" data-unclaimed-only="false" data-i18n="views.heroJourney.filters.filterAll"></button>
-                            <button type="button" class="hj-segmented-control__btn" data-unclaimed-only="true" data-i18n="views.heroJourney.filters.filterUnclaimed"></button>
+                        <div class="hj-segmented-control" id="home-hj-claim-control" role="group" data-i18n-aria-label="views.heroJourney.filters.filterByStatus">
+                            <div class="hj-segmented-control__pill" id="home-hj-claim-pill" aria-hidden="true"></div>
+                            <button type="button" class="hj-segmented-control__btn is-active" aria-pressed="true" data-unclaimed-only="false" data-i18n="views.heroJourney.filters.filterAll"></button>
+                            <button type="button" class="hj-segmented-control__btn" aria-pressed="false" data-unclaimed-only="true" data-i18n="views.heroJourney.filters.filterUnclaimed"></button>
                         </div>
                         <div class="hj-type-filters" id="home-hj-type-filters">
                             <select id="home-hj-type-select" class="hj-type-select" data-i18n-aria-label="views.heroJourney.filters.filterByType">

@@ -476,7 +476,7 @@
         &:hover {
             border-color: $accent-primary;
             background-color: $bg-surface-secondary;
-            transform: translateX(4px);
+            transform: translateX($motion-offset-xs);
         }
 
         .date-display {

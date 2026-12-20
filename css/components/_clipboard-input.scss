@@ -38,13 +38,13 @@
         }
 
         &:focus-visible {
-            outline: 2px solid $outline-focus;
+            outline: $focus-ring-width solid $outline-focus;
             outline-offset: 1px;
         }
 
         &.is-error {
             color: $color-danger !important;
-            animation: clipboard-shake $duration-slow $ease-standard;
+            animation: shake $duration-slow $ease-smooth;
         }
 
         clashcalc-assets-svg,
@@ -60,16 +60,4 @@
 // Elevated stacking prevents opaque input backgrounds from occluding leading icons
 .input-with-icon .input-icon {
     z-index: $z-index-interactive;
-}
-
-@keyframes clipboard-shake {
-    0%, 100% {
-        transform: translateY(-50%) translateX(0);
-    }
-    20%, 60% {
-        transform: translateY(-50%) translateX(-4px);
-    }
-    40%, 80% {
-        transform: translateY(-50%) translateX(4px);
-    }
 }

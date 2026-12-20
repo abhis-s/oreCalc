@@ -9,20 +9,32 @@
 	}
 }
 
-@keyframes soft-shake {
+@keyframes shake {
 	0%, 100% {
-		transform: translateX(0);
+		translate: 0 0;
 	}
 	20%, 60% {
-		transform: translateX(-4px);
+		translate: -#{$motion-offset-xs} 0;
 	}
 	40%, 80% {
-		transform: translateX(4px);
+		translate: #{$motion-offset-xs} 0;
 	}
 }
 
-.soft-shake {
-	animation: soft-shake $duration-slow $ease-smooth both;
+.shake {
+	animation: shake $duration-slow $ease-smooth;
+}
+
+@keyframes trash-shake {
+	0%, 100% {
+		transform: scale(1.1) rotate(0deg);
+	}
+	25% {
+		transform: scale(1.1) rotate(-8deg);
+	}
+	75% {
+		transform: scale(1.1) rotate(8deg);
+	}
 }
 
 @keyframes success-glow-pulse {
@@ -51,10 +63,6 @@
     40% {
         transform: translateY(-6px);
     }
-}
-
-.shake {
-	animation: soft-shake 500ms $ease-smooth;
 }
 
 @keyframes avatar-in-game-pop {

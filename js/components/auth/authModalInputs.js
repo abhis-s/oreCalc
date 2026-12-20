@@ -27,117 +27,25 @@ import { CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY, getStorageItem, normalizePl
 import { safeJsonParse } from '../../utils/jsonUtils.js';
 import {
     setAuthMode,
+    setAuthFieldState,
+    clearAuthFieldStates,
     setSignInStatus,
     setRegisterStatus,
     togglePasswordVisibility,
     resetAuthModalState
 } from './authModalDisplay.js';
+import { fetchTurnstileConfig } from '../../services/turnstileClientService.js';
 import {
-    fetchTurnstileConfig,
-    renderTurnstileWidget,
-    resetTurnstileWidget,
-    removeTurnstileWidget
-} from '../../services/turnstileClientService.js';
+    getSigninToken,
+    getRegisterToken,
+    cleanupTurnstileWidgets,
+    ensureTurnstileWidget,
+    resetSigninTurnstile,
+    resetRegisterTurnstile
+} from './authModalTurnstile.js';
 
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 let isSubmitting = false;
-/** @type {string|null} */
-let signinWidgetId = null;
-/** @type {string|null} */
-let registerWidgetId = null;
-let signinToken = '';
-let registerToken = '';
-
-/**
- * Retrieves the current Turnstile token for the sign-in widget.
- *
- * @returns {string}
- */
-function getSigninToken() {
-    if (typeof window !== 'undefined' && /** @type {any} */ (window).turnstile && signinWidgetId) {
-        try {
-            const res = /** @type {any} */ (window).turnstile.getResponse(signinWidgetId);
-            if (res) return res;
-        } catch {
-            // Silently fall back to cached token
-        }
-    }
-    return signinToken;
-}
-
-/**
- * Retrieves the current Turnstile token for the register widget.
- *
- * @returns {string}
- */
-function getRegisterToken() {
-    if (typeof window !== 'undefined' && /** @type {any} */ (window).turnstile && registerWidgetId) {
-        try {
-            const res = /** @type {any} */ (window).turnstile.getResponse(registerWidgetId);
-            if (res) return res;
-        } catch {
-            // Silently fall back to cached token
-        }
-    }
-    return registerToken;
-}
-
-/**
- * Unmounts and cleans up all active Turnstile widgets.
- */
-function cleanupTurnstileWidgets() {
-    if (signinWidgetId) {
-        removeTurnstileWidget(signinWidgetId);
-        signinWidgetId = null;
-    }
-    if (registerWidgetId) {
-        removeTurnstileWidget(registerWidgetId);
-        registerWidgetId = null;
-    }
-    signinToken = '';
-    registerToken = '';
-    const signinContainer = document.getElementById('auth-signin-turnstile');
-    if (signinContainer) signinContainer.replaceChildren();
-    const registerContainer = document.getElementById('auth-register-turnstile');
-    if (registerContainer) registerContainer.replaceChildren();
-}
-
-/**
- * Ensures Turnstile widget is rendered for the specified mode if enabled.
- *
- * @param {'signin'|'register'} mode
- */
-async function ensureTurnstileWidget(mode) {
-    try {
-        const config = await fetchTurnstileConfig();
-        if (!config.enabled || !config.siteKey) {
-            return;
-        }
-
-        if (mode === 'signin') {
-            const container = document.getElementById('auth-signin-turnstile');
-            if (container && (!signinWidgetId || !container.hasChildNodes())) {
-                signinToken = '';
-                signinWidgetId = await renderTurnstileWidget(container, {
-                    onVerify: (token) => { signinToken = token; },
-                    onExpire: () => { signinToken = ''; },
-                    onError: () => { signinToken = ''; }
-                });
-            }
-        } else if (mode === 'register') {
-            const container = document.getElementById('auth-register-turnstile');
-            if (container && (!registerWidgetId || !container.hasChildNodes())) {
-                registerToken = '';
-                registerWidgetId = await renderTurnstileWidget(container, {
-                    onVerify: (token) => { registerToken = token; },
-                    onExpire: () => { registerToken = ''; },
-                    onError: () => { registerToken = ''; }
-                });
-            }
-        }
-    } catch {
-        // Non-blocking if Turnstile service is unreachable
-    }
-}
 
 /**
  * Adopts synced account state, synchronizes active URL parameters, and notifies
@@ -181,12 +89,6 @@ async function initConditionalAutofill() {
     }
 }
 
-/**
- * Resolves user-friendly error message from server or client error.
- *
- * @param {any} err
- * @returns {string}
- */
 /**
  * Dispatches the unified ban overlay event if an authentication error indicates suspension.
  *
@@ -257,10 +159,21 @@ async function handleSignInSubmit(e) {
     const username = usernameInput?.value?.trim() || '';
     const password = passwordInput?.value || '';
 
-    if (!username || !password) {
-        setSignInStatus(translate('apiErrors.invalidCredentials'), true);
+    let hasFieldError = false;
+    if (!username) {
+        setAuthFieldState('auth-signin-username', 'error', translate('auth.fieldRequired'), true);
+        hasFieldError = true;
+    }
+    if (!password) {
+        setAuthFieldState('auth-signin-password', 'error', translate('auth.fieldRequired'), true);
+        hasFieldError = true;
+    }
+    if (hasFieldError) {
+        if (!username) usernameInput?.focus();
+        else passwordInput?.focus();
         return;
     }
+    setSignInStatus('');
 
     const config = await fetchTurnstileConfig();
     const token = getSigninToken();
@@ -283,8 +196,7 @@ async function handleSignInSubmit(e) {
     } catch (err) {
         notifyIfAccountBanned(err);
         setSignInStatus(resolveErrorMessage(err), true);
-        resetTurnstileWidget(signinWidgetId);
-        signinToken = '';
+        resetSigninTurnstile();
     } finally {
         isSubmitting = false;
     }
@@ -344,10 +256,12 @@ async function handlePasskeyRegisterClick() {
     const usernameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-username'));
     const username = usernameInput?.value?.trim() || '';
 
-    if (!username || username.length < 3 || username.length > 20) {
-        setRegisterStatus(translate('apiErrors.invalidUsername') || 'Username must be 3-20 characters.', true);
+    if (!USERNAME_REGEX.test(username)) {
+        setAuthFieldState('auth-register-username', 'error', translate('auth.usernameHintError'), true);
+        usernameInput?.focus();
         return;
     }
+    setRegisterStatus('');
 
     const config = await fetchTurnstileConfig();
     const token = getRegisterToken();
@@ -378,8 +292,7 @@ async function handlePasskeyRegisterClick() {
         } else {
             setRegisterStatus('');
         }
-        resetTurnstileWidget(registerWidgetId);
-        registerToken = '';
+        resetRegisterTurnstile();
     } finally {
         isSubmitting = false;
     }
@@ -399,14 +312,21 @@ async function handlePasswordRegisterSubmit(e) {
     const username = usernameInput?.value?.trim() || '';
     const password = passwordInput?.value || '';
 
-    if (!username || username.length < 3 || username.length > 20) {
-        setRegisterStatus(translate('apiErrors.invalidUsername') || 'Username must be 3-20 characters.', true);
-        return;
+    let hasFieldError = false;
+    if (!USERNAME_REGEX.test(username)) {
+        setAuthFieldState('auth-register-username', 'error', translate('auth.usernameHintError'), true);
+        hasFieldError = true;
     }
     if (!password || password.length < 6 || password.length > 72) {
-        setRegisterStatus(translate('apiErrors.invalidPassword') || 'Password must be at least 6 characters long.', true);
+        setAuthFieldState('auth-register-password', 'error', translate('auth.passwordPlaceholder'), true);
+        hasFieldError = true;
+    }
+    if (hasFieldError) {
+        if (!USERNAME_REGEX.test(username)) usernameInput?.focus();
+        else passwordInput?.focus();
         return;
     }
+    setRegisterStatus('');
 
     const config = await fetchTurnstileConfig();
     const token = getRegisterToken();
@@ -433,8 +353,7 @@ async function handlePasswordRegisterSubmit(e) {
     } catch (err) {
         notifyIfAccountBanned(err);
         setRegisterStatus(resolveErrorMessage(err), true);
-        resetTurnstileWidget(registerWidgetId);
-        registerToken = '';
+        resetRegisterTurnstile();
     } finally {
         isSubmitting = false;
     }
@@ -461,32 +380,85 @@ export function initializeAuthModal() {
     modal.addEventListener('close', () => {
         cancelWebAuthnCeremony();
         cleanupTurnstileWidgets();
+        clearAuthFieldStates();
     });
+
+    // Live inline field validation & auto-clear on input
+    const signinUsernameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-username'));
+    const signinPasswordInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-signin-password'));
+    const registerUsernameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-username'));
+    const registerFormUsername = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-form-username'));
+    const registerPasswordInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-password'));
+
+    const bindInlineValidation = (input, inputId, validateFn, clearStatusFn) => {
+        if (!input) return;
+        let touched = false;
+
+        input.addEventListener('input', () => {
+            touched = true;
+            clearStatusFn('');
+            if (input.classList.contains('input-error')) {
+                setAuthFieldState(inputId, 'idle');
+            }
+        });
+
+        input.addEventListener('blur', () => {
+            if (!touched) return;
+            const value = input.id.includes('password') ? input.value : input.value.trim();
+            if (!value || validateFn(value)) {
+                setAuthFieldState(inputId, 'idle');
+                return;
+            }
+            const errorKey = inputId === 'auth-register-username'
+                ? 'auth.usernameHintError'
+                : (inputId === 'auth-register-password' ? 'auth.passwordPlaceholder' : 'auth.fieldRequired');
+            setAuthFieldState(inputId, 'error', translate(errorKey));
+        });
+    };
+
+    bindInlineValidation(signinUsernameInput, 'auth-signin-username', (v) => v.length > 0, setSignInStatus);
+    bindInlineValidation(signinPasswordInput, 'auth-signin-password', (v) => v.length > 0, setSignInStatus);
+    bindInlineValidation(registerUsernameInput, 'auth-register-username', (v) => USERNAME_REGEX.test(v), setRegisterStatus);
+    bindInlineValidation(registerPasswordInput, 'auth-register-password', (v) => v.length >= 6 && v.length <= 72, setRegisterStatus);
 
     // Tab buttons
     const tabSignin = document.getElementById('auth-tab-signin');
     const tabRegister = document.getElementById('auth-tab-register');
-    const registerUsernameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-username'));
-    const registerFormUsername = /** @type {HTMLInputElement|null} */ (document.getElementById('auth-register-form-username'));
     registerUsernameInput?.addEventListener('input', () => {
         if (registerFormUsername) {
             registerFormUsername.value = registerUsernameInput.value;
         }
     });
-    tabSignin?.addEventListener('click', () => {
-        if (tabSignin.classList.contains('is-active')) return;
+    const activateSigninTab = () => {
+        if (tabSignin?.classList.contains('is-active')) return;
         setAuthMode('signin');
         ensureTurnstileWidget('signin');
         initConditionalAutofill();
-    });
-    tabRegister?.addEventListener('click', () => {
-        if (tabRegister.classList.contains('is-active')) return;
+    };
+    const activateRegisterTab = () => {
+        if (tabRegister?.classList.contains('is-active')) return;
         cancelWebAuthnCeremony();
         setAuthMode('register');
         if (registerUsernameInput && registerFormUsername) {
             registerFormUsername.value = registerUsernameInput.value;
         }
         ensureTurnstileWidget('register');
+    };
+    tabSignin?.addEventListener('click', activateSigninTab);
+    tabRegister?.addEventListener('click', activateRegisterTab);
+    [tabSignin, tabRegister].forEach((tab, index, list) => {
+        tab?.addEventListener('keydown', (e) => {
+            let nextIndex = -1;
+            if (e.key === 'ArrowRight') nextIndex = (index + 1) % list.length;
+            else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + list.length) % list.length;
+            else if (e.key === 'Home') nextIndex = 0;
+            else if (e.key === 'End') nextIndex = list.length - 1;
+            if (nextIndex === -1) return;
+            e.preventDefault();
+            if (nextIndex === 0) activateSigninTab();
+            else activateRegisterTab();
+            list[nextIndex]?.focus();
+        });
     });
 
     // Password peek buttons

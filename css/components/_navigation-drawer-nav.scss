@@ -127,8 +127,8 @@ dialog.navigation-drawer,
         &:focus-visible {
             background-color: var(--accent-soft);
             border-radius: $shape-corner-extra-large;
-            outline: 2px solid $accent-primary;
-            outline-offset: -2px;
+            outline: $focus-ring-width solid $accent-primary;
+            outline-offset: $focus-ring-offset-inset;
         }
 
         &.is-active {

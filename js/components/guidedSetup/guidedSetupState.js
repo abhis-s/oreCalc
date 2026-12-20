@@ -139,6 +139,7 @@ export function resetGuidedSetupState() {
         const tagInput = document.getElementById('guided-setup-player-tag-input');
         if (tagInput) {
             tagInput.classList.remove('input-error', 'shake');
+            tagInput.removeAttribute('aria-invalid');
         }
     }
 }

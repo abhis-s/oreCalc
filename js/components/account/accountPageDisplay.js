@@ -40,15 +40,26 @@ export function renderSupporterFeedback(mode, message = '') {
     const feedbackText = document.getElementById('account-supporter-code-feedback-text');
 
     codeInput?.classList?.toggle('is-invalid', mode === 'error');
+    if (codeInput) {
+        if (mode === 'error') {
+            codeInput.setAttribute('aria-invalid', 'true');
+            codeInput.classList.remove('shake');
+            void codeInput.offsetWidth;
+            codeInput.classList.add('shake');
+        } else {
+            codeInput.removeAttribute('aria-invalid');
+            codeInput.classList.remove('shake');
+        }
+    }
     if (!feedbackEl) return;
 
     if (mode === 'hidden') {
-        feedbackEl.setAttribute('hidden', '');
+        feedbackEl.classList.remove('show');
         if (feedbackText) feedbackText.textContent = '';
         return;
     }
 
-    feedbackEl.removeAttribute('hidden');
+    feedbackEl.classList.add('show');
     if (feedbackText) feedbackText.textContent = message;
 }
 

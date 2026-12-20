@@ -142,5 +142,15 @@ export function setCurrentPasswordFieldError(text) {
     }
     if (input) {
         input.classList.toggle('is-invalid', hasError);
+        const shakeTarget = input.closest('.input-with-icon') || input;
+        if (hasError) {
+            input.setAttribute('aria-invalid', 'true');
+            shakeTarget.classList.remove('shake');
+            void /** @type {HTMLElement} */ (shakeTarget).offsetWidth;
+            shakeTarget.classList.add('shake');
+        } else {
+            input.removeAttribute('aria-invalid');
+            shakeTarget.classList.remove('shake');
+        }
     }
 }

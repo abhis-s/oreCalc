@@ -233,6 +233,10 @@
             .summary-toggle-icon {
                 transform: rotate(180deg);
             }
+
+            .other-updates-summary:focus-visible {
+                border-radius: calc(#{$shape-corner-small} - 1px) calc(#{$shape-corner-small} - 1px) 0 0;
+            }
         }
 
         .other-updates-summary {
@@ -255,8 +259,9 @@
             }
 
             &:focus-visible {
-                outline: 2px solid $outline-focus;
-                outline-offset: -2px;
+                outline: $focus-ring-width solid $outline-focus;
+                outline-offset: $focus-ring-offset-inset;
+                border-radius: calc(#{$shape-corner-small} - 1px);
             }
 
             &::-webkit-details-marker {

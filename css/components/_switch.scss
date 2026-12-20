@@ -112,7 +112,7 @@ $theme-switch-icon-light: $palette-amber-600;
     }
 
     input:focus-visible + .slider {
-        box-shadow: 0 0 0 2px $accent-primary, 0 0 0 5px $accent-primary-soft;
+        box-shadow: 0 0 0 $focus-ring-width $accent-primary, 0 0 0 5px $accent-primary-soft;
     }
 
     &.large-switch {

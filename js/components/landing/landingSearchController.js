@@ -50,7 +50,6 @@ export function initLandingSearchForm({
     const searchErrorEl = document.getElementById('landing-search-error-message');
     const clearBtn = document.getElementById('landing-search-clear');
     const cancelBtn = document.getElementById('landing-search-cancel-btn');
-    const feedbackEl = document.getElementById('landing-search-feedback');
     const searchWrapper = /** @type {HTMLElement|null} */ (searchForm?.querySelector('.landing-search-wrapper') || null);
     const searchBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('landing-search-btn'));
     const toggleAddBtn = document.getElementById('landing-toggle-add-btn');
@@ -60,11 +59,20 @@ export function initLandingSearchForm({
     }
 
     const showSearchFeedback = (type, message) => {
-        if (!feedbackEl) return;
-        feedbackEl.className = `landing-search-feedback is-${type}`;
-        feedbackEl.textContent = message;
-        feedbackEl.hidden = false;
-        feedbackEl.style.display = 'flex';
+        if (searchErrorEl) {
+            searchErrorEl.textContent = message;
+            searchErrorEl.classList.toggle('is-notice', type === 'notice');
+            searchErrorEl.classList.add('show');
+        }
+        if (searchInput) {
+            if (type === 'error') {
+                searchInput.classList.add('input-error');
+                searchInput.setAttribute('aria-invalid', 'true');
+            } else {
+                searchInput.classList.remove('input-error');
+                searchInput.removeAttribute('aria-invalid');
+            }
+        }
         if (searchWrapper) {
             searchWrapper.classList.toggle('has-error', type === 'error');
             if (type === 'error') {
@@ -74,13 +82,16 @@ export function initLandingSearchForm({
     };
 
     const clearSearchFeedback = () => {
-        if (!feedbackEl) return;
-        feedbackEl.textContent = '';
-        feedbackEl.hidden = true;
-        feedbackEl.style.display = 'none';
+        if (searchErrorEl) {
+            searchErrorEl.textContent = '';
+            searchErrorEl.classList.remove('show', 'is-notice');
+        }
+        if (searchInput) {
+            searchInput.classList.remove('input-error', 'shake');
+            searchInput.removeAttribute('aria-invalid');
+        }
         if (searchWrapper) {
-            searchWrapper.classList.remove('has-error');
-            searchWrapper.classList.remove('shake');
+            searchWrapper.classList.remove('has-error', 'shake');
         }
     };
 
@@ -214,7 +225,7 @@ export function initLandingSearchForm({
             const inputTarget = /** @type {HTMLInputElement} */ (e.target);
             inputTarget.value = inputTarget.value.toUpperCase();
             clearSearchFeedback();
-            const { isValid } = validatePlayerTagInput(searchInput, searchErrorEl);
+            const { isValid } = validatePlayerTagInput(searchInput, searchErrorEl, { allowEmpty: true });
             if (!isValid) {
                 triggerShake(searchWrapper);
             } else {

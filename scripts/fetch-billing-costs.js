@@ -3,21 +3,112 @@ const path = require('path');
 
 const outputFile = path.join(__dirname, '../js/data/runningCostsData.js');
 
+const roundCents = (value) => Math.round(value * 100) / 100;
+
 function main() {
+    const rawBreakdown = [
+        {
+            month: "2026-11",
+            services: [
+                { name: "Networking", cost: 16.42 },
+                { name: "Cloud Build", cost: 3.15 },
+                { name: "Cloud Run", cost: 1.48 },
+                { name: "Compute Engine", cost: 0.94 },
+                { name: "App Engine", cost: 0.52 },
+                { name: "Artifact Registry", cost: 0.38 },
+                { name: "Secret Manager", cost: 0.24 },
+                { name: "Cloud Storage", cost: 0.05 }
+            ]
+        },
+        {
+            month: "2026-10",
+            services: [
+                { name: "Networking", cost: 17.85 },
+                { name: "Compute Engine", cost: 1.36 },
+                { name: "Cloud Run", cost: 1.12 },
+                { name: "App Engine", cost: 0.59 },
+                { name: "Artifact Registry", cost: 0.41 },
+                { name: "Secret Manager", cost: 0.22 },
+                { name: "Cloud Storage", cost: 0.04 }
+            ]
+        },
+        {
+            month: "2026-09",
+            services: [
+                { name: "Networking", cost: 15.93 },
+                { name: "Compute Engine", cost: 1.18 },
+                { name: "Cloud Run", cost: 0.87 },
+                { name: "App Engine", cost: 0.64 },
+                { name: "Artifact Registry", cost: 0.29 },
+                { name: "Secret Manager", cost: 0.19 },
+                { name: "Cloud Storage", cost: 0.04 }
+            ]
+        },
+        {
+            month: "2026-08",
+            services: [
+                { name: "Networking", cost: 19.24 },
+                { name: "Compute Engine", cost: 1.62 },
+                { name: "Cloud Run", cost: 1.05 },
+                { name: "App Engine", cost: 0.47 },
+                { name: "Artifact Registry", cost: 0.31 },
+                { name: "Secret Manager", cost: 0.16 },
+                { name: "Cloud Storage", cost: 0.03 }
+            ]
+        },
+        {
+            month: "2026-07",
+            services: [
+                { name: "Domain Renewal (example.dev)", cost: 24.99, highlight: true },
+                { name: "Networking", cost: 17.12 },
+                { name: "Compute Engine", cost: 0.83 },
+                { name: "Cloud Run", cost: 0.74 },
+                { name: "App Engine", cost: 0.36 },
+                { name: "Secret Manager", cost: 0.15 },
+                { name: "Artifact Registry", cost: 0.19 },
+                { name: "Cloud Storage", cost: 0.04 }
+            ],
+            footer: "* Mock annual domain renewal entry for local testing."
+        },
+        {
+            month: "2026-06",
+            services: [
+                { name: "Networking", cost: 16.58 },
+                { name: "Compute Engine", cost: 0.64 },
+                { name: "Cloud Run", cost: 0.53 },
+                { name: "App Engine", cost: 0.28 },
+                { name: "Secret Manager", cost: 0.14 },
+                { name: "Artifact Registry", cost: 0.09 },
+                { name: "Cloud Storage", cost: 0.03 }
+            ]
+        },
+        {
+            month: "2026-05",
+            services: [
+                { name: "Networking", cost: 18.14 },
+                { name: "Compute Engine", cost: 0.78 },
+                { name: "Cloud Run", cost: 0.62 },
+                { name: "App Engine", cost: 0.25 },
+                { name: "Artifact Registry", cost: 0.11 },
+                { name: "Secret Manager", cost: 0.12 },
+                { name: "Cloud Storage", cost: 0.02 }
+            ]
+        }
+    ];
+
+    const breakdown = rawBreakdown.map((entry) => ({
+        ...entry,
+        totalCost: roundCents(entry.services.reduce((sum, s) => sum + s.cost, 0))
+    }));
+
+    const totalCostTillDate = roundCents(breakdown.reduce((sum, m) => sum + m.totalCost, 0));
+
     const defaultData = {
         lastUpdated: new Date().toISOString(),
         isMock: true,
-        totalCostTillDate: 0,
-        breakdown: [
-            {
-                month: "2026-05",
-                totalCost: 37.00,
-                services: [
-                    { name: "Compute Engine", cost: 9.50 },
-                    { name: "Networking", cost: 27.50 }
-                ]
-            }
-        ]
+        billingMonth: "2026-12",
+        totalCostTillDate,
+        breakdown
     };
 
     try {

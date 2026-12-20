@@ -6,6 +6,53 @@
 import { translate } from '../../i18n/translator.js';
 
 /**
+ * Updates inline validation state, hint text, and shake animation for an auth form input.
+ *
+ * @param {string} inputId
+ * @param {'error'|'idle'} state
+ * @param {string} [message='']
+ * @param {boolean} [animate=false]
+ */
+export function setAuthFieldState(inputId, state, message = '', animate = false) {
+    const input = /** @type {HTMLInputElement|null} */ (document.getElementById(inputId));
+    const hint = document.getElementById(`${inputId}-hint`);
+    const wrapper = input?.closest('.input-with-icon');
+
+    if (hint) {
+        hint.textContent = state === 'error' ? message : '';
+        hint.classList.toggle('is-error', state === 'error');
+    }
+
+    if (!input) return;
+
+    input.classList.toggle('input-error', state === 'error');
+
+    if (state === 'error') {
+        input.setAttribute('aria-invalid', 'true');
+        if (animate && wrapper) {
+            wrapper.classList.remove('shake');
+            void /** @type {HTMLElement} */ (wrapper).offsetWidth;
+            wrapper.classList.add('shake');
+        }
+    } else {
+        input.removeAttribute('aria-invalid');
+        wrapper?.classList.remove('shake');
+    }
+}
+
+/**
+ * Clears inline validation states across all auth modal inputs.
+ */
+export function clearAuthFieldStates() {
+    [
+        'auth-signin-username',
+        'auth-signin-password',
+        'auth-register-username',
+        'auth-register-password'
+    ].forEach((id) => setAuthFieldState(id, 'idle'));
+}
+
+/**
  * Copies credential field values between Sign In and Create Account views when switching tabs.
  *
  * @param {'signin'|'register'} fromMode
@@ -52,26 +99,39 @@ export function setAuthMode(mode) {
 
     const wasRegister = Boolean(
         tabRegister?.classList?.contains('is-active') ||
-        (viewRegister && !viewRegister.classList?.contains('is-hidden'))
+        (viewRegister && !viewRegister.inert)
     );
     const wasSignin = Boolean(
         tabSignin?.classList?.contains('is-active') ||
-        (viewSignin && !viewSignin.classList?.contains('is-hidden'))
+        (viewSignin && !viewSignin.inert)
     );
     const previousMode = wasRegister && !wasSignin ? 'register' : (wasSignin && !wasRegister ? 'signin' : mode);
     syncAuthCredentialsAcrossModes(previousMode, mode);
+    if (previousMode !== mode) {
+        clearAuthFieldStates();
+        setSignInStatus('');
+        setRegisterStatus('');
+    }
 
     if (mode === 'register') {
         tabRegister?.classList.add('is-active');
+        tabRegister?.setAttribute('aria-selected', 'true');
+        tabRegister?.setAttribute('tabindex', '0');
         tabSignin?.classList.remove('is-active');
-        viewRegister?.classList.remove('is-hidden');
-        viewSignin?.classList.add('is-hidden');
+        tabSignin?.setAttribute('aria-selected', 'false');
+        tabSignin?.setAttribute('tabindex', '-1');
+        if (viewRegister) viewRegister.inert = false;
+        if (viewSignin) viewSignin.inert = true;
         if (titleEl) titleEl.textContent = translate('auth.createAccount');
     } else {
         tabSignin?.classList.add('is-active');
+        tabSignin?.setAttribute('aria-selected', 'true');
+        tabSignin?.setAttribute('tabindex', '0');
         tabRegister?.classList.remove('is-active');
-        viewSignin?.classList.remove('is-hidden');
-        viewRegister?.classList.add('is-hidden');
+        tabRegister?.setAttribute('aria-selected', 'false');
+        tabRegister?.setAttribute('tabindex', '-1');
+        if (viewSignin) viewSignin.inert = false;
+        if (viewRegister) viewRegister.inert = true;
         if (titleEl) titleEl.textContent = translate('auth.signInToAccount');
     }
 }
@@ -127,6 +187,7 @@ export function togglePasswordVisibility(inputEl, toggleBtn) {
  * Clears form inputs and status messages.
  */
 export function resetAuthModalState() {
+    clearAuthFieldStates();
     setSignInStatus('');
     setRegisterStatus('');
 

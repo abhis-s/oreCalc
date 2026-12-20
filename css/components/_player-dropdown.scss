@@ -34,7 +34,7 @@
     }
 
     &:focus-visible {
-        outline-offset: -3px !important;
+        outline-offset: -3px;
     }
 
     &.is-open {
@@ -149,7 +149,7 @@
         }
 
         &:focus-visible {
-            outline-offset: -2px !important;
+            outline-offset: $focus-ring-offset-inset;
         }
     }
 }
@@ -185,7 +185,7 @@
     }
 
     &:focus-visible {
-        outline-offset: -3px !important;
+        outline-offset: -3px;
     }
 
     svg {

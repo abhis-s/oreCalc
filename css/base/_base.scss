@@ -466,14 +466,14 @@ main,
 
     &:focus,
     &:focus-visible {
-        outline: none !important;
+        outline: none;
     }
 }
 
 [tabindex="-1"] {
     &:focus,
     &:focus-visible {
-        outline: none !important;
+        outline: none;
     }
 }
 
@@ -494,8 +494,8 @@ textarea,
     -webkit-tap-highlight-color: transparent;
 }
 
-*:focus-visible:not(input):not(select):not(textarea):not(.dropdown-style):not(.custom-dropdown):not([tabindex="-1"]):not(#main-content):not(main) {
-    outline: 2px solid $outline-focus !important;
+:where(*:focus-visible:not(input, select, textarea, .dropdown-style, .custom-dropdown, [tabindex="-1"], #main-content, main)) {
+    outline: $focus-ring-width solid $outline-focus;
     outline-offset: 2px;
 }
 

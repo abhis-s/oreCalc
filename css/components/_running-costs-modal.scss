@@ -1,6 +1,18 @@
 @use '../abstracts/variables' as *;
 @use '../base/base';
 
+@property --costs-fade-start {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --costs-fade-end {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 #running-costs-modal {
     .modal-content {
         max-width: $modal-width-expanded;
@@ -104,7 +116,49 @@
         max-height: 340px;
         overflow-y: auto;
         padding-right: $spacing-xs;
+        --fade-size: #{$spacing-2xl};
+        scroll-padding-block: var(--fade-size);
+        mask:
+            linear-gradient(black, black) no-clip subtract,
+            linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--costs-fade-start) no-repeat no-clip,
+            linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--costs-fade-end) no-repeat no-clip;
+        animation: costs-reveal-fade-start linear both, costs-hide-fade-end linear both;
+        animation-timeline: scroll(self block);
+        animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
         @extend %hide-scrollbar;
+
+        @supports not (animation-timeline: scroll()) {
+            @media (prefers-reduced-motion: no-preference) {
+                transition: --costs-fade-start $duration-base $ease-smooth, --costs-fade-end $duration-base $ease-smooth;
+            }
+
+            &.more-start {
+                --costs-fade-start: var(--fade-size);
+            }
+
+            &.more-end {
+                --costs-fade-end: var(--fade-size);
+            }
+        }
+    }
+
+    @keyframes costs-reveal-fade-start {
+        to {
+            --costs-fade-start: var(--fade-size);
+        }
+    }
+
+    @keyframes costs-hide-fade-end {
+        from {
+            --costs-fade-end: var(--fade-size);
+        }
+    }
+
+    .costs-scroll-sentinel {
+        min-inline-size: 1px;
+        min-block-size: 1px;
+        flex-shrink: 0;
+        margin-block: -6px;
     }
 
     .costs-month-card {

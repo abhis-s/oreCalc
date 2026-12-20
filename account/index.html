@@ -59,7 +59,7 @@
                         </div>
                         <h3 class="management-card__hero-title" data-i18n="auth.nativeSso.title">Sign in to ClashCalc App</h3>
                         <p class="management-card__hero-desc" id="account-sso-desc"></p>
-                        <div id="account-sso-error" class="account-field-error" role="alert" hidden>
+                        <div id="account-sso-error" class="account-field-error account-field-error--reserved" role="alert">
                             <clashcalc-assets-svg name="error" class="account-field-error__icon"></clashcalc-assets-svg>
                             <span id="account-sso-error-text" class="account-field-error__text"></span>
                         </div>
@@ -99,59 +99,75 @@
 
                         <div id="account-guest-pairing-drawer" class="account-pairing-drawer" hidden>
                             <div class="account-pairing-tabs segmented-control" role="tablist">
-                                <button type="button" id="account-guest-tab-qr" class="segmented-btn is-active" role="tab" aria-selected="true" aria-controls="account-guest-pane-qr" data-i18n="views.settings.cloudSync.yourSyncCode">Your Sync Code</button>
-                                <button type="button" id="account-guest-tab-sync-code" class="segmented-btn" role="tab" aria-selected="false" aria-controls="account-guest-pane-sync-code" data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</button>
+                                <button type="button" id="account-guest-tab-qr" class="segmented-btn is-active" role="tab" aria-selected="true" tabindex="0" aria-controls="account-guest-pane-qr" data-i18n="views.settings.cloudSync.yourSyncCode">Your Sync Code</button>
+                                <button type="button" id="account-guest-tab-sync-code" class="segmented-btn" role="tab" aria-selected="false" tabindex="-1" aria-controls="account-guest-pane-sync-code" data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</button>
                             </div>
 
-                            <div id="account-guest-pane-qr" class="account-guest-pairing-pane" role="tabpanel" aria-labelledby="account-guest-tab-qr">
-                                <div class="account-pairing-body">
-                                    <div class="account-pairing-qr-wrap">
-                                        <div id="account-guest-qr-canvas" class="account-pairing-qr-canvas"></div>
-                                        <div id="account-guest-qr-overlay" class="account-pairing-qr-overlay is-hidden" aria-live="polite">
-                                            <div class="account-pairing-qr-overlay__icon" aria-hidden="true">
-                                                <clashcalc-assets-svg name="cloud-off" width="28" height="28"></clashcalc-assets-svg>
+                            <div class="account-guest-pairing-panes">
+                                <div id="account-guest-pane-qr" class="account-guest-pairing-pane" role="tabpanel" aria-labelledby="account-guest-tab-qr">
+                                    <div class="account-pairing-body">
+                                        <div class="account-pairing-qr-wrap">
+                                            <div id="account-guest-qr-canvas" class="account-pairing-qr-canvas"></div>
+                                            <div id="account-guest-qr-overlay" class="account-pairing-qr-overlay is-hidden" aria-live="polite">
+                                                <div class="account-pairing-qr-overlay__icon" aria-hidden="true">
+                                                    <clashcalc-assets-svg name="cloud-off" width="28" height="28"></clashcalc-assets-svg>
+                                                </div>
+                                                <span class="account-pairing-qr-overlay__title" data-i18n="views.settings.cloudSync.syncDisabledTitle">Sync Disabled</span>
+                                                <span class="account-pairing-qr-overlay__desc" data-i18n="views.settings.cloudSync.guestSyncDisabledDesc">Add a player tag to sync this device. To link this device to an existing village, enter the sync code from your other device.</span>
                                             </div>
-                                            <span class="account-pairing-qr-overlay__title" data-i18n="views.settings.cloudSync.syncDisabledTitle">Sync Disabled</span>
-                                            <span class="account-pairing-qr-overlay__desc" data-i18n="views.settings.cloudSync.guestSyncDisabledDesc">Add a player tag to sync this device. To link this device to an existing village, enter the sync code from your other device.</span>
                                         </div>
-                                    </div>
 
-                                    <div class="account-pairing-info">
-                                        <div id="account-guest-code-container" class="account-guest-code-container is-hidden">
-                                            <span class="qr-user-id" id="account-guest-user-id" data-i18n-title="actions.clickToCopy"></span>
-                                            <button type="button" class="btn btn--secondary btn--sm" id="account-guest-copy-btn" data-i18n="actions.copy">Copy</button>
-                                        </div>
-                                        <p class="management-item-desc" id="account-guest-sync-instruction" data-i18n="player.qrDisplayInstruction" hidden>Click the Sync Code below to copy it to your clipboard, or scan the QR code with another device's camera to link them instantly.</p>
-
-                                        <div id="account-guest-hint-subcard" class="account-guest-hint-subcard">
-                                            <div class="account-guest-hint-subcard__header">
-                                                <clashcalc-assets-svg name="sync-cloud" width="18" height="18"></clashcalc-assets-svg>
-                                                <h4 class="account-guest-hint-subcard__title" data-i18n="views.settings.cloudSync.hintAlreadyUsing">Already using ClashCalc on another device?</h4>
+                                        <div class="account-pairing-info">
+                                            <div id="account-guest-code-container" class="account-guest-code-container is-hidden">
+                                                <span class="qr-user-id" id="account-guest-user-id" data-i18n-title="actions.clickToCopy"></span>
+                                                <button type="button" class="btn btn--secondary btn--sm" id="account-guest-copy-btn" data-i18n="actions.copy">Copy</button>
                                             </div>
-                                            <p class="account-guest-hint-subcard__desc" data-i18n="views.settings.cloudSync.hintAlreadyUsingDesc">If you already tracked village upgrades on another phone, tablet, or PC, you can enter that device's Sync Code to link them together.</p>
-                                            <button type="button" class="btn btn--secondary" id="account-guest-goto-sync-code-btn">
-                                                <span data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</span>
-                                                <clashcalc-assets-svg name="forward" width="14" height="14"></clashcalc-assets-svg>
-                                            </button>
+                                            <p class="management-item-desc" id="account-guest-sync-instruction" data-i18n="player.qrDisplayInstruction" hidden>Click the Sync Code below to copy it to your clipboard, or scan the QR code with another device's camera to link them instantly.</p>
+
+                                            <div id="account-guest-hint-subcard" class="account-guest-hint-subcard">
+                                                <div class="account-guest-hint-subcard__header">
+                                                    <clashcalc-assets-svg name="sync-cloud" width="18" height="18"></clashcalc-assets-svg>
+                                                    <h4 class="account-guest-hint-subcard__title" data-i18n="views.settings.cloudSync.hintAlreadyUsing">Already using ClashCalc on another device?</h4>
+                                                </div>
+                                                <p class="account-guest-hint-subcard__desc" data-i18n="views.settings.cloudSync.hintAlreadyUsingDesc">If you already tracked village upgrades on another phone, tablet, or PC, you can enter that device's Sync Code to link them together.</p>
+                                                <button type="button" class="btn btn--secondary" id="account-guest-goto-sync-code-btn">
+                                                    <span data-i18n="views.settings.cloudSync.tabEnterCode">Enter Sync Code</span>
+                                                    <clashcalc-assets-svg name="forward" width="14" height="14"></clashcalc-assets-svg>
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div id="account-guest-pane-sync-code" class="account-guest-pairing-pane is-hidden" role="tabpanel" aria-labelledby="account-guest-tab-sync-code" hidden>
-                                <div class="account-guest-input-hub">
-                                    <div class="account-guest-input-group">
-                                        <label for="account-guest-sync-input" class="account-form-label" data-i18n="views.settings.cloudSync.enterCodePrompt">Enter the 36-character Sync Code from your other device:</label>
-                                        <div class="input-with-icon">
-                                            <span class="input-icon"><clashcalc-assets-svg name="link"></clashcalc-assets-svg></span>
-                                            <input type="text" id="account-guest-sync-input" class="account-input" placeholder="e.g. 12345678-abcd-1234-abcd-1234567890ab" data-i18n-placeholder="views.settings.cloudSync.placeholderSyncCode" maxlength="120" data-clipboard-paste="uuid" data-clipboard-auto="true" autocomplete="off" spellcheck="false">
+                                <div id="account-guest-pane-sync-code" class="account-guest-pairing-pane account-guest-pairing-pane--input" role="tabpanel" aria-labelledby="account-guest-tab-sync-code" inert>
+                                    <div class="account-guest-steps-grid">
+                                        <div class="account-guest-step-card">
+                                            <span class="account-guest-step-title" data-i18n="views.settings.cloudSync.step1Title">1. Open other device</span>
+                                            <span class="account-guest-step-desc" data-i18n="views.settings.cloudSync.step1Desc">Go to Account &gt; Link</span>
                                         </div>
-                                        <span id="account-guest-sync-status" class="account-input-status-pill is-hidden"></span>
+                                        <div class="account-guest-step-card">
+                                            <span class="account-guest-step-title" data-i18n="views.settings.cloudSync.step2Title">2. Copy Sync Code</span>
+                                            <span class="account-guest-step-desc" data-i18n="views.settings.cloudSync.step2Desc">Tap Copy or share URL</span>
+                                        </div>
+                                        <div class="account-guest-step-card">
+                                            <span class="account-guest-step-title" data-i18n="views.settings.cloudSync.step3Title">3. Paste &amp; Link</span>
+                                            <span class="account-guest-step-desc" data-i18n="views.settings.cloudSync.step3Desc">Data syncs immediately</span>
+                                        </div>
                                     </div>
+                                    <div class="account-guest-input-hub">
+                                        <div class="account-guest-input-group">
+                                            <label for="account-guest-sync-input" class="account-form-label" data-i18n="views.settings.cloudSync.enterCodePrompt">Enter the 36-character Sync Code from your other device:</label>
+                                            <div class="input-with-icon">
+                                                <span class="input-icon"><clashcalc-assets-svg name="link"></clashcalc-assets-svg></span>
+                                                <input type="text" id="account-guest-sync-input" class="account-input" placeholder="e.g. 12345678-abcd-1234-abcd-1234567890ab" data-i18n-placeholder="views.settings.cloudSync.placeholderSyncCode" maxlength="120" data-clipboard-paste="uuid" data-clipboard-auto="true" autocomplete="off" spellcheck="false" aria-describedby="account-guest-sync-status">
+                                            </div>
+                                            <span id="account-guest-sync-status" class="account-input-status-pill" role="status" aria-live="polite"></span>
+                                        </div>
 
-                                    <div class="account-drawer-actions">
-                                        <button type="button" id="account-guest-cancel-sync-code-btn" class="btn btn--secondary" data-i18n="actions.cancel">Cancel</button>
-                                        <button type="button" id="account-guest-btn-confirm-sync" class="btn btn--primary" data-i18n="actions.linkDevice" disabled>Link Device</button>
+                                        <div class="account-drawer-actions">
+                                            <button type="button" id="account-guest-cancel-sync-code-btn" class="btn btn--secondary" data-i18n="actions.cancel">Cancel</button>
+                                            <button type="button" id="account-guest-btn-confirm-sync" class="btn btn--primary" data-i18n="actions.linkDevice" disabled>Link Device</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -360,7 +376,7 @@
                                     <input type="text" id="account-supporter-code-input" class="account-input account-supporter-input" maxlength="40" spellcheck="false" placeholder="Enter supporter code" data-i18n-placeholder="auth.supporter.codePlaceholder" aria-label="Enter supporter code" data-i18n-aria-label="auth.supporter.codePlaceholder" aria-describedby="account-supporter-code-feedback" autocomplete="off">
                                     <button type="submit" id="account-btn-redeem-code" class="btn btn--primary" data-i18n="actions.redeem">Redeem</button>
                                 </form>
-                                <div id="account-supporter-code-feedback" class="account-field-error" role="alert" hidden>
+                                <div id="account-supporter-code-feedback" class="account-field-error account-field-error--reserved" role="alert">
                                     <clashcalc-assets-svg name="error" class="account-field-error__icon"></clashcalc-assets-svg>
                                     <span id="account-supporter-code-feedback-text" class="account-field-error__text"></span>
                                 </div>
@@ -425,18 +441,20 @@
                                     <form id="account-password-form" class="account-password-form" novalidate autocomplete="off">
                                         <input type="text" id="account-password-username" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" hidden readonly>
                                         <div id="account-password-current-group" class="form-group">
-                                            <label for="account-input-current-password" class="account-form-label" data-i18n="auth.currentPassword">Current Password</label>
+                                            <div class="account-label-row">
+                                                <label for="account-input-current-password" class="account-form-label" data-i18n="auth.currentPassword">Current Password</label>
+                                                <div id="account-error-current-password" class="account-field-error account-field-error--inline" role="alert" hidden>
+                                                    <clashcalc-assets-svg name="error" class="account-field-error__icon"></clashcalc-assets-svg>
+                                                    <span id="account-error-current-password-text" class="account-field-error__text"></span>
+                                                </div>
+                                            </div>
                                             <div class="input-with-icon">
                                                 <span class="input-icon"><clashcalc-assets-svg name="password"></clashcalc-assets-svg></span>
-                                                <input type="password" id="account-input-current-password" class="account-input" autocomplete="current-password" maxlength="72" placeholder="Enter current password" data-i18n-placeholder="auth.currentPasswordPlaceholder">
+                                                <input type="password" id="account-input-current-password" class="account-input" autocomplete="current-password" maxlength="72" placeholder="Enter current password" aria-describedby="account-error-current-password" data-i18n-placeholder="auth.currentPasswordPlaceholder">
                                                 <button type="button" class="password-toggle-btn" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">
                                                     <clashcalc-assets-svg name="visibility-on" class="icon-vis-on"></clashcalc-assets-svg>
                                                     <clashcalc-assets-svg name="visibility-off" class="icon-vis-off is-hidden"></clashcalc-assets-svg>
                                                 </button>
-                                            </div>
-                                            <div id="account-error-current-password" class="account-field-error" role="alert" hidden>
-                                                <clashcalc-assets-svg name="error" class="account-field-error__icon"></clashcalc-assets-svg>
-                                                <span id="account-error-current-password-text" class="account-field-error__text"></span>
                                             </div>
                                         </div>
 

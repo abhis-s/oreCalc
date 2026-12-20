@@ -10,6 +10,48 @@ import { animateValue, formatCurrency } from '../../utils/numberFormatter.js';
 
 import { fetchRunningCosts } from '../../services/apiService.js';
 
+/** @type {WeakMap<HTMLElement, IntersectionObserver>} */
+const scrollFadeObservers = new WeakMap();
+
+/**
+ * Installs an IntersectionObserver fallback for scroll-fade hints when scroll-driven animations are unavailable.
+ * @param {HTMLElement} container
+ */
+function attachScrollFadeFallback(container) {
+    if (typeof window === 'undefined' || typeof CSS === 'undefined' || CSS.supports?.('animation-timeline', 'scroll()')) {
+        return;
+    }
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const prevObserver = scrollFadeObservers.get(container);
+    if (prevObserver) {
+        prevObserver.disconnect();
+        scrollFadeObservers.delete(container);
+    }
+    container.classList.remove('more-start', 'more-end');
+
+    if (!container.firstElementChild) return;
+
+    const startSentinel = document.createElement('div');
+    const endSentinel = document.createElement('div');
+    for (const sentinel of [startSentinel, endSentinel]) {
+        sentinel.setAttribute('aria-hidden', 'true');
+        sentinel.className = 'costs-scroll-sentinel';
+    }
+    container.prepend(startSentinel);
+    container.append(endSentinel);
+
+    const observer = new IntersectionObserver((entries) => {
+        for (const { target, isIntersecting } of entries) {
+            container.classList.toggle(target === startSentinel ? 'more-start' : 'more-end', !isIntersecting);
+        }
+    }, { root: container });
+
+    observer.observe(startSentinel);
+    observer.observe(endSentinel);
+    scrollFadeObservers.set(container, observer);
+}
+
 /**
  * Creates a service row DOM element for the running costs modal.
  *
@@ -217,6 +259,7 @@ function renderRunningCostsData(modal, data, totalValue, historyContainer, updat
 
                 historyContainer.appendChild(card);
             });
+            attachScrollFadeFallback(historyContainer);
         }
     }
 }

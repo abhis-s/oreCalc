@@ -96,6 +96,10 @@
             color: $text-primary;
         }
 
+        &:focus-visible {
+            outline-offset: $focus-ring-offset-inset;
+        }
+
         &.is-active {
             color: $accent-primary;
             background: transparent;

@@ -1,5 +1,5 @@
 <dialog id="support-modal" class="modal support-modal" aria-labelledby="support-modal-title">
-    <div class="modal-content support-modal__content">
+    <div class="modal-content modal-expanded support-modal__content">
         <div class="modal-header">
             <h2 id="support-modal-title" data-i18n="views.settings.bugReport.title"></h2>
             <button type="button" id="close-support-modal-btn" class="modal__close-btn" data-i18n-aria-label="actions.close">
@@ -22,16 +22,18 @@
         </div>
         <div class="modal-info-text">
             <p id="support-info-bug" data-i18n="views.settings.bugReport.info" data-i18n-html="true"></p>
-            <p id="support-info-feedback" data-i18n="views.settings.feedback.info" hidden></p>
-            <p id="support-info-contact" data-i18n="views.settings.about.contactInfo" hidden></p>
+            <p id="support-info-feedback" data-i18n="views.settings.feedback.info" inert></p>
+            <p id="support-info-contact" data-i18n="views.settings.about.contactInfo" inert></p>
         </div>
         <form id="support-form" class="support-modal__form modal-body" role="tabpanel" aria-labelledby="support-tab-bug" novalidate>
             <div class="form-group">
-                <label for="support-email" id="support-email-label" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
+                <div class="support-label-row">
+                    <label for="support-email" id="support-email-label" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
+                    <span id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></span>
+                </div>
                 <input type="email" id="support-email" name="email" class="input-style" maxlength="100" data-i18n-placeholder="views.settings.options.emailPlaceholder" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="support-email-error" data-modal-autofocus>
-                <div id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></div>
             </div>
-            <div class="form-group">
+            <div class="form-group support-modal__message-group">
                 <label for="support-message" id="support-message-label" class="input-label" data-i18n="views.settings.options.bugDescription"></label>
                 <textarea id="support-message" name="message" class="input-style" minlength="20" maxlength="5000" rows="4" data-i18n-placeholder="views.settings.options.bugDescPlaceholder" required aria-describedby="support-message-error"></textarea>
                 <div class="textarea-footer">
@@ -46,26 +48,27 @@
                 </label>
             </div>
             <p id="support-uuid-notice" class="form-setting-text" data-i18n="views.settings.options.uuidAttachmentInfo"></p>
-            <div id="support-sw-troubleshoot-box" class="sw-troubleshoot-box">
-                <div class="sw-troubleshoot-content">
-                    <div class="sw-troubleshoot-text">
-                        <span id="support-sw-troubleshoot-title" class="sw-troubleshoot-title" data-i18n="views.settings.bugReport.appNotUpdatingTitle"></span>
+            <details id="support-sw-troubleshoot-box" class="sw-troubleshoot-box">
+                <summary class="sw-troubleshoot-summary">
+                    <clashcalc-assets-svg name="chevron-down" width="16" height="16" class="sw-troubleshoot-chevron" aria-hidden="true"></clashcalc-assets-svg>
+                    <span id="support-sw-troubleshoot-title" class="sw-troubleshoot-title" data-i18n="views.settings.bugReport.appNotUpdatingTitle"></span>
+                    <span id="support-sw-version-text" class="sw-troubleshoot-version"></span>
+                </summary>
+                <div class="sw-troubleshoot-body">
+                    <div class="sw-troubleshoot-meta">
                         <span id="support-sw-troubleshoot-desc" class="sw-troubleshoot-desc" data-i18n="views.settings.bugReport.swDesc"></span>
+                        <span id="support-last-updated-text" class="sw-troubleshoot-updated" data-i18n="views.settings.bugReport.desc"></span>
                     </div>
                     <button id="support-reset-sw-btn" type="button" class="support-sw-btn">
                         <clashcalc-assets-svg id="support-reset-sw-icon" name="sync" height="14" width="14"></clashcalc-assets-svg>
                         <span id="support-reset-sw-label" data-i18n="views.settings.bugReport.forceUpdateLabel"></span>
                     </button>
                 </div>
-                <div class="sw-troubleshoot-footer">
-                    <span id="support-sw-version-text" class="sw-troubleshoot-version"></span>
-                    <span id="support-last-updated-text" class="sw-troubleshoot-updated" data-i18n="views.settings.bugReport.desc"></span>
-                </div>
-            </div>
+            </details>
             <div class="privacy-notice">
                 <p id="support-privacy-bug" data-i18n="views.settings.bugReport.privacyInfo" data-i18n-html="true"></p>
-                <p id="support-privacy-feedback" data-i18n="views.settings.feedback.privacyInfo" data-i18n-html="true" hidden></p>
-                <p id="support-privacy-contact" data-i18n="views.settings.contact.privacyInfo" data-i18n-html="true" hidden></p>
+                <p id="support-privacy-feedback" data-i18n="views.settings.feedback.privacyInfo" data-i18n-html="true" inert></p>
+                <p id="support-privacy-contact" data-i18n="views.settings.contact.privacyInfo" data-i18n-html="true" inert></p>
             </div>
         </form>
         <div class="modal-actions">
