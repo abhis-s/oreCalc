@@ -4,21 +4,6 @@ import { easeInOutCubic, interpolateColor } from '../utils/colorUtils.js';
 
 export const availableAccents = ['blue', 'gold', 'purple', 'green', 'red'];
 
-let themeRenderCallback = null;
-
-/**
- * Registers application render callback for theme animations.
- * @param {(stateObj: any) => void} cb
- */
-export function setThemeRenderCallback(cb) {
-    themeRenderCallback = cb;
-}
-
-let sessionRandomAccent = (typeof window !== 'undefined' && window.sessionRandomAccent) || null;
-let lastAppliedAccentColor = null;
-let currentAppliedColors = null;
-let activeColorAnimationId = null;
-
 export const THEME_PALETTE = {
     blue: {
         dark: {
@@ -72,139 +57,240 @@ export const THEME_PALETTE = {
     }
 };
 
-const DARK_TYPOGRAPHY_AND_BORDERS = {
-    textPrimary: '#ffffff',
-    textSecondary: '#dee2e6',
-    textMuted: '#bdc1c6',
-    borderPrimary: '#5f6368',
-    borderSecondary: '#3c4043'
-};
-
-const LIGHT_TYPOGRAPHY_AND_BORDERS = {
-    textPrimary: '#2d3139',
-    textSecondary: '#494d55',
-    textMuted: '#686c75',
-    borderPrimary: '#bdc1c6',
-    borderSecondary: '#dee2e6'
-};
+const THEME_TRANSITION_CLASS = 'is-theme-transitioning';
+const DEFAULT_TRANSITION_DURATION_MS = 2000;
+const TRANSITION_CLEANUP_BUFFER_MS = 50;
 
 /**
- * Applies target colors immediately to CSS custom properties.
- * @param {Record<string, string>} colors
+ * Coordinates theme classes, root accent custom properties, and synchronized CSS @property transitions.
  */
-function applyTargetColorsImmediately(colors) {
-    const targets = [document.documentElement, document.body].filter(Boolean);
-    targets.forEach(target => {
-        target.style.setProperty('--accent-primary', colors.primary);
-        target.style.setProperty('--accent-primary-hover', colors.hover);
-        target.style.setProperty('--accent-primary-active', colors.primary);
-        target.style.setProperty('--accent-primary-soft', colors.soft);
-        target.style.setProperty('--accent-hover', colors.hover);
-        target.style.setProperty('--accent-soft', colors.soft);
+class ThemeController {
+    /** @type {((stateObj: any) => void)|null} */
+    #themeRenderCallback = null;
 
-        target.style.setProperty('--bg-app', colors.bgApp);
-        target.style.setProperty('--bg-surface-primary', colors.bgPrimary);
-        target.style.setProperty('--bg-surface-secondary', colors.bgSecondary);
-        target.style.setProperty('--bg-surface-tertiary', colors.bgTertiary);
+    /** @type {string|null} */
+    #sessionRandomAccent = (typeof window !== 'undefined' && window.sessionRandomAccent) || null;
 
-        if (colors.textPrimary) target.style.setProperty('--text-primary', colors.textPrimary);
-        if (colors.textSecondary) target.style.setProperty('--text-secondary', colors.textSecondary);
-        if (colors.textMuted) target.style.setProperty('--text-muted', colors.textMuted);
-        if (colors.borderPrimary) target.style.setProperty('--border-primary', colors.borderPrimary);
-        if (colors.borderSecondary) target.style.setProperty('--border-secondary', colors.borderSecondary);
-    });
+    /** @type {string|null} */
+    #lastAppliedTheme = null;
 
-    currentAppliedColors = { ...colors };
+    /** @type {string|null} */
+    #lastAppliedAccentColor = null;
 
-    let metaThemeColor = /** @type {HTMLMetaElement|null} */ (document.querySelector('meta[name="theme-color"]'));
-    if (!metaThemeColor) {
-        metaThemeColor = document.createElement('meta');
-        metaThemeColor.name = 'theme-color';
-        document.head.appendChild(metaThemeColor);
-    }
-    metaThemeColor.setAttribute('content', colors.bgApp);
-}
+    /** @type {ReturnType<typeof setTimeout>|null} */
+    #transitionTimerId = null;
 
-/**
- * Gets currently computed colors on document.body.
- * @param {Record<string, string>} fallback
- * @returns {Record<string, string>}
- */
-function getCurrentBodyColors(fallback) {
-    const body = document.body;
-    if (!body || typeof getComputedStyle !== 'function') return fallback;
-    const computed = getComputedStyle(body);
-    return {
-        primary: computed.getPropertyValue('--accent-primary').trim() || fallback.primary,
-        hover: computed.getPropertyValue('--accent-primary-hover').trim() || fallback.hover,
-        soft: computed.getPropertyValue('--accent-primary-soft').trim() || fallback.soft,
-        bgApp: computed.getPropertyValue('--bg-app').trim() || fallback.bgApp,
-        bgPrimary: computed.getPropertyValue('--bg-surface-primary').trim() || fallback.bgPrimary,
-        bgSecondary: computed.getPropertyValue('--bg-surface-secondary').trim() || fallback.bgSecondary,
-        bgTertiary: computed.getPropertyValue('--bg-surface-tertiary').trim() || fallback.bgTertiary,
-        textPrimary: computed.getPropertyValue('--text-primary').trim() || fallback.textPrimary || '#ffffff',
-        textSecondary: computed.getPropertyValue('--text-secondary').trim() || fallback.textSecondary || '#dee2e6',
-        textMuted: computed.getPropertyValue('--text-muted').trim() || fallback.textMuted || '#bdc1c6',
-        borderPrimary: computed.getPropertyValue('--border-primary').trim() || fallback.borderPrimary || '#5f6368',
-        borderSecondary: computed.getPropertyValue('--border-secondary').trim() || fallback.borderSecondary || '#3c4043'
-    };
-}
-
-/**
- * Smoothly morphs theme CSS variables from current color channels to target over durationMs.
- * @param {Record<string, string>} targetColors
- * @param {number} [durationMs=2000]
- * @param {(() => void)|null} [onComplete=null]
- * @param {Record<string, string>|null} [explicitStartColors=null]
- */
-function animateThemeColors(targetColors, durationMs = 2000, onComplete = null, explicitStartColors = null) {
-    if (typeof requestAnimationFrame !== 'function') {
-        applyTargetColorsImmediately(targetColors);
-        if (onComplete) onComplete();
-        return;
+    /**
+     * Registers application render callback invoked after animated theme transitions complete.
+     * @param {(stateObj: any) => void} cb
+     */
+    setRenderCallback(cb) {
+        this.#themeRenderCallback = cb;
     }
 
-    if (activeColorAnimationId) {
-        cancelAnimationFrame(activeColorAnimationId);
-        activeColorAnimationId = null;
+    /**
+     * Resolves an accent color identifier, picking a non-repeating random accent when requested.
+     * @param {string} accentColor
+     * @param {{ isSwatchClick?: boolean }|string|null} origin
+     * @returns {string}
+     */
+    #resolveAccentColor(accentColor, origin) {
+        if (accentColor !== 'random') {
+            return accentColor;
+        }
+        const isSwatchClick = Boolean(origin && typeof origin === 'object' && origin.isSwatchClick);
+        if (!this.#sessionRandomAccent || isSwatchClick) {
+            const remainingAccents = this.#lastAppliedAccentColor
+                ? availableAccents.filter(color => color !== this.#lastAppliedAccentColor)
+                : availableAccents;
+            this.#sessionRandomAccent = remainingAccents[Math.floor(Math.random() * remainingAccents.length)];
+        }
+        return this.#sessionRandomAccent;
     }
 
-    const startColors = explicitStartColors || currentAppliedColors || getCurrentBodyColors(targetColors);
-    const startTime = performance.now();
+    /**
+     * Writes accent and surface tokens to document.documentElement only so descendants inherit live transitions.
+     * @param {Record<string, string>} colors
+     */
+    #applyRootAccentTokens(colors) {
+        if (typeof document === 'undefined') return;
+        const root = document.documentElement;
+        if (root?.style?.setProperty) {
+            root.style.setProperty('--accent-primary', colors.primary);
+            root.style.setProperty('--accent-primary-hover', colors.hover);
+            root.style.setProperty('--accent-primary-active', colors.primary);
+            root.style.setProperty('--accent-primary-soft', colors.soft);
+            root.style.setProperty('--accent-hover', colors.hover);
+            root.style.setProperty('--bg-app', colors.bgApp);
+            root.style.setProperty('--bg-surface-primary', colors.bgPrimary);
+            root.style.setProperty('--bg-surface-secondary', colors.bgSecondary);
+            root.style.setProperty('--bg-surface-tertiary', colors.bgTertiary);
+        }
 
-    const frame = (now) => {
-        const elapsed = now - startTime;
-        const rawProgress = Math.min(1, elapsed / durationMs);
-        const easedProgress = easeInOutCubic(rawProgress);
+        if (typeof document.querySelector === 'function') {
+            let metaThemeColor = /** @type {HTMLMetaElement|null} */ (document.querySelector('meta[name="theme-color"]'));
+            if (!metaThemeColor && document.head?.appendChild && typeof document.createElement === 'function') {
+                metaThemeColor = document.createElement('meta');
+                metaThemeColor.name = 'theme-color';
+                document.head.appendChild(metaThemeColor);
+            }
+            metaThemeColor?.setAttribute('content', colors.bgApp);
+        }
+    }
 
-        const intermediateColors = {
-            primary: interpolateColor(startColors.primary, targetColors.primary, easedProgress),
-            hover: interpolateColor(startColors.hover, targetColors.hover, easedProgress),
-            soft: interpolateColor(startColors.soft, targetColors.soft, easedProgress),
-            bgApp: interpolateColor(startColors.bgApp, targetColors.bgApp, easedProgress),
-            bgPrimary: interpolateColor(startColors.bgPrimary, targetColors.bgPrimary, easedProgress),
-            bgSecondary: interpolateColor(startColors.bgSecondary, targetColors.bgSecondary, easedProgress),
-            bgTertiary: interpolateColor(startColors.bgTertiary, targetColors.bgTertiary, easedProgress),
-            textPrimary: interpolateColor(startColors.textPrimary || '#ffffff', targetColors.textPrimary, easedProgress),
-            textSecondary: interpolateColor(startColors.textSecondary || '#dee2e6', targetColors.textSecondary, easedProgress),
-            textMuted: interpolateColor(startColors.textMuted || '#bdc1c6', targetColors.textMuted, easedProgress),
-            borderPrimary: interpolateColor(startColors.borderPrimary || '#5f6368', targetColors.borderPrimary, easedProgress),
-            borderSecondary: interpolateColor(startColors.borderSecondary || '#3c4043', targetColors.borderSecondary, easedProgress)
+    /**
+     * Synchronizes theme mode classes and native color-scheme hints on root and body elements.
+     * @param {string} theme
+     */
+    #syncThemeClasses(theme) {
+        if (typeof document === 'undefined') return;
+        const isLight = theme === 'light';
+        const activeClass = isLight ? 'light-mode' : 'dark-mode';
+        const inactiveClass = isLight ? 'dark-mode' : 'light-mode';
+        const scheme = isLight ? 'light' : 'dark';
+
+        [document.documentElement, document.body].filter(Boolean).forEach(target => {
+            target.classList?.add(activeClass);
+            target.classList?.remove(inactiveClass);
+            target.style?.setProperty('color-scheme', scheme);
+        });
+    }
+
+    /**
+     * Checks whether the user has enabled reduced motion at the OS or browser level.
+     * @returns {boolean}
+     */
+    #prefersReducedMotion() {
+        return Boolean(
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+    }
+
+    /**
+     * Reads the compiled theme transition duration token from :root in milliseconds.
+     * @returns {number}
+     */
+    #resolveTransitionDurationMs() {
+        if (typeof document === 'undefined' || !document.documentElement || typeof getComputedStyle !== 'function') {
+            return DEFAULT_TRANSITION_DURATION_MS;
+        }
+        const raw = getComputedStyle(document.documentElement).getPropertyValue('--duration-theme-switch').trim();
+        if (!raw) return DEFAULT_TRANSITION_DURATION_MS;
+        const numeric = parseFloat(raw);
+        if (!Number.isFinite(numeric) || numeric < 0) return DEFAULT_TRANSITION_DURATION_MS;
+        if (raw.endsWith('ms')) return numeric;
+        if (raw.endsWith('s')) return numeric * 1000;
+        return numeric;
+    }
+
+    /**
+     * Cancels any pending transition cleanup timer.
+     */
+    #clearTransitionTimer() {
+        if (this.#transitionTimerId !== null) {
+            clearTimeout(this.#transitionTimerId);
+            this.#transitionTimerId = null;
+        }
+    }
+
+    /**
+     * Applies theme and accent colors to the document, triggering synchronized CSS token transitions when interactive.
+     * @param {string} theme - 'light' or 'dark'
+     * @param {string} accentColor - 'blue', 'gold', 'purple', 'green', 'red', or 'random'
+     * @param {{ isSwatchClick?: boolean }|string|null} [origin=null]
+     */
+    applySettings(theme, accentColor, origin = null) {
+        const effectiveAccentColor = this.#resolveAccentColor(accentColor, origin);
+
+        if (origin && theme === this.#lastAppliedTheme && effectiveAccentColor === this.#lastAppliedAccentColor) {
+            return;
+        }
+
+        const themePalette = THEME_PALETTE[effectiveAccentColor] || THEME_PALETTE.blue;
+        const colors = theme === 'light' ? themePalette.light : themePalette.dark;
+        const root = typeof document !== 'undefined' ? document.documentElement : null;
+        const shouldAnimate = Boolean(origin) && !this.#prefersReducedMotion() && Boolean(root);
+
+        if (shouldAnimate && root) {
+            this.#clearTransitionTimer();
+            if (!root.classList?.contains?.(THEME_TRANSITION_CLASS)) {
+                root.classList?.add(THEME_TRANSITION_CLASS);
+                // Flush style so transition properties are active before target classes and tokens change
+                void root.offsetWidth;
+            }
+            this.#syncThemeClasses(theme);
+            this.#applyRootAccentTokens(colors);
+
+            const cleanupDelayMs = this.#resolveTransitionDurationMs() + TRANSITION_CLEANUP_BUFFER_MS;
+            this.#transitionTimerId = setTimeout(() => {
+                this.#transitionTimerId = null;
+                root.classList?.remove(THEME_TRANSITION_CLASS);
+                if (this.#themeRenderCallback) {
+                    this.#themeRenderCallback(state);
+                }
+            }, cleanupDelayMs);
+        } else {
+            this.#clearTransitionTimer();
+            root?.classList?.remove(THEME_TRANSITION_CLASS);
+            this.#syncThemeClasses(theme);
+            this.#applyRootAccentTokens(colors);
+        }
+
+        this.#lastAppliedTheme = theme;
+        this.#lastAppliedAccentColor = effectiveAccentColor;
+    }
+
+    /**
+     * Applies theme with the currently configured accent color.
+     * @param {string} theme
+     * @param {{ isSwatchClick?: boolean }|string|null} [origin=null]
+     */
+    applyTheme(theme, origin = null) {
+        this.applySettings(theme, state.uiSettings.accentColor || 'blue', origin || 'manual-toggle');
+    }
+
+    /**
+     * Animates preloader background color on startup.
+     * @param {string} targetBgColor
+     * @param {number} [durationMs=1100]
+     */
+    animatePreloaderBackground(targetBgColor, durationMs = 1100) {
+        const preloader = typeof document !== 'undefined' ? document.getElementById('preloader') : null;
+        if (!preloader) return;
+
+        const isLight = preloader.getAttribute('data-theme') === 'light' ||
+            document.documentElement.classList.contains('light-mode');
+        const startBg = isLight ? '#ffffff' : '#121212';
+        const startTime = performance.now();
+
+        const frame = (now) => {
+            const elapsed = now - startTime;
+            const rawProgress = Math.min(1, elapsed / durationMs);
+            const easedProgress = easeInOutCubic(rawProgress);
+            const currentHex = interpolateColor(startBg, targetBgColor, easedProgress);
+            preloader.style.backgroundColor = currentHex;
+
+            if (rawProgress < 1 && preloader.style.display !== 'none') {
+                requestAnimationFrame(frame);
+            } else {
+                preloader.style.backgroundColor = targetBgColor;
+            }
         };
 
-        applyTargetColorsImmediately(intermediateColors);
+        requestAnimationFrame(frame);
+    }
+}
 
-        if (rawProgress < 1) {
-            activeColorAnimationId = requestAnimationFrame(frame);
-        } else {
-            activeColorAnimationId = null;
-            applyTargetColorsImmediately(targetColors);
-            currentAppliedColors = { ...targetColors };
-            if (onComplete) onComplete();
-        }
-    };
+const themeController = new ThemeController();
 
-    activeColorAnimationId = requestAnimationFrame(frame);
+/**
+ * Registers application render callback for theme transitions.
+ * @param {(stateObj: any) => void} cb
+ */
+export function setThemeRenderCallback(cb) {
+    themeController.setRenderCallback(cb);
 }
 
 /**
@@ -214,56 +300,7 @@ function animateThemeColors(targetColors, durationMs = 2000, onComplete = null, 
  * @param {{ isSwatchClick?: boolean }|string|null} [origin=null]
  */
 export function applyThemeSettings(theme, accentColor, origin = null) {
-    let effectiveAccentColor = accentColor;
-    if (accentColor === 'random') {
-        if (!sessionRandomAccent || (origin && typeof origin === 'object' && origin.isSwatchClick)) {
-            const remainingAccents = lastAppliedAccentColor
-                ? availableAccents.filter(color => color !== lastAppliedAccentColor)
-                : availableAccents;
-            sessionRandomAccent = remainingAccents[Math.floor(Math.random() * remainingAccents.length)];
-        }
-        effectiveAccentColor = sessionRandomAccent;
-    }
-
-    const startColors = currentAppliedColors ? { ...currentAppliedColors } : getCurrentBodyColors({
-        primary: '#8ab4f8', hover: '#aecbfa', soft: 'rgba(138, 180, 248, 0.1)',
-        bgApp: '#0f131a', bgPrimary: '#1a1f2b', bgSecondary: '#252c3d', bgTertiary: '#2e374d',
-        textPrimary: '#ffffff', textSecondary: '#dee2e6', textMuted: '#bdc1c6',
-        borderPrimary: '#5f6368', borderSecondary: '#3c4043'
-    });
-
-    if (theme === 'light') {
-        document.body.classList.add('light-mode');
-        document.body.classList.remove('dark-mode');
-        document.documentElement.classList.add('light-mode');
-        document.documentElement.classList.remove('dark-mode');
-        document.documentElement.style.setProperty('color-scheme', 'light');
-        document.body.style.setProperty('color-scheme', 'light');
-    } else {
-        document.body.classList.add('dark-mode');
-        document.body.classList.remove('light-mode');
-        document.documentElement.classList.add('dark-mode');
-        document.documentElement.classList.remove('light-mode');
-        document.documentElement.style.setProperty('color-scheme', 'dark');
-        document.body.style.setProperty('color-scheme', 'dark');
-    }
-
-    const themePalette = THEME_PALETTE[effectiveAccentColor] || THEME_PALETTE.blue;
-    const baseColors = theme === 'light' ? themePalette.light : themePalette.dark;
-    const typographyAndBorders = theme === 'light' ? LIGHT_TYPOGRAPHY_AND_BORDERS : DARK_TYPOGRAPHY_AND_BORDERS;
-    const colors = { ...baseColors, ...typographyAndBorders };
-
-    lastAppliedAccentColor = effectiveAccentColor;
-
-    if (origin) {
-        animateThemeColors(colors, 2000, () => {
-            if (themeRenderCallback) {
-                themeRenderCallback(state);
-            }
-        }, startColors);
-    } else {
-        applyTargetColorsImmediately(colors);
-    }
+    themeController.applySettings(theme, accentColor, origin);
 }
 
 /**
@@ -272,7 +309,7 @@ export function applyThemeSettings(theme, accentColor, origin = null) {
  * @param {any} [origin=null]
  */
 export function applyTheme(theme, origin = null) {
-    applyThemeSettings(theme, state.uiSettings.accentColor || 'blue', origin || 'manual-toggle');
+    themeController.applyTheme(theme, origin);
 }
 
 /**
@@ -281,27 +318,5 @@ export function applyTheme(theme, origin = null) {
  * @param {number} [durationMs=1100]
  */
 export function animatePreloaderBackground(targetBgColor, durationMs = 1100) {
-    const preloader = typeof document !== 'undefined' ? document.getElementById('preloader') : null;
-    if (!preloader) return;
-
-    const isLight = preloader.getAttribute('data-theme') === 'light' ||
-        document.documentElement.classList.contains('light-mode');
-    const startBg = isLight ? '#ffffff' : '#121212';
-    const startTime = performance.now();
-
-    const frame = (now) => {
-        const elapsed = now - startTime;
-        const rawProgress = Math.min(1, elapsed / durationMs);
-        const easedProgress = easeInOutCubic(rawProgress);
-        const currentHex = interpolateColor(startBg, targetBgColor, easedProgress);
-        preloader.style.backgroundColor = currentHex;
-
-        if (rawProgress < 1 && preloader.style.display !== 'none') {
-            requestAnimationFrame(frame);
-        } else {
-            preloader.style.backgroundColor = targetBgColor;
-        }
-    };
-
-    requestAnimationFrame(frame);
+    themeController.animatePreloaderBackground(targetBgColor, durationMs);
 }

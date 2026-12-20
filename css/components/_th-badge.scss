@@ -24,6 +24,10 @@
         &.is-silhouette {
             filter: brightness(0) invert(1) opacity(0.35);
 
+            :root.is-theme-transitioning & {
+                transition: filter $duration-theme-switch $ease-theme-switch;
+            }
+
             .light-mode & {
                 filter: brightness(0) opacity(0.25);
             }

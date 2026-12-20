@@ -154,6 +154,10 @@
         box-shadow: 0 0 0 2px var(--chip-color), 0 0 14px 2px var(--chip-color), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
         z-index: $z-index-fab !important;
 
+        :root.is-theme-transitioning & {
+            transition: box-shadow $duration-theme-switch $ease-theme-switch;
+        }
+
         :root[data-theme="light"] &,
         body.light-mode & {
             box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--chip-color) 60%, black 40%),

@@ -1,40 +1,5 @@
 @use '../abstracts/variables' as *;
 
-[data-transition-type="theme-switch"] {
-  #welcome-modal {
-    view-transition-name: welcome-modal;
-  }
-
-  &::view-transition-old(root),
-  &::view-transition-old(welcome-modal) {
-    animation: fade-out $duration-theme-switch $ease-smooth both;
-  }
-
-  &::view-transition-new(root),
-  &::view-transition-new(welcome-modal) {
-    animation: fade-in $duration-theme-switch $ease-smooth both;
-    mix-blend-mode: normal;
-  }
-}
-
-@keyframes fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes spin {
 	0% {
 		transform: rotate(0deg);

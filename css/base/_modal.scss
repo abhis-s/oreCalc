@@ -283,6 +283,10 @@ dialog.modal,
                 opacity: 0.65;
                 transition: opacity $duration-fast $ease-smooth, filter $duration-fast $ease-smooth;
 
+                :root.is-theme-transitioning & {
+                    transition: opacity $duration-fast $ease-smooth, filter $duration-theme-switch $ease-theme-switch;
+                }
+
                 .light-mode & {
                     filter: brightness(0);
                 }
