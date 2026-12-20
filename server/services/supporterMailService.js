@@ -115,20 +115,15 @@ function buildSupporterRedeemedAdminEmail({
 
     const subject = `[ClashCalc] Supporter Code Redeemed by ${safeUsername}`;
     const text = [
-        '================================================================================',
-        'SUPPORTER CODE REDEMPTION',
-        '================================================================================',
+        'Supporter Code Redeemed',
         '',
-        `Username     : ${safeUsername}`,
-        `User ID      : ${userId || 'unknown'}`,
-        `Source       : ${source || 'manual'}`,
-        `Note         : ${note || 'none'}`,
-        `BMC Event ID : ${bmcEventId || 'none'}`,
-        `Code Hash    : ${shortHash}...`,
-        `Redeemed At  : ${isoTime}`,
-        '',
-        '================================================================================',
-        'Notification managed by ClashCalc Supporter System'
+        `Username: ${safeUsername}`,
+        `User ID: ${userId || 'unknown'}`,
+        `Source: ${source || 'manual'}`,
+        `Note: ${note || 'none'}`,
+        `BMC Event: ${bmcEventId || 'none'}`,
+        `Code Hash: ${shortHash}...`,
+        `Time: ${isoTime}`
     ].join('\n');
 
     return { subject, text };
@@ -275,11 +270,12 @@ async function sendSupporterDeliveryFailureAlert({
         const transporter = transporterOverride || createSmtpTransporter(env);
         const subject = `[ClashCalc] Supporter Email Delivery Failed (${String(bmcEventId || 'unknown').slice(0, 64)})`;
         const text = [
-            'SUPPORTER CODE EMAIL DELIVERY FAILURE',
-            `BMC Event ID    : ${bmcEventId || 'unknown'}`,
-            `Supporter Email : ${supporterEmail || 'none'}`,
-            `Error           : ${error || 'unknown'}`,
-            `Timestamp       : ${new Date().toISOString()}`
+            'Supporter Email Delivery Failed',
+            '',
+            `BMC Event: ${bmcEventId || 'unknown'}`,
+            `Email: ${supporterEmail || 'none'}`,
+            `Error: ${error || 'unknown'}`,
+            `Time: ${new Date().toISOString()}`
         ].join('\n');
 
         await transporter.sendMail({

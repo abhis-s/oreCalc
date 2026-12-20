@@ -285,24 +285,15 @@ async function notify503RecoveryIfActive(recoveryContext = {}) {
         to: recipientEmail,
         subject: `[${domain}] RESOLVED: Supercell API is Back Online (Live Proxies Restored)`,
         text: [
-            '================================================================================',
-            'RESOLVED: SUPERCELL API IS BACK ONLINE',
-            '================================================================================',
+            'Supercell API Recovered',
             '',
-            'RECOVERY DETAILS',
-            '--------------------------------------------------------------------------------',
-            `Environment     : ${domain} (Cloud Run API)`,
-            `Recovered At    : ${nowUtc}`,
-            `Verified Route  : ${testedRoute} (HTTP 200 OK)`,
-            `Downtime Window : ${downtimeStr}`,
-            `Target Proxy    : ${targetProxy}`,
+            `Env: ${domain} (Cloud Run API)`,
+            `Time: ${nowUtc}`,
+            `Route: ${testedRoute} (HTTP 200 OK)`,
+            `Downtime: ${downtimeStr}`,
+            `Proxy: ${targetProxy}`,
             '',
-            'SYSTEM ACTION',
-            '--------------------------------------------------------------------------------',
-            'Circuit breaker reset. Normal live proxying to Supercell has resumed.',
-            '',
-            '================================================================================',
-            'Notification managed by ClashCalc Error Monitoring'
+            'Circuit breaker reset. Normal live proxying has resumed.'
         ].join('\n')
     };
 

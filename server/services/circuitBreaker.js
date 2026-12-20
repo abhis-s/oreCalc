@@ -260,28 +260,17 @@ async function tripCircuitBreaker(statusCode = 503, endpointContext = {}) {
                     to: recipientEmail,
                     subject: `[${domain}] Supercell 503 Outage: ${route} (API Offline)`,
                     text: [
-                        '================================================================================',
-                        'SUPERCELL API OUTAGE DETECTED (HTTP 503)',
-                        '================================================================================',
+                        'Supercell API Outage (HTTP 503)',
                         '',
-                        'INCIDENT DETAILS',
-                        '--------------------------------------------------------------------------------',
-                        `Environment     : ${domain} (Cloud Run API)`,
-                        `Detected At     : ${nowIso}`,
-                        `Failing Route   : ${route}`,
-                        `Target Proxy    : ${targetProxy}`,
-                        `Upstream URL    : ${endpointContext.url || 'N/A'}`,
-                        `Upstream Status : HTTP 503 (${endpointContext.reason || 'inMaintenance'})`,
+                        `Env: ${domain} (Cloud Run API)`,
+                        `Time: ${nowIso}`,
+                        `Route: ${route}`,
+                        `Proxy: ${targetProxy}`,
+                        `URL: ${endpointContext.url || 'N/A'}`,
+                        `Status: HTTP 503 (${endpointContext.reason || 'inMaintenance'})`,
                         '',
-                        'SYSTEM ACTION',
-                        '--------------------------------------------------------------------------------',
-                        'Circuit breaker activated for 2 minutes.',
-                        'Subsequent requests will serve cached local memory or Firestore snapshots.',
-                        '',
-                        'A follow-up resolution email will be sent automatically once the API recovers.',
-                        '',
-                        '================================================================================',
-                        'Notification managed by ClashCalc Error Monitoring'
+                        'Circuit breaker active for 2 minutes; serving cached/Firestore snapshots.',
+                        'A recovery email will follow automatically once the API is back online.'
                     ].join('\n')
                 };
 

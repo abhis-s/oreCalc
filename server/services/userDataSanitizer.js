@@ -560,22 +560,13 @@ async function sendAccountDeletionNotice(userId, req) {
             to: process.env.RECIPIENT_EMAIL_LEGAL || 'legal@clashcalc.com',
             subject: `[${domain}] Account Deletion: User ${shortUserId}`,
             text: [
-                '================================================================================',
-                'ACCOUNT DELETION CONFIRMATION',
-                '================================================================================',
+                'Account Deletion Confirmation',
                 '',
-                'DELETION DETAILS',
-                '--------------------------------------------------------------------------------',
-                `Environment : ${domain}`,
-                `User ID     : ${userId}`,
-                `Time        : ${new Date().toISOString()}`,
+                `Env: ${domain}`,
+                `User ID: ${userId}`,
+                `Time: ${new Date().toISOString()}`,
                 '',
-                'SYSTEM ACTION',
-                '--------------------------------------------------------------------------------',
-                'The user ID has been deleted from userStates and locked in the deletedUuids registry.',
-                '',
-                '================================================================================',
-                'Notification managed by ClashCalc Legal & Compliance'
+                'Deleted from userStates and locked in deletedUuids.'
             ].join('\n')
         };
 

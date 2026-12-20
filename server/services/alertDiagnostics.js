@@ -258,18 +258,14 @@ function formatIncidentCard(batch) {
     const timeUtc = new Date(firstSeenAt).toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
 
     const header = [
-        '================================================================================',
-        'CLASHCALC CLIENT ERROR REPORT',
-        '================================================================================',
+        `ClashCalc Client Error (${count} in 15s)`,
         '',
-        'INCIDENT SUMMARY',
-        '--------------------------------------------------------------------------------',
-        `Environment : ${domain} (${environment || 'Production'})`,
-        `Occurred At : ${timeUtc}`,
-        `User ID     : ${userId}`,
-        `Browser / OS: ${device}`,
-        `Page URL    : ${firstErr.url || 'N/A'}`,
-        `Issues Seen : ${count} error(s) captured within 15-second window`,
+        `Env: ${domain} (${environment || 'Production'})`,
+        `Time: ${timeUtc}`,
+        `User: ${userId}`,
+        `Device: ${device}`,
+        `User-Agent: ${firstErr.userAgent || 'N/A'}`,
+        `Page: ${firstErr.url || 'N/A'}`,
         ''
     ].join('\n');
 
@@ -281,26 +277,17 @@ function formatIncidentCard(batch) {
         const recId = err.id || 'Logged to Firestore';
 
         return [
-            '--------------------------------------------------------------------------------',
-            `[Issue ${issueNum} of ${count}]`,
-            `Message     : ${msg}`,
-            `Source      : ${src}`,
-            `Record ID   : ${recId}`,
-            ...(err.url && err.url !== firstErr.url ? [`Page URL    : ${err.url}`] : []),
-            '',
-            'Stack Trace:',
+            `[${issueNum}/${count}] ${msg}`,
+            `Source: ${src}`,
+            `Record: ${recId}`,
+            ...(err.url && err.url !== firstErr.url ? [`Page: ${err.url}`] : []),
+            'Stack:',
             stack,
             ''
         ].join('\n');
     }).join('\n');
 
-    const footer = [
-        '================================================================================',
-        'Database Record: clientErrors collection',
-        'Notification managed by ClashCalc Error Monitoring'
-    ].join('\n');
-
-    return `${header}\n${issues}\n${footer}`;
+    return `${header}\n${issues}\nCollection: clientErrors`.trimEnd();
 }
 
 /**
