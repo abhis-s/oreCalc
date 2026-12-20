@@ -3,16 +3,34 @@ import { heroData } from '../data/heroData.js';
 import { findHeroEquipment } from '../domain/equipment/comingSoonEquipmentDomain.js';
 
 /**
+ * Computes net remaining deficit for a single ore after stored inventory, upcoming Hero Journey rewards,
+ * and optional one-time forecast adjustments. Returns 0 when base deficit is already satisfied.
+ *
+ * @param {number} total - Gross upgrade cost for the ore.
+ * @param {number | undefined} stored - Currently stored ore amount.
+ * @param {number | undefined} upcoming - Upcoming Hero Journey reward amount.
+ * @param {number | undefined} adjustment - Signed one-time forecast delta.
+ * @returns {number} Net remaining ore deficit (>= 0).
+ */
+function resolveNetOreDeficit(total, stored, upcoming, adjustment) {
+    const baseRemaining = Math.max(0, (total || 0) - (stored || 0) - (upcoming || 0));
+    if (baseRemaining <= 0) return 0;
+    return Math.max(0, baseRemaining - (adjustment || 0));
+}
+
+/**
  * Calculates remaining ores needed across all selected equipment upgrades,
- * deducting currently stored inventory and upcoming Hero Journey rewards.
+ * deducting currently stored inventory, upcoming Hero Journey rewards,
+ * and optional one-time forecast adjustments (e.g. net Craft Pass delta).
  *
  * @param {Record<string, import('./types.js').HeroItem>} heroesState - Hero and equipment level states.
  * @param {import('./types.js').OreQuantity} [storedOres] - Currently stored inventory ores.
  * @param {import('./types.js').PlannerState} [plannerMaxLevels] - Planner configuration containing custom max caps.
  * @param {Partial<import('./types.js').OreQuantity>} [heroJourneyUpcomingOres={}] - Upcoming rewards from Hero Journey.
+ * @param {Partial<import('./types.js').OreQuantity>} [extraOneTimeAdjustment={}] - Signed net one-time ore adjustment to deduct.
  * @returns {import('./types.js').OreQuantity} Remaining required shiny, glowy, and starry ores.
  */
-export function calculateRequiredOres(heroesState, storedOres, plannerMaxLevels, heroJourneyUpcomingOres = {}) {
+export function calculateRequiredOres(heroesState, storedOres, plannerMaxLevels, heroJourneyUpcomingOres = {}, extraOneTimeAdjustment = {}) {
     let totalRequired = { shiny: 0, glowy: 0, starry: 0 };
 
     for (const heroName in heroesState) {
@@ -41,18 +59,25 @@ export function calculateRequiredOres(heroesState, storedOres, plannerMaxLevels,
         }
     }
 
-    const storedShiny = storedOres?.shiny || 0;
-    const storedGlowy = storedOres?.glowy || 0;
-    const storedStarry = storedOres?.starry || 0;
-
-    const upcomingShiny = heroJourneyUpcomingOres?.shiny || 0;
-    const upcomingGlowy = heroJourneyUpcomingOres?.glowy || 0;
-    const upcomingStarry = heroJourneyUpcomingOres?.starry || 0;
-
     return {
-        shiny: Math.max(0, totalRequired.shiny - storedShiny - upcomingShiny),
-        glowy: Math.max(0, totalRequired.glowy - storedGlowy - upcomingGlowy),
-        starry: Math.max(0, totalRequired.starry - storedStarry - upcomingStarry),
+        shiny: resolveNetOreDeficit(
+            totalRequired.shiny,
+            storedOres?.shiny,
+            heroJourneyUpcomingOres?.shiny,
+            extraOneTimeAdjustment?.shiny
+        ),
+        glowy: resolveNetOreDeficit(
+            totalRequired.glowy,
+            storedOres?.glowy,
+            heroJourneyUpcomingOres?.glowy,
+            extraOneTimeAdjustment?.glowy
+        ),
+        starry: resolveNetOreDeficit(
+            totalRequired.starry,
+            storedOres?.starry,
+            heroJourneyUpcomingOres?.starry,
+            extraOneTimeAdjustment?.starry
+        ),
     };
 }
 

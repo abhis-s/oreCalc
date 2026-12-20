@@ -1265,20 +1265,23 @@
                 "warsPerMonth": "Wars per Month"
             },
             "craftPass": {
+                "activeNote": "Active now. Included in time-to-max, not recurring averages.",
                 "chestsAlt": "Ore Chest",
                 "chestsAvgLabel": "Combined Chest Average (TH {th})",
                 "chestsInfo": "Includes {shiny} Shiny, {glowy} Glowy, and {starry} Starry Ore Chests scaled to TH {th}.",
                 "chestsPopoverBody": "Both free and paid tracks grant {shiny} Shiny, {glowy} Glowy, and {starry} Starry Ore Chests. Drop amounts scale with your Town Hall level and use average drops in calculations.",
                 "chestsPopoverTitle": "Craft Event Ore Chests",
                 "help": "The Craft Pass is a seasonal event pass introducing debut Legendary equipment. Free tracks include 4,000 Shiny, 150 Glowy, and 32 Starry Ore plus Town Hall-scaled Ore Chests (3 Shiny, 3 Glowy, 2 Starry). Purchasing the pass adds +14,500 Shiny, +750 Glowy, and +145 Starry Ore and automatically unlocks and pre-levels eligible unowned Legendary equipment to Level 15.",
-                "oneTimeNote": "One-time event. Excluded from long-term averages until a fixed schedule is confirmed.",
+                "inactiveNote": "No upcoming Craft Pass scheduled (last: {last}). Ore amounts and toggle remain available for planning.",
+                "oneTimeNote": "One-time event. Excluded from recurring averages.",
+                "oreSavedLabel": "Ore Saved",
                 "perChestRangeLabel": "TH-Scaled Range per Chest",
                 "prelevelBadge": "Level {level}",
                 "prelevelInfo": "Purchasing unlocks eligible unowned Legendary equipment at Level {level}.",
-                "prelevelOreValueLabel": "Ore Saved (Level {level})",
                 "prelevelPopoverBody": "Purchasing the Craft Pass unlocks the debut Legendary equipment at Level {level}, saving the upgrade ores below. If you already started upgrading it, any ores spent up to Level {level} are refunded even beyond storage capacity.",
                 "prelevelPopoverTitle": "Legendary Pre-Level",
-                "title": "Craft Pass"
+                "title": "Craft Pass",
+                "upcomingNote": "Next: {range}. Included in time-to-max, not recurring averages."
             },
             "cwl": {
                 "currentCwlHits": "Current CWL | {count} Hits",

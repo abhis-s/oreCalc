@@ -8,7 +8,7 @@ import { calculateRequiredOres } from './oreCalculator.js';
 import { calculateRemainingTime } from './timeCalculator.js';
 
 import { calculateClanWarIncome } from '../domain/income/clanWarIncome.js';
-import { calculateCraftPassIncome } from '../domain/income/craftPassIncome.js';
+import { calculateCraftPassForecastAdjustment, calculateCraftPassIncome } from '../domain/income/craftPassIncome.js';
 import { calculateCwlIncome } from '../domain/income/cwlIncome.js';
 import { calculateEventPassIncome } from '../domain/income/eventPassIncome.js';
 import { calculateEventTraderIncome } from '../domain/income/eventTraderIncome.js';
@@ -42,9 +42,28 @@ export function recalculateAll(state) {
     if (!state.planner) state.planner = ensureDefaultPlayer().planner;
     if (!state.uiSettings) state.uiSettings = ensureDefaultState().uiSettings;
 
+    const eventPassIncome = calculateEventPassIncome(state.income?.eventPass);
+    const eventTraderIncome = calculateEventTraderIncome(state.income?.eventTrader, eventPassIncome?.availableMedals);
+    const craftPassIncome = calculateCraftPassIncome(
+        state.income?.craftPass,
+        Number(state.playerProfile?.townHallLevel) || MAX_TOWN_HALL
+    );
+    const craftPassForecastAdjustment = calculateCraftPassForecastAdjustment({
+        craftPassIncome,
+        eventPassIncome,
+        eventTraderIncome
+    });
+
     const heroJourneyUpcomingOres = calculateHeroJourneyUpcomingOres(state);
     state.derived.heroJourneyUpcomingOres = heroJourneyUpcomingOres;
-    state.derived.requiredOres = calculateRequiredOres(state.heroes, state.storedOres, state.planner, heroJourneyUpcomingOres);
+    state.derived.craftPassForecastAdjustment = craftPassForecastAdjustment;
+    state.derived.requiredOres = calculateRequiredOres(
+        state.heroes,
+        state.storedOres,
+        state.planner,
+        heroJourneyUpcomingOres,
+        craftPassForecastAdjustment
+    );
 
     const isEquipmentMaxed = isTrackedEquipmentMaxed(state.heroes, state.planner);
     state.derived.isEquipmentMaxed = isEquipmentMaxed;
@@ -62,9 +81,6 @@ export function recalculateAll(state) {
     if (isEquipmentMaxed && activeGoal.isGoalActive) {
         state.derived.requiredOres = activeGoal.storageFillRemainingOres || activeGoal.remainingOres;
     }
-
-    const eventPassIncome = calculateEventPassIncome(state.income?.eventPass);
-    const eventTraderIncome = calculateEventTraderIncome(state.income?.eventTrader, eventPassIncome?.availableMedals);
 
     const supercellEventsState = state.income?.supercellEvents || { worldChampionship: false };
     const activeTag = state.savedPlayerTags?.[0] || 'DEFAULT0';
@@ -87,10 +103,7 @@ export function recalculateAll(state) {
         gemTrader: calculateGemTraderIncome(state.income?.gems),
         eventPass: eventPassIncome,
         eventTrader: eventTraderIncome,
-        craftPass: calculateCraftPassIncome(
-            state.income?.craftPass,
-            Number(state.playerProfile?.townHallLevel) || MAX_TOWN_HALL
-        ),
+        craftPass: craftPassIncome,
         shopOffers: calculateShopOfferIncome(state.income?.shopOffers, globalPricing),
     };
 

@@ -105,7 +105,7 @@ export function renderApp(state) {
         renderEventPassIncomeTabDisplay(eventPassIncome);
 
         const craftPassIncome = incomeSources.craftPass || {};
-        renderCraftPassIncomeTabDisplay(craftPassIncome, state.playerProfile);
+        renderCraftPassIncomeTabDisplay(craftPassIncome, state.playerProfile, state.uiSettings?.language);
 
         const eventTraderIncome = incomeSources.eventTrader || {};
         renderEventTraderIncomeTabDisplay(eventTraderIncome);

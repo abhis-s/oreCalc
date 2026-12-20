@@ -1,4 +1,4 @@
-import { EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED, getEquipmentUpgradeCost } from '../../data/equipmentCommonData.js';
+import { EQUIPMENT_RECOMMENDATIONS_LAST_UPDATED } from '../../data/equipmentCommonData.js';
 import { CRAFT_PASS_PRELEVEL, craftPassData } from '../../data/incomeSources/craftPass.js';
 import { townHallStarBonusData } from '../../data/incomeSources/starBonus.js';
 import { getSupercellEventUrl } from '../../data/languagesData.js';
@@ -7,7 +7,7 @@ import { translate } from '../../i18n/translator.js';
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { state } from '../../core/state.js';
-import { getCraftPassChestReward } from '../../domain/income/craftPassIncome.js';
+import { getCraftPassChestReward, getCraftPassPrelevelSavedOres } from '../../domain/income/craftPassIncome.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 
 import { getAddPlayerHelpContent, hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
@@ -172,16 +172,10 @@ function getCraftPassChestsPopoverContent() {
 }
 
 function getCraftPassPrelevelPopoverContent() {
-    const savedOres = { shiny: 0, glowy: 0, starry: 0 };
-    for (let lvl = 2; lvl <= CRAFT_PASS_PRELEVEL; lvl++) {
-        const step = getEquipmentUpgradeCost(lvl, 'legendary', 'modern');
-        savedOres.shiny += step.shiny || 0;
-        savedOres.glowy += step.glowy || 0;
-        savedOres.starry += step.starry || 0;
-    }
+    const savedOres = getCraftPassPrelevelSavedOres(true);
 
     const header = `
-        <clashcalc-assets-image src="/assets/equipment/barbarian_king/BK_blizzard_axe.png" alt="${translate('entities.equipment.blizzardAxe')}" class="popover-img" width="22" height="22"></clashcalc-assets-image>
+        <clashcalc-assets-image src="/assets/resources/craftPass.png" alt="${translate('views.income.craftPass.title')}" class="popover-img" width="22" height="22"></clashcalc-assets-image>
         <div class="popover-title-group">
             <div class="popover-title">${translate('views.income.craftPass.prelevelPopoverTitle')}</div>
             <div class="popover-badge">${translate('views.income.craftPass.prelevelBadge', { level: CRAFT_PASS_PRELEVEL })}</div>
@@ -189,7 +183,7 @@ function getCraftPassPrelevelPopoverContent() {
     `;
 
     const savedSection = renderPopoverChestBreakdown(
-        translate('views.income.craftPass.prelevelOreValueLabel', { level: CRAFT_PASS_PRELEVEL }),
+        `${translate('views.income.craftPass.oreSavedLabel')} (${translate('views.income.craftPass.prelevelBadge', { level: CRAFT_PASS_PRELEVEL })})`,
         [
             { ore: 'shiny', altKey: 'entities.ores.shiny', text: formatNumber(savedOres.shiny) },
             { ore: 'glowy', altKey: 'entities.ores.glowy', text: formatNumber(savedOres.glowy) },

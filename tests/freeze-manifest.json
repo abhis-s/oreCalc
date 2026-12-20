@@ -82,6 +82,7 @@
     "tests/domain/calendarDayIncome.test.js": "eadf92fc1658f416a7c0b18e4561dadf26c319328ebfeddbac110a0aaf023745",
     "tests/domain/comboPartitioning.test.js": "1825aba06b847ca1c9820d419e601dfebbd0d32206d570cc705251a61e5a8c60",
     "tests/domain/comingSoonEquipmentDomain.test.js": "ff5916b31df242fcd021a4cfce2f152b12af8beee2ed4b1789c066b04f4edd49",
+    "tests/domain/craftPassForecast.test.js": "48c8051dc77d8163e97dabd93afb400becb2cbecb548a7c9cad72aee4999e13d",
     "tests/domain/craftPassIncome.test.js": "787a5969de891ef911a82cb29552cba5a9c2f0dd12bcdbdd655e4652090820cb",
     "tests/domain/craftPassPrelevelDomain.test.js": "2a5944c0546515ef43100a503d37575fc3248b4ae662afa8040e788dac55698c",
     "tests/domain/cwlIncome.test.js": "5961e72a2ae8c36755c2b91489ebd39404f3e2c93ac12cc0bdbd35dff359fe8c",
