@@ -234,11 +234,11 @@ export function closeModalAnimated(modalOrId, callback) {
         }
         const visibleModals = document.querySelectorAll('.modal.show, dialog.modal[open]');
         if (visibleModals.length === 0) {
-            const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
-            overlays.forEach(o => {
-                o.classList.remove('show', 'active', 'closing');
-                o.style.opacity = '';
-            });
+            const overlay = document.getElementById('overlay');
+            if (overlay) {
+                overlay.classList.remove('show', 'active', 'closing');
+                overlay.style.opacity = '';
+            }
         }
         handleModalStateChange(modal, false);
         invokeCallbackAfterHistorySettle(callback);
@@ -287,11 +287,11 @@ export function closeModalAnimated(modalOrId, callback) {
         if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
             const visibleModals = document.querySelectorAll('.modal.show, .dialog-overlay.show, dialog.modal[open], dialog.navigation-drawer[open]');
             if (visibleModals.length === 0) {
-                const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
-                overlays.forEach(o => {
-                    o.classList.remove('show', 'active', 'closing');
-                    o.style.opacity = '';
-                });
+                const overlayEl = document.getElementById('overlay');
+                if (overlayEl) {
+                    overlayEl.classList.remove('show', 'active', 'closing');
+                    overlayEl.style.opacity = '';
+                }
             }
         }
         handleModalStateChange(modal, false);
@@ -649,11 +649,11 @@ function handleModalStateChange(element, isOpen, options = {}) {
             if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
                 const visibleModals = document.querySelectorAll('.modal.show, .dialog-overlay.show, dialog.modal[open], dialog.navigation-drawer[open]');
                 if (visibleModals.length === 0) {
-                    const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
-                    overlays.forEach(overlay => {
+                    const overlay = document.getElementById('overlay');
+                    if (overlay) {
                         overlay.classList.remove('show', 'active');
                         overlay.style.opacity = '';
-                    });
+                    }
                 }
             }
 
@@ -810,11 +810,11 @@ export function closeAllModals(options = {}) {
         modalStack = [];
 
         if (!keptAnimatedDrawerOverlay) {
-            const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
-            overlays.forEach(overlay => {
+            const overlay = document.getElementById('overlay');
+            if (overlay) {
                 overlay.classList.remove('show', 'active', 'closing');
                 overlay.style.opacity = '';
-            });
+            }
         }
         document.body.classList.remove('open-drawer', 'open-fab');
     } finally {

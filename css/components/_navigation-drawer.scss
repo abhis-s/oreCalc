@@ -254,32 +254,6 @@ dialog.navigation-drawer,
                 fill: var(--accent-primary);
             }
         }
-
-        &--soon {
-            opacity: 0.45;
-            cursor: not-allowed;
-            pointer-events: none;
-
-            &:hover {
-                background: transparent;
-                color: $text-secondary;
-            }
-        }
-    }
-
-    &__dock-badge-soon {
-        position: absolute;
-        top: -3px;
-        right: 2px;
-        font-size: 8px;
-        font-weight: $font-weight-extrabold;
-        padding: 1px $spacing-xs;
-        border-radius: $shape-corner-xs;
-        background-color: $bg-surface-tertiary;
-        color: $text-primary;
-        text-transform: uppercase;
-        letter-spacing: 0.2px;
-        line-height: 1.1;
     }
 
 }

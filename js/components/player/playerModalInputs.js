@@ -46,10 +46,11 @@ function handlePlayerModalKeydown(event) {
 }
 
 /**
- * Programmatically switches to the Home tab if tab navigation exists in current DOM.
+ * Programmatically switches to the OreCalc Home tab when active on the ore-calculator route.
  */
-function navigateToHomeTab() {
-    if (typeof document === 'undefined') return;
+function navigateToOreCalcHomeTab() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (resolveAppRoute(window.location?.pathname) !== 'ore-calculator') return;
     const homeTabButton = /** @type {HTMLElement | null} */ (
         document.querySelector('.app-header__tab[data-tab="home"], .tab-button[data-tab="home"], .nav-button[data-tab="home"]')
     );
@@ -170,7 +171,7 @@ export function initializePlayerModal(scope = null) {
                     if (result.success) {
                         syncUrlTagIfSupported(result.cleanTag || cleanedTag);
                         renderPlayerModal(false, '', '', false);
-                        navigateToHomeTab();
+                        navigateToOreCalcHomeTab();
                         document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
                         if (result.isMaintenanceFallback) {
                             showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
@@ -223,7 +224,7 @@ export function initializePlayerModal(scope = null) {
                     syncUrlTagIfSupported(loadResult.cleanTag || tag);
                     setForcedVerification(false);
                     renderPlayerModal(false, '', '', false);
-                    navigateToHomeTab();
+                    navigateToOreCalcHomeTab();
                     document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
                     await checkAndPromptCloudSync();
                 } else {

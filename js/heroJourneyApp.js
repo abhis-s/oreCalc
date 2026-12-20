@@ -306,7 +306,7 @@ function renderUI() {
         expandTableBtn.setAttribute('title', translatedTitle);
         expandTableBtn.setAttribute('aria-label', translatedTitle);
     }
-    updateHeroJourneyDrawer('track');
+    updateHeroJourneyDrawer(activeHjDrawerView);
 }
 
 /**
@@ -543,20 +543,22 @@ async function init(scope) {
 
 /** @type {ReturnType<typeof bindStandaloneNavigationDrawer>} */
 let hjDrawerInstance = null;
+let activeHjDrawerView = 'track';
 
 /**
  * Updates modular Option 2 Navigation Drawer content on the Hero Journey page.
- * @param {string} [activeView='track']
+ * @param {string} [activeView]
  */
-function updateHeroJourneyDrawer(activeView = 'track') {
+function updateHeroJourneyDrawer(activeView = activeHjDrawerView) {
     if (!isMounted) return;
+    activeHjDrawerView = activeView || 'track';
     const rawTag = hjState.activeTag || new URLSearchParams(window.location.search).get('tag') || '';
     const cleanTag = normalizePlayerTag(rawTag);
     const isRealPlayer = Boolean(cleanTag && cleanTag !== 'DEFAULT0');
 
     renderNavigationDrawerContent({
         activeTool: 'hero-journey',
-        activeView,
+        activeView: activeHjDrawerView,
         playerTag: cleanTag,
         subMenus: [
             {
@@ -564,9 +566,12 @@ function updateHeroJourneyDrawer(activeView = 'track') {
                 labelKey: 'nav.views.heroJourney.track',
                 icon: 'timeline',
                 onSelect: () => {
+                    activeHjDrawerView = 'track';
                     if (hjState.tableMaximized) {
                         hjState.tableMaximized = false;
                         renderUI();
+                    } else {
+                        updateHeroJourneyDrawer('track');
                     }
                     document.getElementById('hero-journey-track-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
@@ -576,12 +581,15 @@ function updateHeroJourneyDrawer(activeView = 'track') {
                 labelKey: 'views.landing.jumpTable',
                 icon: 'table-view',
                 onSelect: () => {
+                    activeHjDrawerView = 'table';
                     if (!hjState.showTable) {
                         hjState.showTable = true;
                         if (hjState.playerData) {
                             syncPlayerToStorage(hjState.playerData, hjState);
                         }
                         renderUI();
+                    } else {
+                        updateHeroJourneyDrawer('table');
                     }
                     document.getElementById('hero-journey-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }

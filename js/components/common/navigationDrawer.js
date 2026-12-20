@@ -18,6 +18,8 @@ const DRAWER_TRIGGER_COOLDOWN_MS = 400;
 
 /** @type {WeakMap<object, () => void>} */
 const boundDrawerCleanups = new WeakMap();
+/** @type {WeakMap<Element, () => void>} */
+const drawerOnCloseCallbacks = new WeakMap();
 
 /**
  * Initializes and binds a universal navigation drawer instance.
@@ -271,6 +273,7 @@ export function initNavigationDrawer(options = {}) {
         }
         if (drawer && boundDrawerCleanups.get(drawer) === destroy) {
             boundDrawerCleanups.delete(drawer);
+            drawerOnCloseCallbacks.delete(drawer);
         }
         if (button) {
             button.removeEventListener('click', onTriggerClick);
@@ -295,6 +298,11 @@ export function initNavigationDrawer(options = {}) {
     }
     if (drawer) {
         boundDrawerCleanups.set(drawer, destroy);
+        if (typeof options.onClose === 'function') {
+            drawerOnCloseCallbacks.set(drawer, options.onClose);
+        } else {
+            drawerOnCloseCallbacks.delete(drawer);
+        }
     }
 
     return {
@@ -374,5 +382,6 @@ export function closeDrawerInternal(drawer) {
     if (btn) {
         btn.setAttribute('aria-expanded', 'false');
     }
-    closeModalAnimated(drawer);
+    const onClose = drawerOnCloseCallbacks.get(drawer);
+    closeModalAnimated(drawer, onClose);
 }

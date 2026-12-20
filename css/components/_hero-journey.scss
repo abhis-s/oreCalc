@@ -1581,28 +1581,7 @@
 
         .hj-type-select {
             display: block !important;
-            background-color: $bg-surface-primary;
-            color: $text-primary;
-            border: 1px solid $border-primary;
-            border-radius: $shape-corner-full;
-            padding: 6px 28px 6px $spacing-md;
-            font-size: clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem);
-            font-weight: $font-weight-semibold;
-            outline: none;
-            text-align: left;
-            text-align-last: left;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-            transition: border-color $duration-fast $ease-smooth;
-            @include custom-select-chevron;
-
-            &:focus, &:hover {
-                border-color: $accent-primary;
-            }
-
-            option {
-                background-color: $bg-surface-secondary;
-                color: $text-primary;
-            }
+            @include hj-type-select-pill(6px, clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem), true);
         }
     }
 
@@ -1636,29 +1615,7 @@
 
         .hj-type-select {
             display: block !important;
-            background-color: $bg-surface-primary;
-            color: $text-primary;
-            border: 1px solid $border-primary;
-            border-radius: $shape-corner-full;
-            padding: 6px 28px 6px $spacing-md;
-            font-size: clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem);
-            font-weight: $font-weight-semibold;
-            cursor: pointer;
-            outline: none;
-            text-align: left;
-            text-align-last: left;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-            transition: border-color $duration-fast $ease-smooth;
-            @include custom-select-chevron;
-
-            &:focus, &:hover {
-                border-color: $accent-primary;
-            }
-
-            option {
-                background-color: $bg-surface-secondary;
-                color: $text-primary;
-            }
+            @include hj-type-select-pill(6px, clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem), true);
         }
     }
 
@@ -1754,27 +1711,7 @@
             box-sizing: border-box !important;
             text-align: left !important;
             text-align-last: left !important;
-            background-color: $bg-surface-primary;
-            color: $text-primary;
-            border: 1px solid $border-primary;
-            border-radius: $shape-corner-full;
-            padding: $spacing-sm 28px $spacing-sm $spacing-md;
-            font-size: clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem);
-            font-weight: $font-weight-semibold;
-            cursor: pointer;
-            outline: none;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-            transition: border-color $duration-fast $ease-smooth;
-            @include custom-select-chevron;
-
-            &:focus, &:hover {
-                border-color: $accent-primary;
-            }
-
-            option {
-                background-color: $bg-surface-secondary;
-                color: $text-primary;
-            }
+            @include hj-type-select-pill($spacing-sm, clamp(0.72rem, 0.5vw + 0.62rem, 0.78rem), true);
         }
     }
 

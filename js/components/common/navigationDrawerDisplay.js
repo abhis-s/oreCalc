@@ -23,6 +23,7 @@ import { getChangelogHtml } from '../../services/changelogService.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { dismissModalsForNavigation } from '../../utils/modalHistoryManager.js';
 import { resolveAppRoute } from '../../core/appShellNavigator.js';
+import { showAddPlayerModal } from '../player/playerModalInputs.js';
 
 const escapeHtml = escapeHTML;
 
@@ -58,7 +59,11 @@ function bindDrawerDelegatedEvents(drawer) {
                 if (addPlayerBtn) addPlayerBtn.click();
             } else {
                 const playerBtn = document.getElementById('player-dropdown-btn') || document.getElementById('player-dropdown-button');
-                if (playerBtn) playerBtn.click();
+                if (playerBtn) {
+                    playerBtn.click();
+                } else if (document.getElementById('add-player-modal')) {
+                    showAddPlayerModal();
+                }
             }
             return;
         }
@@ -175,6 +180,9 @@ function bindDrawerDelegatedEvents(drawer) {
                 activeDrawerOptions.onViewSelect(tabId, e);
             } else if (activeDrawerOptions?.activeTool === 'damage-calculator') {
                 const targetTabBtn = document.getElementById(`tab-btn-${tabId}`);
+                if (targetTabBtn) targetTabBtn.click();
+            } else if (activeDrawerOptions?.activeTool === 'ore-calculator') {
+                const targetTabBtn = /** @type {HTMLElement | null} */ (document.querySelector(`.app-header__tab[data-tab="${tabId}"], .bottom-nav-bar .nav-button[data-tab="${tabId}"]`));
                 if (targetTabBtn) targetTabBtn.click();
             }
             closeDrawerInternal(drawer);
@@ -302,38 +310,23 @@ export function renderNavigationDrawerContent(options = {}) {
                 iconActive: route.dockIconActive || route.brandIcon,
                 iconInactive: route.dockIconInactive || route.brandIcon,
                 label: (route.dockLabelKey ? translate(route.dockLabelKey) : '') || route.dockDefaultLabel || route.brandDefaultLabel,
-                isActive: activeTool === route.id,
-                isSoon: false
+                isActive: activeTool === route.id
             }));
 
         dockItems.forEach(item => {
-            if (item.isSoon) {
-                const soonBtn = document.createElement('div');
-                soonBtn.className = 'navigation-drawer__dock-btn navigation-drawer__dock-btn--soon';
-                soonBtn.setAttribute('aria-disabled', 'true');
-                soonBtn.setAttribute('tabindex', '-1');
-                soonBtn.dataset.tool = item.id;
-                soonBtn.innerHTML = `
-                    <span class="navigation-drawer__dock-badge-soon">${escapeHtml(translate('views.settings.badges.comingSoon') || 'Soon')}</span>
-                    <clashcalc-assets-svg name="${item.iconActive}"></clashcalc-assets-svg>
-                    <span>${escapeHtml(item.label)}</span>
-                `;
-                dockContainer.appendChild(soonBtn);
-            } else {
-                const btn = document.createElement('a');
-                btn.href = item.href || '#';
-                btn.className = `navigation-drawer__dock-btn ${item.isActive ? 'is-active' : ''}`;
-                btn.dataset.tool = item.id;
-                if (item.isActive) {
-                    btn.setAttribute('aria-current', 'page');
-                }
-                const iconName = item.isActive ? item.iconActive : item.iconInactive;
-                btn.innerHTML = `
-                    <clashcalc-assets-svg name="${iconName}"></clashcalc-assets-svg>
-                    <span>${escapeHtml(item.label)}</span>
-                `;
-                dockContainer.appendChild(btn);
+            const btn = document.createElement('a');
+            btn.href = item.href || '#';
+            btn.className = `navigation-drawer__dock-btn ${item.isActive ? 'is-active' : ''}`;
+            btn.dataset.tool = item.id;
+            if (item.isActive) {
+                btn.setAttribute('aria-current', 'page');
             }
+            const iconName = item.isActive ? item.iconActive : item.iconInactive;
+            btn.innerHTML = `
+                <clashcalc-assets-svg name="${iconName}"></clashcalc-assets-svg>
+                <span>${escapeHtml(item.label)}</span>
+            `;
+            dockContainer.appendChild(btn);
         });
     }
 

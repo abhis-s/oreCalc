@@ -43,10 +43,6 @@
                 .hj-type-buttons {
                     display: inline-flex;
                 }
-
-                .hj-type-select {
-                    display: none;
-                }
             }
         }
 
@@ -58,18 +54,7 @@
 
                 .hj-type-select {
                     display: block;
-                    background-color: $bg-surface-primary;
-                    color: $text-primary;
-                    border: 1px solid $border-primary;
-                    border-radius: $shape-corner-full;
-                    padding: 6px 28px 6px $spacing-md;
-                    font-size: $font-size-xs;
-                    font-weight: $font-weight-semibold;
-                    cursor: pointer;
-                    outline: none;
-                    text-align: left;
-                    text-align-last: left;
-                    @include custom-select-chevron;
+                    @include hj-type-select-pill;
                 }
             }
         }
@@ -123,20 +108,9 @@
                     width: 100%;
                     min-width: 0;
                     box-sizing: border-box;
-                    background-color: $bg-surface-primary;
-                    color: $text-primary;
-                    border: 1px solid $border-primary;
-                    border-radius: $shape-corner-full;
-                    padding: 6px 28px 6px $spacing-md;
-                    font-size: $font-size-xs;
-                    font-weight: $font-weight-semibold;
-                    cursor: pointer;
-                    outline: none;
-                    text-align: left;
-                    text-align-last: left;
                     text-overflow: ellipsis;
                     white-space: nowrap;
-                    @include custom-select-chevron;
+                    @include hj-type-select-pill;
                 }
             }
 
