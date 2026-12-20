@@ -43,6 +43,7 @@
         "restore": "Geri Yükle",
         "save": "Kaydet",
         "search": "Ara",
+        "sendMessage": "Send Message",
         "showInfo": "Bilgileri Göster",
         "showLess": "Daha Az Göster",
         "showMore": "Daha Fazla Göster",
@@ -153,6 +154,7 @@
         "version": "Sürüm"
     },
     "auth": {
+        "accessSuspendedReasonLabel": "Reason",
         "account": "Hesap",
         "accountAndDataManagement": "Hesap ve Veri Yönetimi",
         "accountCardDesc": "Köy ilerlemenizi tüm cihazlarda senkronize etmek ve korumak için giriş yapın.",
@@ -221,6 +223,7 @@
             "resetDefaults": "Tüm yerel hesaplamaları ve tercihleri varsayılanlara sıfırlar.",
             "resetTracked": "Tüm köy ilerlemesini ve hesaplamaları temizler."
         },
+        "fieldRequired": "Required field",
         "generatingPairingCode": "QR kodu oluşturuluyor...",
         "installPromptIos": "Yüklemek için tarayıcınızdaki Paylaş düğmesine dokunun ve 'Ana Ekrana Ekle'yi seçin.",
         "installPromptMacSafari": "Yüklemek için Safari'de Dosya > Dock'a Ekle'yi seçin.",
@@ -1058,6 +1061,7 @@
             "recommendationsLastUpdated": "Öneriler Son Güncelleme: {date}",
             "recRecommendedHelp": "Bu ekipman güçlüdür ve genel stratejiler veya ordu kompozisyonları için büyük değer sağlar.",
             "recUnreleasedHelp": "Bu ekipman henüz piyasaya sürülmedi. Seviye istatistikleri ve detayları, resmi yayınlanmadan önce değişebilir.",
+            "releaseMonthLabel": "Release Month",
             "reportInaccuracies": "Herhangi bir yanlışlık fark ederseniz, lütfen <a href=\"#\" class=\"theme-link open-inaccuracies-link\">buradan bildirin</a>.",
             "requiredTownHall": "Gerekli Belediye Binası",
             "selectHero": "Kahraman Seç",
@@ -1412,7 +1416,7 @@
                 "live": "CANLI",
                 "monthlyFinals": "Aylık Finaller",
                 "noSchedule": "Bu yılki Supercell Etkinliklerinin takvimi henüz resmi olarak açıklanmadı. Daha sonra tekrar kontrol edin!",
-                "officialSiteName": "Supercell Event",
+                "officialSiteName": "Supercell Etkinliği",
                 "tableDates": "TARİHLER",
                 "tableEvent": "Etkinlik",
                 "title": "Supercell Etkinlikleri",
@@ -1633,6 +1637,9 @@
                 "syncDisabledTitle": "Senkronizasyon Devre Dışı",
                 "tabEnterCode": "Senkronizasyon Kodu Gir",
                 "yourSyncCode": "Senkronizasyon Kodunuz"
+            },
+            "contact": {
+                "messageLabel": "Message *"
             },
             "feedback": {
                 "descLabel": "Geri Bildiriminiz *",
