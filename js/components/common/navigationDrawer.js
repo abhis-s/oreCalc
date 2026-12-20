@@ -1,3 +1,5 @@
+import { closeModalAnimated } from '../../utils/modalHistoryManager.js';
+
 const SWIPE_DISMISS_THRESHOLD = -60;
 const SWIPE_MAX_DRAG = -300;
 const SWIPE_LOCK_MIN_PX = 8;
@@ -62,6 +64,12 @@ export function initNavigationDrawer(options = {}) {
 
     const open = () => {
         if (!drawer) return;
+        const drawerWithTimer = /** @type {any} */ (drawer);
+        if (drawerWithTimer._closingTimer) {
+            clearTimeout(drawerWithTimer._closingTimer);
+            drawerWithTimer._closingTimer = null;
+        }
+        drawer.classList.remove('closing');
         drawer.classList.add('open');
         if (overlay) {
             overlay.classList.add('show');
@@ -91,26 +99,23 @@ export function initNavigationDrawer(options = {}) {
     };
 
     const close = () => {
-        if (!drawer) return;
-        drawer.classList.remove('open');
-        if (overlay) {
-            overlay.classList.remove('show');
-            overlay.classList.remove('closing');
-        }
+        if (!drawer || drawer.classList.contains('closing')) return;
         document.body?.classList.remove('open-drawer');
-
-        const dialog = /** @type {HTMLDialogElement} */ (drawer);
-        if (typeof dialog.close === 'function' && dialog.open) {
-            try { dialog.close(); } catch (e) {}
-        }
-
         if (button) {
             button.setAttribute('aria-expanded', 'false');
         }
-
-        if (typeof options.onClose === 'function') {
-            options.onClose();
+        if (overlay) {
+            overlay.classList.remove('show');
+            overlay.classList.add('closing');
         }
+        closeModalAnimated(drawer, () => {
+            if (overlay) {
+                overlay.classList.remove('closing');
+            }
+            if (typeof options.onClose === 'function') {
+                options.onClose();
+            }
+        });
     };
 
     const toggle = () => {
@@ -410,20 +415,11 @@ export function initNavigationDrawer(options = {}) {
  * @param {Element | null} drawer
  */
 export function closeDrawerInternal(drawer) {
-    if (!drawer) return;
-    drawer.classList.remove('open');
-    const overlay = drawer.parentElement?.querySelector('.navigation-drawer__overlay') || document.querySelector('.navigation-drawer__overlay');
-    if (overlay) {
-        overlay.classList.remove('show');
-        overlay.classList.remove('closing');
-    }
+    if (!drawer || drawer.classList.contains('closing')) return;
     document.body?.classList.remove('open-drawer');
-    const dialog = /** @type {HTMLDialogElement} */ (drawer);
-    if (typeof dialog.close === 'function' && dialog.open) {
-        try { dialog.close(); } catch (_) {}
-    }
     const btn = document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger');
     if (btn) {
         btn.setAttribute('aria-expanded', 'false');
     }
+    closeModalAnimated(drawer);
 }

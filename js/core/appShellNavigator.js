@@ -5,7 +5,7 @@
  * Tier 3: Core Routing & Lifecycle Engine.
  */
 
-import { isModalHistoryPopping, dismissModalsForNavigation } from '../utils/modalHistoryManager.js';
+import { isModalHistoryPopping, dismissModalsForNavigation, waitForPendingDrawerClose } from '../utils/modalHistoryManager.js';
 import { getRunningAppVersion } from '../utils/versionUtils.js';
 import { APP_ROUTES } from '../data/appRoutesData.js';
 import { findRouteByPath, registerLanguageUrlSyncHandler } from './languageRouter.js';
@@ -260,6 +260,7 @@ async function navigateTo(targetUrl, options = {}) {
         const newDoc = parser.parseFromString(html, 'text/html');
 
         await ensureStylesheets(newDoc);
+        await waitForPendingDrawerClose();
 
         let swapStarted = false;
         const performSwap = async () => {
@@ -490,7 +491,15 @@ export function initAppShellNavigator() {
             }
         }
 
-        const hadModal = dismissModalsForNavigation();
+        const drawerEl = fromDrawer ? document.getElementById('navigation-drawer') : null;
+        const isDrawerVisiblyOpen = Boolean(
+            drawerEl && (
+                /** @type {HTMLDialogElement} */ (drawerEl).open ||
+                drawerEl.classList?.contains('open') ||
+                drawerEl.classList?.contains('closing')
+            )
+        );
+        const hadModal = dismissModalsForNavigation({ animateDrawer: isDrawerVisiblyOpen });
         const replaceHistory = fromDrawer || hadModal || Boolean(window.history?.state?.modalStateId);
 
         void navigateTo(check.url.href, { isPopState: false, fromDrawer, replaceHistory });

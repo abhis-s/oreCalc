@@ -20,6 +20,44 @@ let isModalPopping = false;
 let suppressHistoryPop = false;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let suppressHistoryPopTimer = null;
+/** @type {Promise<void> | null} */
+let pendingDrawerClosePromise = null;
+
+/**
+ * Returns true when an element represents the navigation drawer.
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+function isNavigationDrawerElement(el) {
+    if (!el) return false;
+    return el.id === 'nav-drawer' ||
+        el.id === 'navigation-drawer' ||
+        Boolean(el.classList?.contains('nav-drawer')) ||
+        Boolean(el.classList?.contains('navigation-drawer'));
+}
+
+/**
+ * Returns true when the user has requested reduced motion.
+ * @returns {boolean}
+ */
+function prefersReducedMotion() {
+    return Boolean(
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+}
+
+/**
+ * Waits for an in-flight animated navigation drawer dismissal initiated for route navigation.
+ * Resolves immediately when no drawer close animation is pending.
+ * @returns {Promise<void>}
+ */
+export async function waitForPendingDrawerClose() {
+    if (pendingDrawerClosePromise) {
+        await pendingDrawerClosePromise;
+    }
+}
 
 function scheduleReleaseSuppressHistoryPop(delayMs) {
     if (suppressHistoryPopTimer !== null) {
@@ -208,10 +246,22 @@ export function closeModalAnimated(modalOrId, callback) {
     }
     if (modal.classList.contains('closing')) return;
 
-    modal.classList.add('closing');
-    const overlay = document.getElementById('overlay');
-    if (overlay && modal.classList.contains('modal')) {
-        overlay.classList.add('closing');
+    const isDrawer = isNavigationDrawerElement(modal);
+    const drawerOverlay = isDrawer && typeof document !== 'undefined'
+        ? document.querySelector('.navigation-drawer__overlay')
+        : null;
+
+    if (isDrawer) {
+        const hamburger = typeof document !== 'undefined'
+            ? document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger')
+            : null;
+        if (hamburger) {
+            hamburger.setAttribute('aria-expanded', 'false');
+        }
+        if (drawerOverlay) {
+            drawerOverlay.classList.remove('show');
+            drawerOverlay.classList.add('closing');
+        }
     }
 
     if (modal._closingTimer) {
@@ -219,7 +269,7 @@ export function closeModalAnimated(modalOrId, callback) {
         modal._closingTimer = null;
     }
 
-    modal._closingTimer = setTimeout(() => {
+    const finishClose = () => {
         modal._closingTimer = null;
         modal.classList.remove('show', 'active', 'open', 'closing');
         if (typeof modal.querySelectorAll === 'function') {
@@ -233,9 +283,12 @@ export function closeModalAnimated(modalOrId, callback) {
             } catch (err) {}
         }
 
-        if (modal.id === 'nav-drawer' || modal.id === 'navigation-drawer' || modal.classList.contains('nav-drawer') || modal.classList.contains('navigation-drawer')) {
+        if (isDrawer) {
             document.body?.classList?.remove('open-drawer');
             modal.style.transform = '';
+            if (drawerOverlay) {
+                drawerOverlay.classList.remove('show', 'active', 'closing');
+            }
         }
         if (modal.id === 'fab-menu' || modal.classList.contains('fab-menu')) {
             document.body?.classList?.remove('open-fab');
@@ -256,7 +309,20 @@ export function closeModalAnimated(modalOrId, callback) {
             modal.dispatchEvent(new CustomEvent('modalClosed', { bubbles: true }));
         }
         invokeCallbackAfterHistorySettle(callback);
-    }, MOTION_DURATION_EXIT_MS);
+    };
+
+    if (prefersReducedMotion()) {
+        finishClose();
+        return;
+    }
+
+    modal.classList.add('closing');
+    const overlay = document.getElementById('overlay');
+    if (overlay && modal.classList.contains('modal')) {
+        overlay.classList.add('closing');
+    }
+
+    modal._closingTimer = setTimeout(finishClose, MOTION_DURATION_EXIT_MS);
 }
 
 function closeTargetModal(item) {
@@ -469,6 +535,9 @@ function handleModalStateChange(element, isOpen, options = {}) {
             return;
         }
 
+        if (isNavigationDrawerElement(element)) {
+            pendingDrawerClosePromise = null;
+        }
         if (element._closingTimer) {
             clearTimeout(element._closingTimer);
             element._closingTimer = null;
@@ -566,7 +635,7 @@ function handleModalStateChange(element, isOpen, options = {}) {
             }
         }
     } else {
-        if (typeof element.close === 'function' && element.open) {
+        if (typeof element.close === 'function' && element.open && !element.classList?.contains('closing')) {
             try {
                 element.close();
             } catch (err) {}
@@ -620,9 +689,11 @@ function handleModalStateChange(element, isOpen, options = {}) {
 /**
  * Dismisses all active modals and drawers in preparation for a forward app shell navigation.
  * Closes dialogs, clears the modal stack, removes focus traps, and suppresses window.history.back().
+ * @param {{ animateDrawer?: boolean }} [options]
  * @returns {boolean} True if an active modal or drawer was dismissed.
  */
-export function dismissModalsForNavigation() {
+export function dismissModalsForNavigation(options = {}) {
+    const { animateDrawer = false } = options;
     const hasOpenDialogs = typeof document !== 'undefined' && Boolean(
         document.querySelector('.modal.show, dialog.modal[open], dialog.navigation-drawer[open], .navigation-drawer.open, #fab-menu.open')
     );
@@ -636,9 +707,9 @@ export function dismissModalsForNavigation() {
     isModalPopping = false;
 
     try {
-        closeAllModals();
+        closeAllModals({ animateDrawer });
     } finally {
-        scheduleReleaseSuppressHistoryPop(150);
+        scheduleReleaseSuppressHistoryPop(animateDrawer && !prefersReducedMotion() ? MOTION_DURATION_EXIT_MS + 100 : 150);
     }
 
     return true;
@@ -668,16 +739,51 @@ export function consumeModalHistoryForNavigation(currentHistoryState) {
 /**
  * Closes all open modal dialogs, drawers, and overlay backdrops unconditionally.
  * Synchronously removes top-layer pointer locks and resets modal navigation stack.
+ * @param {{ animateDrawer?: boolean }} [options]
  */
-export function closeAllModals() {
+export function closeAllModals(options = {}) {
+    const { animateDrawer = false } = options;
+    const shouldAnimateDrawer = animateDrawer && !prefersReducedMotion();
+    let keptAnimatedDrawerOverlay = false;
+
     suppressHistoryPop = true;
     try {
         const candidateModals = document.querySelectorAll('dialog, .modal, .dialog-overlay, .nav-drawer, .navigation-drawer, #fab-menu');
         candidateModals.forEach(modal => {
+            const isDrawer = isNavigationDrawerElement(modal);
             const isOpen = modal.classList.contains('show') ||
                            modal.classList.contains('open') ||
                            modal.classList.contains('active') ||
                            Boolean(modal.open);
+            const isClosingDrawer = isDrawer && modal.classList.contains('closing');
+            if (isDrawer && shouldAnimateDrawer && (isOpen || isClosingDrawer)) {
+                keptAnimatedDrawerOverlay = true;
+                document.body?.classList?.remove('open-drawer');
+                const hamburger = typeof document !== 'undefined'
+                    ? document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger')
+                    : null;
+                if (hamburger) {
+                    hamburger.setAttribute('aria-expanded', 'false');
+                }
+                if (isClosingDrawer) {
+                    if (!pendingDrawerClosePromise) {
+                        pendingDrawerClosePromise = new Promise((resolve) => {
+                            setTimeout(() => {
+                                pendingDrawerClosePromise = null;
+                                resolve(undefined);
+                            }, MOTION_DURATION_EXIT_MS);
+                        });
+                    }
+                } else {
+                    pendingDrawerClosePromise = new Promise((resolve) => {
+                        closeModalAnimated(modal, () => {
+                            pendingDrawerClosePromise = null;
+                            resolve(undefined);
+                        });
+                    });
+                }
+                return;
+            }
             if (isOpen) {
                 modal.classList.remove('show', 'active', 'open', 'closing');
                 if (typeof modal.close === 'function' && modal.open) {
@@ -685,7 +791,7 @@ export function closeAllModals() {
                         modal.close();
                     } catch (err) {}
                 }
-                if (modal.id === 'nav-drawer' || modal.id === 'navigation-drawer' || modal.classList.contains('nav-drawer') || modal.classList.contains('navigation-drawer')) {
+                if (isDrawer) {
                     document.body.classList.remove('open-drawer');
                     modal.style.transform = '';
                 }
@@ -703,13 +809,15 @@ export function closeAllModals() {
         });
         modalStack = [];
 
-        const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
-        overlays.forEach(overlay => {
-            overlay.classList.remove('show', 'active', 'closing');
-            overlay.style.opacity = '';
-        });
+        if (!keptAnimatedDrawerOverlay) {
+            const overlays = document.querySelectorAll('#overlay, #nav-drawer-overlay, .modal-overlay, .dialog-overlay');
+            overlays.forEach(overlay => {
+                overlay.classList.remove('show', 'active', 'closing');
+                overlay.style.opacity = '';
+            });
+        }
         document.body.classList.remove('open-drawer', 'open-fab');
     } finally {
-        scheduleReleaseSuppressHistoryPop(100);
+        scheduleReleaseSuppressHistoryPop(shouldAnimateDrawer ? MOTION_DURATION_EXIT_MS + 100 : 100);
     }
 }
