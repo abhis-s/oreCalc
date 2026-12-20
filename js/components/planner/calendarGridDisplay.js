@@ -253,20 +253,44 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
 
             const uniqueMilestones = [];
             const milestoneMap = new Map();
+            const milestoneOrder = [];
 
             milestones.forEach(item => {
                 const key = `${item.heroName || ''}||${item.name || ''}`;
                 const existing = milestoneMap.get(key);
-                if (!existing || item.targetLevel > existing.targetLevel) {
-                    milestoneMap.set(key, item);
+                const itemOres = item.requiredOres || { shiny: 0, glowy: 0, starry: 0 };
+                if (!existing) {
+                    milestoneOrder.push(key);
+                    milestoneMap.set(key, {
+                        ...item,
+                        requiredOres: item.requiredOres
+                            ? {
+                                shiny: Number(itemOres.shiny) || 0,
+                                glowy: Number(itemOres.glowy) || 0,
+                                starry: Number(itemOres.starry) || 0
+                            }
+                            : undefined
+                    });
+                } else {
+                    const combinedOres = (existing.requiredOres || item.requiredOres)
+                        ? {
+                            shiny: (Number(existing.requiredOres?.shiny) || 0) + (Number(itemOres.shiny) || 0),
+                            glowy: (Number(existing.requiredOres?.glowy) || 0) + (Number(itemOres.glowy) || 0),
+                            starry: (Number(existing.requiredOres?.starry) || 0) + (Number(itemOres.starry) || 0)
+                        }
+                        : undefined;
+                    const winner = item.targetLevel > existing.targetLevel ? item : existing;
+                    milestoneMap.set(key, {
+                        ...winner,
+                        requiredOres: combinedOres
+                    });
                 }
             });
 
-            milestones.forEach(item => {
-                const key = `${item.heroName || ''}||${item.name || ''}`;
-                const bestItem = milestoneMap.get(key);
-                if (bestItem && !uniqueMilestones.includes(bestItem)) {
-                    uniqueMilestones.push(bestItem);
+            milestoneOrder.forEach(key => {
+                const aggregated = milestoneMap.get(key);
+                if (aggregated) {
+                    uniqueMilestones.push(aggregated);
                 }
             });
 
