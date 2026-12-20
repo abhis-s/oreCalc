@@ -170,7 +170,6 @@ export function initSharedShellChrome(options = {}) {
  */
 export function bindStandaloneNavigationDrawer(onBeforeInit) {
     const drawerEl = document.getElementById('navigation-drawer');
-    const overlayEl = document.querySelector('.navigation-drawer__overlay');
     const buttonEl = document.getElementById('hamburger-btn') || document.getElementById('hamburger-button') || document.querySelector('.app-header__hamburger, .hamburger');
     const closeEl = drawerEl?.querySelector('.navigation-drawer__close') || null;
 
@@ -180,7 +179,6 @@ export function bindStandaloneNavigationDrawer(onBeforeInit) {
 
     const instance = initNavigationDrawer({
         drawerEl,
-        overlayEl,
         buttonEl,
         closeEl,
         onItemClick: () => {

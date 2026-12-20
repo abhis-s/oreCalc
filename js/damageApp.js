@@ -171,6 +171,9 @@ function initializePlayerProfile() {
     if (targetProfile) {
         const cleanTag = normalizePlayerTag(targetProfile.cleanTag || targetProfile.tag);
         if (cleanTag) {
+            if (urlTag && savedProfiles.some(p => p.cleanTag === cleanTag)) {
+                setActivePlayerTag(cleanTag);
+            }
             damageCalcState.activeTag = cleanTag;
             syncPlayerTagToUrl(cleanTag);
             hadCachedData = Boolean(targetProfile.cachedData || targetProfile.name);

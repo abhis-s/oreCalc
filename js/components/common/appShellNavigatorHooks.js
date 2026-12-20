@@ -5,6 +5,7 @@
  */
 
 import { registerNavigatorUiHooks } from '../../core/appShellNavigator.js';
+import { getSavedProfiles } from '../../core/playerStorage.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
 import { renderNavigationDrawerContent } from './navigationDrawerDisplay.js';
 import { syncActiveFooterLinks } from './appFooter.js';
@@ -27,7 +28,18 @@ export function setupNavigatorUiHooks() {
             showRouteTransitionLoader(mainEl);
         },
         onUpdateDrawer: ({ activeTool }) => {
-            renderNavigationDrawerContent({ activeTool });
+            const activeProfile = getSavedProfiles()[0] || null;
+            renderNavigationDrawerContent({
+                activeTool,
+                playerTag: activeProfile?.cleanTag || '',
+                profileData: activeProfile ? {
+                    name: activeProfile.name,
+                    tag: activeProfile.tag,
+                    townHallLevel: activeProfile.townHallLevel,
+                    trophies: activeProfile.trophies,
+                    cachedData: activeProfile.cachedData
+                } : null
+            });
         },
         onCloseDrawer: (drawerEl) => {
             closeDrawerInternal(drawerEl);

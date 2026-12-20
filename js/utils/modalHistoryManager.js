@@ -247,9 +247,6 @@ export function closeModalAnimated(modalOrId, callback) {
     if (modal.classList.contains('closing')) return;
 
     const isDrawer = isNavigationDrawerElement(modal);
-    const drawerOverlay = isDrawer && typeof document !== 'undefined'
-        ? document.querySelector('.navigation-drawer__overlay')
-        : null;
 
     if (isDrawer) {
         const hamburger = typeof document !== 'undefined'
@@ -257,10 +254,6 @@ export function closeModalAnimated(modalOrId, callback) {
             : null;
         if (hamburger) {
             hamburger.setAttribute('aria-expanded', 'false');
-        }
-        if (drawerOverlay) {
-            drawerOverlay.classList.remove('show');
-            drawerOverlay.classList.add('closing');
         }
     }
 
@@ -286,9 +279,6 @@ export function closeModalAnimated(modalOrId, callback) {
         if (isDrawer) {
             document.body?.classList?.remove('open-drawer');
             modal.style.transform = '';
-            if (drawerOverlay) {
-                drawerOverlay.classList.remove('show', 'active', 'closing');
-            }
         }
         if (modal.id === 'fab-menu' || modal.classList.contains('fab-menu')) {
             document.body?.classList?.remove('open-fab');
@@ -785,6 +775,10 @@ export function closeAllModals(options = {}) {
                 return;
             }
             if (isOpen) {
+                if (modal._closingTimer) {
+                    clearTimeout(modal._closingTimer);
+                    modal._closingTimer = null;
+                }
                 modal.classList.remove('show', 'active', 'open', 'closing');
                 if (typeof modal.close === 'function' && modal.open) {
                     try {
@@ -794,6 +788,12 @@ export function closeAllModals(options = {}) {
                 if (isDrawer) {
                     document.body.classList.remove('open-drawer');
                     modal.style.transform = '';
+                    const hamburger = typeof document !== 'undefined'
+                        ? document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger')
+                        : null;
+                    if (hamburger) {
+                        hamburger.setAttribute('aria-expanded', 'false');
+                    }
                 }
                 if (modal.id === 'fab-menu' || modal.classList.contains('fab-menu')) {
                     document.body.classList.remove('open-fab');

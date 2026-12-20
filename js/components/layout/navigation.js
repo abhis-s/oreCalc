@@ -15,10 +15,8 @@ function closeNavigationDrawer() {
         return;
     }
     const drawer = dom.drawer?.drawer;
-    const overlay = dom.drawer?.overlay;
     if (!drawer) return;
     drawer.classList.remove('open');
-    if (overlay) overlay.classList.remove('show');
     document.body?.classList.remove('open-drawer');
     if (typeof drawer.close === 'function' && drawer.open) {
         try { drawer.close(); } catch (e) {}
@@ -57,7 +55,6 @@ export function initializeNavigation() {
     }
 
     const drawerEl = dom.drawer?.drawer || document.getElementById('navigation-drawer') || document.querySelector('.navigation-drawer');
-    const overlayEl = dom.drawer?.overlay || document.querySelector('.navigation-drawer__overlay');
     const buttonEl = dom.drawer?.button || document.getElementById('hamburger-btn') || document.getElementById('hamburger-button') || document.querySelector('.app-header__hamburger, .hamburger');
     const closeEl = dom.drawer?.close || drawerEl?.querySelector('.navigation-drawer__close') || null;
 
@@ -71,7 +68,6 @@ export function initializeNavigation() {
 
     drawerInstance = initNavigationDrawer({
         drawerEl,
-        overlayEl,
         buttonEl,
         closeEl,
         subtitle: translate('app.title') || 'Ore Calculator',

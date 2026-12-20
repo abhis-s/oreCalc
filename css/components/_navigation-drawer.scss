@@ -92,30 +92,6 @@ dialog.navigation-drawer,
         }
     }
 
-    &__overlay {
-        touch-action: none;
-        overscroll-behavior: contain;
-        @extend %full-screen-overlay;
-        background-color: $bg-overlay;
-        z-index: #{$z-index-drawer - 1};
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        isolation: isolate;
-        transform: translateZ(0);
-        transition: opacity $duration-moderate $ease-smooth,
-                    visibility $duration-moderate $ease-smooth;
-
-        &.show {
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-        }
-
-        &.closing {
-            pointer-events: none;
-        }
-    }
-
     &__content {
         flex: 1;
         min-height: 0;

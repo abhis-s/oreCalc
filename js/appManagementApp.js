@@ -4,7 +4,9 @@
  */
 
 import { renderNavigationDrawerContent } from './components/common/navigationDrawerDisplay.js';
-import { getSavedProfiles } from './core/playerStorage.js';
+import { showAddPlayerModal } from './components/player/playerModalInputs.js';
+import { buildLocalizedRouteHref, getLanguageFromPath } from './core/languageRouter.js';
+import { getSavedProfiles, setActivePlayerTag } from './core/playerStorage.js';
 import {
     bootstrapShellLanguageAndStorage,
     finalizeRouteMount,
@@ -50,7 +52,12 @@ function renderDrawer() {
             townHallLevel: activeProfile.townHallLevel,
             trophies: activeProfile.trophies,
             cachedData: activeProfile.cachedData
-        } : null
+        } : null,
+        onAccountSwitch: (targetTag) => {
+            setActivePlayerTag(targetTag);
+            window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+        },
+        onGuestLoad: () => showAddPlayerModal()
     });
 }
 

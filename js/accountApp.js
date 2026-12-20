@@ -4,10 +4,10 @@
  */
 
 import { renderNavigationDrawerContent } from './components/common/navigationDrawerDisplay.js';
-import { getLanguageFromPath } from './core/languageRouter.js';
+import { buildLocalizedRouteHref, getLanguageFromPath } from './core/languageRouter.js';
 import { initializeState, state } from './core/state.js';
 import { handleStateUpdate } from './core/stateManager.js';
-import { getSavedProfiles } from './core/playerStorage.js';
+import { getSavedProfiles, setActivePlayerTag } from './core/playerStorage.js';
 import { saveState } from './core/localStorageManager.js';
 import { cleanupOrphanedPlayerPartitions } from './core/stateCleanup.js';
 import {
@@ -26,6 +26,7 @@ import { renderAccountPageShell } from './components/account/accountPageDisplay.
 import { initAccountPageInputs, refreshInlinePasskeys } from './components/account/accountPageInputs.js';
 import { loadAndRenderSessions } from './components/account/accountPageSessions.js';
 import { openAuthModal } from './components/auth/authModalInputs.js';
+import { showAddPlayerModal } from './components/player/playerModalInputs.js';
 import './utils/imageManager.js';
 import './utils/svgManager.js';
 import './console.js';
@@ -53,7 +54,12 @@ function renderDrawer() {
             townHallLevel: activeProfile.townHallLevel,
             trophies: activeProfile.trophies,
             cachedData: activeProfile.cachedData
-        } : null
+        } : null,
+        onAccountSwitch: (targetTag) => {
+            setActivePlayerTag(targetTag);
+            window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+        },
+        onGuestLoad: () => showAddPlayerModal()
     });
 }
 

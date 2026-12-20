@@ -12,7 +12,6 @@ export function getNavigationDOMElements() {
         drawer: {
             button: document.getElementById('hamburger-btn') || document.getElementById('hamburger-button') || document.querySelector('.app-header__hamburger, .hamburger'),
             drawer: document.querySelector('.navigation-drawer'),
-            overlay: document.querySelector('.navigation-drawer__overlay'),
             close: document.querySelector('.navigation-drawer__close'),
             tabs: document.querySelectorAll('.navigation-drawer__tab'),
         },

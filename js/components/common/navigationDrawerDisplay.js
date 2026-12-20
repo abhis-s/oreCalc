@@ -8,7 +8,8 @@ import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { APP_ROUTES } from '../../data/appRoutesData.js';
 import { getLanguageFromPath, findRouteById, buildLocalizedRouteHref } from '../../core/languageRouter.js';
 import { navigationRegistry } from '../../data/navigationRegistry.js';
-import { getSavedProfiles } from '../../core/playerStorage.js';
+import { getSavedProfiles, setActivePlayerTag } from '../../core/playerStorage.js';
+import { normalizePlayerTag } from '../../core/storageKeys.js';
 import { resolvePlayerSummaryStats } from '../../core/playerSummaryResolver.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
@@ -53,8 +54,8 @@ function bindDrawerDelegatedEvents(drawer) {
                 searchSection?.scrollIntoView({ behavior: 'smooth' });
                 searchInput?.focus();
             } else if (activeTool === 'hero-journey') {
-                const searchInput = document.getElementById('hj-search-input');
-                searchInput?.focus();
+                const addPlayerBtn = document.getElementById('add-player-btn') || document.getElementById('add-player-button');
+                if (addPlayerBtn) addPlayerBtn.click();
             } else {
                 const playerBtn = document.getElementById('player-dropdown-btn') || document.getElementById('player-dropdown-button');
                 if (playerBtn) playerBtn.click();
@@ -92,15 +93,25 @@ function bindDrawerDelegatedEvents(drawer) {
                 return;
             }
 
+            const activeTool = activeDrawerOptions?.activeTool;
+            const routeDescriptor = activeTool ? findRouteById(activeTool) : null;
             if (typeof activeDrawerOptions?.onAccountSwitch === 'function') {
-                closeDrawerInternal(drawer);
+                if (routeDescriptor && !routeDescriptor.supportsTag && activeTool !== 'hub') {
+                    dismissModalsForNavigation();
+                } else {
+                    closeDrawerInternal(drawer);
+                }
                 activeDrawerOptions.onAccountSwitch(targetTag);
             } else {
                 dismissModalsForNavigation();
-                closeDrawerInternal(drawer);
-                const url = new URL(window.location.href);
-                url.searchParams.set('tag', targetTag);
-                window.location.href = url.toString();
+                if (routeDescriptor && !routeDescriptor.supportsTag) {
+                    setActivePlayerTag(targetTag);
+                    window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+                } else {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tag', targetTag);
+                    window.location.href = url.toString();
+                }
             }
             return;
         }
@@ -146,8 +157,13 @@ function bindDrawerDelegatedEvents(drawer) {
                 return;
             }
 
-            if (Array.isArray(activeDrawerOptions?.tabs)) {
-                const matched = activeDrawerOptions.tabs.find((/** @type {any} */ t) => t.id === tabId);
+            const menuItems = Array.isArray(activeDrawerOptions?.subMenus)
+                ? activeDrawerOptions.subMenus
+                : (Array.isArray(activeDrawerOptions?.views)
+                    ? activeDrawerOptions.views
+                    : activeDrawerOptions?.tabs);
+            if (Array.isArray(menuItems)) {
+                const matched = menuItems.find((/** @type {any} */ t) => t.id === tabId);
                 if (typeof matched?.onSelect === 'function') {
                     matched.onSelect(tabId, e);
                     closeDrawerInternal(drawer);
@@ -264,7 +280,7 @@ export function renderNavigationDrawerContent(options = {}) {
     let activeTool = currentRoute || options.activeTool || 'hub';
     const activeView = options.activeView || '';
     const currentLang = getLanguageFromPath() || 'en';
-    const cleanTag = options.playerTag ? options.playerTag.replace(/^#/, '').trim() : '';
+    const cleanTag = options.playerTag ? normalizePlayerTag(options.playerTag) : '';
 
     activeDrawerOptions = { ...options, activeTool, cleanTag };
     bindDrawerDelegatedEvents(drawer);

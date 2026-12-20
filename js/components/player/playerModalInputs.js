@@ -1,6 +1,7 @@
 import { translate } from '../../i18n/translator.js';
 
 import { resolveAppRoute } from '../../core/appShellNavigator.js';
+import { findRouteByPath } from '../../core/languageRouter.js';
 import { saveState } from '../../core/localStorageManager.js';
 import { removePlayerTag } from '../../core/playerStorage.js';
 import { state } from '../../core/state.js';
@@ -55,6 +56,14 @@ function navigateToHomeTab() {
     if (homeTabButton) {
         homeTabButton.click();
     }
+}
+
+function syncUrlTagIfSupported(tag) {
+    if (typeof window !== 'undefined' && window.location?.pathname) {
+        const route = findRouteByPath(window.location.pathname);
+        if (route && !route.supportsTag) return;
+    }
+    syncPlayerTagToUrl(tag);
 }
 
 async function checkAndPromptCloudSync() {
@@ -159,7 +168,7 @@ export function initializePlayerModal(scope = null) {
                     const result = await loadAndProcessPlayerData(cleanedTag);
 
                     if (result.success) {
-                        syncPlayerTagToUrl(result.cleanTag || cleanedTag);
+                        syncUrlTagIfSupported(result.cleanTag || cleanedTag);
                         renderPlayerModal(false, '', '', false);
                         navigateToHomeTab();
                         document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
@@ -211,7 +220,7 @@ export function initializePlayerModal(scope = null) {
                 const loadResult = await loadAndProcessPlayerData(tag, { verifyToken: token });
 
                 if (loadResult.success) {
-                    syncPlayerTagToUrl(loadResult.cleanTag || tag);
+                    syncUrlTagIfSupported(loadResult.cleanTag || tag);
                     setForcedVerification(false);
                     renderPlayerModal(false, '', '', false);
                     navigateToHomeTab();

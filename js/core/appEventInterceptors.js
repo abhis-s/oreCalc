@@ -227,7 +227,7 @@ export function initializeGlobalInterceptors() {
                         /** @type {HTMLElement} */ (closeBtn).click();
                     } else {
                         drawer.classList.remove('open');
-                        const overlay = document.querySelector('.drawer-overlay, #drawer-overlay, .navigation-drawer__overlay');
+                        const overlay = document.querySelector('.drawer-overlay, #drawer-overlay');
                         if (overlay) overlay.classList.remove('show');
                         document.body?.classList.remove('open-drawer');
                         if (typeof /** @type {HTMLDialogElement} */ (drawer).close === 'function' && /** @type {HTMLDialogElement} */ (drawer).open) {

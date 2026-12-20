@@ -8,7 +8,6 @@ const DRAWER_TRIGGER_COOLDOWN_MS = 400;
 /**
  * @typedef {Object} NavigationDrawerOptions
  * @property {Element | null} [drawerEl] - The drawer dialog element.
- * @property {Element | null} [overlayEl] - The fallback overlay element.
  * @property {Element | null} [buttonEl] - The trigger hamburger button element.
  * @property {Element | null} [closeEl] - The close button element.
  * @property {string} [subtitle] - Optional subtitle text for the drawer header.
@@ -34,7 +33,6 @@ const boundDrawerCleanups = new WeakMap();
  */
 export function initNavigationDrawer(options = {}) {
     const drawer = options.drawerEl || document.getElementById('navigation-drawer') || document.querySelector('.navigation-drawer');
-    const overlay = options.overlayEl || document.querySelector('.navigation-drawer__overlay');
     const button = options.buttonEl || document.getElementById('hamburger-btn') || document.getElementById('hamburger-button') || document.querySelector('.app-header__hamburger, .hamburger');
     const closeBtn = options.closeEl || drawer?.querySelector('.navigation-drawer__close') || null;
 
@@ -71,10 +69,6 @@ export function initNavigationDrawer(options = {}) {
         }
         drawer.classList.remove('closing');
         drawer.classList.add('open');
-        if (overlay) {
-            overlay.classList.add('show');
-            overlay.classList.remove('closing');
-        }
         document.body?.classList.add('open-drawer');
 
         const dialog = /** @type {HTMLDialogElement} */ (drawer);
@@ -104,14 +98,7 @@ export function initNavigationDrawer(options = {}) {
         if (button) {
             button.setAttribute('aria-expanded', 'false');
         }
-        if (overlay) {
-            overlay.classList.remove('show');
-            overlay.classList.add('closing');
-        }
         closeModalAnimated(drawer, () => {
-            if (overlay) {
-                overlay.classList.remove('closing');
-            }
             if (typeof options.onClose === 'function') {
                 options.onClose();
             }
@@ -149,7 +136,6 @@ export function initNavigationDrawer(options = {}) {
             if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > SWIPE_LOCK_MIN_PX && diffX < 0) {
                 isSwiping = true;
                 drawer.style.transition = 'none';
-                if (overlay) overlay.style.transition = 'none';
             }
         }
 
@@ -157,11 +143,6 @@ export function initNavigationDrawer(options = {}) {
             if (e.cancelable) e.preventDefault();
             currentDeltaX = Math.min(0, Math.max(SWIPE_MAX_DRAG, diffX));
             drawer.style.transform = `translateX(${currentDeltaX}px)`;
-
-            if (overlay) {
-                const opacityProgress = Math.max(0, 1 - (Math.abs(currentDeltaX) / Math.abs(SWIPE_MAX_DRAG)));
-                overlay.style.opacity = opacityProgress.toFixed(2);
-            }
         }
     };
 
@@ -170,15 +151,10 @@ export function initNavigationDrawer(options = {}) {
         isSwiping = false;
 
         drawer.style.transition = '';
-        if (overlay) overlay.style.transition = '';
+        drawer.style.transform = '';
 
         if (currentDeltaX < SWIPE_DISMISS_THRESHOLD) {
-            drawer.style.transform = '';
-            if (overlay) overlay.style.opacity = '';
             close();
-        } else {
-            drawer.style.transform = '';
-            if (overlay) overlay.style.opacity = '';
         }
     };
 
@@ -202,11 +178,6 @@ export function initNavigationDrawer(options = {}) {
     };
 
     const onCloseBtnClick = (e) => {
-        e?.preventDefault?.();
-        close();
-    };
-
-    const onOverlayClick = (e) => {
         e?.preventDefault?.();
         close();
     };
@@ -283,10 +254,6 @@ export function initNavigationDrawer(options = {}) {
         closeBtn.addEventListener('click', onCloseBtnClick);
     }
 
-    if (overlay) {
-        overlay.addEventListener('click', onOverlayClick);
-    }
-
     if (drawer) {
         drawer.addEventListener('click', onDrawerClick);
         drawer.addEventListener('keydown', onDrawerKeyDown);
@@ -296,13 +263,6 @@ export function initNavigationDrawer(options = {}) {
         drawer.addEventListener('touchmove', onTouchMove, { passive: false });
         drawer.addEventListener('touchend', onTouchEnd, { passive: true });
         drawer.addEventListener('touchcancel', onTouchEnd, { passive: true });
-    }
-
-    if (overlay) {
-        overlay.addEventListener('touchstart', onTouchStart, { passive: true });
-        overlay.addEventListener('touchmove', onTouchMove, { passive: false });
-        overlay.addEventListener('touchend', onTouchEnd, { passive: true });
-        overlay.addEventListener('touchcancel', onTouchEnd, { passive: true });
     }
 
     const destroy = () => {
@@ -318,13 +278,6 @@ export function initNavigationDrawer(options = {}) {
         }
         if (closeBtn) {
             closeBtn.removeEventListener('click', onCloseBtnClick);
-        }
-        if (overlay) {
-            overlay.removeEventListener('click', onOverlayClick);
-            overlay.removeEventListener('touchstart', onTouchStart);
-            overlay.removeEventListener('touchmove', onTouchMove);
-            overlay.removeEventListener('touchend', onTouchEnd);
-            overlay.removeEventListener('touchcancel', onTouchEnd);
         }
         if (drawer) {
             drawer.removeEventListener('click', onDrawerClick);

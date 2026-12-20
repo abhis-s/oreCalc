@@ -551,13 +551,42 @@ let hjDrawerInstance = null;
 function updateHeroJourneyDrawer(activeView = 'track') {
     if (!isMounted) return;
     const rawTag = hjState.activeTag || new URLSearchParams(window.location.search).get('tag') || '';
-    const cleanTag = rawTag.replace(/^#/, '').trim();
+    const cleanTag = normalizePlayerTag(rawTag);
     const isRealPlayer = Boolean(cleanTag && cleanTag !== 'DEFAULT0');
 
     renderNavigationDrawerContent({
         activeTool: 'hero-journey',
         activeView,
         playerTag: cleanTag,
+        subMenus: [
+            {
+                id: 'track',
+                labelKey: 'nav.views.heroJourney.track',
+                icon: 'timeline',
+                onSelect: () => {
+                    if (hjState.tableMaximized) {
+                        hjState.tableMaximized = false;
+                        renderUI();
+                    }
+                    document.getElementById('hero-journey-track-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            },
+            {
+                id: 'table',
+                labelKey: 'views.landing.jumpTable',
+                icon: 'table-view',
+                onSelect: () => {
+                    if (!hjState.showTable) {
+                        hjState.showTable = true;
+                        if (hjState.playerData) {
+                            syncPlayerToStorage(hjState.playerData, hjState);
+                        }
+                        renderUI();
+                    }
+                    document.getElementById('hero-journey-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        ],
         profileData: isRealPlayer ? {
             name: hjState.playerData?.name,
             tag: cleanTag ? `#${cleanTag}` : '',

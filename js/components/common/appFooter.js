@@ -16,7 +16,8 @@ import {
     buildLocalizedRouteHref
 } from '../../core/languageRouter.js';
 import { getPlayerTagFromUrl } from '../../core/playerUrlRouter.js';
-import { state } from '../../core/state.js';
+import { getSavedProfiles } from '../../core/playerStorage.js';
+import { closeDrawerInternal } from './navigationDrawer.js';
 
 const DEFAULT_FOOTER_SELECTOR = '.app-footer__list, .app-footer__links, .navigation-drawer__footer-links, .footer__links';
 
@@ -38,31 +39,9 @@ function isExternalOrHashHref(href) {
 function resolveActivePlayerTag() {
     const urlTag = getPlayerTagFromUrl();
     if (urlTag) return urlTag;
-    if (state.currentPlayerTag && state.currentPlayerTag !== 'DEFAULT0') {
-        return state.currentPlayerTag;
-    }
-    return '';
-}
-
-/**
- * Closes an open navigation drawer when launching a modal from a drawer footer link.
- */
-function closeOpenDrawer() {
-    const openDrawer = /** @type {HTMLDialogElement | null} */ (document.querySelector('.navigation-drawer'));
-    if (!openDrawer) return;
-    openDrawer.classList.remove('open');
-    const overlay = openDrawer.parentElement?.querySelector('.navigation-drawer__overlay') || document.querySelector('.navigation-drawer__overlay');
-    if (overlay) {
-        overlay.classList.remove('show', 'closing');
-    }
-    document.body?.classList.remove('open-drawer');
-    if (typeof openDrawer.close === 'function' && openDrawer.open) {
-        try { openDrawer.close(); } catch (_) {}
-    }
-    const btn = document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger');
-    if (btn) {
-        btn.setAttribute('aria-expanded', 'false');
-    }
+    const saved = getSavedProfiles();
+    const activeTag = saved[0]?.cleanTag;
+    return (activeTag && activeTag !== 'DEFAULT0') ? activeTag : '';
 }
 
 /**
@@ -83,7 +62,7 @@ function handleLegalLinkClick(event) {
     const changelogTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="changelog-modal"], [data-action="open-changelog-modal"]'));
     if (changelogTrigger && document.getElementById('changelog-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         import('../../services/changelogService.js').then(async ({ getChangelogHtml }) => {
             const { showChangelogModal } = await import('../changelog/changelogModal.js');
             const html = await getChangelogHtml();
@@ -97,7 +76,7 @@ function handleLegalLinkClick(event) {
     const costsTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="running-costs-modal"], [data-action="open-costs-modal"]'));
     if (costsTrigger && document.getElementById('running-costs-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openRunningCostsModal();
         return;
     }
@@ -105,7 +84,7 @@ function handleLegalLinkClick(event) {
     const bugTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="bug-report-modal"], [data-action="open-bug-modal"]'));
     if (bugTrigger && document.getElementById('bug-report-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openBugReportModal();
         return;
     }
@@ -113,7 +92,7 @@ function handleLegalLinkClick(event) {
     const contactTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="contact-modal"], [data-action="open-contact-modal"]'));
     if (contactTrigger && document.getElementById('contact-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openContactModal();
         return;
     }
@@ -121,7 +100,7 @@ function handleLegalLinkClick(event) {
     const privacyLink = /** @type {HTMLAnchorElement | null} */ (target.closest('a[href*="privacy"]'));
     if (privacyLink && document.getElementById('privacy-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openPrivacyModal();
         return;
     }
@@ -129,7 +108,7 @@ function handleLegalLinkClick(event) {
     const termsLink = /** @type {HTMLAnchorElement | null} */ (target.closest('a[href*="terms"]'));
     if (termsLink && document.getElementById('terms-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openTermsOfUseModal();
         return;
     }
@@ -137,7 +116,7 @@ function handleLegalLinkClick(event) {
     const licensesLink = /** @type {HTMLAnchorElement | null} */ (target.closest('a[href*="licenses"]'));
     if (licensesLink && document.getElementById('licenses-modal')) {
         event.preventDefault();
-        closeOpenDrawer();
+        closeDrawerInternal(document.querySelector('.navigation-drawer'));
         openLicensesModal();
         return;
     }
