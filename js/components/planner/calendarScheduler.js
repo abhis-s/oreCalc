@@ -90,6 +90,13 @@ export function getEquipmentSchedule() {
             rangeStartTime = getMidnightUTCTime(prevCompDate);
         }
 
+        if (item.releaseDate) {
+            const releaseTime = getMidnightUTCTime(new Date(item.releaseDate));
+            if (releaseTime > rangeStartTime) {
+                rangeStartTime = releaseTime;
+            }
+        }
+
         if (rangeStartTime <= compTime) {
             ranges.push({
                 start: rangeStartTime,

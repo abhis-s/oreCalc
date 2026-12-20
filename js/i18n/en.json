@@ -1028,6 +1028,7 @@
                 "showMaxedBtn": "Show Maxed Equipment"
             },
             "epic": "Epic",
+            "estimatedRelease": "Estimated Release: {date}",
             "goals": {
                 "enableOverflow": "Enable Overflow",
                 "goalBarLabel": "Post-Max Goal",
@@ -1063,6 +1064,7 @@
             "recommendationsLastUpdated": "Recommendations Last Updated: {date}",
             "recRecommendedHelp": "This equipment is strong and provides great value for general strategies or army compositions.",
             "recUnreleasedHelp": "This equipment is unreleased. Level stats and details are subject to change prior to official release.",
+            "releaseMonthLabel": "Release Month",
             "reportInaccuracies": "If you notice any inaccuracies, please <a href=\"#\" class=\"theme-link open-inaccuracies-link\">report them here</a>.",
             "requiredTownHall": "Required Town Hall",
             "selectHero": "Select Hero",
@@ -1077,7 +1079,8 @@
             "tilesSuffix": "tiles",
             "totalCost": "Total Cost",
             "unitStats": "Unit Stats",
-            "unreleased": "Unreleased"
+            "unreleased": "Unreleased",
+            "unreleasedEstMonth": "Unreleased · Est. {date}"
         },
         "guidedSetup": {
             "clan": "Clan",
@@ -1323,6 +1326,7 @@
                 "storedShort": "Stored",
                 "storedTitle": "Stored Ores",
                 "tooltipReached": "The amount of ore that will be reached before the bottleneck is removed for this upgrade.",
+                "tooltipReachedRelease": "The amount of ore that will be reached by this equipment's release date.",
                 "tooltipRequired": "Ores required for this upgrade"
             },
             "prospector": {
@@ -1503,6 +1507,7 @@
             "calendarTitle": "Calendar Planner",
             "completeBy": "Complete by: {date}",
             "completed": "Completed",
+            "completeOnRelease": "On release: {date}",
             "confirmDeleteAll": "Are you sure you want to delete all chips from the calendar? This will also delete all the custom chips.",
             "confirmDeleteMonth": "Are you sure you want to delete all chips placed in the current month?",
             "confirmResetList": "Are you sure you want to clear the entire priority list? This will remove all upgrade plans.",
@@ -1590,6 +1595,7 @@
             "storageCountdownStrip": "Time until storages full",
             "storageFullInDays": "{ore} full in {days}d",
             "suggestionInterleave": "Finish {itemNames} while waiting for {itemName} ores. No delay to your plan.",
+            "suggestionReleaseInterleave": "Finish {itemNames} before {itemName} releases on {date}. No delay to your plan.",
             "suggestionStarryUp": "Move {futureItemName} up to finish sooner. You have extra Starry Ores.",
             "toggleEquipment": "Toggle {name} inclusion",
             "trueMaxedDesc": "Every hero equipment has reached its maximum level.",

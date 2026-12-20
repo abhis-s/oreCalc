@@ -7,7 +7,7 @@ import { getMaxDate, getMinDate } from '../../utils/dateUtils.js';
 import { logger } from '../../utils/logger.js';
 import { calculateCompletionDates } from '../../utils/predictionCalculator.js';
 import { migrateComingSoonEquipment } from '../../core/stateCleanup.js';
-import { findHeroEquipment } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { findHeroEquipment, resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 
 /**
  * Automatically places recurring income chips across the entire date range based on active priority schedules.
@@ -71,7 +71,8 @@ export function getGlobalPriorityList() {
                             targetLevel: stepData.targetLevel,
                             step: Number(stepNum) || 0,
                             priorityIndex: stepData.priorityIndex,
-                            heroName: heroKey
+                            heroName: heroKey,
+                            releaseDate: resolvePendingReleaseDate(equipMatch, equipment)
                         });
                     }
                 }
@@ -95,6 +96,9 @@ export function getGlobalPriorityList() {
             item.oresPostCompletion = prediction.oresPostCompletion;
             item.requiredOres = prediction.requiredOres;
             item.bottleneckOre = prediction.bottleneckOre;
+            item.releaseDate = prediction.releaseDate || item.releaseDate || null;
+            item.oresReadyDate = prediction.oresReadyDate || null;
+            item.blockedByReleaseDate = Boolean(prediction.blockedByReleaseDate);
         }
     });
 

@@ -360,9 +360,12 @@
 
     .item-details {
         flex-grow: 1;
+        min-width: 0;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: $spacing-xs $spacing-sm;
         margin-right: 15px;
     }
 
@@ -472,6 +475,7 @@
 
     .priority-list-editor-item .priority-item-date {
         margin-top: 0;
+        white-space: normal;
     }
 }
 

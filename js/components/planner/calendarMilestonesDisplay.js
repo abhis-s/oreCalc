@@ -4,8 +4,9 @@ import { state } from '../../core/state.js';
 
 import { calculateCumulativeOres } from '../../utils/chipManager.js';
 import { formatDate } from '../../utils/dateUtils.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
-import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { getHeroColor, getMidnightUTCTime } from './calendarScheduler.js';
 
@@ -27,11 +28,16 @@ export function handleEquipmentBadgeMouseEnter(e, item) {
     tooltip.setAttribute('role', 'tooltip');
     badge.setAttribute('aria-describedby', 'active-calendar-tooltip');
 
-    const rawEquipName = item.name || '';
-    const translatedEquipName = translate(`entities.equipment.${toCamelCase(rawEquipName)}`);
+    const rawEquipName = item.key || item.name || '';
+    const translatedEquipName = getEquipmentDisplayName(rawEquipName);
     const targetLvl = item.targetLevel || 1;
     const lvlPrefix = translate('views.equipment.lvl');
-    const bottleneckTrans = item.bottleneckOre ? translate(`entities.ores.${item.bottleneckOre}`) : '';
+    const currentLang = state.uiSettings?.language || 'en';
+    const bottleneckHtml = item.bottleneckOre
+        ? `<div class="tooltip-bottleneck">${escapeHTML(translate('views.income.ores.bottleneckLabel'))}: ${escapeHTML(translate(`entities.ores.${item.bottleneckOre}`))}</div>`
+        : (item.blockedByReleaseDate && item.releaseDate
+            ? `<div class="tooltip-bottleneck">${escapeHTML(translate('views.equipment.estimatedRelease', { date: formatDate(item.releaseDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang) }))}</div>`
+            : '');
 
     let requiredHtml = '';
     if (item.requiredOres) {
@@ -47,7 +53,7 @@ export function handleEquipmentBadgeMouseEnter(e, item) {
     tooltip.innerHTML = `
         <div class="tooltip-header" style="color: ${escapeHTML(getHeroColor(item.heroName))};">${escapeHTML(translatedEquipName)} (${escapeHTML(lvlPrefix)} ${escapeHTML(String(targetLvl))})</div>
         ${item.message ? `<div class="tooltip-message">${escapeHTML(item.message)}</div>` : ''}
-        ${item.bottleneckOre ? `<div class="tooltip-bottleneck">${escapeHTML(translate('views.income.ores.bottleneckLabel'))}: ${escapeHTML(bottleneckTrans)}</div>` : ''}
+        ${bottleneckHtml}
         ${requiredHtml}
     `;
 
@@ -97,9 +103,9 @@ export function handleEquipmentBadgeMouseLeave(e) {
 /**
  * Tooltip handler for day cell hover.
  * @param {MouseEvent} e
- * @param {{ ranges?: Array<{ start: number, end: number, item: any }> }} [activeEquipmentSchedule]
+ * @param {{ milestones?: Record<string, Array<any>>, ranges?: Array<{ start: number, end: number, item: any }> }} [activeEquipmentSchedule]
  */
-export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { ranges: [] }) {
+export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { milestones: {}, ranges: [] }) {
     const dayCell = /** @type {HTMLElement} */ (e.currentTarget);
     const dateString = dayCell.dataset.date;
     if (!dateString) return;
@@ -122,10 +128,21 @@ export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { ranges: [
     let inProgressHtml = '';
 
     if (activeRange && activeRange.item) {
+        const dayMilestones = activeEquipmentSchedule.milestones?.[dateString] || [];
+        let displayItem = activeRange.item;
+        for (const m of dayMilestones) {
+            if (
+                m.heroName === activeRange.item.heroName &&
+                m.name === activeRange.item.name &&
+                (m.targetLevel || 0) > (displayItem.targetLevel || 0)
+            ) {
+                displayItem = m;
+            }
+        }
         const compDateObj = new Date(activeRange.end);
         const compDateFormatted = formatDate(compDateObj, { month: 'short', day: 'numeric', weekday: 'short' }, currentLang);
-        const heroColor = getHeroColor(activeRange.item.heroName);
-        const translatedItemName = translate(`entities.equipment.${toCamelCase(activeRange.item.name)}`);
+        const heroColor = getHeroColor(displayItem.heroName);
+        const translatedItemName = getEquipmentDisplayName(displayItem.key || displayItem.name);
         const lvlPrefix = translate('views.equipment.lvl');
 
         const safeHeroColor = escapeHTML(heroColor);
@@ -134,8 +151,8 @@ export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { ranges: [
             <div class="tooltip-in-progress">
                 <div class="in-progress-title">${escapeHTML(translate('views.income.ores.byLabel'))}: ${escapeHTML(compDateFormatted)}</div>
                 <div class="in-progress-badge" style="--equip-color: ${safeHeroColor}; border-color: ${safeHeroColor};">
-                    ${activeRange.item.image ? `<clashcalc-assets-image src="${escapeHTML(activeRange.item.image)}" class="in-progress-icon" alt="${safeItemName}"></clashcalc-assets-image>` : `<span class="in-progress-fallback">${escapeHTML((activeRange.item.name || '').substring(0, 2).toUpperCase())}</span>`}
-                    <span class="in-progress-level">${escapeHTML(lvlPrefix)} ${escapeHTML(String(activeRange.item.targetLevel ?? ''))}</span>
+                    ${displayItem.image ? `<clashcalc-assets-image src="${escapeHTML(displayItem.image)}" class="in-progress-icon" alt="${safeItemName}"></clashcalc-assets-image>` : `<span class="in-progress-fallback">${escapeHTML((displayItem.name || '').substring(0, 2).toUpperCase())}</span>`}
+                    <span class="in-progress-level">${escapeHTML(lvlPrefix)} ${escapeHTML(String(displayItem.targetLevel ?? ''))}</span>
                 </div>
             </div>
         `;

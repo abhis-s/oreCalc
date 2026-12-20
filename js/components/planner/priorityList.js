@@ -4,7 +4,7 @@ import { selectIsEquipmentMaxed } from '../../core/selectors.js';
 import { state } from '../../core/state.js';
 
 import { formatDate } from '../../utils/dateUtils.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 import { openPriorityListModal } from './priorityListModalInputs.js';
@@ -161,8 +161,9 @@ export function initializePriorityList(options = {}) {
         imageContainer.classList.add('equipment-image-container');
 
         const equipmentImage = document.createElement('clashcalc-assets-image');
+        const equipDisplayName = getEquipmentDisplayName(item.key || item.name);
         equipmentImage.setAttribute('src', item.image);
-        equipmentImage.setAttribute('alt', translate('entities.equipment.' + toCamelCase(item.name)));
+        equipmentImage.setAttribute('alt', equipDisplayName);
         equipmentImage.setAttribute('class', 'equipment-image');
         equipmentImage.setAttribute('size', 'thumbnail');
 
@@ -174,14 +175,15 @@ export function initializePriorityList(options = {}) {
         imageContainer.appendChild(levelBox);
 
         const equipmentName = document.createElement('span');
-        equipmentName.textContent = translate('views.planner.nameStep', { equipmentName: translate('entities.equipment.' + toCamelCase(item.name)), step: item.step });
+        equipmentName.textContent = translate('views.planner.nameStep', { equipmentName: equipDisplayName, step: item.step });
 
         let completionDateText;
         if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = translate('views.planner.completeBy', {
-                date: formatDate(item.completionDate, { month: 'short', day: 'numeric' }, currentLang)
-            });
+            const formattedCompletion = formatDate(item.completionDate, { month: 'short', day: 'numeric' }, currentLang);
+            completionDateText = item.blockedByReleaseDate
+                ? translate('views.planner.completeOnRelease', { date: formattedCompletion })
+                : translate('views.planner.completeBy', { date: formattedCompletion });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }

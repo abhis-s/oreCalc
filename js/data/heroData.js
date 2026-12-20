@@ -77,7 +77,7 @@ export const heroData = deepFreeze({
             { key: "rocketSpear", name: "Rocket Spear", type: "epic", image: "assets/equipment/royal_champion/RC_rocket_spear.png", heroJourneyNode: 250, inHeroJourneyPool: true },
             { key: "electroBoots", name: "Electro Boots", type: "epic", image: "assets/equipment/royal_champion/RC_electro_boots.png", heroJourneyNode: 425, inHeroJourneyPool: true },
             { key: "frostFlake", name: "Frost Flake", type: "epic", image: "assets/equipment/royal_champion/RC_frost_flake.png", inHeroJourneyPool: true },
-            { key: "shieldBrooch", name: "Shield Brooch", type: "epic", costSchedule: "modern", image: "assets/equipment/royal_champion/RC_shield_brooch.png", isUnreleased: true },
+            { key: "shieldBrooch", name: "Shield Brooch", type: "epic", costSchedule: "modern", releaseMonth: "2027-02", image: "assets/equipment/royal_champion/RC_shield_brooch.png", isUnreleased: true },
         ],
     },
     dragonDuke: {

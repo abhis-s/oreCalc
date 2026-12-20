@@ -9,6 +9,7 @@ import { renderExternalLinkHtml } from '../../utils/svgManager.js';
 import {
     renderBattleModifierSwitcher
 } from '../common/battleModifierSwitcher.js';
+import { applyUnreleasedBadge } from './equipmentDetailsStrategyDisplay.js';
 
 /**
  * Renders the modifier tab bar and updates the active tab indicator.
@@ -178,9 +179,7 @@ export function renderEmptyState(modal, equipmentName, equipmentRarity, equipmen
     if (recBadge) {
         recBadge.hidden = false;
         recBadge.style.display = 'inline-flex';
-        recBadge.className = 'eq-badge badge-unreleased';
-        recBadge.innerHTML = `<clashcalc-assets-svg name="experiment" class="badge-icon"></clashcalc-assets-svg> <span data-i18n="views.equipment.unreleased">${translate('views.equipment.unreleased')}</span>`;
-        recBadge.setAttribute('data-info', 'views.equipment.recUnreleasedHelp');
+        applyUnreleasedBadge(recBadge, data);
     }
 
     if (contentWrapper) contentWrapper.style.display = '';

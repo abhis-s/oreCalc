@@ -89,7 +89,7 @@ describe('Single Source of Truth Integrity Test Suite', () => {
                 assert.ok(Array.isArray(hero.equipment), heroKey);
                 for (const eq of hero.equipment) {
                     assert.ok(['common', 'epic', 'legendary'].includes(eq.type), `${heroKey}.${eq.key}: ${eq.type}`);
-                    if (eq.type === 'legendary') {
+                    if (eq.type === 'legendary' || eq.isUnreleased === true) {
                         assert.equal(typeof eq.releaseMonth, 'string', `${heroKey}.${eq.key} missing releaseMonth`);
                         assert.match(eq.releaseMonth, yearMonthPattern, `${heroKey}.${eq.key}: invalid releaseMonth "${eq.releaseMonth}"`);
                     } else if (eq.releaseMonth !== undefined) {

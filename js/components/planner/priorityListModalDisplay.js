@@ -7,6 +7,7 @@ import { getActiveCustomComingSoon, isOfficialComingSoonDefined } from '../../do
 
 import { hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
 import { formatDate } from '../../utils/dateUtils.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
@@ -27,20 +28,30 @@ import { renderSuggestionsAndErrors } from './priorityListSuggestionsDisplay.js'
  * @param {string} equipName
  */
 function attachPriorityOresPopover(oresEl, item, startLevel, heroName, equipName) {
-    const bottleneckTrans = translate('entities.ores.' + item.bottleneckOre);
-    const equipCamel = toCamelCase(item.name || '');
-    const equipmentName = translate('entities.equipment.' + equipCamel);
+    const currentLang = state.uiSettings?.language || 'en';
+    const equipmentName = getEquipmentDisplayName(item.key || item.name);
+    const popoverBadgeHtml = item.blockedByReleaseDate && item.releaseDate
+        ? `<span class="popover-badge">${translate('views.equipment.estimatedRelease', {
+            date: formatDate(item.releaseDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)
+        })}</span>`
+        : (item.bottleneckOre
+            ? `<span class="popover-badge">${translate('views.income.ores.bottleneckLabel')}: <span class="ore-text-${item.bottleneckOre}">${translate('entities.ores.' + item.bottleneckOre)}</span></span>`
+            : '');
+
+    const popoverBodyLeadKey = item.blockedByReleaseDate
+        ? 'views.income.ores.tooltipReachedRelease'
+        : (item.bottleneckOre ? 'views.income.ores.tooltipReached' : '');
 
     const popoverContent = {
         header: `
             <clashcalc-assets-image src="${item.image}" alt="${equipmentName}" class="popover-img" size="thumbnail"></clashcalc-assets-image>
             <div class="popover-title-group">
                 <span class="popover-title">${equipmentName} (${startLevel} &rarr; ${item.targetLevel})</span>
-                <span class="popover-badge">${translate('views.income.ores.bottleneckLabel')}: <span class="ore-text-${item.bottleneckOre}">${bottleneckTrans}</span></span>
+                ${popoverBadgeHtml}
             </div>
         `,
         body: `
-            <p data-i18n="views.income.ores.tooltipReached">${translate('views.income.ores.tooltipReached')}</p>
+            ${popoverBodyLeadKey ? `<p data-i18n="${popoverBodyLeadKey}">${translate(popoverBodyLeadKey)}</p>` : ''}
             <p data-i18n="views.income.prospector.tooltipConsider">${translate('views.income.prospector.tooltipConsider')}</p>
             <div class="popover-chest-breakdown popover-ores-breakdown">
                 <div class="popover-range-label" data-i18n="views.income.ores.tooltipRequired">${translate('views.income.ores.tooltipRequired')}</div>
@@ -209,9 +220,10 @@ export function renderDraggableList(globalPriorityList, suggestions) {
             completionDateText = item.message;
         } else if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = translate('views.planner.completeBy', {
-                date: formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)
-            });
+            const formattedCompletion = formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang);
+            completionDateText = item.blockedByReleaseDate
+                ? translate('views.planner.completeOnRelease', { date: formattedCompletion })
+                : translate('views.planner.completeBy', { date: formattedCompletion });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }
@@ -244,7 +256,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
         const prev = prevValues[key];
 
         let oresEl = null;
-        if (!item.error && !hasOrderError && item.oresPreCompletion && item.requiredOres && item.bottleneckOre) {
+        if (!item.error && !hasOrderError && item.oresPreCompletion && item.requiredOres) {
             const initialShiny = prev ? prev.shiny : (item.oresPreCompletion.shiny || 0);
             const initialGlowy = prev ? prev.glowy : (item.oresPreCompletion.glowy || 0);
             const initialStarry = prev ? prev.starry : (item.oresPreCompletion.starry || 0);
@@ -264,7 +276,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
 
         listItem.innerHTML = `
             <div class="drag-handle">${getSVG('drag-handle', '', 24, 24, 'currentColor')}</div>
-            <clashcalc-assets-image src="${item.image}" alt="${translate('entities.equipment.' + toCamelCase(item.name))}" class="item-image" size="thumbnail"></clashcalc-assets-image>
+            <clashcalc-assets-image src="${item.image}" alt="${getEquipmentDisplayName(item.key || item.name)}" class="item-image" size="thumbnail"></clashcalc-assets-image>
             <div class="item-details">
                 <span class="item-name">${translate('views.planner.stepLevelRange', { n: item.step, x: startLevel, y: item.targetLevel })}</span>
                 <div class="priority-item-date">${completionDateText}</div>
@@ -350,9 +362,10 @@ export function updateDraggableListValues() {
             completionDateText = item.message;
         } else if (item.completionDate) {
             const currentLang = state.uiSettings?.language || 'en';
-            completionDateText = translate('views.planner.completeBy', {
-                date: formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang)
-            });
+            const formattedCompletion = formatDate(item.completionDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang);
+            completionDateText = item.blockedByReleaseDate
+                ? translate('views.planner.completeOnRelease', { date: formattedCompletion })
+                : translate('views.planner.completeBy', { date: formattedCompletion });
         } else {
             completionDateText = translate('views.planner.notEnoughIncome');
         }

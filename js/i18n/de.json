@@ -1028,6 +1028,7 @@
                 "showMaxedBtn": "Maximierte Ausrüstung anzeigen"
             },
             "epic": "Episch",
+            "estimatedRelease": "Voraussichtliche Veröffentlichung: {date}",
             "goals": {
                 "enableOverflow": "Überlauf aktivieren",
                 "goalBarLabel": "Ziel nach Maximum",
@@ -1063,6 +1064,7 @@
             "recommendationsLastUpdated": "Empfehlungen zuletzt aktualisiert: {date}",
             "recRecommendedHelp": "Diese Ausrüstung ist stark und bietet großen Wert für allgemeine Strategien oder Armee-Zusammenstellungen.",
             "recUnreleasedHelp": "Diese Ausrüstung ist noch nicht veröffentlicht. Levelwerte und Details können sich vor der Veröffentlichung ändern.",
+            "releaseMonthLabel": "Veröffentlichungsmonat",
             "reportInaccuracies": "Wenn du Fehler bemerkst, <a href=\"#\" class=\"theme-link open-inaccuracies-link\">melde sie bitte hier</a>.",
             "requiredTownHall": "Erforderliches Rathaus",
             "selectHero": "Held auswählen",
@@ -1077,7 +1079,8 @@
             "tilesSuffix": "Felder",
             "totalCost": "Gesamtkosten",
             "unitStats": "Einheitenwerte",
-            "unreleased": "Unveröffentlicht"
+            "unreleased": "Unveröffentlicht",
+            "unreleasedEstMonth": "Unveröffentlicht · Vorauss. {date}"
         },
         "guidedSetup": {
             "clan": "Clan",
@@ -1323,6 +1326,7 @@
                 "storedShort": "Gelagert",
                 "storedTitle": "Erze im Lager",
                 "tooltipReached": "Die Menge an Erz, die erreicht wird, bevor der Engpass für dieses Upgrade behoben ist.",
+                "tooltipReachedRelease": "Die Menge an Erz, die bis zum Veröffentlichungsdatum dieser Ausrüstung erreicht wird.",
                 "tooltipRequired": "Für dieses Upgrade benötigte Erze"
             },
             "prospector": {
@@ -1503,6 +1507,7 @@
             "calendarTitle": "Kalender-Planer",
             "completeBy": "Fertig bis: {date}",
             "completed": "Abgeschlossen",
+            "completeOnRelease": "Bei Veröffentlichung: {date}",
             "confirmDeleteAll": "Bist du sicher, dass du alle Chips vom Kalender löschen möchtest? Dadurch werden auch alle eigenen Chips gelöscht.",
             "confirmDeleteMonth": "Bist du sicher, dass du alle platzierten Chips für den aktuellen Monat löschen möchtest?",
             "confirmResetList": "Bist du sicher, dass du die gesamte Prioritätenliste leeren möchtest? Dies wird alle Verbesserungspläne entfernen.",
@@ -1590,6 +1595,7 @@
             "storageCountdownStrip": "Zeit bis Lager voll sind",
             "storageFullInDays": "{ore} voll in {days}T",
             "suggestionInterleave": "Beende {itemNames}, während du auf Erze für {itemName} wartest. Dein Plan wird nicht verzögert.",
+            "suggestionReleaseInterleave": "Beende {itemNames}, bevor {itemName} am {date} erscheint. Dein Plan wird nicht verzögert.",
             "suggestionStarryUp": "Verschiebe {futureItemName} nach oben, um es früher abzuschließen. Du hast extra Sternenerze.",
             "toggleEquipment": "{name}-Einbeziehung umschalten",
             "trueMaxedDesc": "Jede Heldenausrüstung hat ihr maximales Level erreicht.",

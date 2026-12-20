@@ -1,5 +1,45 @@
 import { translate } from '../../i18n/translator.js';
+import { state } from '../../core/state.js';
+import { resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { formatStatValue, resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
+import { formatDate } from '../../utils/dateUtils.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
+
+/**
+ * Applies unreleased badge markup, estimated release month label, and tooltip attributes.
+ * Shared across full equipment details and empty-state modal views.
+ *
+ * @param {HTMLElement | null} recBadge
+ * @param {{ key?: string, id?: string, name?: string, isUnreleased?: boolean, isCustom?: boolean, releaseMonth?: string | null } | null | undefined} data
+ */
+export function applyUnreleasedBadge(recBadge, data) {
+    if (!recBadge) return;
+    recBadge.hidden = false;
+    recBadge.className = 'eq-badge badge-unreleased';
+
+    const releaseDate = resolvePendingReleaseDate({
+        key: data?.key || data?.id,
+        name: data?.name,
+        isUnreleased: true,
+        isCustom: data?.isCustom,
+        releaseMonth: data?.releaseMonth
+    });
+
+    recBadge.setAttribute('data-info', 'views.equipment.recUnreleasedHelp');
+
+    if (releaseDate) {
+        const currentLang = state.uiSettings?.language || 'en';
+        const estMonthLabel = formatDate(releaseDate, { month: 'short', year: 'numeric' }, currentLang);
+        const fullDateLabel = formatDate(releaseDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang);
+        const badgeText = translate('views.equipment.unreleasedEstMonth', { date: estMonthLabel });
+        const safeArgs = escapeHTML(JSON.stringify({ date: estMonthLabel }));
+        recBadge.innerHTML = `<clashcalc-assets-svg name="experiment" class="badge-icon"></clashcalc-assets-svg> <span data-i18n="views.equipment.unreleasedEstMonth" data-i18n-args="${safeArgs}">${escapeHTML(badgeText)}</span>`;
+        recBadge.setAttribute('data-info-footer', translate('views.equipment.estimatedRelease', { date: fullDateLabel }));
+    } else {
+        recBadge.innerHTML = `<clashcalc-assets-svg name="experiment" class="badge-icon"></clashcalc-assets-svg> <span data-i18n="views.equipment.unreleased">${escapeHTML(translate('views.equipment.unreleased'))}</span>`;
+        recBadge.removeAttribute('data-info-footer');
+    }
+}
 
 /**
  * Renders recommendation badge with icon, target level, and localized tooltips.
@@ -29,37 +69,37 @@ export function renderRecommendationBadge(recBadge, data, equipmentName, rec, ac
     const levelDisplay = (showLevelInBadge && isAutoMax) ? `${translate('validation.max')} (${formattedLevel})` : formattedLevel;
 
     if (isUnreleased) {
-        recBadge.hidden = false;
-        recBadge.innerHTML = `<clashcalc-assets-svg name="experiment" class="badge-icon"></clashcalc-assets-svg> <span data-i18n="views.equipment.unreleased">${translate('views.equipment.unreleased')}</span>`;
-        recBadge.className = 'eq-badge badge-unreleased';
-        recBadge.setAttribute('data-info', 'views.equipment.recUnreleasedHelp');
-    } else if (isMustHave) {
-        recBadge.hidden = false;
-        const recText = levelDisplay ? `${translate('views.equipment.mustHave')}: ${levelDisplay}` : translate('views.equipment.mustHave');
-        recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-double" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
-        recBadge.className = 'eq-badge badge-must-have';
-        recBadge.setAttribute('data-info', 'views.equipment.recMustHaveHelp');
-    } else if (isNotRecommended) {
-        recBadge.hidden = false;
-        const notRecText = translate('views.equipment.notRecommended');
-        recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-down" class="badge-icon"></clashcalc-assets-svg> <span>${notRecText}</span>`;
-        recBadge.className = 'eq-badge badge-not-recommended';
-        recBadge.setAttribute('data-info', 'views.equipment.recNotRecommendedHelp');
-    } else if (isNiche) {
-        recBadge.hidden = false;
-        const recText = levelDisplay ? `${translate('views.equipment.niche')}: ${levelDisplay}` : translate('views.equipment.niche');
-        recBadge.innerHTML = `<clashcalc-assets-svg name="extension" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
-        recBadge.className = 'eq-badge badge-niche';
-        recBadge.setAttribute('data-info', 'views.equipment.recNicheHelp');
-    } else if (isRecommended) {
-        recBadge.hidden = false;
-        const recText = levelDisplay ? `${translate('validation.recommended')}: ${levelDisplay}` : translate('validation.recommended');
-        recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-up" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
-        recBadge.className = 'eq-badge badge-recommended';
-        recBadge.setAttribute('data-info', 'views.equipment.recRecommendedHelp');
+        applyUnreleasedBadge(recBadge, data);
     } else {
-        recBadge.hidden = true;
-        recBadge.removeAttribute('data-info');
+        recBadge.removeAttribute('data-info-footer');
+        if (isMustHave) {
+            recBadge.hidden = false;
+            const recText = levelDisplay ? `${translate('views.equipment.mustHave')}: ${levelDisplay}` : translate('views.equipment.mustHave');
+            recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-double" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
+            recBadge.className = 'eq-badge badge-must-have';
+            recBadge.setAttribute('data-info', 'views.equipment.recMustHaveHelp');
+        } else if (isNotRecommended) {
+            recBadge.hidden = false;
+            const notRecText = translate('views.equipment.notRecommended');
+            recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-down" class="badge-icon"></clashcalc-assets-svg> <span>${notRecText}</span>`;
+            recBadge.className = 'eq-badge badge-not-recommended';
+            recBadge.setAttribute('data-info', 'views.equipment.recNotRecommendedHelp');
+        } else if (isNiche) {
+            recBadge.hidden = false;
+            const recText = levelDisplay ? `${translate('views.equipment.niche')}: ${levelDisplay}` : translate('views.equipment.niche');
+            recBadge.innerHTML = `<clashcalc-assets-svg name="extension" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
+            recBadge.className = 'eq-badge badge-niche';
+            recBadge.setAttribute('data-info', 'views.equipment.recNicheHelp');
+        } else if (isRecommended) {
+            recBadge.hidden = false;
+            const recText = levelDisplay ? `${translate('validation.recommended')}: ${levelDisplay}` : translate('validation.recommended');
+            recBadge.innerHTML = `<clashcalc-assets-svg name="thumbs-up" class="badge-icon"></clashcalc-assets-svg> <span>${recText}</span>`;
+            recBadge.className = 'eq-badge badge-recommended';
+            recBadge.setAttribute('data-info', 'views.equipment.recRecommendedHelp');
+        } else {
+            recBadge.hidden = true;
+            recBadge.removeAttribute('data-info');
+        }
     }
 }
 

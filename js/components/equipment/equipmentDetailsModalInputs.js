@@ -293,6 +293,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
         ? {
             ...fetchedData,
             isUnreleased: Boolean(fetchedData.isUnreleased || equipInfo?.isUnreleased),
+            releaseMonth: fetchedData.releaseMonth || equipInfo?.releaseMonth,
             costSchedule: fetchedData.costSchedule || equipInfo?.costSchedule
         }
         : null;
@@ -303,7 +304,10 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
     renderModalHeader(modal, data, activeKey, heroInfo, equipInfo, equipmentRarity, equipmentType);
 
     if (!data) {
-        renderEmptyState(modal, activeKey, equipmentRarity, equipmentType, currentLevel, null);
+        renderEmptyState(modal, activeKey, equipmentRarity, equipmentType, currentLevel, {
+            isUnreleased: Boolean(equipInfo?.isUnreleased),
+            releaseMonth: equipInfo?.releaseMonth
+        });
         return;
     }
 

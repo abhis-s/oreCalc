@@ -427,6 +427,9 @@
             color: $color-rarity-epic;
             border: 1px solid color-mix(in srgb, $color-rarity-epic 35%, transparent);
             text-shadow: 0 0 8px color-mix(in srgb, $color-rarity-epic 40%, transparent);
+            max-width: 100%;
+            white-space: normal;
+            text-align: center;
         }
 
         &.badge-must-have {

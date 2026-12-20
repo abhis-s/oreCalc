@@ -10,19 +10,48 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import {
     canAddComingSoonEquipment,
     createComingSoonEquipmentItem,
+    getUpcomingReleaseMonths,
     COMING_SOON_KEY
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { translate } from '../../i18n/translator.js';
+import { formatDate } from '../../utils/dateUtils.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 
 let selectedHeroKey = 'barbarianKing';
 let selectedRarity = 'epic';
-/** @type {((data?: { heroKey: string, rarity: string }) => void) | null} */
+let selectedReleaseMonth = '';
+/** @type {((data?: { heroKey: string, rarity: string, releaseMonth: string }) => void) | null} */
 let activeOnAdded = null;
 /** @type {(() => void) | null} */
 let activeOnCancel = null;
 const boundAddComingSoonModals = new WeakSet();
 let isConfirmed = false;
+
+/**
+ * Populates the release month dropdown with the next 6 upcoming release months.
+ *
+ * @param {HTMLElement} modal
+ */
+function renderReleaseMonthOptions(modal) {
+    const select = /** @type {HTMLSelectElement | null} */ (modal.querySelector('#coming-soon-release-month-select'));
+    if (!select) return;
+
+    const currentLang = state.uiSettings?.language || 'en';
+    const months = getUpcomingReleaseMonths(new Date(), 6);
+    select.replaceChildren();
+
+    months.forEach((ym) => {
+        const [year, month] = ym.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, 1));
+        const option = document.createElement('option');
+        option.value = ym;
+        option.textContent = formatDate(date, { month: 'short', year: '2-digit' }, currentLang);
+        select.appendChild(option);
+    });
+
+    selectedReleaseMonth = months[0] || '';
+    select.value = selectedReleaseMonth;
+}
 
 /**
  * Renders the hero selection buttons dynamically based on heroData and heroOrder.
@@ -135,6 +164,11 @@ function initModalListeners() {
         });
     });
 
+    const releaseMonthSelect = /** @type {HTMLSelectElement | null} */ (modal.querySelector('#coming-soon-release-month-select'));
+    releaseMonthSelect?.addEventListener('change', () => {
+        selectedReleaseMonth = releaseMonthSelect.value;
+    });
+
     confirmBtn?.addEventListener('click', () => {
         if (!canAddComingSoonEquipment(state.heroes)) {
             closeModalAnimated('add-coming-soon-modal');
@@ -143,6 +177,7 @@ function initModalListeners() {
 
         const addedHeroKey = selectedHeroKey;
         const addedRarity = selectedRarity;
+        const addedReleaseMonth = selectedReleaseMonth || releaseMonthSelect?.value || '';
         isConfirmed = true;
         activeOnCancel = null;
 
@@ -156,7 +191,8 @@ function initModalListeners() {
             const isCraftPassBought = Boolean(state.income?.craftPass?.craftPass);
             state.heroes[addedHeroKey].equipment[COMING_SOON_KEY] = createComingSoonEquipmentItem(
                 /** @type {import('../../core/types.js').EquipmentRarity} */ (addedRarity),
-                isCraftPassBought
+                isCraftPassBought,
+                addedReleaseMonth
             );
             if (!state.planner.storageGoal) {
                 state.planner.storageGoal = { preset: 'nextEpic' };
@@ -166,16 +202,16 @@ function initModalListeners() {
         });
         closeModalAnimated('add-coming-soon-modal', () => {
             if (typeof activeOnAdded === 'function') {
-                activeOnAdded({ heroKey: addedHeroKey, rarity: addedRarity });
+                activeOnAdded({ heroKey: addedHeroKey, rarity: addedRarity, releaseMonth: addedReleaseMonth });
             }
         });
     });
 }
 
 /**
- * Opens the Add Coming Soon Equipment modal with hero and rarity selection.
+ * Opens the Add Coming Soon Equipment modal with hero, rarity, and release month selection.
  *
- * @param {((data?: { heroKey: string, rarity: string }) => void)} [onAdded] - Callback invoked when equipment is successfully added.
+ * @param {((data?: { heroKey: string, rarity: string, releaseMonth: string }) => void)} [onAdded] - Callback invoked when equipment is successfully added.
  * @param {string} [initialHeroKey='barbarianKing'] - Optional initially selected hero.
  * @param {(() => void)} [onCancel] - Optional callback invoked when modal is cancelled or closed without adding.
  */
@@ -190,6 +226,7 @@ export function openAddComingSoonModal(onAdded, initialHeroKey = 'barbarianKing'
     const modal = document.getElementById('add-coming-soon-modal');
     if (modal) {
         renderHeroOptions(modal, selectedHeroKey);
+        renderReleaseMonthOptions(modal);
         modal.querySelectorAll('[data-rarity-cap]').forEach(capEl => {
             const rarity = capEl.getAttribute('data-rarity-cap');
             if (rarity && Object.hasOwn(EQUIPMENT_MAX_LEVELS, rarity)) {

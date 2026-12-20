@@ -84,6 +84,7 @@
  * @property {EquipmentRarity} [type] - Equipment rarity type for custom or placeholder equipment
  * @property {CostSchedule} [costSchedule] - Equipment pricing schedule ('classic' or 'modern')
  * @property {boolean} [isCustom] - Whether item is custom placeholder equipment
+ * @property {string} [releaseMonth] - Planned release month in YYYY-MM format
  * @property {Record<string, UpgradePlanStep>} [upgradePlan] - Priority upgrade plan steps
  */
 

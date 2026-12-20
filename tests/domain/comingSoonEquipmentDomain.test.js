@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { eventPassBaseScheduleData } from '../../js/data/incomeSources/eventPass.js';
 import {
     hasComingSoonEquipment,
     getComingSoonEquipment,
@@ -11,7 +12,11 @@ import {
     withoutComingSoonEquipment,
     getHeroEquipmentList,
     findHeroEquipment,
-    resolveEquipmentType
+    resolveEquipmentType,
+    isValidReleaseMonth,
+    resolveEquipmentReleaseDate,
+    resolvePendingReleaseDate,
+    getUpcomingReleaseMonths
 } from '../../js/domain/equipment/comingSoonEquipmentDomain.js';
 
 describe('Custom Coming Soon Equipment Domain Engine', () => {
@@ -200,5 +205,58 @@ describe('Custom Coming Soon Equipment Domain Engine', () => {
         // Safe on null/empty
         assert.equal(withoutComingSoonEquipment(null), null);
         assert.deepEqual(withoutComingSoonEquipment({}), {});
+    });
+
+    test('release month validation and Event Pass-anchored date resolution work generically', () => {
+        const releaseDay = eventPassBaseScheduleData.dateStart;
+        const baseNow = new Date();
+        const futureYear = baseNow.getUTCFullYear() + 1;
+        const futureMonth = `${futureYear}-03`;
+
+        assert.equal(isValidReleaseMonth(futureMonth), true);
+        assert.equal(isValidReleaseMonth(`${futureYear}-13`), false);
+        assert.equal(isValidReleaseMonth(`${futureYear}-3`), false);
+        assert.equal(isValidReleaseMonth(null), false);
+
+        const resolved = resolveEquipmentReleaseDate({ releaseMonth: futureMonth });
+        assert.ok(resolved instanceof Date);
+        assert.equal(resolved.getUTCFullYear(), futureYear);
+        assert.equal(resolved.getUTCMonth(), 2);
+        assert.equal(resolved.getUTCDate(), releaseDay);
+        assert.equal(resolveEquipmentReleaseDate({ releaseMonth: 'invalid' }), null);
+        assert.equal(resolveEquipmentReleaseDate(null, null), null);
+
+        // Already-released items with historical releaseMonth are not gated as pending
+        assert.equal(
+            resolvePendingReleaseDate({ key: 'releasedItem', name: 'Released', isUnreleased: false, releaseMonth: futureMonth }),
+            null
+        );
+        // Unreleased and custom items are gated using the Event Pass start day
+        const unreleasedDate = resolvePendingReleaseDate({ key: 'futureItem', name: 'Future', isUnreleased: true, releaseMonth: futureMonth });
+        assert.equal(unreleasedDate?.getTime(), resolved.getTime());
+        const customDate = resolvePendingReleaseDate({ key: 'comingSoon', name: 'Coming Soon' }, { isCustom: true, releaseMonth: futureMonth });
+        assert.equal(customDate?.getTime(), resolved.getTime());
+
+        const createdWithMonth = createComingSoonEquipmentItem('epic', false, futureMonth);
+        assert.equal(createdWithMonth.releaseMonth, futureMonth);
+        const createdWithInvalid = createComingSoonEquipmentItem('epic', false, 'bad-month');
+        assert.equal('releaseMonth' in createdWithInvalid, false);
+    });
+
+    test('getUpcomingReleaseMonths caps options at 6 and rolls to next month on or after release day', () => {
+        const releaseDay = eventPassBaseScheduleData.dateStart;
+        const refYear = new Date().getUTCFullYear() + 1;
+
+        const beforeRelease = new Date(Date.UTC(refYear, 0, Math.max(1, releaseDay - 1)));
+        const monthsBefore = getUpcomingReleaseMonths(beforeRelease, 6, releaseDay);
+        assert.equal(monthsBefore.length, 6);
+        assert.equal(monthsBefore[0], `${refYear}-01`);
+        assert.equal(monthsBefore[5], `${refYear}-06`);
+
+        const onRelease = new Date(Date.UTC(refYear, 0, releaseDay));
+        const monthsOn = getUpcomingReleaseMonths(onRelease, 6, releaseDay);
+        assert.equal(monthsOn.length, 6);
+        assert.equal(monthsOn[0], `${refYear}-02`);
+        assert.equal(monthsOn[5], `${refYear}-07`);
     });
 });
