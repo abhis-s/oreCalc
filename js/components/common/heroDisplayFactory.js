@@ -2,6 +2,7 @@ import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { translate } from '../../i18n/translator.js';
 
+import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { toCamelCase, toKebabCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
@@ -59,28 +60,30 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
     const equipTypeClass = RARITY_CLASS_MAP[equip.type] || 'epic-equip';
 
     const img = document.createElement('clashcalc-assets-image');
+    const equipDisplayName = getEquipmentDisplayName(equipKey);
+    const equipNameI18nKey = getEquipmentNameI18nKey(equipKey);
     img.setAttribute('src', equip.image);
-    img.setAttribute('alt', translate('entities.equipment.' + equipKey));
-    img.dataset.i18nAlt = 'entities.equipment.' + equipKey;
+    img.setAttribute('alt', equipDisplayName);
+    img.dataset.i18nAlt = equipNameI18nKey;
     img.setAttribute('class', `equipment-image ${goldGlowClass} ${overLeveledGlowClass} ${grayscaleClass}`);
     img.setAttribute('size', 'standard');
     if (mode === 'interactive' && !equip.isCustom) {
         img.setAttribute('role', 'button');
         img.setAttribute('tabindex', '0');
-        img.setAttribute('aria-label', translate('entities.equipment.' + equipKey));
+        img.setAttribute('aria-label', equipDisplayName);
         img.dataset.action = 'toggle-equip';
     }
 
-    const nameLabel = mode === 'planner' ? document.createElement('span') : document.createElement('label');
+    const nameLabel = (mode === 'planner' || equip.isCustom) ? document.createElement('span') : document.createElement('label');
     nameLabel.className = `${overLeveledGlowClass} ${equipTypeClass}`.trim();
-    nameLabel.textContent = translate('entities.equipment.' + equipKey);
-    nameLabel.dataset.i18n = 'entities.equipment.' + equipKey;
+    nameLabel.textContent = equipDisplayName;
+    nameLabel.dataset.i18n = equipNameI18nKey;
 
     const idPrefixKebab = toKebabCase(idPrefix);
     const equipKeyKebab = toKebabCase(equipKey);
     const inputId = `${idPrefixKebab}-${equipKeyKebab}-level`;
 
-    if (mode === 'interactive') {
+    if (mode === 'interactive' && !equip.isCustom) {
         nameLabel.setAttribute('for', inputId);
     }
 
@@ -100,7 +103,7 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
         checkbox.name = `${idPrefixKebab}-${equipKeyKebab}-toggle`;
         checkbox.checked = isChecked;
         checkbox.setAttribute('aria-label', translate('views.planner.toggleEquipment', {
-            name: translate('entities.equipment.' + equipKey) || equip.name
+            name: equipDisplayName || equip.name
         }));
         switchLabel.appendChild(checkbox);
 
@@ -162,7 +165,7 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
             upgradeBtn.dataset.maxLevel = String(maxLevel);
             upgradeBtn.style.visibility = isMaxLevel ? 'hidden' : 'visible';
             upgradeBtn.setAttribute('aria-label', translate('actions.upgradeToLevel', {
-                name: translate('entities.equipment.' + equipKey) || equip.name,
+                name: equipDisplayName || equip.name,
                 level: currentLevel + 1
             }));
             upgradeBtn.innerHTML = getSVG('arrow-up');

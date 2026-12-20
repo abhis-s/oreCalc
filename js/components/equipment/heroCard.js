@@ -139,6 +139,8 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
     if (!container) return;
 
     container.replaceChildren();
+    const activeSoon = getActiveCustomComingSoon(heroesState);
+    container.dataset.comingSoonSig = activeSoon ? `${activeSoon.heroKey}:${activeSoon.item.type}:${activeSoon.item.releaseMonth || ''}` : '';
     let heroKeys = Object.keys(heroData);
     if (uiSettings?.heroOrder) {
         const savedOrder = uiSettings.heroOrder;

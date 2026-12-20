@@ -6,7 +6,7 @@
 import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { calculateStepBounds } from '../../domain/planner/stepRecommendationDomain.js';
-import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
+import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
@@ -120,7 +120,7 @@ export function updateModalHeaderDisplay(equipmentName, currentLevel) {
     const currentLevelSpan = document.getElementById('current-equipment-level');
 
     const camel = toCamelCase(equipmentName || '');
-    const i18nKey = camel ? `entities.equipment.${camel}` : '';
+    const i18nKey = camel ? getEquipmentNameI18nKey(camel) : '';
     const equipArg = (i18nKey && translate(i18nKey) !== i18nKey)
         ? `@${i18nKey}`
         : getEquipmentDisplayName(equipmentName);

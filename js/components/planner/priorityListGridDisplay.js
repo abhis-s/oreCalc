@@ -5,6 +5,7 @@ import { translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 
 import { getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
 /**
@@ -41,7 +42,7 @@ export function renderHeroEquipmentGrid(gridContainer, globalPriorityList) {
 
         equipmentList.forEach(equip => {
             const eqKeyStr = equip.key || toCamelCase(equip.name || '');
-            const eqDisplayName = translate(`entities.equipment.${eqKeyStr}`) || equip.name;
+            const eqDisplayName = getEquipmentDisplayName(eqKeyStr) || equip.name;
             const currentLevel = userHeroState?.equipment?.[eqKeyStr]?.level || userHeroState?.equipment?.[equip.name]?.level || 1;
             const maxLevel = getEquipmentMaxLevel(equip.type);
 

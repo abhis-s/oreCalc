@@ -3,12 +3,28 @@
  * Tier 2: Pure Metadata & String Formatting Utility.
  */
 
+import { isComingSoonEquipment } from '../core/constants.js';
 import { equipmentDamageData } from '../data/equipmentDamageData.js';
 import { HERO_KEY_TO_NAME } from '../data/heroData.js';
 import { translate } from '../i18n/translator.js';
 import { toCamelCase } from './stringUtils.js';
 
 const HERO_NAME_MAP = HERO_KEY_TO_NAME;
+
+/**
+ * Resolves the canonical i18n dictionary key for a hero equipment name.
+ *
+ * @param {string} equipKey - Canonical equipment identifier or display name.
+ * @returns {string} i18n key path.
+ */
+export function getEquipmentNameI18nKey(equipKey) {
+    if (!equipKey) return '';
+    const camel = toCamelCase(equipKey);
+    if (isComingSoonEquipment(camel)) {
+        return 'views.equipment.comingSoon';
+    }
+    return `entities.equipment.${camel}`;
+}
 
 /**
  * Resolves localized display name for hero equipment.
@@ -18,9 +34,9 @@ const HERO_NAME_MAP = HERO_KEY_TO_NAME;
  */
 export function getEquipmentDisplayName(equipKey) {
     if (!equipKey) return '';
-    const camel = toCamelCase(equipKey);
-    const translated = translate(`entities.equipment.${camel}`);
-    if (translated && !translated.startsWith('entities.')) {
+    const i18nKey = getEquipmentNameI18nKey(equipKey);
+    const translated = translate(i18nKey);
+    if (translated && translated !== i18nKey && !translated.startsWith('entities.')) {
         return translated;
     }
     return equipmentDamageData[equipKey]?.name || equipKey;

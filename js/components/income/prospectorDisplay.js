@@ -6,8 +6,9 @@ import { calculateRequiredOres } from '../../core/oreCalculator.js';
 import { state } from '../../core/state.js';
 
 import { convertOres, findOptimalConversionSchedule, getBaseIncome, getStepValue, getUpgradeRequirements } from '../../domain/income/prospectorManager.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
-import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 import { getGlobalPriorityList, getStepOrderErrors } from '../planner/priorityListScheduler.js';
@@ -195,7 +196,7 @@ export function updateProspectorTip() {
         hasOrderError = errorItems.has(itemKey);
 
         if (firstItem.error || hasOrderError) {
-            const errName = translate('entities.equipment.' + toCamelCase(firstItem.name));
+            const errName = getEquipmentDisplayName(firstItem.key || firstItem.name);
             tipContainer.innerHTML = `
                 <div class="prospector-rec-container">
                     <div class="prospector-rec-section" data-card-type="error">

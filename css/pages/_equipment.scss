@@ -132,7 +132,8 @@
         margin-right: -$spacing-xs;
     }
 
-    label {
+    > label,
+    > span {
         flex-grow: 1;
         flex-shrink: 1;
         margin-left: 10px;

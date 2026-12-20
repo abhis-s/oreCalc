@@ -3,6 +3,7 @@ import { translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
 /** @type {Map<string, Object | null>} */
@@ -235,7 +236,7 @@ export function getFlatEquipmentsList() {
             list.push({
                 key: eq.key,
                 name: eq.name,
-                displayName: translate(`entities.equipment.${eq.key}`) || eq.name,
+                displayName: getEquipmentDisplayName(eq.key) || eq.name,
                 id: eq.key || eq.id,
                 heroKey: hKey,
                 heroName: heroName,

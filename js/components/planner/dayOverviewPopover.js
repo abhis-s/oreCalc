@@ -11,8 +11,9 @@ import { state } from '../../core/state.js';
 
 import { getProspectorIncomeForDate } from '../../domain/income/prospectorManager.js';
 import { formatDate } from '../../utils/dateUtils.js';
+import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
-import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { getHeroColor } from './calendarScheduler.js';
 import { openCreateCustomChipsModal } from './createCustomChipsModalDisplay.js';
@@ -282,7 +283,7 @@ export function showDayOverviewPopover(dayCell, date, plannerState, activeEquipm
                 <div class="day-overview-milestones-list">
                     ${milestones.map(m => {
                         const heroColor = escapeHTML(getHeroColor(m.heroName));
-                        const transName = escapeHTML(translate(`entities.equipment.${toCamelCase(m.name || '')}`));
+                        const transName = escapeHTML(getEquipmentDisplayName(m.key || m.name || ''));
                         const lvlPrefix = escapeHTML(translate('views.equipment.lvl'));
                         const safeTargetLevel = escapeHTML(String(m.targetLevel ?? ''));
                         const safeBottleneck = m.bottleneckOre ? escapeHTML(translate(`entities.ores.${m.bottleneckOre}`)) : '';

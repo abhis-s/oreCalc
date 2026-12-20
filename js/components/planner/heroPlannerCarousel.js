@@ -1,7 +1,8 @@
 import { heroData } from '../../data/heroData.js';
-import { getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { getActiveCustomComingSoon, getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { translate } from '../../i18n/translator.js';
 
+import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { toCamelCase, toKebabCase } from '../../utils/stringUtils.js';
 
 import { createEquipmentItem, createHeroIcon } from '../common/heroDisplayFactory.js';
@@ -50,7 +51,8 @@ function updateExistingHeroSwitches(heroesState) {
 
             const equipLabel = item.querySelector('span');
             if (equipLabel) {
-                equipLabel.textContent = translate(`entities.equipment.${equipKey}`);
+                equipLabel.textContent = getEquipmentDisplayName(equipKey);
+                equipLabel.dataset.i18n = getEquipmentNameI18nKey(equipKey);
             }
         });
     });
@@ -66,19 +68,23 @@ export function initializeHeroPlannerCarousel(heroesState, plannerState) {
     const plannerPageDots = dom.planner?.plannerPageDots;
     if (!carouselContent || !plannerPageDots) return;
 
-    // If carousel is already populated, just update the switch states
+    const activeSoon = getActiveCustomComingSoon(heroesState);
+    const comingSoonSig = activeSoon ? `${activeSoon.heroKey}:${activeSoon.item.type}:${activeSoon.item.releaseMonth || ''}` : '';
+
+    // If carousel is already populated with matching custom equipment, just update switch states
     // to preserve animations and prevent re-rendering "snap"
-    if (carouselContent.children.length > 0) {
+    if (carouselContent.children.length > 0 && carouselContent.dataset.comingSoonSig === comingSoonSig) {
         updateExistingHeroSwitches(heroesState);
         return;
     }
 
     carouselContent.replaceChildren();
+    carouselContent.dataset.comingSoonSig = comingSoonSig;
     const heroKeys = Object.keys(heroData);
 
     heroKeys.forEach(heroKey => {
         const hero = heroData[heroKey];
-        const heroState = heroesState[hero.name] || { level: 1, enabled: true, equipment: {} };
+        const heroState = heroesState[hero.name] || heroesState[heroKey] || { level: 1, enabled: true, equipment: {} };
 
         const heroPage = document.createElement('div');
         heroPage.className = 'hero-page';

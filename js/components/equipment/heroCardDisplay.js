@@ -14,10 +14,11 @@ import { state } from '../../core/state.js';
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack, getAssignedEquipmentTrackNode, isEquipmentServerUnowned } from '../../domain/income/heroJourneyResolution.js';
 import { getNodeTownHallLevel } from '../../domain/income/heroJourneyLevels.js';
 import { isEligibleForCraftPassPrelevel } from '../../domain/equipment/craftPassPrelevelDomain.js';
+import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
 import { dom } from '../../dom/domElements.js';
-import { isEquipmentTemporarilyVisible, clearEquipmentTemporarilyVisible } from './heroCard.js';
+import { initializeHeroCards, isEquipmentTemporarilyVisible, clearEquipmentTemporarilyVisible } from './heroCard.js';
 import { updateEquipmentEconomyNoticeDisplay } from './equipmentEconomyNotice.js';
 
 /**
@@ -32,6 +33,12 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
 
     const container = dom.equipment.heroesContainer;
     if (!container) return;
+
+    const activeSoon = getActiveCustomComingSoon(heroesState);
+    const comingSoonSig = activeSoon ? `${activeSoon.heroKey}:${activeSoon.item.type}:${activeSoon.item.releaseMonth || ''}` : '';
+    if (container.dataset.comingSoonSig !== comingSoonSig) {
+        initializeHeroCards(heroesState, uiSettings, plannerState);
+    }
 
     const isLevelInputEnabled = uiSettings.enableLevelInput === true;
 
@@ -107,7 +114,6 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             addComingSoonWrapper.hidden = true;
         } else {
             addComingSoonWrapper.hidden = false;
-            const activeSoon = getActiveCustomComingSoon(heroesState);
             if (comingSoonSwitch) {
                 comingSoonSwitch.checked = Boolean(activeSoon);
             }
@@ -152,10 +158,10 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             );
             if (!equipItem) continue;
 
-            const equipLabel = equipItem.querySelector('label');
+            const equipLabel = equipItem.querySelector(':scope > label, :scope > span');
             if (equipLabel) {
-                equipLabel.textContent = translate(`entities.equipment.${equipKey}`);
-                equipLabel.dataset.i18n = `entities.equipment.${equipKey}`;
+                equipLabel.textContent = getEquipmentDisplayName(equipKey);
+                equipLabel.dataset.i18n = getEquipmentNameI18nKey(equipKey);
             }
 
             const upgradeBtnDisplay = /** @type {HTMLElement | null} */ (equipItem.querySelector('[data-mode="input-disabled"]'));
@@ -164,7 +170,7 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             const levelInput = /** @type {HTMLInputElement | null} */ (equipItem.querySelector('input[type="number"]'));
             const upgradeButton = /** @type {HTMLElement | null} */ (equipItem.querySelector('.upgrade-btn:not(.upgrade-btn--delete)'));
             const deleteButton = /** @type {HTMLElement | null} */ (equipItem.querySelector('.upgrade-btn--delete, [data-action="delete-coming-soon"]'));
-            const label = equipItem.querySelector('label');
+            const label = equipLabel;
             const equipmentImage = equipItem.querySelector('.equipment-image');
 
             if (equipmentImage) {
@@ -233,7 +239,7 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             if (upgradeButton) {
                 upgradeButton.style.visibility = isMaxLevel ? 'hidden' : 'visible';
                 upgradeButton.setAttribute('aria-label', translate('actions.upgradeToLevel', {
-                    name: translate('entities.equipment.' + equipKey) || equipName,
+                    name: getEquipmentDisplayName(equipKey) || equipName,
                     level: currentLevel + 1
                 }));
                 if (equip.isUnreleased) {
