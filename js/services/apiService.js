@@ -440,27 +440,27 @@ export async function deleteUserData(userId) {
 }
 
 /**
- * Submits a bug report to the server.
+ * Submits a support request (bug report, feedback, or contact message) to the server.
  *
- * @param {string} email - Optional contact email of the user.
- * @param {string} description - The detailed description of the bug.
- * @param {Object} [attachData] - Optional serialized state data.
- * @param {string|null} [userId=null] - The user's ID.
- * @param {'bug'|'feedback'} [type='bug'] - Submission type ('bug' or 'feedback').
+ * @param {string} email - Contact email of the user (required for 'contact', optional otherwise).
+ * @param {string} message - The detailed message or bug description.
+ * @param {Object | null} [attachData=null] - Optional serialized state data (attached only for 'bug').
+ * @param {string | null} [userId=null] - The user's ID.
+ * @param {'bug'|'feedback'|'contact'} [type='bug'] - Submission type ('bug', 'feedback', or 'contact').
  * @returns {Promise<Object>} The server response.
  * @throws {Error} If submission fails.
  */
-export async function submitBugReport(email, description, attachData = null, userId = null, type = 'bug') {
+export async function submitSupportRequest(email, message, attachData = null, userId = null, type = 'bug') {
     checkApiBlock();
 
-    const url = `${BASE_URL}/api/support/bug-report`;
+    const url = `${BASE_URL}/api/support/submit`;
     try {
         const response = await fetch(url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ email, description, attachData, userId, type })
+            body: JSON.stringify({ email, message, attachData, userId, type })
         });
 
         if (!response.ok) {
@@ -469,7 +469,7 @@ export async function submitBugReport(email, description, attachData = null, use
 
         return await parseProxyResponseJson(response);
     } catch (error) {
-        logger.error("Error submitting support report:", error);
+        logger.error("Error submitting support request:", error);
         throw error;
     }
 }

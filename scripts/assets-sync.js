@@ -295,7 +295,7 @@ function persistManifestAndVersions(manifest) {
         originals: [...new Set(manifest.originals)].sort(),
         outputs: sortObjectKeys(
             Object.fromEntries(
-                Object.entries(manifest.outputs).map(([k, list]) => [k, [...list].sort()])
+                Object.entries(manifest.outputs).map(([k, list]) => [k, list.toSorted()])
             )
         ),
         precache: precacheItems,

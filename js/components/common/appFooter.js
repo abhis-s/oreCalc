@@ -6,7 +6,7 @@
 
 import { openLicensesModal, openPrivacyModal, openTermsOfUseModal } from '../appSettings/settingsLegalModals.js';
 import { openRunningCostsModal } from '../appSettings/settingsRunningCostsModal.js';
-import { openBugReportModal, openContactModal } from '../appSettings/settingsSupportModals.js';
+import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getRunningAppVersion } from '../../utils/versionUtils.js';
@@ -81,19 +81,12 @@ function handleLegalLinkClick(event) {
         return;
     }
 
-    const bugTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="bug-report-modal"], [data-action="open-bug-modal"]'));
-    if (bugTrigger && document.getElementById('bug-report-modal')) {
+    const supportTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="support-modal"], [data-action="open-support-modal"]'));
+    if (supportTrigger && document.getElementById('support-modal')) {
         event.preventDefault();
         closeDrawerInternal(document.querySelector('.navigation-drawer'));
-        openBugReportModal();
-        return;
-    }
-
-    const contactTrigger = /** @type {HTMLElement | null} */ (target.closest('[data-modal-target="contact-modal"], [data-action="open-contact-modal"]'));
-    if (contactTrigger && document.getElementById('contact-modal')) {
-        event.preventDefault();
-        closeDrawerInternal(document.querySelector('.navigation-drawer'));
-        openContactModal();
+        const mode = supportTrigger.dataset.supportMode;
+        openSupportModal(mode === 'feedback' || mode === 'contact' ? mode : 'bug');
         return;
     }
 

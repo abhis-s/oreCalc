@@ -4,10 +4,20 @@
 #auth-modal {
     .modal-content {
         max-width: $modal-width-compact;
-    }
 
-    .modal-body {
-        padding: $spacing-md $spacing-lg;
+        .modal-body {
+            padding: $spacing-md $spacing-lg;
+
+            .auth-view:not(.is-hidden) {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+            }
+
+            .auth-privacy-notice {
+                margin-top: auto;
+            }
+        }
     }
 
     .form-group {
@@ -77,15 +87,8 @@
     }
 
     @media (max-width: $breakpoint-modal) {
-        padding: 0 !important;
-
-        .modal-content {
-            width: 100% !important;
-            max-width: 100% !important;
-            height: 100vh !important;
-            height: 100dvh !important;
-            max-height: 100dvh !important;
-            border-radius: 0 !important;
+        .modal-content .modal-body {
+            padding-bottom: calc(#{$spacing-md} + env(safe-area-inset-bottom, 0px));
         }
     }
 }

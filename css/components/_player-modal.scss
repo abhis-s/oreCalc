@@ -4,11 +4,22 @@
 #add-player-modal {
     .modal-content {
         max-width: $modal-width-expanded;
-    }
 
-    .modal-body {
-        padding: 0;
-        gap: 0;
+        .modal-body {
+            padding: 0;
+            gap: 0;
+        }
+
+        .privacy-notice {
+            padding-left: $spacing-xl;
+            padding-right: $spacing-xl;
+            margin-top: 0;
+
+            @media (max-width: $breakpoint-modal) {
+                padding-left: $spacing-lg + $spacing-xs;
+                padding-right: $spacing-lg + $spacing-xs;
+            }
+        }
     }
 
     .player-name-input-container {
@@ -18,17 +29,6 @@
         @media (max-width: $breakpoint-modal) {
             padding: 0 ($spacing-lg + $spacing-xs);
             margin: 15px 0;
-        }
-    }
-
-    .privacy-notice {
-        padding-left: $spacing-xl;
-        padding-right: $spacing-xl;
-        margin-top: 0;
-
-        @media (max-width: $breakpoint-modal) {
-            padding-left: $spacing-lg + $spacing-xs;
-            padding-right: $spacing-lg + $spacing-xs;
         }
     }
 

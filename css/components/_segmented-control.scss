@@ -11,6 +11,7 @@
     border-radius: $shape-corner-small;
     padding: $spacing-2xs;
     box-sizing: border-box;
+    overflow: hidden;
 
     &::before {
         content: '';
@@ -22,7 +23,7 @@
         background-color: $bg-surface-primary;
         border-radius: $shape-corner-compact;
         box-shadow: $elevation-1;
-        transition: transform $duration-base $ease-spring, width $duration-base $ease-spring;
+        transition: transform $duration-base $ease-smooth, width $duration-base $ease-smooth;
         pointer-events: none;
         z-index: $z-index-base;
     }

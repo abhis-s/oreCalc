@@ -1,45 +1,53 @@
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as *;
 
-#bug-report-modal,
 .support-modal {
     z-index: $z-index-welcome-modal + 1;
 
-    .support-modal-content,
-    .modal-content {
+    .support-modal__content {
         max-width: $modal-width-expanded;
+
+        .modal-info-text {
+            margin-top: $spacing-lg;
+            padding: 0 $spacing-xl;
+            flex-shrink: 0;
+
+            p {
+                margin: 0;
+            }
+        }
+
+        .support-modal__form {
+            padding: $spacing-md $spacing-xl $spacing-md;
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: $spacing-md;
+
+            .privacy-notice {
+                margin-top: auto;
+            }
+        }
     }
 
-    .support-modal-tabs {
+    .support-modal__tabs {
         display: grid;
-        margin: $spacing-sm $spacing-xl 0;
-    }
-
-    .modal-info-text {
-        margin-top: $spacing-sm;
-        padding: 0 $spacing-xl;
-    }
-
-    .support-modal-form {
-        padding: $spacing-md $spacing-xl $spacing-xl;
-        flex: 1;
-        overflow-y: auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: $spacing-md;
+        margin: $spacing-lg $spacing-xl 0;
+        flex-shrink: 0;
     }
 
     .form-group {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: $spacing-xs + $spacing-2xs;
         width: 100%;
     }
 
     .input-label {
         display: block;
-        font-size: 14px;
+        font-size: $font-size-base;
         font-weight: $font-weight-medium;
         color: $text-secondary;
     }
@@ -50,7 +58,7 @@
         padding: $spacing-md $spacing-lg;
         border: 1px solid $border-primary;
         border-radius: $shape-corner-medium;
-        font-size: 16px;
+        font-size: $font-size-lg;
         background-color: $bg-surface-primary;
         color: $text-primary;
         box-sizing: border-box;
@@ -70,13 +78,18 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: $spacing-sm;
         width: 100%;
         margin-top: $spacing-xs;
+
+        .input-error-msg {
+            margin-top: 0;
+        }
     }
 
     .input-error-msg {
         color: $color-danger;
-        font-size: 12px;
+        font-size: $font-size-xs;
         font-weight: $font-weight-medium;
         margin-top: $spacing-xs;
         display: none;
@@ -89,13 +102,16 @@
 
     .char-count {
         color: $text-muted;
-        font-size: 12px;
+        font-size: $font-size-xs;
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
     }
 
     .checkbox-group {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: $spacing-sm + $spacing-2xs;
         cursor: pointer;
         user-select: none;
         width: 100%;
@@ -157,7 +173,7 @@
         }
 
         .checkbox-label {
-            font-size: 14px;
+            font-size: $font-size-base;
             font-weight: $font-weight-medium;
             color: $text-secondary;
             cursor: pointer;
@@ -165,7 +181,10 @@
     }
 
     .form-setting-text {
-        margin-top: $spacing-xs;
+        font-size: $font-size-xs;
+        color: $text-muted;
+        line-height: 1.4;
+        margin: 0;
     }
 
     .sw-troubleshoot-box {
@@ -189,13 +208,13 @@
         }
 
         .sw-troubleshoot-title {
-            font-size: 13px;
+            font-size: $font-size-sm;
             font-weight: $font-weight-semibold;
             color: $text-primary;
         }
 
         .sw-troubleshoot-desc {
-            font-size: 11px;
+            font-size: $font-size-2xs;
             color: $text-secondary;
             line-height: 1.35;
         }
@@ -207,11 +226,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 11px;
+            font-size: $font-size-2xs;
             color: $text-secondary;
             opacity: 0.85;
             flex-wrap: wrap;
-            gap: 4px;
+            gap: $spacing-xs;
         }
 
         .sw-troubleshoot-version {
@@ -254,8 +273,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        padding: $spacing-sm 14px;
+        gap: $spacing-xs + $spacing-2xs;
+        padding: $spacing-sm ($spacing-md + $spacing-2xs);
         background-color: $accent-primary;
         border: 1px solid $btn-border-blue;
         border-radius: $card-radius;
@@ -278,17 +297,29 @@
     }
 
     @media (max-width: $breakpoint-modal) {
-        .support-modal-tabs {
-            margin: $spacing-sm 20px 0;
+        .support-modal__tabs {
+            margin: $spacing-lg ($spacing-lg + $spacing-xs) 0;
+
+            .segmented-btn {
+                padding: $spacing-xs ($spacing-xs + $spacing-2xs);
+                gap: $spacing-xs;
+                font-size: $font-size-2xs;
+                white-space: normal;
+                line-height: 1.2;
+                text-align: center;
+                flex-direction: column;
+            }
         }
 
-        .modal-info-text {
-            padding: 0 20px;
-        }
+        .support-modal__content {
+            .modal-info-text {
+                padding: 0 ($spacing-lg + $spacing-xs);
+            }
 
-        .support-modal-form {
-            padding: $spacing-md 20px 20px;
-            gap: $spacing-md;
+            .support-modal__form {
+                padding: $spacing-md ($spacing-lg + $spacing-xs) $spacing-md;
+                gap: $spacing-md;
+            }
         }
 
         textarea.input-style {
@@ -296,17 +327,17 @@
         }
 
         .input-style {
-            padding: 10px 14px;
-            font-size: 0.95rem;
+            padding: ($spacing-sm + $spacing-2xs) ($spacing-md + $spacing-2xs);
+            font-size: $font-size-md;
         }
 
         .input-label {
-            font-size: 13px;
+            font-size: $font-size-sm;
         }
 
         .checkbox-group {
             .checkbox-label {
-                font-size: 13px;
+                font-size: $font-size-sm;
             }
         }
 
@@ -315,15 +346,14 @@
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
-                gap: 10px;
+                gap: $spacing-sm + $spacing-2xs;
             }
 
             .sw-troubleshoot-text {
                 text-align: center;
             }
 
-            #support-reset-sw-btn,
-            #bug-report-reset-sw-btn {
+            #support-reset-sw-btn {
                 align-self: center;
                 margin: 0 auto;
             }

@@ -6,22 +6,60 @@ const { db, Timestamp } = require('../services/firebase.js');
 
 const router = express.Router();
 // @ts-ignore
-const bugReportLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
+const supportSubmitLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
 // @ts-ignore
 const clientErrorLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
 
 const SAFE_EMAIL_REGEX = /^[^\s@\r\n]+@[^\s@\r\n]+\.[^\s@\r\n]+$/;
 
-router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
-    const { email, description, attachData, userId, type, environment } = req.body || {};
-    const reportType = type === 'feedback' ? 'feedback' : 'bug';
-    const minLength = reportType === 'feedback' ? 10 : 20;
+const SUPPORT_TYPE_CONFIG = Object.freeze({
+    bug: Object.freeze({
+        label: 'Bug Report',
+        successLabel: 'Bug report',
+        minLength: 20,
+        emailRequired: false,
+        allowsAttachment: true
+    }),
+    feedback: Object.freeze({
+        label: 'Feedback',
+        successLabel: 'Feedback',
+        minLength: 10,
+        emailRequired: false,
+        allowsAttachment: false
+    }),
+    contact: Object.freeze({
+        label: 'Contact',
+        successLabel: 'Contact message',
+        minLength: 10,
+        emailRequired: true,
+        allowsAttachment: false
+    })
+});
 
-    if (!description || typeof description !== 'string' || description.trim().length < minLength || description.length > 5000) {
-        return res.status(400).json({ reason: 'invalidDescription', message: `Description must be between ${minLength} and 5000 characters.` });
+/**
+ * Handles Bug Report, Feedback, and Contact submissions.
+ * Accepts both canonical `message` and legacy `description` fields.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ */
+async function handleSupportSubmission(req, res) {
+    const { email, message, description, attachData, userId, type, environment } = req.body || {};
+    const reportType = (type === 'feedback' || type === 'contact') ? type : 'bug';
+    const typeConfig = SUPPORT_TYPE_CONFIG[reportType];
+    const submissionText = typeof message === 'string' ? message : description;
+
+    if (!submissionText || typeof submissionText !== 'string' || submissionText.trim().length < typeConfig.minLength || submissionText.length > 5000) {
+        return res.status(400).json({
+            reason: 'invalidDescription',
+            message: `Message must be between ${typeConfig.minLength} and 5000 characters.`
+        });
     }
 
-    if (email && (typeof email !== 'string' || email.length > 100 || !SAFE_EMAIL_REGEX.test(email.trim()))) {
+    const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+    if (typeConfig.emailRequired && !trimmedEmail) {
+        return res.status(400).json({ reason: 'invalidEmail', message: 'Please provide a valid email address.' });
+    }
+    if (trimmedEmail && (typeof email !== 'string' || email.length > 100 || !SAFE_EMAIL_REGEX.test(trimmedEmail))) {
         return res.status(400).json({ reason: 'invalidEmail', message: 'Please provide a valid email address (100 characters or fewer).' });
     }
 
@@ -34,15 +72,15 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
 
     const reportData = {
         type: reportType,
-        description: description.trim().substring(0, 5000),
-        email: email ? email.trim().substring(0, 100) : '',
+        description: submissionText.trim().substring(0, 5000),
+        email: trimmedEmail.substring(0, 100),
         userId: sanitizedUserId || 'unknown',
         environment: typeof environment === 'string' ? environment.replace(/[\r\n]/g, '').trim().substring(0, 50) : '',
         reportedAt: new Date().toISOString(),
         status: 'new'
     };
 
-    if (attachData && reportType === 'bug') {
+    if (attachData && typeConfig.allowsAttachment) {
         reportData.attachedState = attachData;
     }
 
@@ -53,7 +91,7 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
 
     try {
         const docRef = await db.collection('bugReports').add(reportData);
-        console.log(`[${reportType.toUpperCase()}] Saved report ${docRef.id} for UserID: ${reportData.userId}`);
+        console.log(`[${reportType.toUpperCase()}] Saved submission ${docRef.id} for UserID: ${reportData.userId}`);
 
         let emailSent = false;
         if (process.env.SMTP_USER && process.env.SMTP_HOST) {
@@ -71,7 +109,7 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
 
                 const safeAttachmentId = String(reportData.userId || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'unknown';
                 const attachments = [];
-                if (attachData && reportType === 'bug') {
+                if (attachData && typeConfig.allowsAttachment) {
                     attachments.push({
                         filename: `user-data-${safeAttachmentId}.json`,
                         content: JSON.stringify(attachData, null, 2),
@@ -81,15 +119,14 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
 
                 const domain = resolveEmailDomain(reportData.environment, req.headers.host, req.headers.referer);
                 const shortUserId = reportData.userId ? reportData.userId.substring(0, 8) : 'anon';
-                const briefTitle = description.replace(/[\r\n]+/g, ' ').trim().substring(0, 50);
-                const typeLabel = reportType === 'feedback' ? 'Feedback' : 'Bug Report';
+                const briefTitle = submissionText.replace(/[\r\n]+/g, ' ').trim().substring(0, 50);
 
                 const mailOptions = {
                     from: `"ClashCalc System" <${process.env.EMAIL_FROM || 'noreply@clashcalc.com'}>`,
                     to: process.env.RECIPIENT_EMAIL_SUPPORT || 'support@clashcalc.com',
-                    subject: `[${domain}] ${typeLabel}: "${briefTitle}" (User ${shortUserId})`,
+                    subject: `[${domain}] ${typeConfig.label}: "${briefTitle}" (User ${shortUserId})`,
                     text: [
-                        `ClashCalc ${typeLabel}`,
+                        `ClashCalc ${typeConfig.label}`,
                         '',
                         `Env: ${domain}`,
                         `Report ID: ${docRef.id}`,
@@ -97,10 +134,10 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
                         `Email: ${reportData.email || 'none'}`,
                         `Time: ${reportData.reportedAt}`,
                         '',
-                        'Description:',
-                        description,
+                        'Message:',
+                        submissionText.trim(),
                         '',
-                        (attachData && reportType === 'bug') ? 'User data attached.' : 'No user data attached.'
+                        (attachData && typeConfig.allowsAttachment) ? 'User data attached.' : 'No user data attached.'
                     ].join('\n'),
                     attachments
                 };
@@ -118,15 +155,19 @@ router.post('/support/bug-report', bugReportLimiter, async (req, res) => {
         }
 
         res.status(200).json({
-            message: `${reportType === 'feedback' ? 'Feedback' : 'Bug report'} submitted successfully.`,
+            message: `${typeConfig.successLabel} submitted successfully.`,
             reportId: docRef.id,
             emailSent
         });
     } catch (error) {
-        console.error('Error handling bug report submission:', error);
+        console.error('Error handling support submission:', error);
         res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
-});
+}
+
+router.post('/support/submit', supportSubmitLimiter, handleSupportSubmission);
+// Legacy alias retained for the standalone catastrophic load-failure fallback screen.
+router.post('/support/bug-report', supportSubmitLimiter, handleSupportSubmission);
 
 const {
     isIgnoredNoise,

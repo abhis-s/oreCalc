@@ -635,7 +635,8 @@ dialog.modal,
 #privacy-modal,
 #terms-modal,
 #star-bonus-multiplier-modal,
-#bug-report-modal,
+#support-modal,
+#auth-modal,
 #licenses-modal,
 #running-costs-modal,
 #create-custom-chips-modal,
@@ -661,6 +662,10 @@ dialog.modal,
             border-radius: 0 !important;
             border: none !important;
             margin: 0 !important;
+
+            > .modal-actions {
+                padding-bottom: calc(#{$spacing-md} + env(safe-area-inset-bottom, 0px));
+            }
         }
     }
 }

@@ -18,7 +18,7 @@ import { initAppFooter } from './appFooter.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
 import { initializeChangelogModal, showChangelogModal } from '../changelog/changelogModal.js';
 import { renderTownHallBadge } from './townHallBadge.js';
-import { openBugReportModal, openContactModal } from '../appSettings/settingsSupportModals.js';
+import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { getChangelogHtml } from '../../services/changelogService.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { dismissModalsForNavigation } from '../../utils/modalHistoryManager.js';
@@ -135,17 +135,12 @@ function bindDrawerDelegatedEvents(drawer) {
                     } catch (err) {
                         console.error('Failed to open in-app changelog modal:', err);
                     }
-                } else if (actionId === 'bug-report') {
+                } else if (actionId === 'bug-report' || actionId === 'contact') {
+                    const mode = actionId === 'contact' ? 'contact' : 'bug';
                     try {
-                        openBugReportModal('bug', { replace: true });
+                        openSupportModal(mode, { replace: true });
                     } catch (err) {
-                        console.error('Failed to open in-app bug report modal:', err);
-                    }
-                } else if (actionId === 'contact') {
-                    try {
-                        openContactModal({ replace: true });
-                    } catch (err) {
-                        console.error('Failed to open in-app contact modal:', err);
+                        console.error(`Failed to open in-app ${mode} modal:`, err);
                     }
                 }
             } else {

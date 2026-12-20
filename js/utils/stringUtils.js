@@ -56,6 +56,7 @@ const ALLOWED_HTML_IDS = new Set([
     'add-player-terms-link',
     'add-player-privacy-link',
     'bug-report-privacy-link',
+    'contact-privacy-link',
     'feedback-privacy-link'
 ]);
 const BLOCKED_HTML_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'svg', 'img', 'video', 'audio']);

@@ -19,7 +19,7 @@ import { renderExternalLinkHtml } from '../../utils/svgManager.js';
 
 import { bindSelectInput } from '../common/formBindingUtils.js';
 import { getBattleModifierInfoPopoverContent } from '../common/battleModifierSwitcher.js';
-import { openBugReportModal } from '../appSettings/settingsSupportModals.js';
+import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { dom } from '../../dom/domElements.js';
 
 let hasAttachedIncomeHelpListeners = false;
@@ -50,7 +50,7 @@ export function initializeIncomeCardHandler() {
             e.preventDefault();
             e.stopPropagation();
             hideCardHelpPopover();
-            openBugReportModal();
+            openSupportModal('bug');
             return;
         }
 

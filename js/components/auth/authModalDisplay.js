@@ -66,16 +66,12 @@ export function setAuthMode(mode) {
         tabSignin?.classList.remove('is-active');
         viewRegister?.classList.remove('is-hidden');
         viewSignin?.classList.add('is-hidden');
-        if (viewRegister) viewRegister.style.display = 'block';
-        if (viewSignin) viewSignin.style.display = 'none';
         if (titleEl) titleEl.textContent = translate('auth.createAccount');
     } else {
         tabSignin?.classList.add('is-active');
         tabRegister?.classList.remove('is-active');
         viewSignin?.classList.remove('is-hidden');
         viewRegister?.classList.add('is-hidden');
-        if (viewSignin) viewSignin.style.display = 'block';
-        if (viewRegister) viewRegister.style.display = 'none';
         if (titleEl) titleEl.textContent = translate('auth.signInToAccount');
     }
 }

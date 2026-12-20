@@ -25,8 +25,7 @@ export const APP_PERSISTENT_MODAL_IDS = Object.freeze([
     'notice-modal',
     'auth-modal',
     'update-available-modal',
-    'bug-report-modal',
-    'contact-modal',
+    'support-modal',
     'running-costs-modal'
 ]);
 

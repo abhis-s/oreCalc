@@ -4,6 +4,14 @@
 #running-costs-modal {
     .modal-content {
         max-width: $modal-width-expanded;
+
+        .modal-body {
+            padding-bottom: $spacing-md;
+
+            .costs-disclaimer {
+                margin-top: auto;
+            }
+        }
     }
 
     .volunteer-button {

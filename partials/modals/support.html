@@ -1,36 +1,41 @@
-<dialog id="bug-report-modal" class="modal support-modal" aria-labelledby="support-modal-title">
-    <div class="modal-content support-modal-content">
+<dialog id="support-modal" class="modal support-modal" aria-labelledby="support-modal-title">
+    <div class="modal-content support-modal__content">
         <div class="modal-header">
             <h2 id="support-modal-title" data-i18n="views.settings.bugReport.title"></h2>
             <button type="button" id="close-support-modal-btn" class="modal__close-btn" data-i18n-aria-label="actions.close">
                 <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
             </button>
         </div>
-        <div class="support-modal-tabs segmented-control" role="tablist">
-            <button type="button" id="support-tab-bug" class="segmented-btn is-active" role="tab" data-support-mode="bug" aria-selected="true">
+        <div class="support-modal__tabs segmented-control" role="tablist">
+            <button type="button" id="support-tab-bug" class="segmented-btn is-active" role="tab" data-support-mode="bug" aria-selected="true" aria-controls="support-form">
                 <clashcalc-assets-svg name="bug"></clashcalc-assets-svg>
                 <span data-i18n="views.settings.bugReport.title"></span>
             </button>
-            <button type="button" id="support-tab-feedback" class="segmented-btn" role="tab" data-support-mode="feedback" aria-selected="false">
+            <button type="button" id="support-tab-feedback" class="segmented-btn" role="tab" data-support-mode="feedback" aria-selected="false" aria-controls="support-form">
                 <clashcalc-assets-svg name="feedback"></clashcalc-assets-svg>
                 <span data-i18n="views.settings.feedback.title"></span>
             </button>
+            <button type="button" id="support-tab-contact" class="segmented-btn" role="tab" data-support-mode="contact" aria-selected="false" aria-controls="support-form">
+                <clashcalc-assets-svg name="mail"></clashcalc-assets-svg>
+                <span data-i18n="views.settings.about.contact"></span>
+            </button>
         </div>
         <div class="modal-info-text">
-            <p id="support-modal-info-bug" data-i18n="views.settings.bugReport.info" data-i18n-html="true"></p>
-            <p id="support-modal-info-feedback" data-i18n="views.settings.feedback.info" hidden></p>
+            <p id="support-info-bug" data-i18n="views.settings.bugReport.info" data-i18n-html="true"></p>
+            <p id="support-info-feedback" data-i18n="views.settings.feedback.info" hidden></p>
+            <p id="support-info-contact" data-i18n="views.settings.about.contactInfo" hidden></p>
         </div>
-        <div class="support-modal-form modal-body">
+        <form id="support-form" class="support-modal__form modal-body" role="tabpanel" aria-labelledby="support-tab-bug" novalidate>
             <div class="form-group">
-                <label for="support-email" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
-                <input type="email" id="support-email" class="input-style" data-i18n-placeholder="views.settings.options.emailPlaceholder" autocomplete="email" data-modal-autofocus>
+                <label for="support-email" id="support-email-label" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
+                <input type="email" id="support-email" name="email" class="input-style" maxlength="100" data-i18n-placeholder="views.settings.options.emailPlaceholder" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="support-email-error" data-modal-autofocus>
                 <div id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></div>
             </div>
             <div class="form-group">
-                <label for="support-desc" id="support-desc-label" class="input-label" data-i18n="views.settings.options.bugDescription"></label>
-                <textarea id="support-desc" class="input-style" maxlength="5000" rows="4" data-i18n-placeholder="views.settings.options.bugDescPlaceholder"></textarea>
+                <label for="support-message" id="support-message-label" class="input-label" data-i18n="views.settings.options.bugDescription"></label>
+                <textarea id="support-message" name="message" class="input-style" minlength="20" maxlength="5000" rows="4" data-i18n-placeholder="views.settings.options.bugDescPlaceholder" required aria-describedby="support-message-error"></textarea>
                 <div class="textarea-footer">
-                    <span id="support-desc-error" class="input-error-msg" role="alert" aria-live="polite"></span>
+                    <span id="support-message-error" class="input-error-msg" role="alert" aria-live="polite"></span>
                     <span id="support-char-count" class="char-count">0/5000</span>
                 </div>
             </div>
@@ -39,8 +44,8 @@
                     <input type="checkbox" id="support-attach-checkbox" checked>
                     <span class="checkbox-label" data-i18n="views.settings.options.userDataAttachment"></span>
                 </label>
-                <p class="form-setting-text" data-i18n="views.settings.options.uuidAttachmentInfo"></p>
             </div>
+            <p id="support-uuid-notice" class="form-setting-text" data-i18n="views.settings.options.uuidAttachmentInfo"></p>
             <div id="support-sw-troubleshoot-box" class="sw-troubleshoot-box">
                 <div class="sw-troubleshoot-content">
                     <div class="sw-troubleshoot-text">
@@ -60,11 +65,13 @@
             <div class="privacy-notice">
                 <p id="support-privacy-bug" data-i18n="views.settings.bugReport.privacyInfo" data-i18n-html="true"></p>
                 <p id="support-privacy-feedback" data-i18n="views.settings.feedback.privacyInfo" data-i18n-html="true" hidden></p>
+                <p id="support-privacy-contact" data-i18n="views.settings.contact.privacyInfo" data-i18n-html="true" hidden></p>
             </div>
-        </div>
+        </form>
         <div class="modal-actions">
             <button type="button" id="cancel-support-modal-btn" class="btn btn--secondary" data-i18n="actions.cancel"></button>
-            <button type="button" id="submit-support-btn" class="btn btn--primary" data-i18n="actions.submit"></button>
+            <button type="submit" form="support-form" id="submit-support-btn" class="btn btn--primary" data-i18n="actions.submit"></button>
         </div>
     </div>
 </dialog>
+<a href="mailto:support@clashcalc.com" id="contact-mail-btn" hidden aria-hidden="true"></a>

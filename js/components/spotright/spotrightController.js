@@ -15,7 +15,7 @@ import {
     updateSpotrightFilterChips,
     triggerCardShake
 } from './spotrightDisplay.js';
-import { openFeedbackModal } from '../appSettings/settingsSupportModals.js';
+import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { openShortcutsModal, isApplePlatform } from '../shortcuts/shortcutsModal.js';
 import { detectClipboardPlayerTag, createClipboardSpotrightItem } from './spotrightClipboard.js';
 import { addRecentItem, removeRecentItem, clearRecentItems } from './spotrightRecents.js';
@@ -214,7 +214,7 @@ function ensureMounted() {
         event.stopPropagation();
         closeSpotright();
         safeRaf(() => {
-            openFeedbackModal();
+            openSupportModal('feedback');
         });
     });
 

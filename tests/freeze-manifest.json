@@ -17,6 +17,7 @@
     "server/tests/circuitBreaker.test.js": "e62d5497d3e971c8ad503db358feb9f511e6c0ec8b7a0a885ff4cc07c1c0d5b9",
     "server/tests/constants.test.js": "25cbbb2985a72dda35a832737be2d6ebd69aaf8b1b8a5d9bbe9b14680274cde9",
     "server/tests/migrationProtection.test.js": "5e6295218188721ea2797279a4a62d6d7bbcad606638b0f04f7b1f0bec94071d",
+    "server/tests/supportRoutes.test.js": "09b85c3db9560ce53739e9dc98ab4d103734bfc8c1a55d150b3b6c94b0b9e493",
     "server/tests/turnstile.test.js": "715d3e0eb7c1cb4da59040d56849f8b89113b3f4fd8f80053989d14a5b04f9a7",
     "server/tests/userDataSanitizer.test.js": "e146a6b1cbc550db4832843530f8c304a084590a25cfee03be6fe0ee0317f4b8",
     "server/tests/validation.test.js": "cb2c4e062b9226c09d2730bd540a38e565f0204d568e00411bc769d35d4fa224",
