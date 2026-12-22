@@ -1,6 +1,5 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const packageJson = require('../package.json');
 const { RATE_LIMIT_DEFAULTS } = require('../constants.js');
 const { db, Timestamp } = require('../services/firebase.js');
 
@@ -240,10 +239,6 @@ router.post('/support/client-error', clientErrorLimiter, async (req, res) => {
         console.error('Error handling client error submission:', error);
         res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
-});
-
-router.get('/version', (req, res) => {
-    res.json({ currentAppVersion: packageJson.version });
 });
 
 module.exports = router;
