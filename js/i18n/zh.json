@@ -43,6 +43,7 @@
         "restore": "恢复",
         "save": "保存",
         "search": "搜索",
+        "sendMessage": "Send Message",
         "showInfo": "显示信息",
         "showLess": "收起",
         "showMore": "显示更多",
@@ -153,6 +154,7 @@
         "version": "版本"
     },
     "auth": {
+        "accessSuspendedReasonLabel": "Reason",
         "account": "账号",
         "accountAndDataManagement": "账号与数据管理",
         "accountCardDesc": "登录以在所有设备间同步并保护你的村庄进度。",
@@ -221,6 +223,7 @@
             "resetDefaults": "将所有本地计算与偏好设置重置为默认值。",
             "resetTracked": "清除所有村庄进度与计算数据。"
         },
+        "fieldRequired": "Required field",
         "generatingPairingCode": "正在生成二维码……",
         "installPromptIos": "如需安装，请点击浏览器中的“分享”按钮，然后选择“添加到主屏幕”。",
         "installPromptMacSafari": "如需安装，请在 Safari 菜单栏选择“文件 > 添加到程序坞”。",
@@ -1058,6 +1061,7 @@
             "recommendationsLastUpdated": "推荐最后更新：{date}",
             "recRecommendedHelp": "该装备强度出色，能为常规战术或配兵带来极高收益。",
             "recUnreleasedHelp": "该装备尚未正式推出。等级属性和详细数据在正式上线前可能会有所变动。",
+            "releaseMonthLabel": "Release Month",
             "reportInaccuracies": "如果你发现任何数据错误，请<a href=\"#\" class=\"theme-link open-inaccuracies-link\">在此反馈</a>。",
             "requiredTownHall": "所需大本营",
             "selectHero": "选择英雄",
@@ -1633,6 +1637,9 @@
                 "syncDisabledTitle": "同步已关闭",
                 "tabEnterCode": "输入同步码",
                 "yourSyncCode": "你的同步码"
+            },
+            "contact": {
+                "messageLabel": "Message *"
             },
             "feedback": {
                 "descLabel": "你的反馈 *",
