@@ -292,3 +292,70 @@ test('sanitizePreferences preserves omitted theme/accentColor as undefined and m
     );
     assert.deepEqual(resetPricing.currency, { code: 'EUR', auto: true });
 });
+
+test('validateClientClock rejects future-skewed, pre-2025, >30d root, or malformed timestamps and accepts valid offline/historical timestamps', () => {
+    const {
+        MAX_FUTURE_SKEW_MS,
+        MIN_VALID_TIMESTAMP_MS,
+        MAX_PAST_SAVE_SKEW_MS,
+        validateClientClock,
+        resolveSafeStoredTimestamp
+    } = require('../services/userDataSanitizer.js');
+    const nowMs = 1_798_000_000_000;
+
+    // Valid offline root timestamp (within 30d), historical slice timestamps (>= 2025), and within +5m grace window
+    assert.equal(validateClientClock({
+        timestamp: new Date(nowMs - 3 * 86400_000).toISOString(),
+        savedPlayerTagsUpdatedAt: nowMs - 180 * 86400_000,
+        uiSettings: { updatedAt: nowMs + MAX_FUTURE_SKEW_MS },
+        allPlayersData: {
+            '8PJYGUJC': {
+                lastRefreshedAt: nowMs - 120 * 86400_000,
+                sliceTimestamps: { heroes: nowMs - 180 * 86400_000 }
+            }
+        }
+    }, { nowMs, scope: 'save' }).valid, true);
+
+    // Reject root timestamp older than 30 days
+    assert.deepEqual(validateClientClock({
+        timestamp: new Date(nowMs - MAX_PAST_SAVE_SKEW_MS - 1000).toISOString()
+    }, { nowMs, scope: 'save' }), { valid: false, field: 'data.timestamp' });
+
+    // Reject pre-2025 historical timestamp (reset/broken clock)
+    assert.deepEqual(validateClientClock({
+        sliceTimestamps: { income: MIN_VALID_TIMESTAMP_MS - 1000 }
+    }, { nowMs, scope: 'save-player' }), { valid: false, field: 'playerData.sliceTimestamps.income' });
+
+    // Reject future root timestamp (> now + 5m)
+    assert.deepEqual(validateClientClock({
+        timestamp: new Date(nowMs + MAX_FUTURE_SKEW_MS + 1000).toISOString()
+    }, { nowMs, scope: 'save' }), { valid: false, field: 'data.timestamp' });
+
+    // Reject malformed root timestamp
+    assert.deepEqual(validateClientClock({
+        timestamp: 'not-a-real-date'
+    }, { nowMs, scope: 'save' }), { valid: false, field: 'data.timestamp' });
+
+    // Reject future sliceTimestamp in save-player scope
+    assert.deepEqual(validateClientClock({
+        sliceTimestamps: { income: nowMs + MAX_FUTURE_SKEW_MS + 60_000 }
+    }, { nowMs, scope: 'save-player' }), { valid: false, field: 'playerData.sliceTimestamps.income' });
+
+    // Reject future preferences.updatedAt
+    assert.deepEqual(validateClientClock({
+        updatedAt: nowMs + MAX_FUTURE_SKEW_MS + 1000
+    }, { nowMs, scope: 'preferences' }), { valid: false, field: 'preferences.updatedAt' });
+
+    // Self-heal stored future, pre-2025, or malformed timestamp while preserving valid past timestamp
+    const pastIso = new Date(nowMs - 60_000).toISOString();
+    assert.equal(resolveSafeStoredTimestamp(pastIso, nowMs), pastIso);
+    assert.equal(
+        resolveSafeStoredTimestamp(new Date(nowMs + 4 * 86400_000).toISOString(), nowMs),
+        new Date(nowMs).toISOString()
+    );
+    assert.equal(
+        resolveSafeStoredTimestamp(new Date(MIN_VALID_TIMESTAMP_MS - 1000).toISOString(), nowMs),
+        new Date(nowMs).toISOString()
+    );
+    assert.equal(resolveSafeStoredTimestamp('invalid-iso', nowMs), new Date(nowMs).toISOString());
+});

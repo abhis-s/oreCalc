@@ -598,6 +598,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         });
         const token = generateToken({ username: 'LwwUser', userId: testUserId }, 'sess_lww');
 
+        const recentSaveTimestamp = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
         const saveRes = await new Promise((resolve) => {
             dispatchRoute({
                 method: 'POST',
@@ -613,7 +614,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                         appVersion: '3.1.0',
                         savedPlayerTags: ['8PJYGUJC'],
                         savedPlayerTagsUpdatedAt: 1_795_000_100_000,
-                        timestamp: '2026-11-20T11:00:00.000Z',
+                        timestamp: recentSaveTimestamp,
                         uiSettings: { theme: 'dark' }
                     }
                 }
@@ -651,7 +652,78 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
         assert.equal(prefRes.status, 200);
         const afterPref = mockUserStore.get(testUserId);
-        assert.equal(afterPref.timestamp, '2026-11-20T11:00:00.000Z');
+        assert.equal(afterPref.timestamp, recentSaveTimestamp);
         assert.equal(afterPref.uiSettings.theme, 'light');
+    });
+
+    test('write routes reject skewed client timestamps with 400 invalidSystemClock and self-heal stored future docs', async () => {
+        const testUserId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee9';
+        const futureIso = new Date(Date.now() + 4 * 86400_000).toISOString();
+        const futureMs = Date.now() + 4 * 86400_000;
+
+        mockUserStore.set(testUserId, {
+            appVersion: '3.3.0',
+            savedPlayerTags: ['8PJYGUJC'],
+            timestamp: futureIso,
+            ownerAccount: null,
+            authRequired: false,
+            uiSettings: { theme: 'dark' }
+        });
+
+        const sendReq = (method, url, body) => new Promise((resolve) => {
+            dispatchRoute({
+                method,
+                url,
+                headers: { 'content-type': 'application/json', 'x-app-version': '3.3.0' },
+                body
+            }, {
+                statusCode: 200,
+                status(code) { this.statusCode = code; return this; },
+                json(payload) { resolve({ status: this.statusCode, body: payload }); }
+            }, () => {});
+        });
+
+        const skewedSave = await sendReq('POST', '/save', {
+            userId: testUserId,
+            data: { appVersion: '3.3.0', savedPlayerTags: ['8PJYGUJC'], timestamp: futureIso }
+        });
+        assert.equal(skewedSave.status, 400);
+        assert.equal(skewedSave.body.reason, 'invalidSystemClock');
+
+        const stalePastSave = await sendReq('POST', '/save', {
+            userId: testUserId,
+            data: {
+                appVersion: '3.3.0',
+                savedPlayerTags: ['8PJYGUJC'],
+                timestamp: new Date(Date.now() - 31 * 86400_000).toISOString()
+            }
+        });
+        assert.equal(stalePastSave.status, 400);
+        assert.equal(stalePastSave.body.reason, 'invalidSystemClock');
+
+        const skewedPlayer = await sendReq('POST', '/save-player', {
+            userId: testUserId,
+            tag: '8PJYGUJC',
+            playerData: { sliceTimestamps: { heroes: futureMs } }
+        });
+        assert.equal(skewedPlayer.status, 400);
+        assert.equal(skewedPlayer.body.reason, 'invalidSystemClock');
+
+        const skewedPrefs = await sendReq('PATCH', '/preferences', {
+            userId: testUserId,
+            preferences: { theme: 'light', updatedAt: futureMs }
+        });
+        assert.equal(skewedPrefs.status, 400);
+        assert.equal(skewedPrefs.body.reason, 'invalidSystemClock');
+
+        // Valid preferences save self-heals the poisoned future root timestamp
+        const healedPrefs = await sendReq('PATCH', '/preferences', {
+            userId: testUserId,
+            preferences: { theme: 'light', updatedAt: Date.now() }
+        });
+        assert.equal(healedPrefs.status, 200);
+        const healedDoc = mockUserStore.get(testUserId);
+        assert.ok(Date.parse(healedDoc.timestamp) <= Date.now() + 1000);
+        assert.notEqual(healedDoc.timestamp, futureIso);
     });
 });

@@ -17,6 +17,29 @@ import { clearAuthCredentialsOnly, isAuthenticated, purgeAccountDataOnLogout } f
 import { validateAndRenewSession } from './authSessionClientService.js';
 
 let isCloudSyncSuspended = false;
+const CLOCK_SKEW_ALERT_COOLDOWN_MS = 5 * 60 * 1000;
+let lastClockSkewAlertAt = 0;
+
+/**
+ * Displays a cooldown-throttled system clock drift alert so background auto-saves
+ * never fail silently while avoiding repeated modal spam.
+ *
+ * @returns {Promise<void>}
+ */
+async function notifyInvalidSystemClock() {
+    const now = Date.now();
+    if (lastClockSkewAlertAt > 0 && (now - lastClockSkewAlertAt) < CLOCK_SKEW_ALERT_COOLDOWN_MS) {
+        return;
+    }
+    lastClockSkewAlertAt = now;
+    await showAlert(translate('apiErrors.invalidSystemClock'));
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('app:system-clock-skew', () => {
+        void notifyInvalidSystemClock();
+    });
+}
 
 /**
  * Handles account or UUID ban errors without rotating the active userId.
@@ -755,6 +778,11 @@ async function executeCloudSave(options = {}) {
             if (error.message === 'apiErrors.accountBanned') {
                 handleAccountBannedError(error);
                 if (!silent) emitSavingStatus('error');
+                return false;
+            }
+            if (error.message === 'apiErrors.invalidSystemClock') {
+                emitSavingStatus('error');
+                await notifyInvalidSystemClock();
                 return false;
             }
             if (error.message === 'apiErrors.deletedUser') {

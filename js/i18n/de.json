@@ -110,6 +110,7 @@
         "invalidCurrentPassword": "Das aktuelle Passwort ist falsch.",
         "invalidPassword": "Das Passwort muss mindestens 6 Zeichen lang sein.",
         "invalidSupporterCode": "Ungültiger Unterstützer-Code.",
+        "invalidSystemClock": "Cloud-Synchronisation pausiert: Die Uhrzeit deines Geräts scheint nicht synchron zu sein. Bitte aktiviere die automatische Datums- und Uhrzeiteinstellung auf deinem Gerät und versuche es erneut.",
         "invalidTag": "Ungültiges Spielerkürzel. Bitte überprüfe das Spielerkürzel.",
         "invalidToken": "Verifizierung fehlgeschlagen. Das angegebene API-Token ist ungültig.",
         "invalidUsername": "Der Benutzername muss zwischen 3 und 20 alphanumerische Zeichen lang sein.",

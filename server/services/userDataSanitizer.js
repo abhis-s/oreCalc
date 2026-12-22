@@ -10,6 +10,143 @@ const { resolveEmailDomain } = require('./alertDiagnostics.js');
 
 const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const MIN_VALID_TIMESTAMP_MS = Date.UTC(2025, 0, 1);
+const MAX_PAST_SAVE_SKEW_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Parses an ISO string or epoch-millisecond number into a finite non-negative epoch timestamp.
+ *
+ * @param {any} val
+ * @returns {number} Epoch milliseconds or NaN when malformed.
+ */
+function parseTimestampMs(val) {
+    if (typeof val === 'number') {
+        return Number.isFinite(val) && val >= 0 ? val : NaN;
+    }
+    if (typeof val === 'string') {
+        const trimmed = val.trim();
+        if (!trimmed) return NaN;
+        const parsed = Date.parse(trimmed);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : NaN;
+    }
+    return NaN;
+}
+
+/**
+ * Returns true if a provided timestamp value is malformed, earlier than `minAllowedMs`,
+ * or exceeds `maxAllowedMs`.
+ *
+ * @param {any} val - Raw client timestamp (ISO string or epoch ms).
+ * @param {number} [maxAllowedMs=Date.now() + MAX_FUTURE_SKEW_MS] - Upper allowed epoch ms bound.
+ * @param {number} [minAllowedMs=MIN_VALID_TIMESTAMP_MS] - Lower allowed epoch ms bound.
+ * @returns {boolean} True when malformed or out of valid bounds.
+ */
+function isTimestampFutureSkewed(val, maxAllowedMs = Date.now() + MAX_FUTURE_SKEW_MS, minAllowedMs = MIN_VALID_TIMESTAMP_MS) {
+    const ms = parseTimestampMs(val);
+    return !Number.isFinite(ms) || ms > maxAllowedMs || ms < minAllowedMs;
+}
+
+/**
+ * Checks whether a single player payload contains malformed or future-skewed timestamps.
+ *
+ * @param {any} playerObj
+ * @param {number} maxAllowedMs
+ * @param {string} prefix
+ * @returns {string | null} First offending field path, or null when valid.
+ */
+function findSkewedPlayerTimestampField(playerObj, maxAllowedMs, prefix = '') {
+    if (!playerObj || typeof playerObj !== 'object' || Array.isArray(playerObj)) {
+        return null;
+    }
+    if (playerObj.lastRefreshedAt !== undefined && playerObj.lastRefreshedAt !== null && playerObj.lastRefreshedAt !== '') {
+        if (isTimestampFutureSkewed(playerObj.lastRefreshedAt, maxAllowedMs)) {
+            return `${prefix}lastRefreshedAt`;
+        }
+    }
+    if (playerObj.sliceTimestamps && typeof playerObj.sliceTimestamps === 'object' && !Array.isArray(playerObj.sliceTimestamps)) {
+        for (const [sliceKey, tsVal] of Object.entries(playerObj.sliceTimestamps)) {
+            if (tsVal === undefined || tsVal === null || tsVal === '') continue;
+            if (isTimestampFutureSkewed(tsVal, maxAllowedMs)) {
+                return `${prefix}sliceTimestamps.${sliceKey}`;
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Validates incoming client timestamps against server time + MAX_FUTURE_SKEW_MS.
+ * Legitimate past/offline timestamps are allowed; malformed or future-skewed values are rejected.
+ *
+ * @param {Record<string, any>} payload
+ * @param {{ nowMs?: number, scope?: 'save' | 'save-player' | 'preferences' }} [options={}]
+ * @returns {{ valid: true } | { valid: false, field: string }}
+ */
+function validateClientClock(payload, { nowMs = Date.now(), scope = 'save' } = {}) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return { valid: true };
+    }
+    const maxAllowedMs = nowMs + MAX_FUTURE_SKEW_MS;
+
+    if (scope === 'preferences') {
+        if (payload.updatedAt !== undefined && payload.updatedAt !== null && payload.updatedAt !== '') {
+            if (isTimestampFutureSkewed(payload.updatedAt, maxAllowedMs)) {
+                return { valid: false, field: 'preferences.updatedAt' };
+            }
+        }
+        return { valid: true };
+    }
+
+    if (scope === 'save-player') {
+        const badField = findSkewedPlayerTimestampField(payload, maxAllowedMs, 'playerData.');
+        return badField ? { valid: false, field: badField } : { valid: true };
+    }
+
+    if (payload.timestamp !== undefined && payload.timestamp !== null && payload.timestamp !== '') {
+        const minSaveTimestampMs = Math.max(MIN_VALID_TIMESTAMP_MS, nowMs - MAX_PAST_SAVE_SKEW_MS);
+        if (isTimestampFutureSkewed(payload.timestamp, maxAllowedMs, minSaveTimestampMs)) {
+            return { valid: false, field: 'data.timestamp' };
+        }
+    }
+    if (payload.savedPlayerTagsUpdatedAt !== undefined && payload.savedPlayerTagsUpdatedAt !== null && payload.savedPlayerTagsUpdatedAt !== '') {
+        if (isTimestampFutureSkewed(payload.savedPlayerTagsUpdatedAt, maxAllowedMs)) {
+            return { valid: false, field: 'data.savedPlayerTagsUpdatedAt' };
+        }
+    }
+    if (payload.uiSettings && typeof payload.uiSettings === 'object' && !Array.isArray(payload.uiSettings)) {
+        const uiUpdatedAt = payload.uiSettings.updatedAt;
+        if (uiUpdatedAt !== undefined && uiUpdatedAt !== null && uiUpdatedAt !== '') {
+            if (isTimestampFutureSkewed(uiUpdatedAt, maxAllowedMs)) {
+                return { valid: false, field: 'data.uiSettings.updatedAt' };
+            }
+        }
+    }
+    if (payload.allPlayersData && typeof payload.allPlayersData === 'object' && !Array.isArray(payload.allPlayersData)) {
+        for (const [tagKey, playerObj] of Object.entries(payload.allPlayersData)) {
+            const badField = findSkewedPlayerTimestampField(playerObj, maxAllowedMs, `data.allPlayersData.${tagKey}.`);
+            if (badField) {
+                return { valid: false, field: badField };
+            }
+        }
+    }
+
+    return { valid: true };
+}
+
+/**
+ * Self-heals stored root timestamps that were previously poisoned with a future or malformed value.
+ *
+ * @param {any} existingTimestamp
+ * @param {number} [nowMs=Date.now()]
+ * @returns {string} Valid ISO timestamp no later than `nowMs`.
+ */
+function resolveSafeStoredTimestamp(existingTimestamp, nowMs = Date.now()) {
+    const parsed = parseTimestampMs(existingTimestamp);
+    if (!Number.isFinite(parsed) || parsed > nowMs || parsed < MIN_VALID_TIMESTAMP_MS) {
+        return new Date(nowMs).toISOString();
+    }
+    return typeof existingTimestamp === 'string' ? existingTimestamp : new Date(parsed).toISOString();
+}
 
 /**
  * Checks whether an object key is safe to assign onto a plain object.
@@ -580,6 +717,12 @@ async function sendAccountDeletionNotice(userId, req) {
 }
 
 module.exports = {
+    MAX_FUTURE_SKEW_MS,
+    MIN_VALID_TIMESTAMP_MS,
+    MAX_PAST_SAVE_SKEW_MS,
+    isTimestampFutureSkewed,
+    validateClientClock,
+    resolveSafeStoredTimestamp,
     isLegacyOreCalcOrigin,
     isRestrictedFromOreCalc,
     sanitizePlayerData,

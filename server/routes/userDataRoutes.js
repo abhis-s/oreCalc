@@ -6,6 +6,8 @@ const { db, FieldValue, isUserDeleted } = require('../services/firebase.js');
 const { extractAuthUser, rejectRevokedSession, isAuthorizedForUser } = require('../middleware/authMiddleware.js');
 const { touchSessionActivity } = require('../services/sessionService.js');
 const {
+    validateClientClock,
+    resolveSafeStoredTimestamp,
     isLegacyOreCalcOrigin,
     isRestrictedFromOreCalc,
     sanitizePlayerData,
@@ -16,6 +18,28 @@ const {
     sendAccountDeletionNotice
 } = require('../services/userDataSanitizer.js');
 const { getUuidBan, buildBannedResponse } = require('../services/banService.js');
+
+/**
+ * Rejects payloads containing malformed or future-skewed client timestamps before Firestore writes.
+ *
+ * @param {Record<string, any>} payload
+ * @param {'save' | 'save-player' | 'preferences'} scope
+ * @param {import('express').Response} res
+ * @param {number} [nowMs=Date.now()]
+ * @returns {boolean} True when HTTP 400 was sent.
+ */
+function rejectIfInvalidClientClock(payload, scope, res, nowMs = Date.now()) {
+    const check = validateClientClock(payload, { nowMs, scope });
+    if (!check.valid) {
+        res.status(400).json({
+            reason: 'invalidSystemClock',
+            message: 'Your device clock appears to be out of sync. Please enable automatic date and time on your device and try again.',
+            serverTime: new Date(nowMs).toISOString()
+        });
+        return true;
+    }
+    return false;
+}
 
 /**
  * Checks deleted and banned status in parallel for a userId.
@@ -65,6 +89,11 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
 
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
         return res.status(400).json({ reason: 'invalidPayload', message: 'Valid user data object is required.' });
+    }
+
+    const nowMs = Date.now();
+    if (rejectIfInvalidClientClock(data, 'save', res, nowMs)) {
+        return;
     }
 
     try {
@@ -156,7 +185,7 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
             savedPlayerTags: resolvedSavedTags,
             ...(resolvedTagsTs > 0 ? { savedPlayerTagsUpdatedAt: Math.trunc(resolvedTagsTs) } : {}),
             uiSettings,
-            timestamp: data.timestamp || new Date().toISOString(),
+            timestamp: data.timestamp || new Date(nowMs).toISOString(),
             isMigrated: true,
             isMigratedToClashCalc: true,
             migratedAt: existingData?.migratedAt || new Date().toISOString(),
@@ -248,6 +277,11 @@ async function handleUpdatePreferences(req, res) {
         return res.status(400).json({ reason: 'invalidPayload', message: 'Valid preferences object is required.' });
     }
 
+    const nowMs = Date.now();
+    if (rejectIfInvalidClientClock(preferences, 'preferences', res, nowMs)) {
+        return;
+    }
+
     const payloadSize = Buffer.byteLength(JSON.stringify(preferences), 'utf8');
     if (payloadSize > 65536) {
         return res.status(413).json({ reason: 'payloadTooLarge', message: 'Preferences data exceeds storage limit.' });
@@ -288,9 +322,9 @@ async function handleUpdatePreferences(req, res) {
         const sanitized = mergeIncomingUiSettings(preferences, existingData?.uiSettings);
         const updateData = {
             uiSettings: sanitized,
-            timestamp: existingData?.timestamp || new Date().toISOString(),
+            timestamp: resolveSafeStoredTimestamp(existingData?.timestamp, nowMs),
             isMigratedToClashCalc: true,
-            migratedAt: existingData?.migratedAt || new Date().toISOString()
+            migratedAt: existingData?.migratedAt || new Date(nowMs).toISOString()
         };
 
         if (!doc.exists) {
@@ -331,6 +365,10 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
 
     if (!playerData || typeof playerData !== 'object' || Array.isArray(playerData)) {
         return res.status(400).json({ reason: 'invalidPayload', message: 'Valid playerData object is required.' });
+    }
+
+    if (rejectIfInvalidClientClock(playerData, 'save-player', res)) {
+        return;
     }
 
     const payloadSize = Buffer.byteLength(JSON.stringify(playerData), 'utf8');

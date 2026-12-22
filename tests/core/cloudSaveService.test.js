@@ -765,4 +765,35 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         assert.equal(payload.uiSettings.saveError, undefined);
         assert.equal(payload.allPlayersData.DEFAULT0, undefined);
     });
+
+    test('triggerCloudSave surfaces invalidSystemClock alert even during silent background saves', async () => {
+        const originalFetch = globalThis.fetch;
+        const originalAlert = globalThis.window.alert;
+        const alerts = [];
+        globalThis.window.alert = (msg) => { alerts.push(String(msg)); };
+
+        state.savedPlayerTags = ['8PJYGUJC'];
+        state.allPlayersData = { '8PJYGUJC': { heroes: {} } };
+        state.uiSettings = { cloudSync: true };
+
+        globalThis.fetch = async () => ({
+            ok: false,
+            status: 400,
+            headers: { get: () => null },
+            json: async () => ({
+                reason: 'invalidSystemClock',
+                message: 'Your device clock appears to be out of sync.'
+            })
+        });
+
+        try {
+            const ok = await triggerCloudSave({ silent: true });
+            assert.equal(ok, false);
+            assert.equal(alerts.length, 1);
+            assert.ok(alerts[0].length > 0);
+        } finally {
+            globalThis.fetch = originalFetch;
+            globalThis.window.alert = originalAlert;
+        }
+    });
 });
