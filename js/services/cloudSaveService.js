@@ -325,7 +325,14 @@ export async function initializeAppData() {
         if (compareVersions(cloudAppVersion, runningAppVersion) > 0) {
             logger.warn(`Cloud data version (${cloudAppVersion}) is newer than running app version (${runningAppVersion}). Skipping sync until client updates.`);
             if (window.__WB__) {
-                window.__WB__.update().catch(err => logger.error('Forced SW update check failed:', err));
+                window.__WB__.update().catch(err => {
+                    const isInvalidated = err?.name === 'InvalidStateError' || /no longer, usable/i.test(String(err?.message || err || ''));
+                    if (isInvalidated) {
+                        logger.warn('Forced SW update check skipped (worker invalidated):', err);
+                    } else {
+                        logger.error('Forced SW update check failed:', err);
+                    }
+                });
             }
             return null;
         }
@@ -480,7 +487,14 @@ export async function importUserData(importId) {
                 if (compareVersions(importedVersion, runningAppVersion) > 0) {
                     await showAlert(translate('alerts.importNewerVersionRequired'));
                     if (window.__WB__) {
-                        window.__WB__.update().catch(err => logger.error('Forced SW update check failed:', err));
+                        window.__WB__.update().catch(err => {
+                            const isInvalidated = err?.name === 'InvalidStateError' || /no longer, usable/i.test(String(err?.message || err || ''));
+                            if (isInvalidated) {
+                                logger.warn('Forced SW update check skipped (worker invalidated):', err);
+                            } else {
+                                logger.error('Forced SW update check failed:', err);
+                            }
+                        });
                     }
                     if (setupWasVisible) {
                         setupModal.classList.add('show');

@@ -12,8 +12,8 @@ const {
 test('isValidTag validates Clash of Clans tags against official character set and length bounds', () => {
     assert.equal(isValidTag('#8PJYGUJC'), true);
     assert.equal(isValidTag('8PJYGUJC'), true);
-    assert.equal(isValidTag('2PP'), true);
-    assert.equal(isValidTag('  #2PP  '), true);
+    assert.equal(isValidTag('2QQ'), true);
+    assert.equal(isValidTag('  #2QQ  '), true);
     assert.equal(isValidTag('0289CGJLOPQRUV'), true);
     assert.equal(isValidTag('#0289cgjlopqruv'), true);
 

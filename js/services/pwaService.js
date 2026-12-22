@@ -569,10 +569,19 @@ export function initializePwaService() {
                 }
             });
 
-            // Check for updates periodically (every 6 hours) when online
+            // Check for updates periodically (every 6 hours) when online and visible
             setInterval(() => {
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-                wb.update().catch(err => logger.error('SW manual update check failed:', err));
+                if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+                if (!reg.active && !reg.installing && !reg.waiting) return;
+                wb.update().catch(err => {
+                    const isInvalidated = err?.name === 'InvalidStateError' || /no longer, usable/i.test(String(err?.message || err || ''));
+                    if (isInvalidated) {
+                        logger.warn('SW manual update check skipped (worker invalidated):', err);
+                    } else {
+                        logger.error('SW manual update check failed:', err);
+                    }
+                });
             }, 6 * 60 * 60 * 1000);
         }
     }).catch(err => logger.error('SW registration failed:', err));

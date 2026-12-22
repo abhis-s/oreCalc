@@ -589,7 +589,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         });
         mockUserStore.set(testUserId, {
             appVersion: '3.1.0',
-            savedPlayerTags: ['8PJYGUJC', '2PP'],
+            savedPlayerTags: ['8PJYGUJC', '2QQ'],
             savedPlayerTagsUpdatedAt: 1_795_000_200_000,
             timestamp: baselineTimestamp,
             ownerAccount: 'LwwUser',
@@ -626,7 +626,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
         assert.equal(saveRes.status, 200);
         const afterSave = mockUserStore.get(testUserId);
-        assert.deepEqual(afterSave.savedPlayerTags, ['8PJYGUJC', '2PP']);
+        assert.deepEqual(afterSave.savedPlayerTags, ['8PJYGUJC', '2QQ']);
         assert.equal(afterSave.savedPlayerTagsUpdatedAt, 1_795_000_200_000);
 
         const prefRes = await new Promise((resolve) => {

@@ -66,10 +66,15 @@ function isIgnoredNoise(message, source = '', line = 0, stack = '') {
     // Service Worker lifecycle / background polling drops
     if (
         str.includes('SW registration failed') ||
-        str.includes('SW update check failed') ||
+        /SW (?:manual |forced )?update check failed|object that is not, or is no longer, usable/i.test(str) ||
         str.includes('ServiceWorker') ||
         str.includes('ResizeObserver')
     ) {
+        return true;
+    }
+
+    // Expected AbortController cancellations (navigation, timeout, tab close)
+    if (/signal is aborted without reason|\bAbortError\b/i.test(str)) {
         return true;
     }
 

@@ -86,7 +86,7 @@ describe('Player Refresh Throttling Domain Suite', () => {
     });
 
     test('isPlayerRefreshStale accurately classifies fresh, expired, missing, and anomalous timestamps', () => {
-        const tag = '9V8UYQ';
+        const tag = '8PJYGUJC';
 
         assert.equal(isPlayerRefreshStale('DEFAULT0'), false);
         assert.equal(isPlayerRefreshStale(''), false);

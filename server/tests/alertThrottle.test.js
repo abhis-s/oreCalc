@@ -50,6 +50,10 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Error fetching CWL league group: apiErrors.notFound'), true);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Error fetching clan war log: Clan war log is private'), true);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] SW registration failed: Rejected'), true);
+        assert.equal(isIgnoredNoise('Console Error: [ERROR] SW manual update check failed: An attempt was made to use an object that is not, or is no longer, usable'), true);
+        assert.equal(isIgnoredNoise('Console Error: [ERROR] Forced SW update check failed: InvalidStateError'), true);
+        assert.equal(isIgnoredNoise('Console Error: signal is aborted without reason'), true);
+        assert.equal(isIgnoredNoise('AbortError: The operation was aborted.'), true);
         assert.equal(isIgnoredNoise('ResizeObserver loop completed with undelivered notifications.'), true);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Failed to read clipboard: NotAllowedError: Read permission denied.'), true);
         assert.equal(isIgnoredNoise('DOMException: Clipboard read permission was denied.'), true);
@@ -58,10 +62,10 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Unhandled promise rejection: Transition was aborted because of invalid state. Document hidden'), true);
 
         // Injected browser extensions, Web3 wallets, and document line 1 script errors must be discarded
-        assert.equal(isIgnoredNoise("TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')", 'https://clashcalc.com/ore-calculator/?tag=2JUGPLUP', 1, 'global code@https://clashcalc.com/ore-calculator/:1:16'), true);
+        assert.equal(isIgnoredNoise("TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')", 'https://clashcalc.com/ore-calculator/?tag=8PJYGUJC', 1, 'global code@https://clashcalc.com/ore-calculator/:1:16'), true);
         assert.equal(isIgnoredNoise('Uncaught Error: extension failed', 'chrome-extension://abcdef/content.js', 10, 'Error: extension failed at chrome-extension://abcdef/content.js'), true);
         assert.equal(isIgnoredNoise('Uncaught TypeError: window.solana is undefined', 'https://clashcalc.com/ore-calculator/', 1, ''), true);
-        assert.equal(isIgnoredNoise('Uncaught TypeError: Cannot read property of undefined', 'https://clashcalc.com/ore-calculator/?tag=2JUGPLUP', 1, ''), true);
+        assert.equal(isIgnoredNoise('Uncaught TypeError: Cannot read property of undefined', 'https://clashcalc.com/ore-calculator/?tag=8PJYGUJC', 1, ''), true);
 
         // Genuine runtime errors, network drops, chunk reloads, and 702 must NOT be ignored (they are stored in DB)
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Uncaught error: Cannot read properties of undefined (reading \'getData\')', 'https://clashcalc.com/js/app.js', 120), false);

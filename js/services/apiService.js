@@ -89,6 +89,17 @@ async function parseProxyResponseJson(response) {
 }
 
 /**
+ * Detects intentional AbortController cancellations across browser implementations.
+ *
+ * @param {any} error - Caught error value.
+ * @returns {boolean} True when the error represents an aborted request/signal.
+ */
+function isAbortError(error) {
+    if (!error) return false;
+    return error.name === 'AbortError' || /signal is aborted without reason/i.test(String(error.message || error));
+}
+
+/**
  * Checks if the general API is blocked due to rate limiting (429).
  * Throws an error immediately if blocked.
  */
@@ -257,7 +268,7 @@ export async function fetchPlayerData(playerTag, token = null, timeoutMs = null)
 
         return await parseProxyResponseJson(response);
     } catch (error) {
-        if (error.name === 'AbortError') {
+        if (isAbortError(error)) {
             throw new Error('apiErrors.timeout');
         }
         logger.error("Error fetching player data:", error);
@@ -434,7 +445,9 @@ export async function deleteUserData(userId) {
 
         return await parseProxyResponseJson(response);
     } catch (error) {
-        logger.error("Error deleting user data:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error deleting user data:", error);
+        }
         throw error;
     }
 }
@@ -469,7 +482,9 @@ export async function submitSupportRequest(email, message, attachData = null, us
 
         return await parseProxyResponseJson(response);
     } catch (error) {
-        logger.error("Error submitting support request:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error submitting support request:", error);
+        }
         throw error;
     }
 }
@@ -531,7 +546,9 @@ export async function fetchCwlLeagueGroup(clanTag) {
         }
         return await parseProxyResponseJson(response);
     } catch (error) {
-        logger.error("Error fetching CWL league group:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error fetching CWL league group:", error);
+        }
         throw error;
     }
 }
@@ -562,7 +579,9 @@ export async function fetchCwlWar(warTag) {
         }
         return await parseProxyResponseJson(response);
     } catch (error) {
-        logger.error("Error fetching CWL war info:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error fetching CWL war info:", error);
+        }
         throw error;
     }
 }
@@ -593,7 +612,9 @@ export async function fetchCwlWarsFromServer(clanTag) {
         }
         return await response.json();
     } catch (error) {
-        logger.error("Error fetching cached CWL wars from server:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error fetching cached CWL wars from server:", error);
+        }
         throw error;
     }
 }
@@ -613,7 +634,9 @@ export async function fetchRunningCosts() {
         }
         return await response.json();
     } catch (error) {
-        logger.error("Error fetching running costs from server:", error);
+        if (!isAbortError(error)) {
+            logger.error("Error fetching running costs from server:", error);
+        }
         throw error;
     }
 }

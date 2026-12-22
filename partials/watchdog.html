@@ -36,7 +36,8 @@
             if (msg === 'Script error.' || msg.indexOf('Script error') !== -1) return true;
             if (msg.indexOf('apiErrors.notFound') !== -1 || msg.indexOf('Invalid Clash of Clans tag') !== -1) return true;
             if (msg.indexOf('CWL') !== -1 || msg.indexOf('clan war log') !== -1 || msg.indexOf('privateWarLog') !== -1) return true;
-            if (msg.indexOf('SW registration failed') !== -1 || msg.indexOf('SW update check failed') !== -1) return true;
+            if (msg.indexOf('SW registration failed') !== -1 || /SW (?:manual |forced )?update check failed|object that is not, or is no longer, usable/i.test(msg)) return true;
+            if (/signal is aborted without reason|\bAbortError\b/i.test(msg)) return true;
             if (msg.indexOf('ResizeObserver') !== -1) return true;
             if (/clipboard|readText|NotAllowedError/i.test(msg)) return true;
             if (isInjectedClientNoise(msg, source, line, col, stack)) return true;
@@ -113,6 +114,7 @@
             try {
                 var hostname = window.location.hostname;
                 if (hostname === 'localhost' || hostname === '127.0.0.1') return; // Disabled on dev server
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) return; // Skip offline network drops
                 if (isClientNoise(msg, source, line, col, stack)) return;
                 if (isBotUserAgent(navigator.userAgent)) return;
 

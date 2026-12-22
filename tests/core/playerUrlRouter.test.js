@@ -117,9 +117,9 @@ describe('Player URL Router Suite', () => {
             let replacedUrl = null;
             globalThis.window = {
                 location: {
-                    href: 'https://clashcalc.com/ore-calculator/?player=YG9P8LQ88&tab=equipment',
+                    href: 'https://clashcalc.com/ore-calculator/?player=8PJYGUJC&tab=equipment',
                     pathname: '/ore-calculator/',
-                    search: '?player=YG9P8LQ88&tab=equipment',
+                    search: '?player=8PJYGUJC&tab=equipment',
                     hash: ''
                 },
                 history: {
@@ -130,8 +130,8 @@ describe('Player URL Router Suite', () => {
                 }
             };
 
-            syncPlayerTagToUrl('YG9P8LQ88');
-            assert.equal(replacedUrl, '/ore-calculator/?tab=equipment&tag=YG9P8LQ88');
+            syncPlayerTagToUrl('8PJYGUJC');
+            assert.equal(replacedUrl, '/ore-calculator/?tab=equipment&tag=8PJYGUJC');
 
             // Verify with ?p= shorthand alias
             globalThis.window.location.href = 'https://clashcalc.com/ore-calculator/?p=8PJYGUJC';
