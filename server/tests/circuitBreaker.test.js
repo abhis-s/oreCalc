@@ -4,22 +4,22 @@ const {
     clashApiStatus,
     checkCircuitBreaker,
     tripCircuitBreaker,
-    markClashApiHealthy
+    markClashApiHealthy,
+    probeUpstreamClashApi,
+    getClashApiBannerStatus,
+    resetCircuitBreakerState
 } = require('../services/circuitBreaker.js');
 const { outageState } = require('../services/alertThrottle.js');
 
 describe('Circuit Breaker Suite', () => {
     const savedEnv = {
-        RECIPIENT_EMAIL_ALERTS: process.env.RECIPIENT_EMAIL_ALERTS
+        RECIPIENT_EMAIL_ALERTS: process.env.RECIPIENT_EMAIL_ALERTS,
+        CLASH_OF_CLANS_API_TOKEN: process.env.CLASH_OF_CLANS_API_TOKEN,
+        COC_API_BASE_URL: process.env.COC_API_BASE_URL
     };
 
     function resetState() {
-        clashApiStatus.isOffline = false;
-        clashApiStatus.trippedAt = 0;
-        clashApiStatus.tripDurationMs = 2 * 60 * 1000;
-        clashApiStatus.consecutive503Failures = 0;
-        clashApiStatus.lastFailureTime = 0;
-        clashApiStatus.probeInFlight = false;
+        resetCircuitBreakerState();
 
         outageState.is503Active = false;
         outageState.outageStartedAt = 0;
@@ -28,16 +28,41 @@ describe('Circuit Breaker Suite', () => {
         outageState.outageDomain = '';
     }
 
+    function createMockFirestore(initialDoc = null) {
+        let docData = initialDoc ? { ...initialDoc } : null;
+        return {
+            getData: () => docData,
+            collection: () => ({
+                doc: () => ({
+                    get: async () => ({
+                        exists: Boolean(docData),
+                        data: () => (docData ? { ...docData } : undefined)
+                    }),
+                    set: async (payload, options = {}) => {
+                        docData = options.merge && docData ? { ...docData, ...payload } : { ...payload };
+                    },
+                    delete: async () => {
+                        docData = null;
+                    }
+                })
+            })
+        };
+    }
+
     beforeEach(() => {
         delete process.env.RECIPIENT_EMAIL_ALERTS;
+        delete process.env.CLASH_OF_CLANS_API_TOKEN;
+        delete process.env.COC_API_BASE_URL;
         resetState();
     });
 
     afterEach(() => {
-        if (savedEnv.RECIPIENT_EMAIL_ALERTS === undefined) {
-            delete process.env.RECIPIENT_EMAIL_ALERTS;
-        } else {
-            process.env.RECIPIENT_EMAIL_ALERTS = savedEnv.RECIPIENT_EMAIL_ALERTS;
+        for (const [key, val] of Object.entries(savedEnv)) {
+            if (val === undefined) {
+                delete process.env[key];
+            } else {
+                process.env[key] = val;
+            }
         }
         resetState();
     });
@@ -118,5 +143,83 @@ describe('Circuit Breaker Suite', () => {
         assert.equal(clashApiStatus.probeInFlight, false);
         assert.equal(outageState.is503Active, false);
         assert.equal(checkCircuitBreaker(), false);
+    });
+
+    test('probeUpstreamClashApi is a no-op when CLASH_OF_CLANS_API_TOKEN is unset', async () => {
+        let fetchCalls = 0;
+        const mockFetch = async () => {
+            fetchCalls++;
+            return { ok: true, status: 200 };
+        };
+
+        await probeUpstreamClashApi({ fetchFn: mockFetch });
+        assert.equal(fetchCalls, 0);
+    });
+
+    test('probeUpstreamClashApi queries goldpass endpoint, trips on 503, and clears maintenance immediately on 200', async () => {
+        process.env.CLASH_OF_CLANS_API_TOKEN = 'test-token-123';
+        process.env.COC_API_BASE_URL = 'https://cocproxy.example.test/v1';
+        const mockDb = createMockFirestore();
+
+        /** @type {Array<{ url: string, auth: string }>} */
+        const requests = [];
+        let nextStatus = 503;
+        const mockFetch = async (url, init) => {
+            requests.push({ url: String(url), auth: init?.headers?.Authorization || '' });
+            return {
+                ok: nextStatus >= 200 && nextStatus < 300,
+                status: nextStatus,
+                body: { cancel: async () => {} }
+            };
+        };
+
+        await probeUpstreamClashApi({ db: mockDb, fetchFn: mockFetch });
+
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].url, 'https://cocproxy.example.test/v1/goldpass/seasons/current');
+        assert.equal(requests[0].auth, 'Bearer test-token-123');
+        assert.equal(clashApiStatus.isOffline, true);
+
+        const duringOutage = await getClashApiBannerStatus({ db: mockDb, forceRefresh: true, skipActiveProbe: true });
+        assert.equal(duringOutage.clashApiMaintenance, true);
+
+        // Now simulate recovery on next probe
+        nextStatus = 200;
+        await probeUpstreamClashApi({ db: mockDb, fetchFn: mockFetch });
+
+        assert.equal(clashApiStatus.isOffline, false);
+        assert.equal(outageState.is503Active, false);
+        assert.equal(mockDb.getData().is503Active, false);
+        assert.ok(mockDb.getData().lastHealthyAt > mockDb.getData().lastFailureAt);
+
+        const afterRecovery = await getClashApiBannerStatus({ db: mockDb, forceRefresh: true, skipActiveProbe: true });
+        assert.equal(afterRecovery.clashApiMaintenance, false);
+    });
+
+    test('getClashApiBannerStatus triggers active probe at most once per 2-minute window', async () => {
+        process.env.CLASH_OF_CLANS_API_TOKEN = 'test-token-123';
+        const mockDb = createMockFirestore();
+
+        let fetchCalls = 0;
+        const mockFetch = async () => {
+            fetchCalls++;
+            return { ok: true, status: 200, body: { cancel: async () => {} } };
+        };
+
+        // Repeated calls within 2m window must only trigger 1 outbound probe
+        await getClashApiBannerStatus({ db: mockDb, fetchFn: mockFetch });
+        await getClashApiBannerStatus({ db: mockDb, fetchFn: mockFetch });
+        await getClashApiBannerStatus({ db: mockDb, fetchFn: mockFetch });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        assert.equal(fetchCalls, 1);
+        assert.ok(mockDb.getData().lastProbedAt > 0);
+
+        // Fresh instance syncing a recent Firestore lastProbedAt must also skip probing
+        resetCircuitBreakerState();
+        await getClashApiBannerStatus({ db: mockDb, forceRefresh: true, fetchFn: mockFetch });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        assert.equal(fetchCalls, 1);
     });
 });

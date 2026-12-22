@@ -14,7 +14,7 @@
     "server/tests/billingUtils.test.js": "2d4cd4c3704d9f5461d3da8e4527fb0a44c9fde0096e4247b320f3d0d7a792f2",
     "server/tests/bmcWebhook.test.js": "31e6120a82178cb7d19f40cc4e46398e00005b50825e2655fceb896f79dca722",
     "server/tests/cacheService.test.js": "05bf54a1ba36b9bf15b40ac3845f4d56d54e8014e0975940292d795c1fa2db84",
-    "server/tests/circuitBreaker.test.js": "e62d5497d3e971c8ad503db358feb9f511e6c0ec8b7a0a885ff4cc07c1c0d5b9",
+    "server/tests/circuitBreaker.test.js": "cea5a5008d512b22a685e7cbd86e2dd33d09344de5f3d0dc6cd2a3e83614a359",
     "server/tests/constants.test.js": "25cbbb2985a72dda35a832737be2d6ebd69aaf8b1b8a5d9bbe9b14680274cde9",
     "server/tests/migrationProtection.test.js": "3eaf5afc63e05c06aea965e433bc419a87e104202e2d5dc6a582b111da4357f8",
     "server/tests/supportRoutes.test.js": "09b85c3db9560ce53739e9dc98ab4d103734bfc8c1a55d150b3b6c94b0b9e493",
