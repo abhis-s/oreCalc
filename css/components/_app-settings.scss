@@ -79,6 +79,43 @@
             }
         }
 
+        .preference-label-group {
+            display: inline-flex;
+            align-items: center;
+            gap: $spacing-xs;
+            min-width: 0;
+
+            .preference-label {
+                cursor: default;
+            }
+        }
+
+        .preference-info-btn {
+            background: transparent;
+            border: none;
+            padding: $spacing-2xs;
+            margin: 0;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: $text-muted;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: color $duration-fast $ease-smooth, transform $duration-fast $ease-smooth;
+
+            &:hover,
+            &:focus-visible {
+                color: $accent-primary;
+                transform: scale(1.12);
+            }
+
+            .info-icon {
+                display: block;
+                fill: currentColor;
+            }
+        }
+
         .preference-label {
                 display: inline-flex;
                 align-items: center;

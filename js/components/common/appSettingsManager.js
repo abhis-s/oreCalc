@@ -280,6 +280,45 @@ function applyAppTheme(theme, accentColor, isInteraction = false, isSwatchClick 
     if (isInteraction) {
         persistAppSettings({ theme, accentColor });
     }
+
+    syncStatusPageLinks(typeof document !== 'undefined' ? document : null, theme);
+}
+
+const STATUS_PAGE_ORIGIN = 'https://status.clashcalc.com';
+
+/**
+ * Resolves the active application theme ('light' | 'dark').
+ * @returns {'light' | 'dark'}
+ */
+export function getActiveAppTheme() {
+    const stateTheme = state.uiSettings?.theme;
+    if (stateTheme === 'light' || stateTheme === 'dark') {
+        return stateTheme;
+    }
+    return getAppSettings().theme === 'light' ? 'light' : 'dark';
+}
+
+/**
+ * Builds the ClashCalc service status URL carrying the active theme query parameter.
+ * @param {'light' | 'dark'} [theme=getActiveAppTheme()]
+ * @returns {string}
+ */
+export function buildStatusPageUrl(theme = getActiveAppTheme()) {
+    const resolvedTheme = theme === 'light' ? 'light' : 'dark';
+    return `${STATUS_PAGE_ORIGIN}/?theme=${resolvedTheme}`;
+}
+
+/**
+ * Updates every ClashCalc status link in the provided DOM scope with the active ?theme= parameter.
+ * @param {Document | HTMLElement | null} [root]
+ * @param {'light' | 'dark'} [theme=getActiveAppTheme()]
+ */
+export function syncStatusPageLinks(root = (typeof document !== 'undefined' ? document : null), theme = getActiveAppTheme()) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const statusUrl = buildStatusPageUrl(theme);
+    root.querySelectorAll(`a[href^="${STATUS_PAGE_ORIGIN}"], a[data-status-link]`).forEach(link => {
+        link.setAttribute?.('href', statusUrl);
+    });
 }
 
 /**

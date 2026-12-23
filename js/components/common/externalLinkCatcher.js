@@ -2,6 +2,8 @@ import { translate } from '../../i18n/translator.js';
 import { showConfirm } from '../../ui/noticeModal.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
+const FIRST_PARTY_STATUS_ORIGIN = 'https://status.clashcalc.com';
+
 const boundLinkCatcherRoots = new WeakSet();
 const handledLinkEvents = new WeakSet();
 let isPromptOpen = false;
@@ -47,8 +49,11 @@ export function initExternalLinkCatcher(root = document) {
                 const parsedUrl = new URL(trimmedHref, baseOrigin);
                 const rawHost = (typeof window !== 'undefined' && (window.location?.hostname || window.location?.host)) || '';
                 const currentHostname = String(rawHost).split(':')[0].toLowerCase();
+                const targetHostname = parsedUrl.hostname.toLowerCase();
+                const isFirstPartySubdomain = parsedUrl.origin.toLowerCase() === FIRST_PARTY_STATUS_ORIGIN;
                 isHttpExternal = (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') &&
-                    (!currentHostname || parsedUrl.hostname.toLowerCase() !== currentHostname);
+                    !isFirstPartySubdomain &&
+                    (!currentHostname || targetHostname !== currentHostname);
                 resolvedHref = parsedUrl.href;
             } catch (_) {
                 return;

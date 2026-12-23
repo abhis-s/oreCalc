@@ -308,6 +308,31 @@
         letter-spacing: -0.01em;
     }
 
+    &__action {
+        color: $text-primary;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-semibold;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color $duration-fast $ease-smooth;
+
+        &[hidden] {
+            display: none !important;
+        }
+
+        &:hover {
+            color: $accent-primary;
+        }
+
+        &:focus-visible {
+            outline: $focus-ring-width solid $outline-focus;
+            outline-offset: 2px;
+            border-radius: $shape-corner-xs;
+        }
+    }
+
     &__close {
         display: flex;
         align-items: center;

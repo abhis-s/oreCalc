@@ -1623,7 +1623,10 @@
                 "errorLoadingLicense": "Error loading license text.",
                 "github": "GitHub",
                 "loadingLicense": "Loading license...",
+                "serviceStatus": "Service Status",
                 "sourceLink": "Source",
+                "statusShort": "Status",
+                "translateHelp": "Notice a translation issue or want to help add a language? {link}.",
                 "viewLicenseHere": "Please view it here: {url}"
             },
             "badges": {
@@ -1635,6 +1638,7 @@
                 "forceUpdateLabel": "Force Update",
                 "info": "Alternatively, you can report the issue directly on our {link} page.",
                 "privacyInfo": "By submitting this report, you agree that your user data and the provided email address will be processed in accordance with our {link}.",
+                "statusInfo": "Experiencing server or loading issues? Check {link} for known outages.",
                 "swDesc": "Clear local app caches to force fetch the latest version and fixes.",
                 "title": "Bug Report",
                 "updateAvailableDesc": "A new version of the app is ready. Restart now to apply the latest updates and fixes.",

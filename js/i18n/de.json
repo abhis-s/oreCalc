@@ -1623,7 +1623,10 @@
                 "errorLoadingLicense": "Fehler beim Laden des Lizenztexts.",
                 "github": "GitHub",
                 "loadingLicense": "Lizenz wird geladen...",
+                "serviceStatus": "Dienststatus",
                 "sourceLink": "Quelle",
+                "statusShort": "Status",
+                "translateHelp": "Einen Übersetzungsfehler entdeckt oder möchtest du eine Sprache hinzufügen? {link}.",
                 "viewLicenseHere": "Bitte hier ansehen: {url}"
             },
             "badges": {
@@ -1635,6 +1638,7 @@
                 "forceUpdateLabel": "Update erzwingen",
                 "info": "Alternativ kannst du das Problem auch direkt auf unserer {link}-Seite melden.",
                 "privacyInfo": "Durch das Absenden dieses Berichts erklärst du dich damit einverstanden, dass deine Benutzerdaten und die angegebene E-Mail-Adresse gemäß unserer {link} verarbeitet werden.",
+                "statusInfo": "Probleme mit den Servern oder beim Laden? Prüfe den {link} auf bekannte Störungen.",
                 "swDesc": "Lokale App-Caches leeren, um die neueste Version und Fixes zu erzwingen.",
                 "title": "Fehler melden",
                 "updateAvailableDesc": "Eine neue Version der App ist bereit. Jetzt neu starten, um die neuesten Updates und Korrekturen anzuwenden.",

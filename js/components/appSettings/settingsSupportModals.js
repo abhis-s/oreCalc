@@ -10,6 +10,7 @@ import { getRunningAppVersion } from '../../utils/versionUtils.js';
 
 import { openPrivacyModal } from './settingsLegalModals.js';
 import { submitSupportRequest } from '../../services/apiService.js';
+import { syncStatusPageLinks } from '../common/appSettingsManager.js';
 import { applyPendingUpdateOrHardReload, getPwaUpdateState, isPwaReloadInProgress } from '../../services/pwaService.js';
 import { showAlert } from '../../ui/noticeModal.js';
 
@@ -82,7 +83,7 @@ const SUPPORT_MODES = Object.freeze({
 });
 
 /** @type {readonly SupportMode[]} */
-const SUPPORT_MODE_ORDER = Object.freeze(['bug', 'feedback', 'contact']);
+const SUPPORT_MODE_ORDER = Object.freeze(['feedback', 'bug', 'contact']);
 
 /**
  * Normalizes an arbitrary mode value to a canonical SupportMode.
@@ -90,7 +91,7 @@ const SUPPORT_MODE_ORDER = Object.freeze(['bug', 'feedback', 'contact']);
  * @returns {SupportMode}
  */
 function normalizeSupportMode(mode) {
-    return mode === 'feedback' || mode === 'contact' ? mode : 'bug';
+    return mode === 'bug' || mode === 'contact' ? mode : 'feedback';
 }
 
 /**
@@ -193,7 +194,7 @@ function bindPrivacyLinks(modal) {
  * @param {SupportMode} [initialMode='bug'] - The initial tab mode to display.
  * @param {Record<string, any>} [options={}] - Optional modal display configuration.
  */
-export function openSupportModal(initialMode = 'bug', options = {}) {
+export function openSupportModal(initialMode = 'feedback', options = {}) {
     const modal = document.getElementById('support-modal');
     if (!modal) return;
 
@@ -475,6 +476,7 @@ export function openSupportModal(initialMode = 'bug', options = {}) {
     }
 
     bindPrivacyLinks(modal);
+    syncStatusPageLinks(modal);
 
     const versionEl = document.getElementById('support-sw-version-text');
     if (versionEl) {
@@ -508,6 +510,7 @@ if (typeof document !== 'undefined') {
         if (!modal) return;
         syncTroubleshootUpdateState(modal);
         bindPrivacyLinks(modal);
+        syncStatusPageLinks(modal);
         syncLastUpdatedText();
     });
 }

@@ -76,6 +76,10 @@ dialog.navigation-drawer,
                 justify-content: center;
                 text-align: center;
 
+                &:has(.open-in-icon) {
+                    padding-inline: $spacing-xl;
+                }
+
                 .tab-label {
                     flex-grow: 0;
                 }

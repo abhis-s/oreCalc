@@ -18,9 +18,21 @@ const I18N_DYNAMIC_PARAMS = {
             displayUrl: url.replace(/^https?:\/\//, '')
         };
     },
+    'views.settings.about.translateHelp': (_lang, getTranslation) => {
+        const crowdinText = (typeof getTranslation === 'function' ? getTranslation('views.settings.about.crowdin') : '') || 'Help Us Translate';
+        return {
+            link: `<a href="https://crowdin.com/project/orecalc" target="_blank" rel="noopener noreferrer" class="theme-link">${crowdinText}</a>`
+        };
+    },
     'views.settings.bugReport.info': () => ({
         link: '<a href="https://github.com/abhis-s/oreCalc/issues" target="_blank" rel="noopener noreferrer" class="theme-link">GitHub Issues</a>'
     }),
+    'views.settings.bugReport.statusInfo': (_lang, getTranslation) => {
+        const statusText = (typeof getTranslation === 'function' ? getTranslation('views.settings.about.serviceStatus') : '') || 'Service Status';
+        return {
+            link: `<a href="https://status.clashcalc.com/" target="_blank" rel="noopener noreferrer" class="theme-link">${statusText}</a>`
+        };
+    },
     'views.settings.bugReport.privacyInfo': (lang, getTranslation) => {
         const privacyText = (typeof getTranslation === 'function' ? getTranslation('nav.privacy') : '') || 'Privacy Policy';
         return {

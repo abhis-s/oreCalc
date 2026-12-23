@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/translator.js';
+import { buildStatusPageUrl } from './appSettingsManager.js';
 
 const TOP_BANNER_ID = 'app-top-banner';
 const TOP_BANNER_EXIT_MS = 300;
@@ -8,12 +9,20 @@ const TOP_BANNER_VARIANT_CLASSES = {
 };
 
 /**
+ * @typedef {Object} TopBannerActionLink
+ * @property {string} labelKey - Translation key for the action link label.
+ * @property {string} [url=''] - Direct URL when `isStatusLink` is false.
+ * @property {boolean} [isStatusLink=false] - Whether to resolve the theme-aware ClashCalc status URL.
+ */
+
+/**
  * @typedef {Object} TopBannerEntry
  * @property {string} id
  * @property {'default' | 'warning' | 'error'} variant
  * @property {string} icon
  * @property {string} messageKey
  * @property {string} message
+ * @property {TopBannerActionLink | null} actionLink
  * @property {boolean} dismissible
  * @property {number} priority
  * @property {(() => void) | null} onDismiss
@@ -100,6 +109,12 @@ function createTopBannerElement() {
     const textEl = document.createElement('p');
     textEl.className = 'top-banner__text';
 
+    const actionLinkEl = document.createElement('a');
+    actionLinkEl.className = 'top-banner__action';
+    actionLinkEl.target = '_blank';
+    actionLinkEl.rel = 'noopener noreferrer';
+    actionLinkEl.hidden = true;
+
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'top-banner__close';
@@ -116,6 +131,7 @@ function createTopBannerElement() {
 
     inner.appendChild(badge);
     inner.appendChild(textEl);
+    inner.appendChild(actionLinkEl);
     inner.appendChild(closeBtn);
     banner.appendChild(inner);
     return banner;
@@ -219,6 +235,28 @@ function syncDisplayedBanner({ animateHide = false } = {}) {
         }
     }
 
+    const actionLinkEl = /** @type {HTMLAnchorElement | null} */ (bannerEl.querySelector('.top-banner__action'));
+    if (actionLinkEl) {
+        if (winner.actionLink?.labelKey) {
+            actionLinkEl.setAttribute('data-i18n', winner.actionLink.labelKey);
+            actionLinkEl.textContent = translate(winner.actionLink.labelKey);
+            if (winner.actionLink.isStatusLink) {
+                actionLinkEl.setAttribute('data-status-link', '');
+                actionLinkEl.href = buildStatusPageUrl();
+            } else {
+                actionLinkEl.removeAttribute('data-status-link');
+                actionLinkEl.href = winner.actionLink.url || '#';
+            }
+            actionLinkEl.hidden = false;
+        } else {
+            actionLinkEl.hidden = true;
+            actionLinkEl.removeAttribute('data-status-link');
+            actionLinkEl.removeAttribute('data-i18n');
+            actionLinkEl.textContent = '';
+            actionLinkEl.removeAttribute('href');
+        }
+    }
+
     const closeBtn = /** @type {HTMLButtonElement | null} */ (bannerEl.querySelector('.top-banner__close'));
     if (closeBtn) {
         closeBtn.hidden = !winner.dismissible;
@@ -239,6 +277,7 @@ function syncDisplayedBanner({ animateHide = false } = {}) {
  * @param {string} [options.icon=''] - Sprite icon ID override.
  * @param {string} [options.messageKey=''] - Translation key rendered inside the banner.
  * @param {string} [options.message=''] - Direct fallback text when `messageKey` is omitted.
+ * @param {TopBannerActionLink | null} [options.actionLink=null] - Optional inline external link rendered before close button.
  * @param {boolean} [options.dismissible=true] - Whether the dismiss button is shown.
  * @param {number} [options.priority=0] - Priority for arbitrating concurrent banners.
  * @param {(() => void) | null} [options.onDismiss=null] - Callback invoked on user dismissal.
@@ -249,6 +288,7 @@ export function showTopBanner({
     icon = '',
     messageKey = '',
     message = '',
+    actionLink = null,
     dismissible = true,
     priority = 0,
     onDismiss = null
@@ -260,6 +300,11 @@ export function showTopBanner({
         icon,
         messageKey,
         message,
+        actionLink: actionLink?.labelKey ? {
+            labelKey: actionLink.labelKey,
+            url: actionLink.url || '',
+            isStatusLink: Boolean(actionLink.isStatusLink)
+        } : null,
         dismissible,
         priority: Number(priority) || 0,
         onDismiss: typeof onDismiss === 'function' ? onDismiss : null,

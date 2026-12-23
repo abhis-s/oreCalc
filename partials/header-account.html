@@ -136,10 +136,17 @@
                     <div class="account-popover-panel-inner">
                         <div class="welcome-preferences app-preferences">
                             <div class="preference-item" data-setting-item="language">
-                                <span class="preference-label">
-                                    <clashcalc-assets-svg name="translate" height="18" width="18" class="pref-label-icon"></clashcalc-assets-svg>
-                                    <span data-i18n="views.settings.options.language"></span>
-                                </span>
+                                <div class="preference-label-group">
+                                    <span class="preference-label">
+                                        <clashcalc-assets-svg name="translate" height="18" width="18" class="pref-label-icon"></clashcalc-assets-svg>
+                                        <span data-i18n="views.settings.options.language"></span>
+                                    </span>
+                                    <button type="button" id="app-language-crowdin-info-btn" class="preference-info-btn"
+                                        aria-label="Help Us Translate" data-i18n-aria-label="views.settings.about.crowdin"
+                                        title="Help Us Translate" data-i18n-title="views.settings.about.crowdin">
+                                        <clashcalc-assets-svg name="info" class="info-icon" width="14" height="14" aria-hidden="true"></clashcalc-assets-svg>
+                                    </button>
+                                </div>
                                 <div class="preference-select-wrapper language-select-wrapper">
                                     <select class="preference-select language-select" id="app-language-select" aria-label="Select Language" data-i18n-aria-label="views.settings.options.language">
                                         <!-- DYNAMIC INSERTION: Language select options -->

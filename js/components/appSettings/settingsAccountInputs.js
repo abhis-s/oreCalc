@@ -15,6 +15,13 @@ import { updateAccountUI, configureAccountPopover, togglePopoverPanel } from './
 import { promptPwaInstall } from '../../services/pwaService.js';
 import { showUpdateModal } from '../modals/updateModal.js';
 import { isEmoteAvatar, playAvatarAnimationOnce } from '../../utils/avatarUtils.js';
+import {
+    consumeHelpPopoverEscapeDismissal,
+    hideCardHelpPopover,
+    isCardHelpPopoverOpen,
+    showCardHelpPopover
+} from '../../utils/cardHelpPopover.js';
+import { renderExternalLinkHtml } from '../../utils/svgManager.js';
 
 let activeAccountDismissListener = null;
 let activeAccountEscapeListener = null;
@@ -54,7 +61,7 @@ function toggleAccountPopover(forceState) {
         if (!activeAccountDismissListener) {
             activeAccountDismissListener = (e) => {
                 const target = /** @type {HTMLElement} */ (e.target);
-                if (!popover.contains(target) && !btn.contains(target)) {
+                if (!popover.contains(target) && !btn.contains(target) && !target.closest?.('#card-help-popover')) {
                     toggleAccountPopover(false);
                 }
             };
@@ -64,6 +71,9 @@ function toggleAccountPopover(forceState) {
         if (!activeAccountEscapeListener) {
             activeAccountEscapeListener = (e) => {
                 if (e.key === 'Escape') {
+                    if (consumeHelpPopoverEscapeDismissal() || isCardHelpPopoverOpen()) {
+                        return;
+                    }
                     toggleAccountPopover(false);
                     btn.focus();
                 }
@@ -71,6 +81,9 @@ function toggleAccountPopover(forceState) {
             document.addEventListener('keydown', activeAccountEscapeListener);
         }
     } else {
+        if (isCardHelpPopoverOpen()) {
+            hideCardHelpPopover();
+        }
         popover.classList.remove('is-open');
         btn.classList.remove('is-open');
         btn.setAttribute('aria-expanded', 'false');
@@ -256,6 +269,21 @@ export function initializeSettingsAccount(options = {}) {
     const popoverGuestAppManageBtn = document.getElementById('account-popover-guest-app-manage-link');
     popoverGuestAppManageBtn?.addEventListener('click', () => {
         toggleAccountPopover(false);
+    });
+
+    const crowdinInfoBtn = document.getElementById('app-language-crowdin-info-btn');
+    crowdinInfoBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const crowdinLink = renderExternalLinkHtml(
+            'https://crowdin.com/project/orecalc',
+            translate('views.settings.about.crowdin')
+        );
+        showCardHelpPopover(
+            crowdinInfoBtn,
+            translate('views.settings.about.translateHelp', { link: crowdinLink }),
+            { isToggle: true }
+        );
     });
 
     const handleInstallClick = async () => {

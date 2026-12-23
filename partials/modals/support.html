@@ -1,19 +1,19 @@
 <dialog id="support-modal" class="modal support-modal" aria-labelledby="support-modal-title">
     <div class="modal-content modal-expanded support-modal__content">
         <div class="modal-header">
-            <h2 id="support-modal-title" data-i18n="views.settings.bugReport.title"></h2>
+            <h2 id="support-modal-title" data-i18n="views.settings.feedback.title"></h2>
             <button type="button" id="close-support-modal-btn" class="modal__close-btn" data-i18n-aria-label="actions.close">
                 <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
             </button>
         </div>
         <div class="support-modal__tabs segmented-control" role="tablist">
-            <button type="button" id="support-tab-bug" class="segmented-btn is-active" role="tab" data-support-mode="bug" aria-selected="true" aria-controls="support-form">
-                <clashcalc-assets-svg name="bug"></clashcalc-assets-svg>
-                <span data-i18n="views.settings.bugReport.title"></span>
-            </button>
-            <button type="button" id="support-tab-feedback" class="segmented-btn" role="tab" data-support-mode="feedback" aria-selected="false" aria-controls="support-form">
+            <button type="button" id="support-tab-feedback" class="segmented-btn is-active" role="tab" data-support-mode="feedback" aria-selected="true" aria-controls="support-form">
                 <clashcalc-assets-svg name="feedback"></clashcalc-assets-svg>
                 <span data-i18n="views.settings.feedback.title"></span>
+            </button>
+            <button type="button" id="support-tab-bug" class="segmented-btn" role="tab" data-support-mode="bug" aria-selected="false" aria-controls="support-form">
+                <clashcalc-assets-svg name="bug"></clashcalc-assets-svg>
+                <span data-i18n="views.settings.bugReport.title"></span>
             </button>
             <button type="button" id="support-tab-contact" class="segmented-btn" role="tab" data-support-mode="contact" aria-selected="false" aria-controls="support-form">
                 <clashcalc-assets-svg name="mail"></clashcalc-assets-svg>
@@ -21,11 +21,11 @@
             </button>
         </div>
         <div class="modal-info-text">
-            <p id="support-info-bug" data-i18n="views.settings.bugReport.info" data-i18n-html="true"></p>
-            <p id="support-info-feedback" data-i18n="views.settings.feedback.info" inert></p>
+            <p id="support-info-feedback" data-i18n="views.settings.feedback.info"></p>
+            <p id="support-info-bug" inert><span data-i18n="views.settings.bugReport.statusInfo" data-i18n-html="true"></span> <span data-i18n="views.settings.bugReport.info" data-i18n-html="true"></span></p>
             <p id="support-info-contact" data-i18n="views.settings.about.contactInfo" inert></p>
         </div>
-        <form id="support-form" class="support-modal__form modal-body" role="tabpanel" aria-labelledby="support-tab-bug" novalidate>
+        <form id="support-form" class="support-modal__form modal-body" role="tabpanel" aria-labelledby="support-tab-feedback" novalidate>
             <div class="form-group">
                 <div class="support-label-row">
                     <label for="support-email" id="support-email-label" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
@@ -66,8 +66,8 @@
                 </div>
             </details>
             <div class="privacy-notice">
-                <p id="support-privacy-bug" data-i18n="views.settings.bugReport.privacyInfo" data-i18n-html="true"></p>
-                <p id="support-privacy-feedback" data-i18n="views.settings.feedback.privacyInfo" data-i18n-html="true" inert></p>
+                <p id="support-privacy-feedback" data-i18n="views.settings.feedback.privacyInfo" data-i18n-html="true"></p>
+                <p id="support-privacy-bug" data-i18n="views.settings.bugReport.privacyInfo" data-i18n-html="true" inert></p>
                 <p id="support-privacy-contact" data-i18n="views.settings.contact.privacyInfo" data-i18n-html="true" inert></p>
             </div>
         </form>

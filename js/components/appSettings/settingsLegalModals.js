@@ -2,7 +2,7 @@ import { licensesData } from '../../data/licensesData.js';
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
-import { getAppSettings } from '../common/appSettingsManager.js';
+import { getActiveAppTheme } from '../common/appSettingsManager.js';
 
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 
@@ -13,19 +13,6 @@ const boundPolicyThemeDocs = new WeakSet();
 
 /** @type {Map<string, (nextTheme: 'light' | 'dark') => void>} */
 const activePolicyContexts = new Map();
-
-/**
- * Resolves the active page theme ('light' | 'dark').
- *
- * @returns {'light' | 'dark'}
- */
-function getActivePolicyTheme() {
-    const stateTheme = state.uiSettings?.theme;
-    if (stateTheme === 'light' || stateTheme === 'dark') {
-        return stateTheme;
-    }
-    return getAppSettings().theme;
-}
 
 /**
  * Updates the theme toggle button icon inside a policy modal header.
@@ -91,7 +78,7 @@ function ensurePolicyThemeSyncListener() {
         const eventTheme = /** @type {CustomEvent} */ (e).detail?.theme;
         const nextTheme = (eventTheme === 'light' || eventTheme === 'dark')
             ? eventTheme
-            : getActivePolicyTheme();
+            : getActiveAppTheme();
 
         for (const [modalId, applyContextTheme] of activePolicyContexts.entries()) {
             const modal = document.getElementById(modalId);
@@ -124,7 +111,7 @@ export function openLicensesModal() {
             externalBtn.href = `/licenses/?theme=${theme}`;
         }
     };
-    syncLicensesExternalHref(getActivePolicyTheme());
+    syncLicensesExternalHref(getActiveAppTheme());
     activePolicyContexts.set('licenses-modal', syncLicensesExternalHref);
 
     const closeModal = () => {
@@ -292,7 +279,7 @@ function openPolicyModal({
     const currentLang = state.uiSettings?.language || 'en';
     const hasTranslation = currentLang !== 'en' && SUPPORTED_LEGAL_LANGS.includes(currentLang);
     let showingEnglish = !hasTranslation;
-    let modalTheme = getActivePolicyTheme();
+    let modalTheme = getActiveAppTheme();
     const getTargetUrl = () => (showingEnglish ? `/${slug}/` : `/${currentLang}/${slug}/`);
 
     const syncExternalHref = () => {

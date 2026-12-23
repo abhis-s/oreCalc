@@ -84,6 +84,10 @@ export function initMaintenanceBanner(headerEl = null) {
             variant,
             icon: 'warning',
             messageKey: BANNER_MESSAGE_KEY,
+            actionLink: {
+                labelKey: 'views.settings.about.serviceStatus',
+                isStatusLink: true
+            },
             dismissible: true,
             priority: BANNER_PRIORITY,
             onDismiss: () => {

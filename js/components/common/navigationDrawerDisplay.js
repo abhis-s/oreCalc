@@ -15,6 +15,7 @@ import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { symbolExists } from '../../utils/svgManager.js';
 import { initAppFooter } from './appFooter.js';
+import { buildStatusPageUrl } from './appSettingsManager.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
 import { initializeChangelogModal, showChangelogModal } from '../changelog/changelogModal.js';
 import { renderTownHallBadge } from './townHallBadge.js';
@@ -124,7 +125,7 @@ function bindDrawerDelegatedEvents(drawer) {
         const secondaryTab = target.closest('.secondary-tab');
         if (secondaryTab) {
             const actionId = /** @type {HTMLElement} */ (secondaryTab).dataset.actionId;
-            if (actionId === 'changelog' || actionId === 'bug-report' || actionId === 'contact') {
+            if (actionId === 'changelog' || actionId === 'feedback') {
                 e.preventDefault();
                 closeDrawerInternal(drawer);
                 if (actionId === 'changelog') {
@@ -135,12 +136,11 @@ function bindDrawerDelegatedEvents(drawer) {
                     } catch (err) {
                         console.error('Failed to open in-app changelog modal:', err);
                     }
-                } else if (actionId === 'bug-report' || actionId === 'contact') {
-                    const mode = actionId === 'contact' ? 'contact' : 'bug';
+                } else if (actionId === 'feedback') {
                     try {
-                        openSupportModal(mode, { replace: true });
+                        openSupportModal('feedback', { replace: true });
                     } catch (err) {
-                        console.error(`Failed to open in-app ${mode} modal:`, err);
+                        console.error('Failed to open in-app feedback modal:', err);
                     }
                 }
             } else {
@@ -520,7 +520,7 @@ export function renderNavigationDrawerContent(options = {}) {
         }
     }
 
-    // Render secondary actions (Bug Report & Contact side-by-side, Changelog, Crowdin, GitHub, Support)
+    // Render secondary actions (Feedback & Status, Changelog & GitHub, Buy Me A Coffee)
     const secondaryContainer = drawer.querySelector('.navigation-drawer__secondary-actions');
     if (secondaryContainer) {
         secondaryContainer.replaceChildren();
@@ -534,6 +534,9 @@ export function renderNavigationDrawerContent(options = {}) {
                 el.href = item.url || '#';
                 el.target = '_blank';
                 el.rel = 'noopener noreferrer';
+                if (item.isStatusLink) {
+                    el.setAttribute('data-status-link', '');
+                }
             }
             el.className = `navigation-drawer__tab secondary-tab${item.isHalf ? ' secondary-tab--half' : ''}`;
             el.dataset.actionId = item.id;
@@ -549,8 +552,8 @@ export function renderNavigationDrawerContent(options = {}) {
 
         const pairedRows = [
             [
-                { id: 'bug-report', icon: 'bug', title: translate('views.settings.bugReport.title') || 'Bug Report', action: 'bug-report', isHalf: true },
-                { id: 'contact', icon: 'mail', title: translate('views.settings.about.contact') || 'Contact', action: 'contact', isHalf: true }
+                { id: 'feedback', icon: 'feedback', title: translate('views.settings.feedback.title') || 'Feedback', action: 'feedback', isHalf: true },
+                { id: 'status', icon: 'check-circle-filled', title: translate('views.settings.about.statusShort') || 'Status', url: buildStatusPageUrl(), isStatusLink: true, isHalf: true }
             ],
             [
                 { id: 'changelog', icon: 'changelog', title: translate('views.changelog.title') || 'Changelog', action: 'changelog', isHalf: true },
@@ -566,7 +569,6 @@ export function renderNavigationDrawerContent(options = {}) {
         });
 
         const fullWidthItems = [
-            { id: 'crowdin', icon: 'translate', title: translate('views.settings.about.crowdin') || 'Help Us Translate', url: 'https://crowdin.com/project/orecalc' },
             { id: 'support', icon: 'bmc', title: translate('views.settings.about.buyMeACoffee') || 'Buy Me A Coffee', url: 'https://buymeacoffee.com/orecalc' }
         ];
 

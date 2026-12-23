@@ -7,6 +7,7 @@
 import { openLicensesModal, openPrivacyModal, openTermsOfUseModal } from '../appSettings/settingsLegalModals.js';
 import { openRunningCostsModal } from '../appSettings/settingsRunningCostsModal.js';
 import { openSupportModal } from '../appSettings/settingsSupportModals.js';
+import { syncStatusPageLinks } from './appSettingsManager.js';
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getRunningAppVersion } from '../../utils/versionUtils.js';
@@ -86,7 +87,7 @@ function handleLegalLinkClick(event) {
         event.preventDefault();
         closeDrawerInternal(document.querySelector('.navigation-drawer'));
         const mode = supportTrigger.dataset.supportMode;
-        openSupportModal(mode === 'feedback' || mode === 'contact' ? mode : 'bug');
+        openSupportModal(mode === 'bug' || mode === 'contact' ? mode : 'feedback');
         return;
     }
 
@@ -204,8 +205,20 @@ class AppFooterController {
         if (this.#boundDocuments.has(document)) return;
         this.#boundDocuments.add(document);
 
-        const refreshLinks = () => this.syncLinks();
+        const refreshLinks = () => {
+            this.syncLinks();
+            syncStatusPageLinks();
+        };
+        const refreshStatusLinks = (event) => {
+            const detailTheme = /** @type {CustomEvent} */ (event).detail?.theme;
+            syncStatusPageLinks(
+                typeof document !== 'undefined' ? document : null,
+                detailTheme === 'light' || detailTheme === 'dark' ? detailTheme : undefined
+            );
+        };
         document.addEventListener('languageChanged', refreshLinks);
+        document.addEventListener('app:translate', refreshLinks);
+        document.addEventListener('app:theme-change', refreshStatusLinks);
         document.addEventListener('app:playerDropdownSync', refreshLinks);
     }
 
@@ -272,6 +285,7 @@ class AppFooterController {
 
         this.#bindDocumentSyncListeners();
         this.syncLinks();
+        syncStatusPageLinks();
     }
 }
 

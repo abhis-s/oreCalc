@@ -445,6 +445,9 @@
 
         <div class="load-failure-troubleshooting">
             <div class="load-failure-troubleshooting-links">
+                <a href="https://status.clashcalc.com/" target="_blank" rel="noopener noreferrer" id="load-failure-status-link" class="load-failure-link-btn" data-status-link data-i18n="views.settings.about.serviceStatus">
+                    Service Status
+                </a>
                 <button type="button" id="load-failure-clear-cache-btn" class="load-failure-link-btn" data-i18n="errors.clearCacheAndReload">
                     Clear Cache &amp; Reload
                 </button>
@@ -546,6 +549,13 @@
                         window.location.reload();
                     }
                 });
+            }
+
+            var statusLink = document.getElementById('load-failure-status-link');
+            if (statusLink) {
+                var isLightTheme = document.documentElement.classList.contains('light-mode') ||
+                    (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches && !document.documentElement.classList.contains('dark-mode'));
+                statusLink.setAttribute('href', 'https://status.clashcalc.com/?theme=' + (isLightTheme ? 'light' : 'dark'));
             }
 
             var resetBtn = document.getElementById('load-failure-reset-btn');
