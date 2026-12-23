@@ -14,6 +14,7 @@ Fixes #(issue number)
 
 - [ ] `pnpm test` passes with zero errors
 - [ ] `pnpm run build` succeeds
+- [ ] `pnpm run audit:css` passes with zero dead or uncovered CSS selectors
 - [ ] Code adheres to the 4-tier architectural separation (Data -> Domain -> Core -> UI)
 - [ ] Zero inline styles in HTML templates; styles centralized in SCSS design tokens
 - [ ] Zero emojis or Unicode dingbats in source code and templates

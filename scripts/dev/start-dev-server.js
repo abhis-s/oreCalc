@@ -109,6 +109,8 @@ const { generateLocalizedHtml } = require('../build/htmlLocalizer.js');
 const { filterUserFacingCommits } = require('../build.js');
 const { formatChangelogModule, loadAndSyncChangelog } = require('../build/changelogParser.js');
 const { buildSvgSprite, syncSvgArtifacts } = require('../build/iconSpriteBuilder.js');
+const { generateSitemapXml } = require('../build/sitemapGenerator.js');
+const { syncLlmsDocuments } = require('../build/llmsGenerator.js');
 
 function getDevEnvironmentData() {
     const packageJson = require(path.join(process.cwd(), 'package.json'));
@@ -332,6 +334,27 @@ function createDevServerParams(overrides = {}) {
                     'Cache-Control': 'no-cache'
                 });
                 return res.end(JSON.stringify(commitsSinceTag, null, 2) + '\n');
+            }
+
+            if (pathname === '/sitemap.xml') {
+                res.writeHead(200, {
+                    'Content-Type': 'application/xml; charset=utf-8',
+                    'Cache-Control': 'no-cache'
+                });
+                return res.end(generateSitemapXml(supportedLanguages));
+            }
+
+            if (pathname === '/llms.txt' || pathname === '/llms-full.txt') {
+                syncLlmsDocuments(process.cwd(), { writeRepoFiles: false })
+                    .then(({ llmsTxt, llmsFullTxt }) => {
+                        res.writeHead(200, {
+                            'Content-Type': 'text/plain; charset=utf-8',
+                            'Cache-Control': 'no-cache'
+                        });
+                        res.end(pathname === '/llms.txt' ? llmsTxt : llmsFullTxt);
+                    })
+                    .catch(next);
+                return;
             }
 
             if (pathname === '/icons/sprite.svg') {

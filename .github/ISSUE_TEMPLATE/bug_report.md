@@ -16,7 +16,8 @@ A clear and concise description of the bug.
 - [ ] Ore Calculator (`/ore-calculator/`)
 - [ ] Hero's Journey (`/hero-journey/`)
 - [ ] Damage Calculator & Cluster Planner (`/damage-calculator/`)
-- [ ] Account / Multi-Village Manager
+- [ ] Account Center (`/account/`)
+- [ ] App Management (`/app-management/`)
 - [ ] Other (please specify)
 
 ## Steps to Reproduce

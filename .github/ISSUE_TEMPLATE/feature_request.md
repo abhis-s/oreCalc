@@ -20,6 +20,8 @@ A clear and concise description of what you want to happen.
 - [ ] Ore Calculator
 - [ ] Hero's Journey
 - [ ] Damage Calculator & Cluster Planner
+- [ ] Account Center
+- [ ] App Management
 - [ ] Data / Equipment stats
 - [ ] Other
 

@@ -27,6 +27,7 @@ const { generateLocalizedHtml } = require('./build/htmlLocalizer.js');
 const { generateSitemapXml } = require('./build/sitemapGenerator.js');
 const { loadAndSyncChangelog } = require('./build/changelogParser.js');
 const { syncSvgArtifacts } = require('./build/iconSpriteBuilder.js');
+const { syncLlmsDocuments } = require('./build/llmsGenerator.js');
 
 const USER_FACING_COMMIT_TYPES = new Set([
     'milestone',
@@ -363,6 +364,8 @@ async function build(options = {}) {
         console.log(`[OK] Parsed CHANGELOG.md (${parsedChangelog.length} releases).`);
         const svgSpriteResult = syncSvgArtifacts(projectRoot, { writeFiles: true });
         console.log(`[OK] Built SVG sprite (${svgSpriteResult.iconIds.length} icons -> ${svgSpriteResult.spriteFilename}).`);
+        const llmsResult = await syncLlmsDocuments(projectRoot, { writeRepoFiles: true, distDir });
+        console.log(`[OK] Synced llms.txt & llms-full.txt (${llmsResult.summary.releasedCount} released, ${llmsResult.summary.upcomingCount} upcoming equipment).`);
         const { appVersion, commitsSinceTag } = await resolveBuildMetadata(packageJson);
         const userFacingCommits = filterUserFacingCommits(commitsSinceTag);
         const baseUrl = resolveApiBaseUrl(options);
@@ -393,10 +396,7 @@ async function build(options = {}) {
         const copyEntries = [
             { src: 'js/i18n', dest: 'js/i18n' },
             { src: 'js/data', dest: 'js/data' },
-            { src: 'sitemap.xml', dest: 'sitemap.xml' },
             { src: 'robots.txt', dest: 'robots.txt' },
-            { src: 'llms.txt', dest: 'llms.txt' },
-            { src: 'llms-full.txt', dest: 'llms-full.txt' },
             { src: '404.html', dest: '404.html' },
             { src: 'legal/legal.js', dest: 'legal/legal.js' },
             { src: 'legal/licenses', dest: 'licenses' },

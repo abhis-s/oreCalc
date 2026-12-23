@@ -16,10 +16,10 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 | :--- | :--- | :--- |
 | **Landing Portal** | Multi-village hub & suite launchpad | Instant village switching, live progress metrics, Town Hall level and league tracking, and direct navigation across tools. |
 | **Ore Calculator** | Upgrade scheduling & inventory modeling | Exact ore requirements (Shiny, Glowy, Starry) across hero equipment, stored blacksmith inventory deductions, customizable target level caps, and time-to-max forecasts. |
-| **Income Engine** | Recurring & event resource modeling | 10 modeled income channels (Star Bonus multiplier events, Clan Wars, CWL, Raid Medals, Gem Trader, Event Pass, Event Trader, Shop Offers, Supercell Tournaments, Prospector conversion optimizer). |
+| **Income Engine** | Recurring & event resource modeling | 11 modeled income channels (Star Bonus multiplier events, Clan Wars, CWL, Raid Medals, Gem Trader, Event Pass, Event Trader, one-time Craft Pass with schedule-aware forecast adjustments, custom Shop Offers, Supercell Tournaments, Prospector conversion optimizer). |
 | **Calendar Planner** | Visual timeline & upgrade ordering | Draggable income chips across daily, weekly, monthly, and bimonthly schedules, one-click auto-placement across month or year, and a priority upgrade queue with bottleneck interleaving. |
 | **Damage Calculator** | ZapQuake & hero ability destruction solver | Minimal spell and active ability combinations required to destroy target structures, Pareto-optimal superset pruning, damage profiles for active abilities, building HP & supercharge tier modeling. |
-| **Cluster Planner** | Multi-target area tactical planning | Select 2 to 5 target defenses to calculate combined burst damage solutions and spell thresholds across defense clusters. |
+| **Cluster Planner** | Multi-target area tactical planning | Select up to 5 target defenses (typically 2 to 5) to calculate combined burst damage solutions and spell thresholds across defense clusters. |
 | **Hero's Journey** | Milestone progression & reward resolver | Milestone track visualization, quest chest yield models across Town Hall levels, and deterministic equipment unlock and Starry Ore fallback resolution. |
 | **Account Center** | Credential management & security | Profile avatar customization, dual-mode authentication (passwords & biometric WebAuthn passkeys), active session tracking with remote revocation, and self-service account deletion. |
 | **App Management** | Device diagnostics & PWA controls | Real-time network telemetry, offline service worker cache inspector, local storage partition inspector, and PWA installation management. |
@@ -62,7 +62,7 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v22+ recommended)
+- [Node.js](https://nodejs.org/) (v26+ LTS recommended)
 - [pnpm](https://pnpm.io/) (v11+ required)
 - [Git](https://git-scm.com/)
 
@@ -95,7 +95,8 @@ A high-performance, privacy-first web application suite engineered for Clash of 
    Key configuration settings in `server/.env`:
    - `CLASH_OF_CLANS_API_TOKEN`: Your API token from the [Clash of Clans Developer Portal](https://developer.clashofclans.com/).
    - `COC_API_BASE_URL`: *(Optional)* API base URL override. Defaults to the [RoyaleAPI proxy](https://cocproxy.royaleapi.dev), which removes the need for a static IP address.
-   - `FIRESTORE_SA_KEY`: *(Optional)* Google Cloud Firestore service account JSON string for cross-device cloud sync.
+   - `FIRESTORE_SA_KEY`: *(Optional)* Google Cloud Firestore service account JSON string for cross-device cloud sync (omitted when Application Default Credentials are configured).
+   - `JWT_SECRET`, `RP_ID`, `RP_ORIGIN`: Authentication session signing key and WebAuthn Relying Party settings (see `server/.env.example` for Turnstile, Cloudflare origin trust, and webhook variables).
 
 4. **Start the development servers:**
 
@@ -139,10 +140,10 @@ A high-performance, privacy-first web application suite engineered for Clash of 
 
 ClashCalc is deployed to Google Cloud Run using automated commit-based triggers via Google Cloud Build:
 
-- **Frontend Service (`clashcalc-webapp`)**: Triggered on commits affecting frontend code (ignoring `server/`, tests, and docs), runs on default `e2-medium` compute instances (aligned with `cloudbuild.frontend.yaml`), and deploys to Cloud Run. Mapped to `clashcalc.com`.
+- **Frontend Service (`clashcalc-webapp`)**: Triggered on commits affecting frontend code (ignoring `server/`, tests, and docs), runs on `E2_STANDARD_2` compute instances (aligned with the reference trigger snapshot in `cloudbuild.frontend.yaml`), and deploys to Cloud Run. Mapped to `clashcalc.com`.
 - **Static Assets (`/assets/*`)**: Routed on the Global Load Balancer to a GCS Backend Bucket (`gs://clashcalc-assets`) with Cloud CDN enabled and automatic `?v=<hash>` versioning (`asset-manifest.json`), so production `dist/` intentionally omits `dist/assets/`.
-- **Backend Service (`clashcalc-api`)**: Triggered strictly on changes in `server/`, executes on `E2_STANDARD_2` compute instances (aligned with `server/cloudbuild.backend.yaml`) to containerize the Express API, inject secrets from Google Cloud Secret Manager, and deploy to Cloud Run. Mapped to `api.clashcalc.com`.
-- **Secret Manager Bindings**: Production deployments bind secrets dynamically (`CLASH_OF_CLANS_API_TOKEN`, `FIRESTORE_SA_KEY`, `JWT_SECRET`, `TURNSTILE_SECRET_KEY`, `SMTP_PASS`).
+- **Backend Service (`clashcalc-api`)**: Triggered strictly on changes in `server/`, executes on `E2_STANDARD_2` compute instances (aligned with the reference trigger snapshot in `server/cloudbuild.backend.yaml`) to containerize the Express API, inject secrets from Google Cloud Secret Manager, and deploy the Cloud Run service plus hourly/weekly Cloud Run maintenance jobs (`clashcalc-hourly-maintenance`, `clashcalc-weekly-user-prune`). Mapped to `api.clashcalc.com`.
+- **Secret Manager Bindings**: Production deployments bind secrets dynamically (`CLASH_OF_CLANS_API_TOKEN`, `JWT_SECRET`, `TURNSTILE_SECRET_KEY`, `CF_ORIGIN_SECRET`, `BMC_WEBHOOK_SECRET`, `SMTP_PASS`), while Firestore authenticates via Cloud Run IAM Application Default Credentials (with optional `FIRESTORE_SA_KEY` fallback).
 
 ### Staging Deployment (Cloudflare Pages)
 
@@ -154,9 +155,9 @@ pnpm exec wrangler pages deploy dist --project-name=clashcalc-beta --branch=main
 
 ### Manual CLI Deployment (Self-Hosting)
 
-For standalone environments or manual deployments without automated triggers:
+For standalone environments or manual deployments without automated triggers (building Docker images from the repository root so workspace files `package.json`, `pnpm-workspace.yaml`, and `pnpm-lock.yaml` are in context):
 
-1. **Build frontend assets:**
+1. **Build frontend assets (for static hosting / verification):**
 
    ```bash
    pnpm run build
@@ -164,21 +165,26 @@ For standalone environments or manual deployments without automated triggers:
 
 2. **Deploy backend service:**
 
+   Build `server/Dockerfile` from the repository root, push the image to Artifact Registry, and deploy to Cloud Run with your required secrets (`CLASH_OF_CLANS_API_TOKEN`, `JWT_SECRET`) and custom WebAuthn settings (`RP_ID`, `RP_ORIGIN`):
+
    ```bash
-   cd server
+   docker build -f server/Dockerfile -t europe-west1-docker.pkg.dev/YOUR_PROJECT_ID/clashcalc/clashcalc-api:latest .
+   docker push europe-west1-docker.pkg.dev/YOUR_PROJECT_ID/clashcalc/clashcalc-api:latest
    gcloud run deploy clashcalc-api \
-     --source . \
+     --image europe-west1-docker.pkg.dev/YOUR_PROJECT_ID/clashcalc/clashcalc-api:latest \
      --region europe-west1 \
      --allow-unauthenticated \
      --platform managed \
      --port 8080 \
-     --update-secrets CLASH_OF_CLANS_API_TOKEN=clash-of-clans-api-token:latest
+     --update-secrets CLASH_OF_CLANS_API_TOKEN=clash-of-clans-api-token:latest,JWT_SECRET=jwt-secret:latest \
+     --set-env-vars RP_ID=yourdomain.com,RP_ORIGIN=https://yourdomain.com
    ```
 
 3. **Deploy frontend service:**
 
+   `Dockerfile` runs `pnpm run build` in-container and packages `dist/` into Nginx (expecting `/assets/*` to be served separately via GCS + Cloud CDN or mounted alongside `/usr/share/nginx/html`):
+
    ```bash
-   cd ..
    gcloud run deploy clashcalc-webapp \
      --source . \
      --region europe-west1 \
@@ -191,12 +197,63 @@ For standalone environments or manual deployments without automated triggers:
 
 ## Architecture
 
-The application is structured into a 4-tier unidirectional dependency architecture (Data -> Domain -> Core -> UI):
+The application is structured into a multi-tool Progressive Web App suite powered by a Node.js Express API gateway and a 4-tier unidirectional client architecture (`Data -> Domain -> Core -> UI`):
+
+```mermaid
+flowchart TD
+    subgraph Client ["Client Tier (Browser / PWA)"]
+        Landing["Landing Portal (/)\nlandingApp.js"]
+        OreCalc["Ore Calculator (/ore-calculator/)\napp.js"]
+        HeroJourney["Hero's Journey (/hero-journey/)\nheroJourneyApp.js"]
+        DamageCalc["Damage Calculator (/damage-calculator/)\ndamageApp.js"]
+        Account["Account Center (/account/)\naccountApp.js"]
+        AppManagement["App Management (/app-management/)\nappManagementApp.js"]
+
+        StateEngine["Transactional State Engine\n(js/core/state.js)"]
+        PartitionManager["Tag-Partitioned Storage\n(js/core/playerStorage.js & storageKeys.js)"]
+
+        Landing --> StateEngine
+        OreCalc --> StateEngine
+        HeroJourney --> StateEngine
+        DamageCalc --> StateEngine
+        Account --> StateEngine
+        AppManagement --> StateEngine
+
+        StateEngine <--> PartitionManager
+    end
+
+    subgraph ServiceWorker ["Offline & Edge Caching"]
+        SW["Workbox Service Worker\nPrecached Static Shell + Runtime Cache"]
+        AssetCDN["Global LB -> GCS + Cloud CDN\n(/assets/* Same-Origin Static Media)"]
+    end
+
+    subgraph Server ["Backend API Gateway (server/main.js)"]
+        Express["Express 5 Gateway\nHelmet + Origin Secret + Rate Limits"]
+        ProxyRouter["Clash API Proxy & Cache\nCircuit Breaker + Ban Guard"]
+        AuthRouter["WebAuthn, Passkeys & App Attest\n@simplewebauthn + JWT"]
+        SyncRouter["Cloud Persistence & Support\nFirestore Client SDK"]
+    end
+
+    subgraph External ["External Services"]
+        CoCAPI["Official Clash of Clans API / RoyaleAPI"]
+        Firestore["Google Cloud Firestore"]
+    end
+
+    Client <--> SW
+    SW <--> AssetCDN
+    Client <--> Express
+    ProxyRouter <--> CoCAPI
+    SyncRouter <--> Firestore
+    AuthRouter <--> Firestore
+```
+
+### Repository Layout
 
 ```text
 OreCalc/
 ├── asset-manifest.json  # Canonical GCS/Cloud CDN asset manifest & Workbox precache list
 ├── css/                 # Sass design system (palette tokens, components, pages)
+├── icons/               # Declarative icon registry & SVG sources compiled into external sprite
 ├── js/
 │   ├── landingApp.js    # Multi-tool landing portal and village switcher
 │   ├── app.js           # Ore Calculator single-page application
@@ -210,12 +267,22 @@ OreCalc/
 │   ├── data/            # Static game metadata, levels, and pricing data
 │   ├── i18n/            # Localization dictionaries (en, de, tr, zh)
 │   ├── services/        # Clash API client, WebAuthn passkeys, Firestore sync
-│   └── utils/           # Shared utilities (math, dates, SVG sprites, popovers)
+│   └── utils/           # Shared utilities (math, dates, SVG sprite loader, popovers)
 ├── partials/            # Compile-time HTML partials and modal templates
 ├── server/              # Express API server (proxy, caching, rate limiting, auth)
 ├── tests/               # Core and domain unit test suites
 └── pnpm-workspace.yaml  # Workspace configuration
 ```
+
+### Combinatorial Solvers & Tactical Algorithms
+
+- **ZapQuake & Hero Ability Solver (`js/domain/damage/zapQuakeSolver.js`)**: Computes minimal spell and hero ability investments to destroy defensive targets:
+  1. **Candidate Generation**: Evaluates player-enabled spells (Lightning, Earthquake, donated Clan Castle spells) and the 6 active damaging hero abilities (`Fireball`, `Giant Arrow`, `Spiky Ball`, `Seeking Shield`, `Flame Blower`, `Rocket Backpack`).
+  2. **Diminishing Returns Modeling**: Computes consecutive Earthquake strikes using the in-game formula:
+     $$\text{Damage}(N) = \left\lfloor \text{MaxHP} \times \frac{\text{BasePct}}{2N - 1} \right\rfloor$$
+  3. **Pareto-Optimal Superset Pruning**: Discards redundant combinations; if combination $A$ destroys structure $T$, any strict superset $B \supset A$ is eliminated as overkill.
+  4. **Dominance Partitioning**: Ranks viable solutions by spell housing space, ability usage, and total strikes.
+- **Cluster Planner (`js/domain/damage/zapQuakeBatchSolver.js`)**: Evaluates spatial clusters of up to 5 high-value defenses (typically 2 to 5, e.g., Monolith, Clan Castle, and Super Wizard Towers) to find unified multi-target destruction solutions combining area damage abilities (such as Grand Warden Fireball) with residual ZapQuake strikes.
 
 ---
 
