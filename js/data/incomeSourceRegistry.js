@@ -351,7 +351,10 @@ export const incomeData = Object.freeze({
         cardConfig: {
             containerId: 'orecalc-income-craft-pass-card',
             idPrefix: 'craft-pass',
-            timeframes: [{ key: 'perEvent', labelKey: 'time.perEvent' }],
+            timeframes: [
+                { key: 'perEvent', labelKey: 'time.perEvent' },
+                { key: 'oreSaved', labelKey: 'views.income.craftPass.oreSavedLabel' }
+            ],
         },
         getIncome: (state) => getDerivedSourceIncome(state, 'craftPass', 'perEvent'),
         getResourceString: (state) => (

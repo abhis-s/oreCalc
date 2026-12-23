@@ -1,6 +1,7 @@
 import { state } from '../core/state.js';
 import { handleStateUpdate } from '../core/stateManager.js';
 
+import { getCraftPassScheduleStatus } from '../domain/income/craftPassIncome.js';
 import { logger } from '../utils/logger.js';
 
 import {
@@ -68,6 +69,21 @@ function onWindowResize() {
 }
 
 /**
+ * Moves the Craft Pass card container to the end of the Income grid when no Craft Pass is scheduled.
+ * Skipped when the user has a custom saved card order.
+ *
+ * @param {Element | HTMLElement | null} gridEl - Income cards grid element.
+ * @param {Date} [referenceDate=new Date()] - Reference date for schedule evaluation.
+ */
+function applyDefaultIncomeCardOrder(gridEl, referenceDate = new Date()) {
+    if (!gridEl || getCraftPassScheduleStatus(referenceDate).status !== 'inactive') return;
+    const craftPassContainer = gridEl.querySelector('#orecalc-income-craft-pass-card')?.closest('.card-container');
+    if (craftPassContainer && craftPassContainer.parentNode === gridEl && gridEl.lastElementChild !== craftPassContainer) {
+        gridEl.appendChild(craftPassContainer);
+    }
+}
+
+/**
  * Initialize the card layout manager for all configured grids.
  * Call once after DOM is ready and initial render is complete.
  */
@@ -115,6 +131,8 @@ export function initCardLayoutManager() {
 
         if (layout.config.name === 'planner') {
             enforcePlannerHalfWidthAdjacency(gridEl);
+        } else if (layout.config.name === 'income' && !savedOrder) {
+            applyDefaultIncomeCardOrder(gridEl);
         }
 
         layout.originalCards = /** @type {HTMLElement[]} */ (Array.from(gridEl.querySelectorAll(':scope > ' + layout.config.containerSelector)));
@@ -228,6 +246,8 @@ export function refreshLayout(name) {
 
     if (name === 'planner') {
         enforcePlannerHalfWidthAdjacency(gridEl);
+    } else if (name === 'income' && !savedOrder) {
+        applyDefaultIncomeCardOrder(gridEl);
     }
 
     layout.originalCards = /** @type {HTMLElement[]} */ (Array.from(gridEl.querySelectorAll(':scope > ' + layout.config.containerSelector)));

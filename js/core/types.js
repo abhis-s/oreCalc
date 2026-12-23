@@ -397,6 +397,7 @@
  * @property {OreQuantity} requiredOres - Total ores required for selected equipment
  * @property {OreQuantity} [remainingOres] - Remaining ores needed after deducting stored inventory
  * @property {OreQuantity} [heroJourneyUpcomingOres] - Upcoming ores expected from Hero Journey nodes
+ * @property {OreQuantity & { craftPassCount: number, replacedEventPassCount: number }} [craftPassForecastAdjustment] - Net one-time Craft Pass forecast delta
  * @property {Record<string, IncomeResult | any>} [incomeSources] - Breakdown of calculated income per source
  * @property {IncomeTimeframeRates} [totalIncome] - Aggregated ore and currency income for active timeframe
  * @property {IncomeTimeframeRates} [totalMonthlyIncome] - Aggregated monthly ore and currency income

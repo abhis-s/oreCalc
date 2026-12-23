@@ -1265,20 +1265,23 @@
                 "warsPerMonth": "Kriege pro Monat"
             },
             "craftPass": {
+                "activeNote": "Jetzt aktiv. In der Maximalzeit enthalten, nicht in Durchschnitten.",
                 "chestsAlt": "Erz-Truhe",
                 "chestsAvgLabel": "Kombinierter Truhen-Durchschnitt (RH {th})",
                 "chestsInfo": "Enthält {shiny} Glanz-, {glowy} Glimmer- und {starry} Sternenerz-Truhen (skaliert mit RH {th}).",
                 "chestsPopoverBody": "Sowohl der kostenlose als auch der bezahlte Pfad enthalten {shiny} Glanz-, {glowy} Glimmer- und {starry} Sternenerz-Truhen. Die Beutemengen skalieren mit deinem Rathaus-Level und verwenden Durchschnittswerte in Berechnungen.",
                 "chestsPopoverTitle": "Fertigungsevent-Erz-Truhen",
                 "help": "Der Fertigungspass ist ein saisonaler Ereignispass, der neue legendäre Ausrüstung einführt. Der kostenlose Pfad gewährt 4.000 Glanzerz, 150 Glimmerz und 32 Sternenerz sowie rathausabhängige Erz-Truhen (3x Glanz-, 3x Glimmer-, 2x Sternenerz-Truhen). Der Kauf des Passes fügt +14.500 Glanzerz, +750 Glimmerz und +145 Sternenerz hinzu und schaltet berechtigte, nicht besessene legendäre Ausrüstung automatisch auf Level 15 frei.",
-                "oneTimeNote": "Einmaliges Event. Bis ein fester Zeitplan feststeht, nicht in den langfristigen Durchschnitten enthalten.",
+                "inactiveNote": "Kein kommender Fertigungspass geplant (zuletzt: {last}). Erzmengen und Schalter bleiben zur Planung verfügbar.",
+                "oneTimeNote": "Einmaliges Event. Nicht in wiederkehrenden Durchschnitten.",
+                "oreSavedLabel": "Gesparte Erze",
                 "perChestRangeLabel": "Rathaus-Spanne pro Truhe",
                 "prelevelBadge": "Level {level}",
                 "prelevelInfo": "Beim Kauf wird berechtigte, nicht besessene legendäre Ausrüstung auf Level {level} freigeschaltet.",
-                "prelevelOreValueLabel": "Gesparte Erze (Level {level})",
                 "prelevelPopoverBody": "Beim Kauf des Fertigungspasses wird die neue legendäre Ausrüstung auf Level {level} freigeschaltet und spart die unten aufgeführten Upgrade-Erze. Falls du sie bereits aufgewertet hast, werden alle bis Level {level} ausgegebenen Erze erstattet – auch über das Lagerlimit hinaus.",
                 "prelevelPopoverTitle": "Legendäres Vorab-Level",
-                "title": "Fertigungspass"
+                "title": "Fertigungspass",
+                "upcomingNote": "Nächstes: {range}. In der Maximalzeit enthalten, nicht in Durchschnitten."
             },
             "cwl": {
                 "currentCwlHits": "Aktuelle CKL | {count} Angriffe",

@@ -158,11 +158,17 @@ export function getIncomeDOMElements() {
             passToggle: document.getElementById('inc-craft-pass-switch'),
             chestsInfoText: document.getElementById('inc-craft-pass-chests-info-text'),
             prelevelInfoText: document.getElementById('inc-craft-pass-prelevel-info-text'),
+            scheduleInfoText: document.getElementById('inc-craft-pass-schedule-info-text'),
             display: {
                 perEvent: {
                     shiny: document.getElementById('inc-craft-pass-shiny-per-event-value'),
                     glowy: document.getElementById('inc-craft-pass-glowy-per-event-value'),
                     starry: document.getElementById('inc-craft-pass-starry-per-event-value'),
+                },
+                oreSaved: {
+                    shiny: document.getElementById('inc-craft-pass-shiny-ore-saved-value'),
+                    glowy: document.getElementById('inc-craft-pass-glowy-ore-saved-value'),
+                    starry: document.getElementById('inc-craft-pass-starry-ore-saved-value'),
                 },
             },
         },
