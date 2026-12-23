@@ -47,6 +47,16 @@ function isTimestampFutureSkewed(val, maxAllowedMs = Date.now() + MAX_FUTURE_SKE
 }
 
 /**
+ * Checks whether an optional timestamp field is intentionally unset (nullish, empty, or numeric 0 sentinel).
+ *
+ * @param {any} val
+ * @returns {boolean}
+ */
+function isUnsetTimestamp(val) {
+    return val === undefined || val === null || val === '' || val === 0;
+}
+
+/**
  * Checks whether a single player payload contains malformed or future-skewed timestamps.
  *
  * @param {any} playerObj
@@ -58,14 +68,14 @@ function findSkewedPlayerTimestampField(playerObj, maxAllowedMs, prefix = '') {
     if (!playerObj || typeof playerObj !== 'object' || Array.isArray(playerObj)) {
         return null;
     }
-    if (playerObj.lastRefreshedAt !== undefined && playerObj.lastRefreshedAt !== null && playerObj.lastRefreshedAt !== '') {
+    if (!isUnsetTimestamp(playerObj.lastRefreshedAt)) {
         if (isTimestampFutureSkewed(playerObj.lastRefreshedAt, maxAllowedMs)) {
             return `${prefix}lastRefreshedAt`;
         }
     }
     if (playerObj.sliceTimestamps && typeof playerObj.sliceTimestamps === 'object' && !Array.isArray(playerObj.sliceTimestamps)) {
         for (const [sliceKey, tsVal] of Object.entries(playerObj.sliceTimestamps)) {
-            if (tsVal === undefined || tsVal === null || tsVal === '') continue;
+            if (isUnsetTimestamp(tsVal)) continue;
             if (isTimestampFutureSkewed(tsVal, maxAllowedMs)) {
                 return `${prefix}sliceTimestamps.${sliceKey}`;
             }
@@ -76,7 +86,7 @@ function findSkewedPlayerTimestampField(playerObj, maxAllowedMs, prefix = '') {
 
 /**
  * Validates incoming client timestamps against server time + MAX_FUTURE_SKEW_MS.
- * Legitimate past/offline timestamps are allowed; malformed or future-skewed values are rejected.
+ * Legitimate past/offline timestamps and unset `0` sentinels are allowed; malformed or skewed values are rejected.
  *
  * @param {Record<string, any>} payload
  * @param {{ nowMs?: number, scope?: 'save' | 'save-player' | 'preferences' }} [options={}]
@@ -89,7 +99,7 @@ function validateClientClock(payload, { nowMs = Date.now(), scope = 'save' } = {
     const maxAllowedMs = nowMs + MAX_FUTURE_SKEW_MS;
 
     if (scope === 'preferences') {
-        if (payload.updatedAt !== undefined && payload.updatedAt !== null && payload.updatedAt !== '') {
+        if (!isUnsetTimestamp(payload.updatedAt)) {
             if (isTimestampFutureSkewed(payload.updatedAt, maxAllowedMs)) {
                 return { valid: false, field: 'preferences.updatedAt' };
             }
@@ -108,14 +118,14 @@ function validateClientClock(payload, { nowMs = Date.now(), scope = 'save' } = {
             return { valid: false, field: 'data.timestamp' };
         }
     }
-    if (payload.savedPlayerTagsUpdatedAt !== undefined && payload.savedPlayerTagsUpdatedAt !== null && payload.savedPlayerTagsUpdatedAt !== '') {
+    if (!isUnsetTimestamp(payload.savedPlayerTagsUpdatedAt)) {
         if (isTimestampFutureSkewed(payload.savedPlayerTagsUpdatedAt, maxAllowedMs)) {
             return { valid: false, field: 'data.savedPlayerTagsUpdatedAt' };
         }
     }
     if (payload.uiSettings && typeof payload.uiSettings === 'object' && !Array.isArray(payload.uiSettings)) {
         const uiUpdatedAt = payload.uiSettings.updatedAt;
-        if (uiUpdatedAt !== undefined && uiUpdatedAt !== null && uiUpdatedAt !== '') {
+        if (!isUnsetTimestamp(uiUpdatedAt)) {
             if (isTimestampFutureSkewed(uiUpdatedAt, maxAllowedMs)) {
                 return { valid: false, field: 'data.uiSettings.updatedAt' };
             }

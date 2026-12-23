@@ -54,6 +54,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Forced SW update check failed: InvalidStateError'), true);
         assert.equal(isIgnoredNoise('Console Error: signal is aborted without reason'), true);
         assert.equal(isIgnoredNoise('AbortError: The operation was aborted.'), true);
+        assert.equal(isIgnoredNoise('Console Error: [ERROR] Failed to save data to cloud: apiErrors.invalidSystemClock'), true);
         assert.equal(isIgnoredNoise('ResizeObserver loop completed with undelivered notifications.'), true);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Failed to read clipboard: NotAllowedError: Read permission denied.'), true);
         assert.equal(isIgnoredNoise('DOMException: Clipboard read permission was denied.'), true);

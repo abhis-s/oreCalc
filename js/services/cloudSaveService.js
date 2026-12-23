@@ -132,7 +132,11 @@ export function isJustSyncedFromQr() {
 async function pushStateToCloud(targetUserId, statePayload, isAuthed) {
     if (!targetUserId || !statePayload) return;
     try {
-        const stateToSave = { ...statePayload };
+        /** @type {Record<string, any>} */
+        const stateToSave = {
+            ...statePayload,
+            timestamp: new Date().toISOString()
+        };
         if (Array.isArray(stateToSave.savedPlayerTags)) {
             stateToSave.savedPlayerTags = stateToSave.savedPlayerTags
                 .map(normalizePlayerTag)
@@ -144,6 +148,11 @@ async function pushStateToCloud(targetUserId, statePayload, isAuthed) {
         await saveUserData(targetUserId, stateToSave);
         logger.log("Local data pushed to cloud.");
     } catch (error) {
+        if (error?.message === 'apiErrors.invalidSystemClock') {
+            logger.warn('Cloud push paused due to device clock skew:', error);
+            await notifyInvalidSystemClock();
+            return;
+        }
         logger.error("Failed to push local data to cloud:", error);
     }
 }
@@ -700,6 +709,13 @@ export async function triggerPreferencesSave(options = {}) {
                 if (!silent) emitSavingStatus('success');
                 resolvers.forEach(r => r(true));
             } catch (error) {
+                if (error?.message === 'apiErrors.invalidSystemClock') {
+                    logger.warn('Preferences cloud save paused due to device clock skew:', error);
+                    if (!silent) emitSavingStatus('error');
+                    await notifyInvalidSystemClock();
+                    resolvers.forEach(r => r(false));
+                    return;
+                }
                 logger.error('Failed to save decoupled user preferences:', error);
                 if (!silent) emitSavingStatus('error');
                 resolvers.forEach(r => r(false));
@@ -768,21 +784,25 @@ async function executeCloudSave(options = {}) {
                 await saveSinglePlayerData(currentUserId, targetTag, sanitizedPlayer);
             } else {
                 const stateToSave = buildSanitizedCloudStatePayload(state);
+                if (!stateToSave.timestamp || Date.parse(stateToSave.timestamp) === 0) {
+                    stateToSave.timestamp = new Date().toISOString();
+                }
                 await saveUserData(currentUserId, stateToSave);
             }
 
             if (!silent) emitSavingStatus('success');
             return true;
         } catch (error) {
+            if (error?.message === 'apiErrors.invalidSystemClock') {
+                logger.warn('Cloud save paused due to device clock skew:', error);
+                emitSavingStatus('error');
+                await notifyInvalidSystemClock();
+                return false;
+            }
             logger.error('Failed to save data to cloud:', error);
             if (error.message === 'apiErrors.accountBanned') {
                 handleAccountBannedError(error);
                 if (!silent) emitSavingStatus('error');
-                return false;
-            }
-            if (error.message === 'apiErrors.invalidSystemClock') {
-                emitSavingStatus('error');
-                await notifyInvalidSystemClock();
                 return false;
             }
             if (error.message === 'apiErrors.deletedUser') {

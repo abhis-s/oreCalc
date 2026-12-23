@@ -78,6 +78,11 @@ function isIgnoredNoise(message, source = '', line = 0, stack = '') {
         return true;
     }
 
+    // Expected user-device clock skew rejections handled explicitly in UI
+    if (str.includes('apiErrors.invalidSystemClock')) {
+        return true;
+    }
+
     // View transitions aborted due to document backgrounding or tab switching
     if (
         str.includes('Transition was aborted') ||

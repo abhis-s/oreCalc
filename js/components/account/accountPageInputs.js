@@ -123,6 +123,7 @@ async function handleRestoreBackupFile(file) {
         if (!confirmed) return;
 
         initializeState(importedData);
+        state.timestamp = new Date().toISOString();
         saveState(state, true);
 
         const currentUserId = localStorage.getItem('clashCalc_userId') || localStorage.getItem('oreCalc_userId');

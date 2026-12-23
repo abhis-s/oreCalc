@@ -303,27 +303,46 @@ test('validateClientClock rejects future-skewed, pre-2025, >30d root, or malform
     } = require('../services/userDataSanitizer.js');
     const nowMs = 1_798_000_000_000;
 
-    // Valid offline root timestamp (within 30d), historical slice timestamps (>= 2025), and within +5m grace window
+    // Valid offline root timestamp (within 30d), historical slice timestamps (>= 2025), unset 0 sentinels, and within +5m grace window
     assert.equal(validateClientClock({
         timestamp: new Date(nowMs - 3 * 86400_000).toISOString(),
+        savedPlayerTagsUpdatedAt: 0,
+        uiSettings: { updatedAt: 0 },
+        allPlayersData: {
+            '8PJYGUJC': {
+                lastRefreshedAt: 0,
+                sliceTimestamps: {
+                    heroes: nowMs - 180 * 86400_000,
+                    heroJourney: 0,
+                    currency: 0
+                }
+            }
+        }
+    }, { nowMs, scope: 'save' }).valid, true);
+
+    assert.equal(validateClientClock({
         savedPlayerTagsUpdatedAt: nowMs - 180 * 86400_000,
         uiSettings: { updatedAt: nowMs + MAX_FUTURE_SKEW_MS },
         allPlayersData: {
             '8PJYGUJC': {
-                lastRefreshedAt: nowMs - 120 * 86400_000,
-                sliceTimestamps: { heroes: nowMs - 180 * 86400_000 }
+                lastRefreshedAt: nowMs - 120 * 86400_000
             }
         }
     }, { nowMs, scope: 'save' }).valid, true);
+
+    assert.equal(validateClientClock({ updatedAt: 0 }, { nowMs, scope: 'preferences' }).valid, true);
 
     // Reject root timestamp older than 30 days
     assert.deepEqual(validateClientClock({
         timestamp: new Date(nowMs - MAX_PAST_SAVE_SKEW_MS - 1000).toISOString()
     }, { nowMs, scope: 'save' }), { valid: false, field: 'data.timestamp' });
 
-    // Reject pre-2025 historical timestamp (reset/broken clock)
+    // Reject non-zero pre-2025 historical timestamp (reset/broken clock)
     assert.deepEqual(validateClientClock({
         sliceTimestamps: { income: MIN_VALID_TIMESTAMP_MS - 1000 }
+    }, { nowMs, scope: 'save-player' }), { valid: false, field: 'playerData.sliceTimestamps.income' });
+    assert.deepEqual(validateClientClock({
+        sliceTimestamps: { income: 1000 }
     }, { nowMs, scope: 'save-player' }), { valid: false, field: 'playerData.sliceTimestamps.income' });
 
     // Reject future root timestamp (> now + 5m)
