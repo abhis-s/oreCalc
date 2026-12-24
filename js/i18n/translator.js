@@ -233,12 +233,23 @@ export function translate(key, ...args) {
  */
 export function setTranslatedText(el, key, args) {
     if (!el || !key) return;
-    el.setAttribute('data-i18n', key);
+    if (el.getAttribute('data-i18n') !== key) {
+        el.setAttribute('data-i18n', key);
+    }
+    let nextText;
     if (args && typeof args === 'object') {
-        el.setAttribute('data-i18n-args', JSON.stringify(args));
-        el.textContent = translate(key, args);
+        const serializedArgs = JSON.stringify(args);
+        if (el.getAttribute('data-i18n-args') !== serializedArgs) {
+            el.setAttribute('data-i18n-args', serializedArgs);
+        }
+        nextText = translate(key, args);
     } else {
-        el.removeAttribute('data-i18n-args');
-        el.textContent = translate(key);
+        if (el.hasAttribute('data-i18n-args')) {
+            el.removeAttribute('data-i18n-args');
+        }
+        nextText = translate(key);
+    }
+    if (el.textContent !== nextText) {
+        el.textContent = nextText;
     }
 }

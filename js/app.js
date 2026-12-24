@@ -36,6 +36,7 @@ import { showApiErrorToast, showToast } from './ui/toast.js';
 import { safeJsonParse } from './utils/jsonUtils.js';
 import { isValidUUID } from './utils/uuidGenerator.js';
 import { initAppFooter } from './components/common/appFooter.js';
+import { registerTabHydrator } from './components/layout/tabs.js';
 import { persistAppSettings } from './components/common/appSettingsManager.js';
 import { logger } from './utils/logger.js';
 import './utils/imageManager.js';
@@ -592,6 +593,7 @@ export function destroy() {
     }
     pendingRecalculate = false;
     registerStateUpdateCallback(null);
+    registerTabHydrator(null);
     resetRenderState();
     resetPlayerDropdownState();
 }

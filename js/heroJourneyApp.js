@@ -47,7 +47,7 @@ import { renderHeroJourneyPlayerDropdown } from './components/heroJourney/heroJo
 import { initPlayerDropdown as initHeroJourneyPlayerDropdown } from './components/player/playerDropdownInputs.js';
 import { initStandaloneAddPlayerModal as initHeroJourneyAddPlayerModal } from './components/player/standaloneAddPlayerModal.js';
 import { renderPlayerSummary, resetHjRenderState } from './components/heroJourney/heroJourneyPlayerDisplay.js';
-import { renderTableView, updateTableFilterRowLayout, syncTableTheadHeight } from './components/heroJourney/heroJourneyTableDisplay.js';
+import { renderTableView, scheduleTableFilterRowLayout } from './components/heroJourney/heroJourneyTableDisplay.js';
 import {
     renderTrackView,
     updateProgressBar,
@@ -257,7 +257,7 @@ function renderUI() {
     renderTableView();
     syncClaimSwitchPill();
     syncTypeFiltersUI(hjState);
-    updateTableFilterRowLayout();
+    scheduleTableFilterRowLayout();
 
     requestAnimationFrame(() => {
         updateProgressBarContainerLayout();
@@ -384,9 +384,8 @@ function initControls(scope) {
     scope.listen(window, 'resize', () => {
         if (!isMounted) return;
         updateFilterRowLayout();
-        updateTableFilterRowLayout();
+        scheduleTableFilterRowLayout();
         syncClaimSwitchPill();
-        syncTableTheadHeight();
     }, { passive: true });
 
     scope.listen(window, 'hashchange', () => {

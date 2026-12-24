@@ -78,6 +78,7 @@ export function initializeHeroPlannerCarousel(heroesState, plannerState) {
         return;
     }
 
+    const wasAlreadyPopulated = carouselContent.children.length > 0;
     carouselContent.replaceChildren();
     carouselContent.dataset.comingSoonSig = comingSoonSig;
     const heroKeys = Object.keys(heroData);
@@ -165,6 +166,8 @@ export function initializeHeroPlannerCarousel(heroesState, plannerState) {
 
     updatePageDots(getCurrentHeroIndex());
 
-    // Refresh planner layout to add handles to new carousel children if needed
-    refreshLayout('planner');
+    // Refresh planner layout handles only when rebuilding an already-mounted carousel
+    if (wasAlreadyPopulated) {
+        refreshLayout('planner');
+    }
 }

@@ -61,7 +61,7 @@ export function renderTrackView(options = {}) {
     const trackWrapper = document.getElementById('home-hj-track-wrapper') || document.querySelector('.hero-journey-track-wrapper');
     if (!trackEl) return;
 
-    const preRenderScrollLeft = trackWrapper ? trackWrapper.scrollLeft : 0;
+    const preRenderScrollLeft = (trackWrapper && trackEl.children?.length > 0) ? trackWrapper.scrollLeft : 0;
 
     const filtered = getFilteredNodes();
     if (filtered.length === 0) {
@@ -288,6 +288,37 @@ export function updateProgressBar() {
     }
 }
 
+/** @type {number | null} */
+let claimPillRafId = null;
+
+/**
+ * Measures active segmented claim switch buttons and applies pill geometry in separated Read/Write phases.
+ */
+function applyClaimSwitchPillPositions() {
+    claimPillRafId = null;
+    const claimSwitches = document.querySelectorAll('.hj-segmented-control');
+    /** @type {Array<{ pill: HTMLElement, width: number, offset: number }>} */
+    const writes = [];
+
+    claimSwitches.forEach(claimSwitch => {
+        if (/** @type {HTMLElement} */ (claimSwitch).hidden) return;
+        const claimPill = /** @type {HTMLElement | null} */ (claimSwitch.querySelector('.hj-segmented-control__pill'));
+        const activeBtn = /** @type {HTMLElement | null} */ (claimSwitch.querySelector('.hj-segmented-control__btn.is-active'));
+        if (!claimPill || !activeBtn) return;
+
+        const width = activeBtn.offsetWidth;
+        if (width > 0) {
+            writes.push({ pill: claimPill, width, offset: activeBtn.offsetLeft });
+        }
+    });
+
+    for (let i = 0; i < writes.length; i++) {
+        const { pill, width, offset } = writes[i];
+        pill.style.width = `${width}px`;
+        pill.style.transform = `translateX(${offset - 3}px)`;
+    }
+}
+
 /**
  * Syncs the sliding active pill inside all claim segmented switches.
  */
@@ -302,31 +333,27 @@ export function syncClaimSwitchPill() {
     const shouldHide = !hasPlayer || isTrueMaxPlayer;
     const effectiveUnclaimed = shouldHide ? false : hjState.unclaimedOnly;
 
+    let hasVisibleSwitch = false;
     claimSwitches.forEach(claimSwitch => {
         claimSwitch.hidden = shouldHide;
         if (shouldHide) return;
 
-        const claimPill = claimSwitch.querySelector('.hj-segmented-control__pill');
+        hasVisibleSwitch = true;
         const btns = claimSwitch.querySelectorAll('.hj-segmented-control__btn');
         btns.forEach(btn => {
             const isUnclaimed = btn.getAttribute('data-unclaimed-only') === 'true';
             const isMatch = isUnclaimed === effectiveUnclaimed;
             btn.classList.toggle('is-active', isMatch);
             btn.classList.remove('active');
-            if (isMatch && claimPill) {
-                const btnEl = /** @type {HTMLElement} */ (btn);
-                const pillEl = /** @type {HTMLElement} */ (claimPill);
-                const applyPillPosition = () => {
-                    const btnWidth = btnEl.offsetWidth;
-                    const btnOffset = btnEl.offsetLeft;
-                    if (btnWidth > 0) {
-                        pillEl.style.width = `${btnWidth}px`;
-                        pillEl.style.transform = `translateX(${btnOffset - 3}px)`;
-                    }
-                };
-                applyPillPosition();
-                requestAnimationFrame(applyPillPosition);
-            }
         });
     });
+
+    if (!hasVisibleSwitch) return;
+
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        if (claimPillRafId !== null) return;
+        claimPillRafId = window.requestAnimationFrame(applyClaimSwitchPillPositions);
+    } else {
+        applyClaimSwitchPillPositions();
+    }
 }

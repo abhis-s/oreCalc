@@ -16,7 +16,7 @@ import { formatNumber } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { getHeroColor } from './calendarScheduler.js';
-import { openCreateCustomChipsModal } from './createCustomChipsModalDisplay.js';
+import { openCreateCustomChipsModal } from './createCustomChipsModalInputs.js';
 import { handleChipDropOnContainer } from './incomeChipsInputs.js';
 
 let dayPopoverElem = null;

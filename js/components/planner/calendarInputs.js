@@ -26,7 +26,7 @@ import {
     handleEquipmentBadgeMouseLeave
 } from './calendarMilestonesDisplay.js';
 import { renderMonthChips } from './calendarMonthChipsDisplay.js';
-import { getCurrentView, getEquipmentSchedule } from './calendarScheduler.js';
+import { getCurrentView, getEquipmentSchedule, setCurrentView } from './calendarScheduler.js';
 import { showDayOverviewPopover } from './dayOverviewPopover.js';
 import { renderIncomeChips } from './incomeChipsDisplay.js';
 import { showConfirm } from '../../ui/noticeModal.js';
@@ -102,6 +102,8 @@ export function initializeCalendarEventListeners() {
     const storageMilestonesSwitch = /** @type {HTMLInputElement|null} */ (document.getElementById('calendar-show-storage-milestones-switch'));
     const autoPlaceScopeSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('calendar-auto-place-scope-select'));
     const countdownStrip = document.getElementById('calendar-storage-countdown-strip');
+
+    setCurrentView(mediaQuery.matches ? 'weekly' : 'monthly');
 
     if (countdownStrip && !boundCalendarElements.has(countdownStrip)) {
         boundCalendarElements.add(countdownStrip);
@@ -233,8 +235,6 @@ export function initializeCalendarEventListeners() {
             renderMonthChips();
         }
     }
-
-    handleMediaQueryChange(mediaQuery);
 
     if (deleteCurrentMonthChipsBtn && !boundCalendarElements.has(deleteCurrentMonthChipsBtn)) {
         boundCalendarElements.add(deleteCurrentMonthChipsBtn);

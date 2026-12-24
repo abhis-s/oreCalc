@@ -316,29 +316,49 @@ function observeAppHeaderLayout(header, options = {}) {
     };
 
     let resizeObserver = null;
-    let lastWidth = inner.clientWidth;
+    let lastWidth = -1;
+    /** @type {number | null} */
+    let layoutRafId = null;
+
+    const scheduleLayout = () => {
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+            if (layoutRafId !== null) return;
+            layoutRafId = window.requestAnimationFrame(() => {
+                layoutRafId = null;
+                updateLayout();
+            });
+        } else {
+            updateLayout();
+        }
+    };
 
     if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver((entries) => {
             const width = entries[0]?.contentRect?.width;
-            if (typeof width === 'number' && Math.abs(width - lastWidth) > 1) {
-                lastWidth = width;
-                if (typeof window !== 'undefined' && window.requestAnimationFrame) {
-                    window.requestAnimationFrame(updateLayout);
-                } else {
-                    updateLayout();
+            if (typeof width === 'number') {
+                if (lastWidth < 0) {
+                    lastWidth = width;
+                    return;
+                }
+                if (Math.abs(width - lastWidth) > 1) {
+                    lastWidth = width;
+                    scheduleLayout();
                 }
             }
         });
         resizeObserver.observe(inner);
     }
 
-    updateLayout();
+    scheduleLayout();
 
     return {
         updateLayout,
         resetCache,
         disconnect: () => {
+            if (layoutRafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+                window.cancelAnimationFrame(layoutRafId);
+                layoutRafId = null;
+            }
             if (resizeObserver) resizeObserver.disconnect();
         }
     };

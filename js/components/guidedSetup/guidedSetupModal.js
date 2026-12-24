@@ -49,6 +49,5 @@ export {
 
 export {
     openGuidedSetupModal,
-    closeGuidedSetupModal,
-    initializeGuidedSetupModal
+    closeGuidedSetupModal
 } from './guidedSetupModalInputs.js';

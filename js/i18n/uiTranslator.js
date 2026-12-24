@@ -11,23 +11,28 @@ import { sanitizeHTML } from '../utils/stringUtils.js';
 /**
  * Traverses DOM data-i18n attributes and updates element text/attributes with translated strings.
  * @param {boolean} [isInitialLoad=false]
- * @param {{ dispatchLanguageChanged?: boolean }} [options={}]
+ * @param {{ dispatchLanguageChanged?: boolean, root?: Document | Element }} [options={}]
  */
 export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
-    const { dispatchLanguageChanged = !isInitialLoad } = options;
+    const { dispatchLanguageChanged = !isInitialLoad, root = document } = options;
+    const isDocumentRoot = root === document;
     const rawLang = state.uiSettings?.language;
     const currentLang = (!rawLang || rawLang === 'auto') ? 'en' : rawLang;
-    setDefaultDateLocale(currentLang);
+    if (isDocumentRoot) {
+        setDefaultDateLocale(currentLang);
+    }
 
     if (!hasAnyTranslations()) {
-        if (!isInitialLoad && state.uiSettings) {
-            applyThemeSettings(state.uiSettings.theme || 'dark', state.uiSettings.accentColor || 'blue');
+        if (isDocumentRoot) {
+            if (!isInitialLoad && state.uiSettings) {
+                applyThemeSettings(state.uiSettings.theme || 'dark', state.uiSettings.accentColor || 'blue');
+            }
+            document.documentElement.lang = currentLang;
         }
-        document.documentElement.lang = currentLang;
         return;
     }
 
-    document.querySelectorAll('[data-i18n]').forEach(element => {
+    root.querySelectorAll('[data-i18n]').forEach(element => {
         const key = element.getAttribute('data-i18n');
         if (!key) return;
 
@@ -77,7 +82,7 @@ export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
         }
     });
 
-    document.querySelectorAll('[data-i18n-alt]').forEach(element => {
+    root.querySelectorAll('[data-i18n-alt]').forEach(element => {
         const key = element.getAttribute('data-i18n-alt');
         if (!key) return;
         const argsAttr = element.getAttribute('data-i18n-alt-args');
@@ -85,7 +90,7 @@ export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
         element.setAttribute('alt', translate(key, args));
     });
 
-    document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+    root.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
         const key = element.getAttribute('data-i18n-placeholder');
         if (!key) return;
         const argsAttr = element.getAttribute('data-i18n-placeholder-args');
@@ -93,7 +98,7 @@ export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
         element.setAttribute('placeholder', translate(key, args));
     });
 
-    document.querySelectorAll('[data-i18n-title]').forEach(element => {
+    root.querySelectorAll('[data-i18n-title]').forEach(element => {
         const key = element.getAttribute('data-i18n-title');
         if (!key) return;
         const argsAttr = element.getAttribute('data-i18n-title-args');
@@ -101,7 +106,7 @@ export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
         element.setAttribute('title', translate(key, args));
     });
 
-    document.querySelectorAll('[data-i18n-aria-label]').forEach(element => {
+    root.querySelectorAll('[data-i18n-aria-label]').forEach(element => {
         const key = element.getAttribute('data-i18n-aria-label');
         if (!key) return;
         const argsAttr = element.getAttribute('data-i18n-aria-label-args');
@@ -111,6 +116,8 @@ export function updateUIWithTranslations(isInitialLoad = false, options = {}) {
         const labelParts = [translate(key, args), ...suffixKeys.map(suffixKey => translate(suffixKey))];
         element.setAttribute('aria-label', labelParts.join(' \u00B7 '));
     });
+
+    if (!isDocumentRoot) return;
 
     const metaDescription = document.querySelector('meta[name="description"]');
     const metaDescKey = metaDescription?.getAttribute('data-i18n-content') || 'app.description';

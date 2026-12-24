@@ -93,12 +93,32 @@ export function initializeOfferGrid({ container, offers, onStateChange, getDynam
 }
 
 const pendingEmptyClearTimers = new WeakMap();
+/** @type {WeakMap<Element, { outer: number | null, inner: number | null }>} */
+const pendingFadeFrames = new WeakMap();
+
+/**
+ * Cancels any pending double-rAF entrance animation frames scheduled for an offer grid container.
+ * @param {Element} container
+ */
+function cancelPendingFade(container) {
+    const frameIds = pendingFadeFrames.get(container);
+    if (!frameIds) return;
+    if (frameIds.outer !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(frameIds.outer);
+    }
+    if (frameIds.inner !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(frameIds.inner);
+    }
+    pendingFadeFrames.delete(container);
+}
 
 /**
  * @param {{ container: HTMLElement|Element|any, offers: any[] | ReadonlyArray<any>, stateSelector?: Function, renderRow?: Function, onRowAppended?: Function }} options
  */
 export function renderOfferGrid({ container, offers, stateSelector, renderRow, onRowAppended }) {
     if (!container) return;
+
+    cancelPendingFade(container);
 
     const existingTimer = pendingEmptyClearTimers.get(container);
     if (existingTimer) {
@@ -123,16 +143,23 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
             pendingEmptyClearTimers.set(container, timerId);
         } else {
             container.replaceChildren();
+            container.style.opacity = '';
+            container.style.transform = '';
+            container.style.transition = '';
         }
         return;
     }
 
-    container.style.transition = 'none';
-    container.style.opacity = '0';
-    container.style.transform = 'translateY(-10px)';
-
-    // Force a reflow
-    container.offsetHeight;
+    const hadExistingRows = container.children.length > 0;
+    if (hadExistingRows) {
+        container.style.transition = 'none';
+        container.style.opacity = '0';
+        container.style.transform = 'translateY(-10px)';
+    } else {
+        container.style.transition = '';
+        container.style.opacity = '';
+        container.style.transform = '';
+    }
 
     container.replaceChildren();
 
@@ -147,9 +174,19 @@ export function renderOfferGrid({ container, offers, stateSelector, renderRow, o
         }
     });
 
-    requestAnimationFrame(() => {
-        container.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-        container.style.opacity = '1';
-        container.style.transform = 'translateY(0)';
-    });
+    if (hadExistingRows) {
+        /** @type {{ outer: number | null, inner: number | null }} */
+        const frameIds = { outer: null, inner: null };
+        pendingFadeFrames.set(container, frameIds);
+        frameIds.outer = requestAnimationFrame(() => {
+            frameIds.outer = null;
+            frameIds.inner = requestAnimationFrame(() => {
+                frameIds.inner = null;
+                pendingFadeFrames.delete(container);
+                container.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+                container.style.opacity = '1';
+                container.style.transform = 'translateY(0)';
+            });
+        });
+    }
 }

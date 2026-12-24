@@ -16,6 +16,8 @@
 }
 
 .income-content {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 504px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }

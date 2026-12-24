@@ -316,42 +316,23 @@ export function renderIncomeChips(year, month) {
     }
 
     renderIncomeChipsLegend(incomeChipsLegend);
-    requestAnimationFrame(packIncomeChips);
-    requestAnimationFrame(packLegendItems);
+    scheduleIncomeChipsAndLegendPack();
 }
 
+/** @type {number | null} */
+let pendingPackRafId = null;
+const MAX_PACK_RETRIES = 5;
+let packRetryCount = 0;
+
 /**
- * Bin-packing layout optimizer for unplaced income chip groups.
- * Strict Read/Write DOM phase separation.
+ * Computes first-fit bin-packing order assignments from pre-measured element widths.
+ * @param {Array<{ element: HTMLElement, width: number }>} items
+ * @param {number} containerWidth
+ * @param {number} gap
+ * @returns {Array<{ element: HTMLElement, order: string }>}
  */
-export function packIncomeChips() {
-    const container = document.getElementById('income-chips-container');
-    if (!container) return;
-
-    const groups = Array.from(container.querySelectorAll('.income-chip-group'));
-    if (groups.length === 0) return;
-
-    groups.forEach(g => {
-        /** @type {HTMLElement} */ (g).style.order = '';
-    });
-
-    // Read Phase: batch measuring
-    const items = groups.map(g => ({
-        element: /** @type {HTMLElement} */ (g),
-        width: /** @type {HTMLElement} */ (g).offsetWidth
-    }));
-
-    const gap = 8;
-    const containerWidth = container.clientWidth - 20;
-    if (containerWidth <= 0) return;
-
-    const totalWidth = items.reduce((sum, item) => sum + item.width, 0);
-    if (totalWidth === 0) {
-        requestAnimationFrame(packIncomeChips);
-        return;
-    }
-
-    // Computation Phase: First-Fit bin packing
+function computePackedOrderWrites(items, containerWidth, gap) {
+    /** @type {Array<{ remainingCapacity: number, elements: HTMLElement[] }>} */
     const bins = [];
 
     items.forEach(item => {
@@ -378,72 +359,101 @@ export function packIncomeChips() {
         }
     });
 
-    // Write Phase: batch apply style updates
+    /** @type {Array<{ element: HTMLElement, order: string }>} */
+    const writes = [];
     let currentOrder = 1;
-    bins.forEach((bin) => {
+    bins.forEach(bin => {
         bin.elements.forEach(el => {
-            el.style.order = String(currentOrder);
+            writes.push({ element: el, order: String(currentOrder) });
         });
         currentOrder++;
     });
+    return writes;
 }
 
 /**
- * Bin-packing layout optimizer for income chips legend items.
- * Strict Read/Write DOM phase separation.
+ * Executes combined Read/Write bin-packing across unplaced income chips and legend items.
+ * @returns {boolean} True when visible items still reported 0px width and need a retry frame.
  */
-export function packLegendItems() {
-    const container = document.getElementById('income-chips-legend');
-    if (!container) return;
+function runIncomeChipsAndLegendPack() {
+    const chipsContainer = document.getElementById('income-chips-container');
+    const legendContainer = document.getElementById('income-chips-legend');
+    const chipGroups = chipsContainer ? Array.from(chipsContainer.querySelectorAll('.income-chip-group')) : [];
+    const legendItems = legendContainer ? Array.from(legendContainer.querySelectorAll('.legend-item')) : [];
 
-    const items = Array.from(container.querySelectorAll('.legend-item'));
-    if (items.length === 0) return;
-
-    items.forEach(el => { /** @type {HTMLElement} */ (el).style.order = ''; });
-
-    const gap = window.innerWidth <= 425 ? 2 : 8;
-    const containerWidth = container.clientWidth - 30;
-    if (containerWidth <= 0) return;
-
-    // Read Phase: batch measuring
-    const measuredItems = items.map(el => ({ element: /** @type {HTMLElement} */ (el), width: /** @type {HTMLElement} */ (el).offsetWidth }));
-
-    const totalWidth = measuredItems.reduce((sum, item) => sum + item.width, 0);
-    if (totalWidth === 0) {
-        requestAnimationFrame(packLegendItems);
-        return;
+    // Clear any prior inline orders only when present to avoid unnecessary style invalidation on first render
+    for (let i = 0; i < chipGroups.length; i++) {
+        const el = /** @type {HTMLElement} */ (chipGroups[i]);
+        if (el.style.order) el.style.order = '';
+    }
+    for (let i = 0; i < legendItems.length; i++) {
+        const el = /** @type {HTMLElement} */ (legendItems[i]);
+        if (el.style.order) el.style.order = '';
     }
 
-    // Computation Phase
-    const bins = [];
-    measuredItems.forEach(item => {
-        const neededWidth = item.width;
-        let foundBinIndex = -1;
+    // Combined Read Phase across both containers
+    const chipsContainerWidth = (chipsContainer && chipGroups.length > 0) ? chipsContainer.clientWidth - 20 : 0;
+    const measuredChips = chipsContainerWidth > 0
+        ? chipGroups.map(g => ({ element: /** @type {HTMLElement} */ (g), width: /** @type {HTMLElement} */ (g).offsetWidth }))
+        : [];
 
-        for (let i = 0; i < bins.length; i++) {
-            const spaceNeeded = bins[i].elements.length > 0 ? neededWidth + gap : neededWidth;
-            if (bins[i].remainingCapacity >= spaceNeeded) {
-                foundBinIndex = i;
-                break;
-            }
-        }
+    const legendGap = window.innerWidth <= 425 ? 2 : 8;
+    const legendContainerWidth = (legendContainer && legendItems.length > 0) ? legendContainer.clientWidth - 30 : 0;
+    const measuredLegend = legendContainerWidth > 0
+        ? legendItems.map(el => ({ element: /** @type {HTMLElement} */ (el), width: /** @type {HTMLElement} */ (el).offsetWidth }))
+        : [];
 
-        if (foundBinIndex !== -1) {
-            bins[foundBinIndex].elements.push(item.element);
-            const spaceNeeded = bins[foundBinIndex].elements.length > 1 ? neededWidth + gap : neededWidth;
-            bins[foundBinIndex].remainingCapacity -= spaceNeeded;
+    let needsRetry = false;
+    /** @type {Array<{ element: HTMLElement, order: string }>} */
+    const writes = [];
+
+    if (measuredChips.length > 0) {
+        const totalChipWidth = measuredChips.reduce((sum, item) => sum + item.width, 0);
+        if (totalChipWidth === 0) {
+            needsRetry = true;
         } else {
-            bins.push({
-                remainingCapacity: containerWidth - neededWidth,
-                elements: [item.element]
-            });
+            writes.push(...computePackedOrderWrites(measuredChips, chipsContainerWidth, 8));
         }
-    });
+    }
 
-    // Write Phase: batch apply style updates
-    let currentOrder = 1;
-    bins.forEach((bin) => {
-        bin.elements.forEach(el => { el.style.order = String(currentOrder); });
-        currentOrder++;
+    if (measuredLegend.length > 0) {
+        const totalLegendWidth = measuredLegend.reduce((sum, item) => sum + item.width, 0);
+        if (totalLegendWidth === 0) {
+            needsRetry = true;
+        } else {
+            writes.push(...computePackedOrderWrites(measuredLegend, legendContainerWidth, legendGap));
+        }
+    }
+
+    // Combined Write Phase
+    for (let i = 0; i < writes.length; i++) {
+        writes[i].element.style.order = writes[i].order;
+    }
+
+    return needsRetry;
+}
+
+/**
+ * Batches unplaced income chips and legend bin-packing into a single Read/Write animation frame.
+ * @param {boolean} [isRetry=false]
+ */
+export function scheduleIncomeChipsAndLegendPack(isRetry = false) {
+    if (!isRetry) {
+        packRetryCount = 0;
+    }
+    if (typeof requestAnimationFrame !== 'function') {
+        runIncomeChipsAndLegendPack();
+        return;
+    }
+    if (pendingPackRafId !== null) return;
+    pendingPackRafId = requestAnimationFrame(() => {
+        pendingPackRafId = null;
+        const needsRetry = runIncomeChipsAndLegendPack();
+        if (needsRetry && packRetryCount < MAX_PACK_RETRIES) {
+            packRetryCount += 1;
+            scheduleIncomeChipsAndLegendPack(true);
+        } else {
+            packRetryCount = 0;
+        }
     });
 }

@@ -8,9 +8,8 @@ import { reindexCalendarChips } from '../../utils/chipManager.js';
 import { safeJsonParse } from '../../utils/jsonUtils.js';
 
 import { renderCalendar } from './calendarDisplay.js';
-import { openCreateCustomChipsModal } from './createCustomChipsModalDisplay.js';
-import { initializeCreateCustomChipsModalListeners } from './createCustomChipsModalInputs.js';
-import { packIncomeChips, packLegendItems, renderIncomeChips } from './incomeChipsDisplay.js';
+import { openCreateCustomChipsModal } from './createCustomChipsModalInputs.js';
+import { renderIncomeChips, scheduleIncomeChipsAndLegendPack } from './incomeChipsDisplay.js';
 import { getPlannerDOMElements } from '../../dom/plannerDom.js';
 
 const boundChipContainers = new WeakSet();
@@ -133,8 +132,6 @@ export function handleChipDropOnContainer(incomeChipData) {
  * Initializes income chips container event listeners and ResizeObserver layout triggers.
  */
 export function initializeIncomeChipsEventListeners() {
-    initializeCreateCustomChipsModalListeners();
-
     if (!hasAttachedCreateChipDocListener && typeof document !== 'undefined') {
         hasAttachedCreateChipDocListener = true;
         document.addEventListener('click', (e) => {
@@ -162,15 +159,20 @@ export function initializeIncomeChipsEventListeners() {
 
     if (typeof ResizeObserver !== 'undefined') {
         chipResizeObserver?.disconnect();
+        const observedResizeTargets = new WeakSet();
         chipResizeObserver = new ResizeObserver((entries) => {
+            let shouldRepack = false;
             for (const entry of entries) {
-                if (entry.contentRect.width > 0) {
-                    if (entry.target === incomeChipsContainer) {
-                        requestAnimationFrame(packIncomeChips);
-                    } else if (entry.target === document.getElementById('income-chips-legend')) {
-                        requestAnimationFrame(packLegendItems);
-                    }
+                if (!observedResizeTargets.has(entry.target)) {
+                    observedResizeTargets.add(entry.target);
+                    continue;
                 }
+                if (entry.contentRect.width > 0) {
+                    shouldRepack = true;
+                }
+            }
+            if (shouldRepack) {
+                scheduleIncomeChipsAndLegendPack();
             }
         });
         chipResizeObserver.observe(incomeChipsContainer);

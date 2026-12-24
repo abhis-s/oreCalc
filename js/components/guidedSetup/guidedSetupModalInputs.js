@@ -1,4 +1,5 @@
-import { dom } from '../../dom/domElements.js';
+import { dom, hydrateTemplate } from '../../dom/domElements.js';
+import { updateUIWithTranslations } from '../../i18n/uiTranslator.js';
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { state } from '../../core/state.js';
 import { normalizePlayerTag } from '../../core/storageKeys.js';
@@ -23,6 +24,10 @@ const boundGuidedSetupModals = new WeakSet();
 export function openGuidedSetupModal(options = {}) {
     const modal = /** @type {HTMLDialogElement|null} */ (document.getElementById('guided-setup-modal'));
     if (!modal) return;
+
+    if (hydrateTemplate(modal, 'guided-setup-modal-template')) {
+        updateUIWithTranslations(true, { dispatchLanguageChanged: false, root: modal });
+    }
 
     if (!boundGuidedSetupModals.has(modal)) {
         initializeGuidedSetupModal();
@@ -120,7 +125,7 @@ export function closeGuidedSetupModal() {
 /**
  * Initializes Guided Setup modal event listeners, navigation buttons, and child inputs.
  */
-export function initializeGuidedSetupModal() {
+function initializeGuidedSetupModal() {
     const modal = document.getElementById('guided-setup-modal');
     if (!modal || boundGuidedSetupModals.has(modal)) return;
     boundGuidedSetupModals.add(modal);

@@ -325,7 +325,8 @@ export function initHeroJourneyTooltips(getStateFn = null) {
     let lastHoverChip = null;
     let lastHoverTime = 0;
     let isPinned = false;
-    let lastScrollLeft = trackWrapper.scrollLeft;
+    /** @type {number | null} */
+    let lastScrollLeft = null;
 
     const resolveCurrentState = () => (typeof getStateFn === 'function' ? getStateFn() : globalState);
 
@@ -349,6 +350,7 @@ export function initHeroJourneyTooltips(getStateFn = null) {
                 isPinned = false;
                 hideNodeTooltip();
             } else {
+                if (lastScrollLeft === null) lastScrollLeft = trackWrapper.scrollLeft;
                 activeChip = chip;
                 lastHoverChip = null;
                 isPinned = true;
@@ -363,6 +365,7 @@ export function initHeroJourneyTooltips(getStateFn = null) {
 
         const chip = e.target.closest('.hero-journey-node-chip');
         if (chip && chip !== activeChip) {
+            if (lastScrollLeft === null) lastScrollLeft = trackWrapper.scrollLeft;
             activeChip = chip;
             lastHoverChip = chip;
             lastHoverTime = Date.now();
@@ -389,6 +392,10 @@ export function initHeroJourneyTooltips(getStateFn = null) {
 
     trackWrapper.addEventListener('scroll', () => {
         const currentScrollLeft = trackWrapper.scrollLeft;
+        if (lastScrollLeft === null || !activeChip) {
+            lastScrollLeft = currentScrollLeft;
+            return;
+        }
         if (Math.abs(currentScrollLeft - lastScrollLeft) > 10) {
             lastScrollLeft = currentScrollLeft;
             activeChip = null;
@@ -412,7 +419,8 @@ export function initHeroJourneyTableTooltips(getStateFn = null) {
     let lastHoverBtn = null;
     let lastHoverTime = 0;
     let isPinned = false;
-    let lastScrollTop = tableContainer.scrollTop;
+    /** @type {number | null} */
+    let lastScrollTop = null;
 
     const resolveCurrentState = () => (typeof getStateFn === 'function' ? getStateFn() : globalState);
 
@@ -436,6 +444,7 @@ export function initHeroJourneyTableTooltips(getStateFn = null) {
                 isPinned = false;
                 hideNodeTooltip();
             } else {
+                if (lastScrollTop === null) lastScrollTop = tableContainer.scrollTop;
                 activeBtn = btn;
                 lastHoverBtn = null;
                 isPinned = true;
@@ -450,6 +459,7 @@ export function initHeroJourneyTableTooltips(getStateFn = null) {
 
         const btn = e.target.closest('.hj-table-info-btn');
         if (btn && btn !== activeBtn) {
+            if (lastScrollTop === null) lastScrollTop = tableContainer.scrollTop;
             activeBtn = btn;
             lastHoverBtn = btn;
             lastHoverTime = Date.now();
@@ -476,6 +486,10 @@ export function initHeroJourneyTableTooltips(getStateFn = null) {
 
     tableContainer.addEventListener('scroll', () => {
         const currentScrollTop = tableContainer.scrollTop;
+        if (lastScrollTop === null || !activeBtn) {
+            lastScrollTop = currentScrollTop;
+            return;
+        }
         if (Math.abs(currentScrollTop - lastScrollTop) > 10) {
             lastScrollTop = currentScrollTop;
             activeBtn = null;

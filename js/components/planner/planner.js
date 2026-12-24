@@ -11,7 +11,6 @@ import {
     setCurrentHeroIndex,
     updatePageDots
 } from './heroPlannerCarouselDisplay.js';
-import { renderIncomeChips } from './incomeChipsDisplay.js';
 import { initializeIncomeChipsEventListeners } from './incomeChipsInputs.js';
 import { initializePlannerCustomLevels, renderPlannerCustomLevels } from './plannerCustomLevels.js';
 import { initializePriorityList } from './priorityList.js';
@@ -27,11 +26,6 @@ let hasAttachedPlannerResize = false;
 
 function renderPlannerUI(plannerState) {
     renderCalendar(plannerState);
-    if (!plannerState?.calendar?.view?.month) return;
-    const [yearStr, monthStr] = plannerState.calendar.view.month.split('-');
-    const year = parseInt(yearStr, 10);
-    const month = parseInt(monthStr, 10) - 1;
-    renderIncomeChips(year, month);
 }
 
 function initializeDragScroll() {
@@ -186,7 +180,6 @@ function syncPriorityListHeight() {
  */
 export function initializePlanner() {
     initializePlannerCustomLevels();
-    renderPlannerUI(state.planner);
     initializeDragScroll();
     initializeCarouselEventListeners();
     initializeIncomeChipsEventListeners();
@@ -234,7 +227,7 @@ export function renderPlanner(plannerState) {
 
     // Refresh planner layout drag handles and restore card order once per mounted planner tab
     const plannerTab = typeof document !== 'undefined' ? document.getElementById('planner-tab') : null;
-    if (plannerTab && !boundLayoutTabs.has(plannerTab)) {
+    if (plannerTab && !document.getElementById('planner-tab-template') && !boundLayoutTabs.has(plannerTab)) {
         boundLayoutTabs.add(plannerTab);
         refreshLayout('planner');
     }

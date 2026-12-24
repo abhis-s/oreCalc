@@ -41,6 +41,10 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
     }
 
     const isLevelInputEnabled = uiSettings.enableLevelInput === true;
+    const enableLevelInputToggle = dom.equipment?.enableLevelInputToggle;
+    if (enableLevelInputToggle && enableLevelInputToggle.checked !== isLevelInputEnabled) {
+        enableLevelInputToggle.checked = isLevelInputEnabled;
+    }
 
     let isHideMaxedEnabled = uiSettings.hideMaxedEquipment === true;
     let isHideLockedEnabled = uiSettings.hideLockedEquipment === true;
@@ -65,6 +69,9 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
 
     const hideMaxedToggle = dom.equipment?.hideMaxedToggle;
     if (hideMaxedToggle) {
+        if (hideMaxedToggle.checked !== (uiSettings.hideMaxedEquipment === true)) {
+            hideMaxedToggle.checked = uiSettings.hideMaxedEquipment === true;
+        }
         const containerCardOption = /** @type {HTMLElement | null} */ (hideMaxedToggle.closest('.input-group-flex'));
         if (containerCardOption) {
             if (hasMaxedEquipment) {
@@ -78,6 +85,9 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
 
     const hideLockedToggle = dom.equipment?.hideLockedToggle;
     if (hideLockedToggle) {
+        if (hideLockedToggle.checked !== (uiSettings.hideLockedEquipment === true)) {
+            hideLockedToggle.checked = uiSettings.hideLockedEquipment === true;
+        }
         let hasLockedEquipment = false;
         if (state.playerProfile && state.playerProfile.ownedEquipment) {
             const owned = state.playerProfile.ownedEquipment;

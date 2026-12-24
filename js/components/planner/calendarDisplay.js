@@ -20,6 +20,59 @@ import { calculateStorageForecast } from '../../domain/equipment/storageForecast
 let animateNextRender = false;
 let activeEquipmentSchedule = { milestones: {}, ranges: [] };
 let activeStorageForecast = null;
+/** @type {number | null} */
+let pendingBufferRafId = null;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let pendingBufferTimerId = null;
+/** @type {(() => void) | null} */
+let pendingBufferFlushFn = null;
+
+/**
+ * Cancels any pending post-paint adjacent calendar buffer mount job.
+ */
+function cancelPendingCalendarBuffers() {
+    if (pendingBufferRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(pendingBufferRafId);
+        pendingBufferRafId = null;
+    }
+    if (pendingBufferTimerId !== null) {
+        clearTimeout(pendingBufferTimerId);
+        pendingBufferTimerId = null;
+    }
+    pendingBufferFlushFn = null;
+}
+
+/**
+ * Synchronously mounts any pending adjacent swipe-buffer calendar grids before a gesture starts.
+ */
+export function flushPendingCalendarBuffers() {
+    const flushFn = pendingBufferFlushFn;
+    cancelPendingCalendarBuffers();
+    if (typeof flushFn === 'function') {
+        flushFn();
+    }
+}
+
+/**
+ * Schedules adjacent swipe-buffer grid mounting post-paint while keeping it flushable on gesture start.
+ * @param {() => void} mountFn
+ */
+function scheduleCalendarBufferMount(mountFn) {
+    cancelPendingCalendarBuffers();
+    pendingBufferFlushFn = mountFn;
+    const runFlush = () => {
+        pendingBufferTimerId = null;
+        flushPendingCalendarBuffers();
+    };
+    if (typeof requestAnimationFrame === 'function') {
+        pendingBufferRafId = requestAnimationFrame(() => {
+            pendingBufferRafId = null;
+            pendingBufferTimerId = setTimeout(runFlush, 0);
+        });
+    } else {
+        pendingBufferTimerId = setTimeout(runFlush, 0);
+    }
+}
 
 /**
  * Gets the current active storage forecast.
@@ -94,7 +147,7 @@ export function positionTrackAtIndex(index, animated = false) {
     if (!calendarContainer || !calendarTrack) return;
 
     calendarTrack.style.transition = animated ? 'transform 0.3s ease-out' : 'none';
-    const currentTranslate = -index * calendarContainer.offsetWidth;
+    const currentTranslate = index === 0 ? 0 : -index * calendarContainer.offsetWidth;
     calendarTrack.style.transform = `translateX(${currentTranslate}px)`;
 
     const activeGrid = calendarTrack.children[index];
@@ -136,6 +189,7 @@ export function renderCalendar(plannerState) {
     }
 
     plannerState.calendar.isDirty = false;
+    cancelPendingCalendarBuffers();
 
     checkAndGenerateRecurringChips();
 
@@ -143,7 +197,7 @@ export function renderCalendar(plannerState) {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarTrack) return;
 
-    const previousHeight = calendarContainer ? calendarContainer.offsetHeight : 0;
+    const previousHeight = (calendarContainer && calendarTrack.children.length > 0) ? calendarContainer.offsetHeight : 0;
     if (previousHeight > 0 && calendarContainer) {
         calendarContainer.style.minHeight = `${previousHeight}px`;
     }
@@ -191,10 +245,10 @@ export function renderCalendar(plannerState) {
         updateHeader(formatDate(currentDate, { month: 'long', year: 'numeric' }, currentLang));
         renderIncomeChips(currentYear, currentMonth);
 
-        // Mount adjacent swipe buffer months progressively in next frame to minimize main-thread work
+        // Mount adjacent swipe buffer months after first paint while keeping them flushable on swipe start
         const hasPrev = currentYear > getMinDate().year || (currentYear === getMinDate().year && currentMonth > getMinDate().month - 1);
-        requestAnimationFrame(() => {
-            if (calendarTrack.children.length === 1 && calendarTrack.contains(currentMonthGrid)) {
+        scheduleCalendarBufferMount(() => {
+            if (calendarTrack.isConnected && calendarTrack.children.length === 1 && calendarTrack.contains(currentMonthGrid)) {
                 if (hasPrev) {
                     const prevDate = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
                     const prevMonthGrid = generateMonthGrid(prevDate, plannerState, activeEquipmentSchedule, activeStorageForecast);
@@ -222,8 +276,8 @@ export function renderCalendar(plannerState) {
         const [minYearWeek, minWeekNumber] = getISOWeekNumber(minDate);
         const hasPrevWeek = currentYear > minYearWeek || (currentYear === minYearWeek && currentWeek > minWeekNumber);
 
-        requestAnimationFrame(() => {
-            if (calendarTrack.children.length === 1 && calendarTrack.contains(currentWeekGrid)) {
+        scheduleCalendarBufferMount(() => {
+            if (calendarTrack.isConnected && calendarTrack.children.length === 1 && calendarTrack.contains(currentWeekGrid)) {
                 if (hasPrevWeek) {
                     const prevWeekDate = new Date(currentWeekStartDate);
                     prevWeekDate.setUTCDate(prevWeekDate.getUTCDate() - 7);

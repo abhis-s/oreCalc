@@ -46,6 +46,10 @@ export function openStoredOresModal() {
     const modal = document.getElementById('stored-ores-modal');
     if (!modal) return;
 
+    if (!boundStoredOresModals.has(modal)) {
+        initializeStoredOresModal();
+    }
+
     const shinyEl = /** @type {HTMLInputElement|null} */ (document.getElementById('modal-stored-ore-shiny'));
     const glowyEl = /** @type {HTMLInputElement|null} */ (document.getElementById('modal-stored-ore-glowy'));
     const starryEl = /** @type {HTMLInputElement|null} */ (document.getElementById('modal-stored-ore-starry'));

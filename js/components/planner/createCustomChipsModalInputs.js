@@ -1,11 +1,14 @@
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
+import { hydrateTemplate } from '../../dom/domElements.js';
+import { updateUIWithTranslations } from '../../i18n/uiTranslator.js';
 import { addValidation } from '../../utils/inputValidator.js';
 import { toKebabCase } from '../../utils/stringUtils.js';
 
 import {
     closeCreateCustomChipsModal,
     prefillModalInputs,
+    resetAndShowCreateCustomChipsModal,
     updatePerChipRewardsPreview
 } from './createCustomChipsModalDisplay.js';
 import { parseCustomChipFormData } from './customChipFormParsers.js';
@@ -16,6 +19,23 @@ import {
 import { renderIncomeChips } from './incomeChipsDisplay.js';
 
 const boundCustomChipElements = new WeakSet();
+const enhancedCustomChipModals = new WeakSet();
+
+/**
+ * Attaches numeric validation and interactive input popovers across custom chip form sections once.
+ * @param {HTMLElement | null} modal
+ */
+function ensureCustomChipInputsEnhanced(modal) {
+    if (!modal || !modal.isConnected || enhancedCustomChipModals.has(modal)) return;
+    enhancedCustomChipModals.add(modal);
+
+    const numberInputs = modal.querySelectorAll('input[type="number"]');
+    numberInputs.forEach(input => {
+        addValidation(input, { inputName: input.id });
+    });
+
+    registerCustomChipsPopovers();
+}
 
 /**
  * Synchronizes Prospector UI elements and initial dropdown comboboxes.
@@ -39,23 +59,17 @@ function syncProspectorUI() {
 /**
  * Initializes all event listeners, popover registrations, and save operations for custom chip creation.
  */
-export function initializeCreateCustomChipsModalListeners() {
+function initializeCreateCustomChipsModalListeners() {
     const modal = document.getElementById('create-custom-chips-modal');
     if (!modal || boundCustomChipElements.has(modal)) return;
     boundCustomChipElements.add(modal);
-
-    const numberInputs = modal.querySelectorAll('input[type="number"]');
-    numberInputs.forEach(input => {
-        addValidation(input, { inputName: input.id });
-    });
-
-    registerCustomChipsPopovers();
 
     const typeSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('custom-chip-type-select'));
     const dynamicInputsContainer = document.getElementById('custom-chip-dynamic-inputs');
 
     if (typeSelect) {
         typeSelect.addEventListener('change', (e) => {
+            ensureCustomChipInputsEnhanced(modal);
             const target = /** @type {HTMLSelectElement} */ (e.target);
             const selectedType = target.value;
             const sections = modal.querySelectorAll('.custom-chip-section');
@@ -147,5 +161,26 @@ export function initializeCreateCustomChipsModalListeners() {
                 renderIncomeChips(parseInt(state.planner.calendar.view.month.split('-')[0], 10), parseInt(state.planner.calendar.view.month.split('-')[1], 10) - 1);
             }
         });
+    }
+}
+
+/**
+ * Lazily hydrates, localizes, binds, and displays the Create Custom Chips modal dialog.
+ */
+export function openCreateCustomChipsModal() {
+    const modal = document.getElementById('create-custom-chips-modal');
+    if (!modal) return;
+    if (hydrateTemplate(modal, 'create-custom-chips-modal-template')) {
+        updateUIWithTranslations(true, { dispatchLanguageChanged: false, root: modal });
+    }
+    initializeCreateCustomChipsModalListeners();
+    resetAndShowCreateCustomChipsModal();
+
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => {
+            setTimeout(() => ensureCustomChipInputsEnhanced(modal), 0);
+        });
+    } else {
+        ensureCustomChipInputsEnhanced(modal);
     }
 }

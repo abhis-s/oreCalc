@@ -105,7 +105,8 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
     lastRenderedPlayerTag = currentTag;
 
     const trackWrapper = document.querySelector('.hero-journey-track-wrapper');
-    const preRenderScrollLeft = trackWrapper ? trackWrapper.scrollLeft : 0;
+    const trackEl = document.getElementById('home-hj-nodes-track');
+    const preRenderScrollLeft = (trackWrapper && trackEl?.children?.length > 0) ? trackWrapper.scrollLeft : 0;
 
     const isAccelerated = Boolean(state?.heroJourney?.acceleratedRewards ?? state?.heroJourney?.accelerated ?? (state?.heroJourney?.rewardMode === 'accelerated'));
 

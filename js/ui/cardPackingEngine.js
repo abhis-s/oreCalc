@@ -374,7 +374,11 @@ export function onContainerResize(layout, entries, isCompact, currentMode) {
         }
     }
 
-    if (changed && isCompact) {
+    const isPinnedCompactOrder = currentMode === 'compact0'
+        && layout.config.name === 'income'
+        && Boolean(state.uiSettings?.[layout.config.compactOrderKey]);
+
+    if (changed && isCompact && !isPinnedCompactOrder) {
         scheduleRepack(isCompact, currentMode);
     }
 }
@@ -391,6 +395,5 @@ export function observeContainers(layout) {
             continue;
         }
         layout.resizeObserver.observe(el);
-        layout.heightMap.set(el, el.getBoundingClientRect().height);
     }
 }

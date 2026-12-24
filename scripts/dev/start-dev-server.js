@@ -106,7 +106,7 @@ import('../../js/data/languagesData.js').then(mod => {
 });
 
 const { generateLocalizedHtml } = require('../build/htmlLocalizer.js');
-const { filterUserFacingCommits } = require('../build.js');
+const { filterUserFacingCommits, syncPreloadAssetVersions } = require('../build.js');
 const { formatChangelogModule, loadAndSyncChangelog } = require('../build/changelogParser.js');
 const { buildSvgSprite, syncSvgArtifacts } = require('../build/iconSpriteBuilder.js');
 const { generateSitemapXml } = require('../build/sitemapGenerator.js');
@@ -207,7 +207,9 @@ function getCompiledHeroJourneyHtml(lang = 'en') {
     content = processHtmlIncludes(content, process.cwd());
 
     const { appVersion, buildTime } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
+    content = syncPreloadAssetVersions(
+        content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime))
+    );
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'hero-journey', getSupercellEquipmentBlogUrl);
 }
@@ -219,7 +221,9 @@ function getCompiledClashCalcHtml(lang = 'en') {
     content = processHtmlIncludes(content, process.cwd());
 
     const { appVersion, buildTime } = getDevEnvironmentData();
-    content = content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime));
+    content = syncPreloadAssetVersions(
+        content.replace('<meta charset="UTF-8">', getDevEnvScript(appVersion, buildTime))
+    );
 
     return generateLocalizedHtml(content, lang, supportedLanguages, lang === 'en', getDynamicTranslationArgs, process.cwd(), 'ore-calculator', getSupercellEquipmentBlogUrl);
 }

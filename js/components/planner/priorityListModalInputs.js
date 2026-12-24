@@ -301,6 +301,9 @@ export function initializePriorityListModal() {
  */
 export function openPriorityListModal() {
     const modal = document.getElementById('priority-list-modal');
+    if (modal && !boundPriorityModals.has(modal)) {
+        initializePriorityListModal();
+    }
     const title = document.getElementById('priority-list-modal-title');
 
     if (modal && title) {

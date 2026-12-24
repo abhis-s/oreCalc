@@ -1364,6 +1364,8 @@
     flex-direction: column;
     align-items: center;
     width: 145px;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 91px;
     padding: 14px 10px;
     background: $bg-surface-primary;
     border: 1px solid $border-primary;
@@ -2020,6 +2022,7 @@
     .hero-journey-node-chip {
         width: clamp(120px, 28vw, 135px);
         padding: 10px $spacing-sm;
+        contain-intrinsic-block-size: auto 82px;
     }
 
     .node-icon-wrapper {

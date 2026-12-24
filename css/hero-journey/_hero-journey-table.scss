@@ -94,6 +94,7 @@
                     height: 100%;
 
                     tr {
+                        content-visibility: visible;
                         height: 100%;
 
                         td {
@@ -306,6 +307,11 @@
 
         tbody tr {
             transition: background-color $duration-fast $ease-smooth;
+
+            &:not(.th-header-row) {
+                content-visibility: auto;
+                contain-intrinsic-block-size: auto 62px;
+            }
 
             &:hover {
                 background-color: $bg-surface-secondary;

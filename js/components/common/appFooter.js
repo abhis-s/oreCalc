@@ -135,6 +135,9 @@ class AppFooterController {
     /** @type {WeakMap<Element, () => void>} */
     #separatorCleanups = new WeakMap();
 
+    /** @type {WeakMap<Element, string>} */
+    #renderedCopyrightSigs = new WeakMap();
+
     /** @type {WeakSet<Document>} */
     #boundDocuments = new WeakSet();
 
@@ -209,6 +212,14 @@ class AppFooterController {
             this.syncLinks();
             syncStatusPageLinks();
         };
+        const refreshLocaleLayout = () => {
+            refreshLinks();
+            const wrapSeparatedLists = Array.from(document.querySelectorAll('.app-footer__col--legal .app-footer__list, .footer__links'))
+                .map(el => /** @type {HTMLElement} */ (el));
+            if (wrapSeparatedLists.length > 0) {
+                scheduleWrappedSeparatorsBatch(wrapSeparatedLists);
+            }
+        };
         const refreshStatusLinks = (event) => {
             const detailTheme = /** @type {CustomEvent} */ (event).detail?.theme;
             syncStatusPageLinks(
@@ -216,7 +227,7 @@ class AppFooterController {
                 detailTheme === 'light' || detailTheme === 'dark' ? detailTheme : undefined
             );
         };
-        document.addEventListener('languageChanged', refreshLinks);
+        document.addEventListener('languageChanged', refreshLocaleLayout);
         document.addEventListener('app:translate', refreshLinks);
         document.addEventListener('app:theme-change', refreshStatusLinks);
         document.addEventListener('app:playerDropdownSync', refreshLinks);
@@ -233,7 +244,9 @@ class AppFooterController {
 
         const versionDisplays = document.querySelectorAll('#app-version-display, .navigation-drawer__app-version, #support-sw-version-text');
         versionDisplays.forEach(el => {
-            el.textContent = formattedVersion;
+            if (el.textContent !== formattedVersion) {
+                el.textContent = formattedVersion;
+            }
         });
 
         const currentYear = new Date().getFullYear();
@@ -241,8 +254,11 @@ class AppFooterController {
         const rightsText = translate('app.allRightsReserved');
         const rightsDisplay = rightsText === 'app.allRightsReserved' ? 'All rights reserved.' : rightsText;
         const rightsHtml = `<span data-i18n="app.allRightsReserved">${escapeHTML(rightsDisplay)}</span>`;
+        const copyrightSig = `${yearRange}|${rightsDisplay}`;
         const copyrightElements = document.querySelectorAll('.app-copyright p, .navigation-drawer__copyright, .footer__copyright');
         copyrightElements.forEach(el => {
+            if (this.#renderedCopyrightSigs.get(el) === copyrightSig) return;
+            this.#renderedCopyrightSigs.set(el, copyrightSig);
             if (el.closest?.('.app-footer__copyright')) {
                 el.innerHTML = `&copy; ${yearRange} ClashCalc (formerly OreCalc).<br class="app-footer__copyright-break"> ${rightsHtml}`;
             } else if (el.closest?.('.navigation-drawer__copyright') || el.classList?.contains('navigation-drawer__copyright')) {
@@ -265,22 +281,25 @@ class AppFooterController {
             htmlList.addEventListener?.('click', handleLegalLinkClick);
         });
 
-        const wrapSeparatedLists = document.querySelectorAll('.app-footer__col--legal .app-footer__list, .footer__links');
+        const wrapSeparatedLists = Array.from(document.querySelectorAll('.app-footer__col--legal .app-footer__list, .footer__links'));
+        const observedLists = [];
         wrapSeparatedLists.forEach(list => {
             const htmlList = /** @type {HTMLElement} */ (list);
             if (this.#separatorCleanups.has(htmlList) || htmlList.dataset?.separatorsObserved) return;
+            observedLists.push(htmlList);
             if (htmlList.dataset) {
                 htmlList.dataset.separatorsObserved = 'true';
             }
-            this.#separatorCleanups.set(htmlList, observeWrappedSeparators(htmlList));
+            this.#separatorCleanups.set(htmlList, observeWrappedSeparators(htmlList, false));
         });
+        if (observedLists.length > 0) {
+            scheduleWrappedSeparatorsBatch(observedLists);
 
-        if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.ready?.then === 'function') {
-            document.fonts.ready.then(() => {
-                wrapSeparatedLists.forEach(list => {
-                    updateWrappedSeparators(/** @type {HTMLElement} */ (list));
-                });
-            }).catch(() => {});
+            if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.ready?.then === 'function') {
+                document.fonts.ready.then(() => {
+                    scheduleWrappedSeparatorsBatch(observedLists);
+                }).catch(() => {});
+            }
         }
 
         this.#bindDocumentSyncListeners();
@@ -308,77 +327,110 @@ export function initAppFooter(options = {}) {
 }
 
 /**
- * Detects wrapped items in a flex-wrap container and marks row-starting elements
- * with the `is-row-start` class so that leading/trailing separators are cleanly suppressed.
- * @param {HTMLElement} [container]
- * @returns {void}
+ * Computes and applies row-start separator classes across one or more flex-wrap containers
+ * using strictly separated read and write phases to prevent interleaved layout thrashing.
+ * @param {NodeListOf<Element> | Element[]} containers
  */
-function updateWrappedSeparators(container) {
-    if (!container || !container.children) return;
+function updateWrappedSeparatorsBatch(containers) {
+    /** @type {Array<{ item: HTMLElement, isStart: boolean }>} */
+    const writes = [];
 
-    /** @type {Array<{ item: HTMLElement, top: number }>} */
-    const visibleEntries = [];
-    const childrenCount = container.children.length;
-    for (let i = 0; i < childrenCount; i++) {
-        const item = /** @type {HTMLElement} */ (container.children[i]);
-        if (item.offsetParent === null && item.offsetWidth === 0 && item.offsetHeight === 0) {
-            continue;
+    containers.forEach(container => {
+        const htmlContainer = /** @type {HTMLElement} */ (container);
+        if (!htmlContainer || !htmlContainer.children || htmlContainer.isConnected === false) return;
+
+        /** @type {Array<{ item: HTMLElement, top: number }>} */
+        const visibleEntries = [];
+        const childrenCount = htmlContainer.children.length;
+        for (let i = 0; i < childrenCount; i++) {
+            const item = /** @type {HTMLElement} */ (htmlContainer.children[i]);
+            if (item.offsetParent === null && item.offsetWidth === 0 && item.offsetHeight === 0) {
+                continue;
+            }
+            visibleEntries.push({ item, top: item.offsetTop });
         }
-        visibleEntries.push({ item, top: item.offsetTop });
+
+        let lastTop = -1;
+        for (let i = 0; i < visibleEntries.length; i++) {
+            const { item, top } = visibleEntries[i];
+            const isStart = lastTop === -1 || Math.abs(top - lastTop) > 2;
+            if (isStart) {
+                lastTop = top;
+            }
+            writes.push({ item, isStart });
+        }
+    });
+
+    for (let i = 0; i < writes.length; i++) {
+        writes[i].item.classList.toggle('is-row-start', writes[i].isStart);
     }
+}
 
-    let lastTop = -1;
-    for (let i = 0; i < visibleEntries.length; i++) {
-        const { item, top } = visibleEntries[i];
-        if (lastTop === -1 || Math.abs(top - lastTop) > 2) {
-            item.classList.add('is-row-start');
-            lastTop = top;
-        } else {
-            item.classList.remove('is-row-start');
-        }
+/** @type {Set<HTMLElement>} */
+const pendingSeparatorContainers = new Set();
+/** @type {number | null} */
+let pendingSeparatorRaf = null;
+
+/**
+ * Coalesces wrapped separator recalculations across multiple lists into one batched Read/Write frame.
+ * @param {HTMLElement[]} containers
+ */
+function scheduleWrappedSeparatorsBatch(containers) {
+    containers.forEach(c => {
+        if (c) pendingSeparatorContainers.add(c);
+    });
+    if (pendingSeparatorRaf !== null) return;
+    if (typeof requestAnimationFrame === 'function') {
+        pendingSeparatorRaf = requestAnimationFrame(() => {
+            pendingSeparatorRaf = null;
+            const batch = Array.from(pendingSeparatorContainers);
+            pendingSeparatorContainers.clear();
+            updateWrappedSeparatorsBatch(batch);
+        });
+    } else {
+        const batch = Array.from(pendingSeparatorContainers);
+        pendingSeparatorContainers.clear();
+        updateWrappedSeparatorsBatch(batch);
     }
 }
 
 /**
  * Observes container width changes via ResizeObserver and updates wrapped separators.
  * @param {HTMLElement} [container]
+ * @param {boolean} [scheduleInitial=true]
  * @returns {() => void} Cleanup disconnect callback
  */
-function observeWrappedSeparators(container) {
+function observeWrappedSeparators(container, scheduleInitial = true) {
     if (!container) return () => {};
 
-    updateWrappedSeparators(container);
-
     if (typeof window === 'undefined' || typeof ResizeObserver === 'undefined') {
+        if (scheduleInitial) updateWrappedSeparatorsBatch([container]);
         return () => {};
     }
 
-    let lastWidth = Math.round(container.getBoundingClientRect?.().width || container.offsetWidth || 0);
-    let rafId = null;
+    let hasInitialObservation = false;
+    let lastWidth = -1;
     const observer = new ResizeObserver((entries) => {
         const entry = entries?.[0];
-        const newWidth = Math.round(entry?.contentRect?.width ?? container.offsetWidth ?? 0);
-        if (lastWidth > 0 && Math.abs(newWidth - lastWidth) < 1) {
+        const newWidth = Math.round(entry?.contentRect?.width ?? 0);
+        if (!hasInitialObservation) {
+            hasInitialObservation = true;
+            lastWidth = newWidth;
+            return;
+        }
+        if (Math.abs(newWidth - lastWidth) < 1) {
             return;
         }
         lastWidth = newWidth;
-        if (typeof cancelAnimationFrame === 'function' && rafId) {
-            cancelAnimationFrame(rafId);
-        }
-        if (typeof requestAnimationFrame === 'function') {
-            rafId = requestAnimationFrame(() => {
-                updateWrappedSeparators(container);
-            });
-        } else {
-            updateWrappedSeparators(container);
-        }
+        scheduleWrappedSeparatorsBatch([container]);
     });
 
     observer.observe(container);
+    if (scheduleInitial) {
+        scheduleWrappedSeparatorsBatch([container]);
+    }
     return () => {
-        if (typeof cancelAnimationFrame === 'function' && rafId) {
-            cancelAnimationFrame(rafId);
-        }
+        pendingSeparatorContainers.delete(container);
         observer.disconnect();
     };
 }

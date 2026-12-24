@@ -92,7 +92,6 @@ export function initCardLayoutManager() {
         const gridEl = document.querySelector(layout.config.gridSelector);
 
         if (!gridEl) {
-            logger.warn('CardLayoutManager: grid not found at selector', layout.config.gridSelector);
             continue;
         }
 
@@ -322,13 +321,14 @@ export function applyCardLayout(mode, animate = true, isUserSwitch = true) {
 /**
  * Force a repack of the cards (e.g., after content changes).
  * Only does anything if compact mode is active.
+ * @param {boolean} [animate=true] - Whether to animate layout transitions.
  */
-export function repackCards() {
+export function repackCards(animate = true) {
     if (!isCompact) return;
     for (const layout of layouts) {
         if (layout.gridEl && layout.config.hasCompactMode) {
             observeContainers(layout);
         }
     }
-    applyPacking(true, currentMode);
+    applyPacking(animate !== false, currentMode);
 }

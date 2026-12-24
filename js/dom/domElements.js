@@ -15,6 +15,47 @@ import { incomeData } from '../data/incomeSourceRegistry.js';
 export const dom = {};
 
 /**
+ * Hydrates a `<template>` into its target container element, replacing the template node.
+ * @param {Element | null} container - Target container holding the template.
+ * @param {string} templateId - DOM ID of the `<template>` element.
+ * @returns {boolean} True when template content was hydrated.
+ */
+export function hydrateTemplate(container, templateId) {
+    const tpl = typeof document !== 'undefined' ? document.getElementById(templateId) : null;
+    if (!container || !tpl || !('content' in tpl)) return false;
+    container.replaceChildren(/** @type {HTMLTemplateElement} */ (tpl).content);
+    return true;
+}
+
+/**
+ * Populates dynamic structural placeholders and refreshes cached DOM references for a lazy tab.
+ * @param {string} tabId - Canonical tab container ID (e.g. 'equipment-tab').
+ */
+export function hydrateTabDOMElements(tabId) {
+    if (tabId === 'equipment-tab') {
+        populateOreContainer('orecalc-equipment-results-card', {
+            type: 'value',
+            idFormat: (oreType) => `eq-${oreType}-ore-result`
+        });
+        populateOreContainer('orecalc-equipment-storage-card', {
+            type: 'input',
+            idFormat: (oreType) => `eq-${oreType}-ore-storage`
+        });
+        dom.equipment = getEquipmentDOMElements();
+    } else if (tabId === 'income-tab') {
+        for (const source of Object.values(incomeData)) {
+            if (source.cardConfig && document.getElementById(source.cardConfig.containerId)) {
+                populateTimeframeGrid(source.cardConfig.containerId, source.cardConfig.timeframes, source.cardConfig.idPrefix);
+            }
+        }
+        dom.income = getIncomeDOMElements();
+        dom.appSettings = getAppSettingsDOMElements();
+    } else if (tabId === 'planner-tab') {
+        dom.planner = getPlannerDOMElements();
+    }
+}
+
+/**
  * Dynamically populates reusable ore displays and initializes global DOM element cache tree.
  */
 export function initializeDOMElements() {
@@ -29,18 +70,22 @@ export function initializeDOMElements() {
         dateIdFormat: (oreType) => `home-result-date-${oreType}`
     });
 
-    populateOreContainer('orecalc-equipment-results-card', {
-        type: 'value',
-        idFormat: (oreType) => `eq-${oreType}-ore-result`
-    });
+    if (document.getElementById('orecalc-equipment-results-card')) {
+        populateOreContainer('orecalc-equipment-results-card', {
+            type: 'value',
+            idFormat: (oreType) => `eq-${oreType}-ore-result`
+        });
+    }
 
-    populateOreContainer('orecalc-equipment-storage-card', {
-        type: 'input',
-        idFormat: (oreType) => `eq-${oreType}-ore-storage`
-    });
+    if (document.getElementById('orecalc-equipment-storage-card')) {
+        populateOreContainer('orecalc-equipment-storage-card', {
+            type: 'input',
+            idFormat: (oreType) => `eq-${oreType}-ore-storage`
+        });
+    }
 
     for (const source of Object.values(incomeData)) {
-        if (source.cardConfig) {
+        if (source.cardConfig && document.getElementById(source.cardConfig.containerId)) {
             populateTimeframeGrid(source.cardConfig.containerId, source.cardConfig.timeframes, source.cardConfig.idPrefix);
         }
     }

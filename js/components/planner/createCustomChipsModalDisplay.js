@@ -449,7 +449,7 @@ export function prefillModalInputs(type) {
 /**
  * Resets and displays the create custom chips modal.
  */
-export function openCreateCustomChipsModal() {
+export function resetAndShowCreateCustomChipsModal() {
     const modal = document.getElementById('create-custom-chips-modal');
     if (!modal) return;
 

@@ -40,6 +40,7 @@
     <link rel="alternate" hreflang="x-default" href="https://clashcalc.com/ore-calculator/" />
 
     <link rel="stylesheet" href="/css/main.css">
+    <link rel="preload" as="image" type="image/avif" href="/assets/heroes/emblemArcherQueen-200.avif?v=f2a39282" fetchpriority="high">
     <!-- include: partials/head-theme-bootstrap.html -->
     <!-- include: partials/head/importmap.html -->
     <script type="application/ld+json">
@@ -180,7 +181,7 @@
                     if (validTabs.indexOf(tabName) !== -1 && tabName !== 'home') {
                         var homeTab = document.getElementById('home-tab');
                         var targetTab = document.getElementById(tabName + '-tab');
-                        if (homeTab && targetTab) {
+                        if (homeTab && targetTab && !targetTab.querySelector('template')) {
                             homeTab.classList.remove('is-active');
                             targetTab.classList.add('is-active');
                             var navTabs = document.querySelectorAll('.app-header__tab');

@@ -13,19 +13,9 @@ import { initAppSettings } from '../common/appSettingsManager.js';
 const boundEquipmentSettingControls = new WeakSet();
 
 /**
- * Initializes all application settings subsystems and event listeners idempotently.
+ * Binds and synchronizes equipment view filter toggles and empty-state reset button inside the Equipment tab.
  */
-export function initializeAppSettings() {
-    initAppSettings();
-    populateDropdowns();
-    initializeSettingsAccount({
-        settingsItems: ['cardLayout']
-    });
-    initializeAuthModal();
-
-    initializeSettingsAppearance();
-    initializeSettingsPricing();
-
+export function initializeEquipmentSettingControls() {
     const enableLevelInputToggle = /** @type {HTMLInputElement|null} */ (dom.equipment?.enableLevelInputToggle);
     if (enableLevelInputToggle) {
         enableLevelInputToggle.checked = state.uiSettings.enableLevelInput;
@@ -115,6 +105,20 @@ export function initializeAppSettings() {
             });
         }
     }
+}
 
-    document.dispatchEvent(new CustomEvent('app:translate'));
+/**
+ * Initializes all application settings subsystems and event listeners idempotently.
+ */
+export function initializeAppSettings() {
+    initAppSettings();
+    populateDropdowns();
+    initializeSettingsAccount({
+        settingsItems: ['cardLayout']
+    });
+    initializeAuthModal();
+
+    initializeSettingsAppearance();
+    initializeSettingsPricing();
+    initializeEquipmentSettingControls();
 }

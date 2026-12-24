@@ -306,8 +306,9 @@ export function addValidation(inputElement, options = {}) {
  */
 export function validateAllInputs(inputFields) {
     const inputs = inputFields || document.querySelectorAll('input.updatable');
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
     inputs.forEach(inputElement => {
-        if (!inputElement) return;
+        if (!inputElement || inputElement === activeEl) return;
 
         const { min, max } = getNumericBounds(inputElement);
         let value = inputElement.value.trim();

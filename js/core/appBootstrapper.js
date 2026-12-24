@@ -2,6 +2,7 @@ import { currencyData } from '../data/pricingData.js';
 import { loadTranslations } from '../i18n/translator.js';
 import { updateUIWithTranslations } from '../i18n/uiTranslator.js';
 
+import { hydrateTabDOMElements, hydrateTemplate } from '../dom/domElements.js';
 import { triggerPendingModals } from './appEventInterceptors.js';
 import { recalculateAll } from './calculator.js';
 import { renderApp } from './renderer.js';
@@ -15,10 +16,12 @@ import { getMaxDate, getMinDate, setDefaultDateLocale } from '../utils/dateUtils
 import { validateAllInputs, validateAllSelects } from '../utils/inputValidator.js';
 import { logger } from '../utils/logger.js';
 import { initializeModalHistoryManager } from '../utils/modalHistoryManager.js';
-import { updateResponsiveText } from '../utils/responsiveTextHandler.js';
+import { requestResponsiveTextUpdate } from '../utils/responsiveTextHandler.js';
 import { initializeViewportHandler } from '../utils/viewportHandler.js';
 
-import { initializeAppSettings } from '../components/appSettings/appSettingsInputs.js';
+import { initializeAppSettings, initializeEquipmentSettingControls } from '../components/appSettings/appSettingsInputs.js';
+import { populateDropdowns } from '../components/appSettings/appSettingsDisplay.js';
+import { initializeSettingsPricing } from '../components/appSettings/settingsPricingInputs.js';
 import { renderState, triggerFillAnimation } from '../components/home/homeProfileAnimations.js';
 import { initializeChangelogModal } from '../components/changelog/changelogModal.js';
 import { initializeCommitsModal } from '../components/changelog/commitsModal.js';
@@ -42,13 +45,13 @@ import { initializeHeader } from '../components/layout/header.js';
 import { initializeNavGlideController } from '../components/layout/navGlideController.js';
 import { initializeNavigation } from '../components/layout/navigation.js';
 import { initializePullToRefresh } from '../components/layout/pullToRefresh.js';
-import { initializeTabs } from '../components/layout/tabs.js';
+import { renderTabs } from '../components/layout/tabDisplay.js';
+import { initializeTabs, registerTabHydrator } from '../components/layout/tabs.js';
 import { initializePlanner } from '../components/planner/planner.js';
 import { initializePriorityListModal } from '../components/planner/priorityListModal.js';
 import { initializePlayerDropdown } from '../components/player/playerDropdown.js';
 import { initializePlayerModal } from '../components/player/playerModal.js';
 import { initAutoRefreshTriggers } from '../components/player/playerRefreshController.js';
-import { initializeGuidedSetupModal } from '../components/guidedSetup/guidedSetupModal.js';
 import { initSpotright } from '../components/spotright/spotrightController.js';
 import { initShortcutsModalListener } from '../components/shortcuts/shortcutsModal.js';
 import { initClipboardInputs } from '../components/common/clipboardInputController.js';
@@ -57,7 +60,61 @@ import { initializeGlobalHaptics } from '../services/hapticService.js';
 import { initializeCloudSaveButtons, registerCloudSaveDialogHandler } from '../services/cloudSaveService.js';
 import { showAlert, showConfirm } from '../ui/noticeModal.js';
 import { initBanNoticeListener } from '../ui/banNoticeController.js';
-import { applyCardLayout, initCardLayoutManager, destroyCardLayoutManager } from '../ui/cardLayoutManager.js';
+import { applyCardLayout, initCardLayoutManager, destroyCardLayoutManager, refreshLayout, repackCards } from '../ui/cardLayoutManager.js';
+
+/**
+ * Hydrates a deferred tab template and initializes its DOM caches, translations, controllers, and layout once.
+ * @param {string} tabId
+ * @param {import('./routeLifecycleScope.js').RouteLifecycleScope | null} [lifecycleScope=null]
+ * @param {{ renderImmediately?: boolean }} [options={}]
+ * @returns {boolean} True when the tab template was hydrated during this call.
+ */
+function ensureTabMounted(tabId, lifecycleScope = null, { renderImmediately = false } = {}) {
+    if (!['equipment-tab', 'income-tab', 'planner-tab'].includes(tabId) || typeof document === 'undefined') {
+        return false;
+    }
+
+    const tabEl = document.getElementById(tabId);
+    if (!hydrateTemplate(tabEl, `${tabId}-template`) || !tabEl) {
+        return false;
+    }
+
+    hydrateTabDOMElements(tabId);
+    updateUIWithTranslations(true, { dispatchLanguageChanged: false, root: tabEl });
+
+    if (tabId === 'equipment-tab') {
+        initializeEquipmentSettingControls();
+        initializeStorageInputs();
+        initializeHeroCards(state.heroes, state.uiSettings, state.planner, lifecycleScope);
+        refreshLayout('equipment-right');
+    } else if (tabId === 'income-tab') {
+        populateDropdowns();
+        initializeSettingsPricing();
+        initializeStarBonusSelector();
+        initializeClanWarInputs();
+        initializeCwlInputs();
+        initializeEventPassInputs();
+        initializeCraftPassInputs();
+        initializeRaidMedalTrader();
+        initializeGemTrader();
+        initializeEventTrader();
+        initializeShopOffers(lifecycleScope);
+        initializeSupercellEventsInputs();
+        initializeProspector();
+        refreshLayout('income');
+    } else if (tabId === 'planner-tab') {
+        initializePlanner();
+        initializePriorityListModal();
+    }
+
+    if (renderImmediately) {
+        renderApp(state);
+        repackCards(false);
+    }
+    validateAllInputs(tabEl.querySelectorAll('input.updatable'));
+    validateAllSelects(tabEl.querySelectorAll('select.updatable'));
+    return true;
+}
 
 /**
  * Detects currency from browser navigator languages if not explicitly configured.
@@ -116,7 +173,7 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
 
     applyThemeSettings(state.uiSettings.theme || 'dark', state.uiSettings.accentColor || 'blue');
     updateUIWithTranslations(true);
-    updateResponsiveText();
+    requestResponsiveTextUpdate();
 
     if (state.planner?.calendar) {
         try {
@@ -143,32 +200,17 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     initializePullToRefresh(lifecycleScope);
     initializeGlobalHaptics();
     initializeViewportHandler();
+    registerTabHydrator((tabId) => ensureTabMounted(tabId, lifecycleScope, { renderImmediately: true }));
     initializeTabs();
     initializeNavGlideController();
     initializeNavigation();
     initializeModalHistoryManager();
-    initializeStorageInputs();
-    initializeHeroCards(state.heroes, state.uiSettings, state.planner, lifecycleScope);
     initializePlayerDropdown();
     initializePlayerModal(lifecycleScope);
-    initializeGuidedSetupModal();
     initializeFab();
     initializeAppSettings();
-    initializePlanner();
-    initializePriorityListModal();
     initializeChangelogModal();
     initializeCommitsModal();
-    initializeStarBonusSelector();
-    initializeClanWarInputs();
-    initializeCwlInputs();
-    initializeEventPassInputs();
-    initializeCraftPassInputs();
-    initializeRaidMedalTrader();
-    initializeGemTrader();
-    initializeEventTrader();
-    initializeShopOffers(lifecycleScope);
-    initializeSupercellEventsInputs();
-    initializeProspector();
     initializeIncomeCardHandler();
     initCardLayoutManager();
     lifecycleScope?.track(destroyCardLayoutManager);
@@ -176,7 +218,6 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     initShortcutsModalListener();
     initClipboardInputs();
 
-    handleSpotrightDeepLink();
     if (typeof window !== 'undefined') {
         if (lifecycleScope) {
             lifecycleScope.listen(window, 'hashchange', handleSpotrightDeepLink);
@@ -192,6 +233,11 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     }
     applyCardLayout(layoutMode || 'cozy', false, false);
 
+    if (state.activeTab && state.activeTab !== 'home-tab') {
+        renderTabs(state.activeTab);
+        ensureTabMounted(state.activeTab, lifecycleScope, { renderImmediately: false });
+    }
+
     registerCloudSaveDialogHandler({ showAlert, showConfirm });
     initBanNoticeListener();
     initializeCloudSaveButtons();
@@ -200,6 +246,11 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     validateAllSelects();
 
     renderApp(state);
+    if (state.activeTab && state.activeTab !== 'home-tab') {
+        repackCards(false);
+    }
+
+    handleSpotrightDeepLink();
 
     initAppFooter({ version: state.appVersion });
 

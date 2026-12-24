@@ -296,6 +296,46 @@ async function resolveBuildMetadata(packageJson) {
     return { appVersion, commitsSinceTag };
 }
 
+let cachedAssetVersionsMtimeMs = -1;
+let cachedAssetVersionsContent = '';
+
+/**
+ * Resolves an asset version hash from js/data/assetVersionsData.js, cached by file mtime.
+ *
+ * @param {string} assetKey - Canonical asset key without extension (e.g. '/assets/heroes/emblemArcherQueen').
+ * @returns {string | null} Short hex hash or null when unavailable.
+ */
+function resolveAssetVersionHash(assetKey) {
+    try {
+        const filePath = path.join(projectRoot, 'js/data/assetVersionsData.js');
+        const stat = fs.statSync(filePath);
+        if (stat.mtimeMs !== cachedAssetVersionsMtimeMs) {
+            cachedAssetVersionsContent = fs.readFileSync(filePath, 'utf8');
+            cachedAssetVersionsMtimeMs = stat.mtimeMs;
+        }
+        const escapedKey = assetKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const match = cachedAssetVersionsContent.match(new RegExp(`['"]${escapedKey}['"]\\s*:\\s*['"]([a-f0-9]+)['"]`));
+        return match ? match[1] : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+/**
+ * Synchronizes version query hashes on static HTML image preload links from js/data/assetVersionsData.js.
+ *
+ * @param {string} html - HTML document string.
+ * @returns {string} Updated HTML string.
+ */
+function syncPreloadAssetVersions(html) {
+    const aqEmblemVersion = resolveAssetVersionHash('/assets/heroes/emblemArcherQueen');
+    if (!aqEmblemVersion) return html;
+    return html.replace(
+        /(href="\/assets\/heroes\/emblemArcherQueen-200\.avif)(?:\?v=[^"]+)?"/g,
+        `$1?v=${aqEmblemVersion}"`
+    );
+}
+
 /**
  * Compiles an HTML entrypoint by resolving includes, injecting build metadata,
  * and attaching cache-busting query versions to script, stylesheet, and manifest URLs.
@@ -307,7 +347,7 @@ async function resolveBuildMetadata(packageJson) {
  */
 function compileHtmlEntrypoint(relPath, envScript, appVersion) {
     const encodedVersion = encodeURIComponent(appVersion);
-    return processHtmlIncludes(fs.readFileSync(path.join(projectRoot, relPath), 'utf8'))
+    const html = processHtmlIncludes(fs.readFileSync(path.join(projectRoot, relPath), 'utf8'))
         .replace('<meta charset="UTF-8">', envScript)
         .replace(
             /(src="\/js\/(?:landingApp|app|heroJourneyApp|damageApp|accountApp|appManagementApp|workbox-window|qr-code-styling)\.js)(?:\?v=[^"]+)?"/g,
@@ -318,6 +358,7 @@ function compileHtmlEntrypoint(relPath, envScript, appVersion) {
             `href="/css/$1.min.css?v=${encodedVersion}"`
         )
         .replace(/(href="\/manifest\.json)(?:\?v=[^"]+)?"/g, `$1?v=${encodedVersion}"`);
+    return syncPreloadAssetVersions(html);
 }
 
 /**
@@ -722,5 +763,6 @@ module.exports = {
     resolveAvailableParallelism,
     resolveBuildMetadata,
     filterUserFacingCommits,
+    syncPreloadAssetVersions,
     build
 };

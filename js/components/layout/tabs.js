@@ -100,6 +100,54 @@ export function resolveTabFromUrl(search, hash) {
 
 const boundTabBodies = new WeakSet();
 const boundTabWindows = new WeakSet();
+/** @type {((tabId: string) => boolean | void) | null} */
+let tabHydrator = null;
+
+/**
+ * Registers a callback invoked when a deferred tab becomes visible so its template can hydrate.
+ * @param {(tabId: string) => boolean | void} handler
+ */
+export function registerTabHydrator(handler) {
+    tabHydrator = typeof handler === 'function' ? handler : null;
+}
+
+/**
+ * Activates the target tab, making its container visible before hydrating pending templates.
+ * @param {string} tabId
+ */
+function activateTab(tabId) {
+    const prevScrollY = window.scrollY;
+    if (state.activeTab) {
+        tabScrollPositions[state.activeTab] = prevScrollY;
+    }
+
+    if (tabId === 'planner-tab' && state.activeTab !== 'planner-tab') {
+        setAnimateNextRender('all');
+        setTimeout(() => {
+            checkPlannerTabStoredOres();
+        }, 100);
+    }
+
+    renderTabs(tabId);
+    const willHydrate = Boolean(
+        tabHydrator
+        && typeof document !== 'undefined'
+        && document.getElementById(tabId)
+        && document.getElementById(`${tabId}-template`)
+    );
+    handleStateUpdate(() => {
+        state.activeTab = tabId;
+    }, willHydrate, { skipSave: true, skipRecalculate: true, isTabSwitch: true });
+
+    if (willHydrate) {
+        tabHydrator(tabId);
+    }
+
+    const targetScrollTop = tabScrollPositions[tabId] || 0;
+    if (targetScrollTop !== prevScrollY) {
+        window.scrollTo({ top: targetScrollTop, behavior: 'instant' });
+    }
+}
 
 /**
  * Initializes query/hash routing, tab switching click listeners, popstate listeners, and scroll state preservation.
@@ -128,7 +176,7 @@ export function initializeTabs() {
     }
     handleStateUpdate(() => {
         state.activeTab = initialTab;
-    }, false, { skipSave: true, skipRecalculate: true, isTabSwitch: true });
+    }, true, { skipSave: true, skipRecalculate: true, isTabSwitch: true });
 
     if (initialTab === 'planner-tab') {
         setTimeout(checkPlannerTabStoredOres, 100);
@@ -161,22 +209,7 @@ export function initializeTabs() {
                 tabId = 'home-tab';
             }
 
-            // Save scroll position of current tab
-            if (state.activeTab) {
-                tabScrollPositions[state.activeTab] = window.scrollY;
-            }
-
-            if (tabId === 'planner-tab' && state.activeTab !== 'planner-tab') {
-                setAnimateNextRender('all');
-                setTimeout(() => {
-                    checkPlannerTabStoredOres();
-                }, 100);
-            }
-            renderTabs(tabId);
-            handleStateUpdate(() => {
-                state.activeTab = tabId;
-            }, false, { skipSave: true, skipRecalculate: true, isTabSwitch: true });
-            window.scrollTo({ top: tabScrollPositions[tabId] || 0, behavior: 'instant' });
+            activateTab(tabId);
         });
     }
 
@@ -201,17 +234,6 @@ export function initializeTabs() {
             }
 
             // Save scroll position of current tab before switching
-            if (state.activeTab) {
-                tabScrollPositions[state.activeTab] = window.scrollY;
-            }
-
-            if (tabId === 'planner-tab' && state.activeTab !== 'planner-tab') {
-                setAnimateNextRender('all');
-                setTimeout(() => {
-                    checkPlannerTabStoredOres();
-                }, 100);
-            }
-
             const targetUrl = constructTabUrl(button.dataset.tab);
             const { shouldReplace: shouldReplaceModalEntry, cleanState } = consumeModalHistoryForNavigation(
                 typeof window !== 'undefined' ? window.history?.state : null
@@ -223,11 +245,7 @@ export function initializeTabs() {
                 history.pushState(cleanState, '', targetUrl);
             }
             syncLastCommittedPathname(targetUrl);
-            renderTabs(tabId);
-            handleStateUpdate(() => {
-                state.activeTab = tabId;
-            }, false, { skipSave: true, skipRecalculate: true, isTabSwitch: true });
-            window.scrollTo({ top: tabScrollPositions[tabId] || 0, behavior: 'instant' });
+            activateTab(tabId);
         });
     }
 }

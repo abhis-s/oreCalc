@@ -213,6 +213,10 @@ const boundViewportDocs = new WeakSet();
 export function initializeViewportHandler() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
+    const initialVvHeight = window.visualViewport?.height || 0;
+    let baselineVvHeight = initialVvHeight;
+    let prevVvHeight = initialVvHeight;
+
     // Clear any legacy inline header transforms/transitions so CSS variable compositing leads cleanly
     const initialHeaders = document.querySelectorAll('.app-header, .landing-header, .header-container');
     initialHeaders.forEach((header) => {
@@ -232,8 +236,6 @@ export function initializeViewportHandler() {
     let lastToastOffset = -1;
     let lastKeyboardOpen = false;
     let isKeyboardPinActive = false;
-    let baselineVvHeight = window.visualViewport?.height || window.innerHeight || 0;
-    let prevVvHeight = baselineVvHeight;
     /** @type {ReturnType<typeof setTimeout> | null} */
     let keyboardDismissTimer = null;
     /** @type {ReturnType<typeof setTimeout> | null} */
@@ -273,6 +275,10 @@ export function initializeViewportHandler() {
         const vvTop = vv ? (vv.offsetTop || 0) : 0;
         const vvScale = vv ? (vv.scale || 1) : 1;
         const layoutHeight = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+
+        if (prevVvHeight <= 0 && vvHeight > 0) {
+            prevVvHeight = vvHeight;
+        }
 
         if (!isInputFocused && vvHeight > 0 && vvScale <= 1.05) {
             baselineVvHeight = Math.max(layoutHeight, vvHeight);
@@ -409,7 +415,8 @@ export function initializeViewportHandler() {
 
         window.visualViewport.addEventListener('resize', () => {
             const currentVvHeight = window.visualViewport?.height || 0;
-            const shrank = currentVvHeight > 0 && currentVvHeight < prevVvHeight - 10;
+            const referencePrevHeight = prevVvHeight > 0 ? prevVvHeight : baselineVvHeight;
+            const shrank = referencePrevHeight > 0 && currentVvHeight > 0 && currentVvHeight < referencePrevHeight - 10;
             prevVvHeight = currentVvHeight;
 
             syncViewportChrome();
@@ -452,5 +459,9 @@ export function initializeViewportHandler() {
         if (!document.hidden) syncViewportChrome();
     }, { passive: true });
 
-    syncViewportChrome();
+    if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(syncViewportChrome);
+    } else {
+        syncViewportChrome();
+    }
 }

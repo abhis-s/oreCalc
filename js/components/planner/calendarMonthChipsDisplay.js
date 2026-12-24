@@ -2,6 +2,13 @@ import { state } from '../../core/state.js';
 import { formatDate, getMinDate, getMaxDate } from '../../utils/dateUtils.js';
 import { getWeeksInMonth, getCurrentView } from './calendarScheduler.js';
 
+/** @type {number | null} */
+let headerFadeOuterRafId = null;
+/** @type {number | null} */
+let headerFadeInnerRafId = null;
+/** @type {number | null} */
+let activeChipScrollRafId = null;
+
 /**
  * Updates the calendar month/year header with a fade-in animation.
  * @param {string} text
@@ -9,10 +16,37 @@ import { getWeeksInMonth, getCurrentView } from './calendarScheduler.js';
 export function updateHeader(text) {
     const currentMonthYearHeader = document.getElementById('current-month-year');
     if (!currentMonthYearHeader) return;
+    const prevText = currentMonthYearHeader.textContent || '';
+    if (prevText === text) return;
     currentMonthYearHeader.textContent = text;
+    if (!prevText) {
+        currentMonthYearHeader.classList.add('header-fade-in');
+        return;
+    }
     currentMonthYearHeader.classList.remove('header-fade-in');
-    void currentMonthYearHeader.offsetWidth;
-    currentMonthYearHeader.classList.add('header-fade-in');
+    if (typeof cancelAnimationFrame === 'function') {
+        if (headerFadeOuterRafId !== null) {
+            cancelAnimationFrame(headerFadeOuterRafId);
+            headerFadeOuterRafId = null;
+        }
+        if (headerFadeInnerRafId !== null) {
+            cancelAnimationFrame(headerFadeInnerRafId);
+            headerFadeInnerRafId = null;
+        }
+    }
+    if (typeof requestAnimationFrame === 'function') {
+        headerFadeOuterRafId = requestAnimationFrame(() => {
+            headerFadeOuterRafId = null;
+            headerFadeInnerRafId = requestAnimationFrame(() => {
+                headerFadeInnerRafId = null;
+                if (currentMonthYearHeader.isConnected) {
+                    currentMonthYearHeader.classList.add('header-fade-in');
+                }
+            });
+        });
+    } else {
+        currentMonthYearHeader.classList.add('header-fade-in');
+    }
 }
 
 /**
@@ -82,20 +116,14 @@ export function updateActiveChip() {
     const currentView = getCurrentView();
 
     const chips = monthChipContainer.querySelectorAll('.month-chip');
+    /** @type {HTMLElement | null} */
+    let activeMonthChip = null;
 
     chips.forEach(chip => {
         const htmlChip = /** @type {HTMLElement} */ (chip);
         if (htmlChip.dataset.year === currentYear && htmlChip.dataset.month === currentMonth) {
             htmlChip.classList.add('is-active');
-
-            const containerWidth = monthChipContainer.clientWidth;
-            if (containerWidth > 0) {
-                const targetScrollLeft = htmlChip.offsetLeft - (containerWidth / 2) + (htmlChip.offsetWidth / 2);
-                monthChipContainer.scrollTo({
-                    left: Math.max(0, targetScrollLeft),
-                    behavior: 'smooth'
-                });
-            }
+            activeMonthChip = htmlChip;
 
             const weekNumbersContainer = /** @type {HTMLElement|null} */ (htmlChip.querySelector('.week-numbers-container'));
             if (weekNumbersContainer) {
@@ -120,4 +148,28 @@ export function updateActiveChip() {
             htmlChip.querySelectorAll('.week-chip').forEach(weekChip => weekChip.classList.remove('is-active'));
         }
     });
+
+    if (activeMonthChip) {
+        const chipToCenter = activeMonthChip;
+        const centerActiveChip = () => {
+            activeChipScrollRafId = null;
+            if (!monthChipContainer.isConnected || !chipToCenter.isConnected) return;
+            const containerWidth = monthChipContainer.clientWidth;
+            if (containerWidth > 0) {
+                const targetScrollLeft = chipToCenter.offsetLeft - (containerWidth / 2) + (chipToCenter.offsetWidth / 2);
+                monthChipContainer.scrollTo({
+                    left: Math.max(0, targetScrollLeft),
+                    behavior: 'smooth'
+                });
+            }
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            if (activeChipScrollRafId !== null && typeof cancelAnimationFrame === 'function') {
+                cancelAnimationFrame(activeChipScrollRafId);
+            }
+            activeChipScrollRafId = requestAnimationFrame(centerActiveChip);
+        } else {
+            centerActiveChip();
+        }
+    }
 }

@@ -3,7 +3,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { getDateOfWeek, getISOWeekNumber, getMaxDate, getMinDate } from '../../utils/dateUtils.js';
 
-import { positionTrackAtIndex, renderCalendar, setAnimateNextRender } from './calendarDisplay.js';
+import { flushPendingCalendarBuffers, positionTrackAtIndex, renderCalendar, setAnimateNextRender } from './calendarDisplay.js';
 import { getCurrentView, setCurrentView } from './calendarScheduler.js';
 
 let isSwiping = false;
@@ -128,6 +128,8 @@ export function shiftNext() {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarTrack) return;
 
+    flushPendingCalendarBuffers();
+
     isTransitioning = true;
     calendarTrack.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
     currentTranslate = -calendarTrack.parentElement.offsetWidth * 2;
@@ -219,6 +221,8 @@ export function shiftPrev() {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarTrack) return;
 
+    flushPendingCalendarBuffers();
+
     isTransitioning = true;
     positionTrackAtIndex(0, true);
 
@@ -243,6 +247,8 @@ export function handleTouchStart(e) {
     const calendarContainer = document.getElementById('calendar-container');
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarContainer || !calendarTrack) return;
+
+    flushPendingCalendarBuffers();
 
     isSwiping = false;
     touchDirection = null;

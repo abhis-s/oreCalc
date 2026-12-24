@@ -16,14 +16,14 @@ let isUpdatePending = false;
  * Phase 2 (Batch Read): Query container dimensions in a single pass without intervening style writes.
  * Phase 3 (Batch Write): Apply short titles only to overflowing containers.
  */
-export function updateResponsiveText() {
+function updateResponsiveText() {
     isUpdatePending = false;
 
     // Resolve elements and their parent containers
     const items = [];
     for (const config of RESPONSIVE_TITLE_CONFIGS) {
         const el = config.id ? document.getElementById(config.id) : document.querySelector(config.selector);
-        if (!el) continue;
+        if (!el || el.closest?.('.tab-content:not(.is-active)')) continue;
         const container = config.containerSelector
             ? (el.matches(config.containerSelector) ? el.parentElement?.closest(config.containerSelector) || el.parentElement : el.closest(config.containerSelector))
             : (el.parentElement?.closest('h2, .income-header, .card-header') || el.parentElement);

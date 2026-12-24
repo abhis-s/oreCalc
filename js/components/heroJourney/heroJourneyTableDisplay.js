@@ -143,7 +143,7 @@ export function renderTableView() {
                 </td>
             </tr>
         `;
-        syncTableTheadHeight();
+        scheduleTableFilterRowLayout();
         return;
     }
 
@@ -209,23 +209,26 @@ export function renderTableView() {
     }
 
     tableBody.innerHTML = rowsHtml;
-    syncTableTheadHeight();
 
-    updateTableFilterRowLayout();
-    requestAnimationFrame(() => {
-        updateTableFilterRowLayout();
-    });
+    scheduleTableFilterRowLayout();
 }
+
+/** @type {WeakMap<HTMLElement, number>} */
+const lastTheadHeightByTable = new WeakMap();
+/** @type {number | null} */
+let tableFilterRowRafId = null;
 
 /**
  * Synchronizes the sticky thead height CSS variable for accurate sub-header stacking.
  */
-export function syncTableTheadHeight() {
-    const thead = document.querySelector('.hero-journey-page__table thead');
-    if (thead) {
+function syncTableTheadHeight() {
+    const table = /** @type {HTMLElement | null} */ (document.querySelector('.hero-journey-page__table'));
+    const thead = table?.querySelector('thead');
+    if (table && thead) {
         const theadHeight = /** @type {HTMLElement} */ (thead).offsetHeight;
-        if (theadHeight > 0) {
-            document.documentElement.style.setProperty('--hj-table-thead-height', `${theadHeight}px`);
+        if (theadHeight > 0 && theadHeight !== (lastTheadHeightByTable.get(table) ?? 0)) {
+            lastTheadHeightByTable.set(table, theadHeight);
+            table.style.setProperty('--hj-table-thead-height', `${theadHeight}px`);
         }
     }
 }
@@ -238,8 +241,7 @@ let cachedTableToggleBtnWidth = 0;
 /**
  * Adjusts layout classes for the standalone Table View toggle bar according to available container width.
  */
-export function updateTableFilterRowLayout() {
-    syncTableTheadHeight();
+function updateTableFilterRowLayout() {
     const viewToggleBar = document.querySelector('.hero-journey-page__view-toggle-bar');
     const claimSwitch = document.getElementById('hj-table-claim-control');
     const typeFilters = document.getElementById('hj-table-type-filters');
@@ -247,7 +249,14 @@ export function updateTableFilterRowLayout() {
     const typeSelect = document.getElementById('hj-table-type-select');
     const toggleActionBtn = document.getElementById('hj-btn-toggle-table') || document.querySelector('.hero-journey-page__table-toggle-action');
 
-    if (!viewToggleBar || !claimSwitch || !typeFilters || !typeButtons || !typeSelect || !toggleActionBtn) return;
+    if (!viewToggleBar || !claimSwitch || !typeFilters || !typeButtons || !typeSelect || !toggleActionBtn) {
+        syncTableTheadHeight();
+        return;
+    }
+
+    const table = /** @type {HTMLElement | null} */ (document.querySelector('.hero-journey-page__table'));
+    const thead = table?.querySelector('thead');
+    const measuredTheadHeight = thead ? /** @type {HTMLElement} */ (thead).offsetHeight : 0;
 
     const isClaimSwitchHidden = claimSwitch.offsetParent === null || window.getComputedStyle(claimSwitch).display === 'none';
 
@@ -328,9 +337,29 @@ export function updateTableFilterRowLayout() {
         }
     }
 
+    if (table && measuredTheadHeight > 0 && measuredTheadHeight !== (lastTheadHeightByTable.get(table) ?? 0)) {
+        lastTheadHeightByTable.set(table, measuredTheadHeight);
+        table.style.setProperty('--hj-table-thead-height', `${measuredTheadHeight}px`);
+    }
+
     viewToggleBar.classList.toggle('no-claim-control', isClaimSwitchHidden);
     viewToggleBar.classList.remove('table-filter-stage-1', 'table-filter-stage-2', 'table-filter-stage-3');
     viewToggleBar.classList.add(targetStage);
 
     syncClaimSwitchPill();
+}
+
+/**
+ * Coalesces table filter bar and sticky thead height synchronization into a single animation frame.
+ */
+export function scheduleTableFilterRowLayout() {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        if (tableFilterRowRafId !== null) return;
+        tableFilterRowRafId = window.requestAnimationFrame(() => {
+            tableFilterRowRafId = null;
+            updateTableFilterRowLayout();
+        });
+    } else {
+        updateTableFilterRowLayout();
+    }
 }

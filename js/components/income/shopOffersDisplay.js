@@ -219,6 +219,9 @@ export function renderShopOfferGrid(shopOfferState) {
     if (isCustom) {
         if (container.dataset.renderedSet !== 'custom') {
             container.replaceChildren();
+            container.style.transition = '';
+            container.style.opacity = '';
+            container.style.transform = '';
             container.dataset.renderedSet = 'custom';
         }
         const custom = shopOfferState?.custom || {};
