@@ -3,7 +3,13 @@ import { heroJourneyNodes } from '../../data/heroJourneyData.js';
 import { getMaxCumulativeHeroLevel, getMaxCumulativeLevelForTH, getMaxTownHallLevel, getNodeTownHallLevel, getTownHallStartLevel } from '../../domain/income/heroJourneyLevels.js';
 import { resolveHeroJourneyTrack } from '../../domain/income/heroJourneyResolution.js';
 import { createNodeChipElement } from '../home/heroJourneyNodeBuilder.js';
-import { createTHStartDivider, createTHBoundaryDivider, createTHLimitBlockCard } from '../home/heroJourneyDividersDisplay.js';
+import {
+    createTHStartDivider,
+    createTHBoundaryDivider,
+    createTHLimitBlockCard,
+    renderSyncedHeroLevelsHint,
+    updateSyncedHeroHintLayout
+} from '../home/heroJourneyDividersDisplay.js';
 import {
     getActiveFilterKey,
     getStoredFilterScrollPosition,
@@ -197,10 +203,12 @@ export function renderTrackView(options = {}) {
         requestAnimationFrame(() => {
             restoreScroll();
             updateFilterRowLayout();
+            updateSyncedHeroHintLayout();
         });
     } else {
         updateCustomScrollbar(false, state);
         updateFilterRowLayout();
+        updateSyncedHeroHintLayout();
     }
 }
 
@@ -238,8 +246,12 @@ export function updateProgressBar() {
         if (cumulativeBadge) {
             cumulativeBadge.hidden = true;
         }
+        renderSyncedHeroLevelsHint(null);
         return;
     }
+
+    const activeState = buildStateFromPlayerData(hjState.playerData, hjState);
+    renderSyncedHeroLevelsHint(activeState);
 
     const isTrueMaxPlayer = hjState.cumulativeLevel >= overallMax && overallMax > 0;
     progressFill.classList.toggle('is-true-max', isTrueMaxPlayer);

@@ -1,6 +1,98 @@
 import { translate } from '../../i18n/translator.js';
-import { getMaxTownHallLevel } from '../../domain/income/heroJourneyLevels.js';
+import { getHeroLevelsBreakdown, getMaxTownHallLevel } from '../../domain/income/heroJourneyLevels.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
+
+/**
+ * Generates balanced descending column counts for N pills (avoids single-item trailing rows when possible).
+ * @param {number} count
+ * @returns {number[]}
+ */
+function getBalancedColumnCandidates(count) {
+    const candidates = [];
+    for (let cols = count; cols >= 1; cols--) {
+        const remainder = count % cols;
+        if (remainder === 0 || (cols > 1 && remainder >= cols - 1)) {
+            candidates.push(cols);
+        }
+    }
+    return candidates.length > 0 ? candidates : [1];
+}
+
+/**
+ * Measures actual content widths and adapts the synced hero hint between single-row inline,
+ * header + balanced grid, and wrapped-header layouts without hardcoded pixel breakpoints.
+ */
+export function updateSyncedHeroHintLayout() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const hintEl = document.getElementById('home-hj-synced-heroes-hint');
+    if (!hintEl || hintEl.hidden) return;
+
+    const labelEl = /** @type {HTMLElement | null} */ (hintEl.querySelector('.hero-journey-synced-hint__label'));
+    const pillsEl = /** @type {HTMLElement | null} */ (hintEl.querySelector('.hero-journey-synced-hint__pills'));
+    const summaryEl = /** @type {HTMLElement | null} */ (hintEl.querySelector('.hero-journey-synced-hint__summary'));
+    const pills = /** @type {HTMLElement[]} */ (Array.from(pillsEl?.querySelectorAll('.hero-journey-synced-hint__pill') || []));
+
+    if (!labelEl || !pillsEl || !summaryEl || pills.length === 0) return;
+
+    // Read Phase: batch all geometry and computed-style reads before any DOM writes
+    const hintStyle = window.getComputedStyle(hintEl);
+    const pillsStyle = window.getComputedStyle(pillsEl);
+    const pillStyle = window.getComputedStyle(pills[0]);
+
+    const hintPadX = (parseFloat(hintStyle.paddingLeft) || 0) + (parseFloat(hintStyle.paddingRight) || 0);
+    const availableWidth = hintEl.clientWidth - hintPadX;
+    if (availableWidth <= 0) return;
+
+    const hintColGap = parseFloat(hintStyle.columnGap) || 0;
+    const pillColGap = parseFloat(pillsStyle.columnGap) || 0;
+    const pillPadX = (parseFloat(pillStyle.paddingLeft) || 0) + (parseFloat(pillStyle.paddingRight) || 0);
+    const pillBorderX = (parseFloat(pillStyle.borderLeftWidth) || 0) + (parseFloat(pillStyle.borderRightWidth) || 0);
+    const pillInnerGap = parseFloat(pillStyle.columnGap) || 0;
+
+    const labelWidth = Math.ceil(labelEl.scrollWidth);
+    const summaryWidth = Math.ceil(summaryEl.scrollWidth);
+
+    let pillsTotalWidth = 0;
+    let maxPillWidth = 0;
+    for (let i = 0; i < pills.length; i++) {
+        const pill = pills[i];
+        const emblemEl = /** @type {HTMLElement | null} */ (pill.querySelector('.hero-journey-synced-hint__emblem'));
+        const textEl = /** @type {HTMLElement | null} */ (pill.querySelector('.hero-journey-synced-hint__pill-text'));
+        const intrinsicWidth = (emblemEl && textEl)
+            ? Math.ceil(emblemEl.getBoundingClientRect().width + textEl.getBoundingClientRect().width + pillInnerGap + pillPadX + pillBorderX)
+            : Math.ceil(pill.scrollWidth);
+        pillsTotalWidth += intrinsicWidth + (i > 0 ? pillColGap : 0);
+        if (intrinsicWidth > maxPillWidth) {
+            maxPillWidth = intrinsicWidth;
+        }
+    }
+
+    // Computation Phase
+    const headerFits = (labelWidth + summaryWidth + hintColGap) <= availableWidth;
+    const allInlineFits = headerFits && (labelWidth + pillsTotalWidth + summaryWidth + (2 * hintColGap)) <= availableWidth;
+
+    let targetCols = pills.length;
+    if (!allInlineFits) {
+        targetCols = 1;
+        for (const cols of getBalancedColumnCandidates(pills.length)) {
+            const neededWidth = (cols * maxPillWidth) + ((cols - 1) * pillColGap);
+            if (neededWidth <= availableWidth) {
+                targetCols = cols;
+                break;
+            }
+        }
+    }
+
+    // Write Phase
+    hintEl.classList.toggle('is-stacked', !allInlineFits);
+    hintEl.classList.toggle('is-header-wrapped', !allInlineFits && !headerFits);
+    if (!allInlineFits) {
+        pillsEl.style.setProperty('--hj-hint-cols', String(targetCols));
+    } else {
+        pillsEl.style.removeProperty('--hj-hint-cols');
+    }
+}
 
 /**
  * Creates the initial Town Hall start divider at the beginning of the track.
@@ -123,4 +215,60 @@ export function createTHLimitBlockCard({ isTrueMax, isGuest, thLevel, revealBeyo
     }
 
     return blockCard;
+}
+
+/**
+ * Renders the non-interactive synced hero levels hint strip at the bottom of the Hero Journey card.
+ *
+ * @param {import('../../core/types.js').AppState | any} state - Application state.
+ * @param {{ isCollapsed?: boolean }} [options={}] - Display state flags.
+ */
+export function renderSyncedHeroLevelsHint(state, { isCollapsed = false } = {}) {
+    const hintEl = typeof document !== 'undefined'
+        ? document.getElementById('home-hj-synced-heroes-hint')
+        : null;
+    if (!hintEl) return;
+
+    const breakdown = getHeroLevelsBreakdown(state);
+    if (isCollapsed || !breakdown.isSynced || breakdown.heroes.length === 0) {
+        hintEl.hidden = true;
+        hintEl.replaceChildren();
+        return;
+    }
+
+    const pillsHtml = breakdown.heroes.map(hero => {
+        const isMaxed = hero.isMaxed;
+        const fullHeroName = translate(`entities.heroes.${hero.key}`) || hero.name;
+        const shortHeroName = hero.shortName || fullHeroName;
+        const safeFullName = escapeHTML(fullHeroName);
+        const safeShortName = escapeHTML(shortHeroName);
+        const safeEmblem = escapeHTML(hero.emblem);
+
+        return `
+            <span class="hero-journey-synced-hint__pill${isMaxed ? ' is-maxed' : ''}" title="${safeFullName}: ${hero.clampedLevel}/${hero.maxForTH}">
+                <clashcalc-assets-image src="${safeEmblem}" alt="${safeFullName}" size="thumbnail" class="hero-journey-synced-hint__emblem" width="16" height="16"></clashcalc-assets-image>
+                <span class="hero-journey-synced-hint__pill-text">${safeShortName} ${hero.clampedLevel}<span class="hero-journey-synced-hint__cap">/${hero.maxForTH}</span></span>
+            </span>
+        `.trim();
+    }).join('');
+
+    const labelText = `${escapeHTML(translate('views.landing.heroLevelsShort'))}:`;
+    const summaryText = breakdown.remainingToTHMax === 0
+        ? escapeHTML(translate('views.landing.thMaxed', { th: breakdown.thLevel }))
+        : escapeHTML(translate('views.heroJourney.widget.levelsToThMax', { count: breakdown.remainingToTHMax, th: breakdown.thLevel }));
+
+    hintEl.classList.remove('is-stacked', 'is-header-wrapped');
+    hintEl.innerHTML = `
+        <span class="hero-journey-synced-hint__label">
+            <clashcalc-assets-svg name="info" class="hero-journey-synced-hint__icon" height="14" width="14"></clashcalc-assets-svg>
+            <span>${labelText}</span>
+        </span>
+        <div class="hero-journey-synced-hint__pills">${pillsHtml}</div>
+        <span class="hero-journey-synced-hint__summary">${summaryText}</span>
+    `.trim();
+    hintEl.hidden = false;
+    updateSyncedHeroHintLayout();
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => updateSyncedHeroHintLayout());
+    }
 }

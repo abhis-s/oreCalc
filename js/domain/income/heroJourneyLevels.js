@@ -188,6 +188,76 @@ function getHeroLevels(state, clampToTH = true) {
 }
 
 /**
+ * Returns per-hero synced level breakdown against active Town Hall caps.
+ *
+ * @param {import('../../core/types.js').AppState | any} state - Application state.
+ * @returns {{
+ *   isSynced: boolean,
+ *   thLevel: number,
+ *   heroes: Array<{ key: string, name: string, shortName: string, emblem: string, level: number, clampedLevel: number, maxForTH: number, isMaxed: boolean }>,
+ *   rawTotal: number,
+ *   effectiveTotal: number,
+ *   thMaxTotal: number,
+ *   remainingToTHMax: number
+ * }} Synced hero level breakdown.
+ */
+export function getHeroLevelsBreakdown(state) {
+    const thLevel = getTownHallLevel(state);
+    const isSynced = Boolean(state) && !isDefaultOrGuestPlayer(state) && hasSyncedHeroInfo(state);
+    if (!isSynced) {
+        return {
+            isSynced: false,
+            thLevel,
+            heroes: [],
+            rawTotal: 0,
+            effectiveTotal: 0,
+            thMaxTotal: 0,
+            remainingToTHMax: 0
+        };
+    }
+
+    const rawLevels = getHeroLevels(state, false);
+    const clampedLevels = getHeroLevels(state, true);
+    const heroes = [];
+    let rawTotal = 0;
+    let effectiveTotal = 0;
+    let thMaxTotal = 0;
+
+    for (const heroKey of Object.keys(heroData)) {
+        const heroInfo = heroData[heroKey];
+        const maxForTH = getHeroMaxLevelForTH(heroKey, thLevel);
+        if (maxForTH <= 0) continue;
+
+        const level = Number(rawLevels[heroKey]) || 0;
+        const clampedLevel = Number(clampedLevels[heroKey]) || 0;
+        rawTotal += level;
+        effectiveTotal += clampedLevel;
+        thMaxTotal += maxForTH;
+
+        heroes.push({
+            key: heroKey,
+            name: heroInfo.name,
+            shortName: heroInfo.shortName,
+            emblem: heroInfo.emblem,
+            level,
+            clampedLevel,
+            maxForTH,
+            isMaxed: clampedLevel >= maxForTH
+        });
+    }
+
+    return {
+        isSynced: true,
+        thLevel,
+        heroes,
+        rawTotal,
+        effectiveTotal,
+        thMaxTotal,
+        remainingToTHMax: Math.max(0, thMaxTotal - effectiveTotal)
+    };
+}
+
+/**
  * Calculates total cumulative hero level across all 6 heroes, clamped to defined Town Hall Hero Journey caps.
  *
  * @param {import('../../core/types.js').AppState | any} state - Application state.

@@ -1229,6 +1229,7 @@
                 "thMaxProgress": "TH {th} Max Progress ({current}/{target})"
             },
             "widget": {
+                "levelsToThMax": "{count} lvls left to TH {th} max",
                 "noProfileNotice": "Note: Connect a player tag to track your Hero Journey progress and view milestone rewards.",
                 "openInTracker": "Open in Dedicated Tracker"
             }

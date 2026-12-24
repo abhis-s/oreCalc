@@ -16,6 +16,7 @@ import { animateValue, formatNumber } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { renderNodesTrack } from './heroJourneyNodesDisplay.js';
+import { renderSyncedHeroLevelsHint, updateSyncedHeroHintLayout } from './heroJourneyDividersDisplay.js';
 import { initHeroJourneyTooltips } from './heroJourneyPopovers.js';
 import {
     autoScrollToCompletedNode,
@@ -153,6 +154,8 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
         }
     }
 
+    renderSyncedHeroLevelsHint(state, { isCollapsed: isHidden });
+
     if (isHidden) {
         updateHeroJourneyUpcomingBadges(state);
         return;
@@ -243,6 +246,7 @@ export function renderHeroJourneyDisplay(state, { skipAutoScroll = false, target
         updateCustomScrollbar();
         updateFilterRowLayout();
         updateProgressBarContainerLayout();
+        updateSyncedHeroHintLayout();
     });
     initFilterRowResizeObserver();
     initClaimSwitchResizeObserver();

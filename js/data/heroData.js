@@ -4,6 +4,7 @@ export const heroData = deepFreeze({
     barbarianKing: {
         key: "barbarianKing",
         name: "Barbarian King",
+        shortName: "BK",
         image: "assets/heroes/barbarianKing.png",
         emblem: "assets/heroes/emblemBarbarianKing.png",
         equipment: [
@@ -21,6 +22,7 @@ export const heroData = deepFreeze({
     archerQueen: {
         key: "archerQueen",
         name: "Archer Queen",
+        shortName: "AQ",
         image: "assets/heroes/archerQueen.png",
         emblem: "assets/heroes/emblemArcherQueen.png",
         equipment: [
@@ -37,6 +39,7 @@ export const heroData = deepFreeze({
     minionPrince: {
         key: "minionPrince",
         name: "Minion Prince",
+        shortName: "MP",
         image: "assets/heroes/minionPrince.png",
         emblem: "assets/heroes/emblemMinionPrince.png",
         equipment: [
@@ -52,6 +55,7 @@ export const heroData = deepFreeze({
     grandWarden: {
         key: "grandWarden",
         name: "Grand Warden",
+        shortName: "GW",
         image: "assets/heroes/grandWarden.png",
         emblem: "assets/heroes/emblemGrandWarden.png",
         equipment: [
@@ -67,6 +71,7 @@ export const heroData = deepFreeze({
     royalChampion: {
         key: "royalChampion",
         name: "Royal Champion",
+        shortName: "RC",
         image: "assets/heroes/royalChampion.png",
         emblem: "assets/heroes/emblemRoyalChampion.png",
         equipment: [
@@ -83,6 +88,7 @@ export const heroData = deepFreeze({
     dragonDuke: {
         key: "dragonDuke",
         name: "Dragon Duke",
+        shortName: "DD",
         image: "assets/heroes/dragonDuke.png",
         emblem: "assets/heroes/emblemDragonDuke.png",
         equipment: [

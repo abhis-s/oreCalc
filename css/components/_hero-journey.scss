@@ -44,7 +44,8 @@
         .hero-journey-filter-container,
         .hero-journey-track-wrapper,
         .hero-journey-custom-scrollbar,
-        .hero-journey-no-profile-notice {
+        .hero-journey-no-profile-notice,
+        .hero-journey-synced-hint {
             display: none !important;
         }
     }
@@ -101,6 +102,10 @@
 
         .hero-journey-no-profile-notice {
             display: flex !important;
+        }
+
+        .hero-journey-synced-hint {
+            display: none !important;
         }
     }
 
@@ -845,11 +850,14 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     contain: paint;
-    min-height: 235px;
     padding: $spacing-lg $spacing-sm $spacing-sm $spacing-sm;
     margin: -14px -8px -4px -8px;
     scroll-behavior: smooth;
     scrollbar-width: none;
+
+    &:not(:has(.hero-journey-node-chip, .hero-journey-empty-filter-card)) {
+        min-height: 235px;
+    }
 
     &::-webkit-scrollbar {
         display: none !important;
@@ -1005,6 +1013,159 @@
         color: $text-muted;
         position: relative;
         top: 1px;
+    }
+}
+
+.hero-journey-synced-hint {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: $spacing-sm $spacing-md;
+    margin-top: $spacing-lg;
+    padding: $spacing-sm $spacing-md;
+    background-color: $bg-surface-tertiary;
+    border-radius: $shape-corner-compact;
+    border: 1px solid $border-secondary;
+    font-size: $font-size-xs;
+    color: $text-muted;
+    line-height: 1.4;
+
+    &[hidden] {
+        display: none;
+    }
+
+    @media (max-width: $breakpoint-modal) {
+        margin-top: $spacing-md;
+        padding: $spacing-sm;
+        gap: $spacing-sm;
+    }
+
+    &__label {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        width: fit-content;
+        max-width: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: $spacing-xs;
+        color: $text-secondary;
+        font-weight: $font-weight-bold;
+        white-space: nowrap;
+    }
+
+    &__icon {
+        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
+        fill: $text-muted;
+        color: $text-muted;
+    }
+
+    &__pills {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: $spacing-xs;
+        min-width: 0;
+    }
+
+    &__pill {
+        display: inline-flex;
+        align-items: center;
+        gap: $spacing-xs;
+        padding: $spacing-2xs $spacing-sm;
+        border-radius: $shape-corner-full;
+        background-color: $bg-surface-secondary;
+        border: 1px solid $border-primary;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+        color: $text-primary;
+        white-space: nowrap;
+        cursor: default;
+
+        &.is-maxed {
+            border-color: color-mix(in srgb, $color-success 45%, $border-primary);
+            color: $color-success;
+        }
+    }
+
+    &__pill-text {
+        display: inline-block;
+        white-space: nowrap;
+    }
+
+    &__emblem {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: $spacing-lg;
+        height: $spacing-lg;
+        flex-shrink: 0;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+    }
+
+    &__cap {
+        color: $text-muted;
+        font-weight: $font-weight-medium;
+    }
+
+    &__summary {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        width: fit-content;
+        max-width: 100%;
+        font-size: $font-size-xs;
+        color: $text-muted;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    &.is-stacked {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .hero-journey-synced-hint__summary {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .hero-journey-synced-hint__pills {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            display: grid;
+            grid-template-columns: repeat(var(--hj-hint-cols, 1), minmax(0, 1fr));
+            gap: $spacing-xs;
+        }
+
+        .hero-journey-synced-hint__pill {
+            justify-content: center;
+            min-width: 0;
+        }
+    }
+
+    &.is-header-wrapped {
+        .hero-journey-synced-hint__label {
+            grid-column: 1 / -1;
+            white-space: normal;
+        }
+
+        .hero-journey-synced-hint__summary {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            justify-self: center;
+            text-align: center;
+            white-space: normal;
+        }
     }
 }
 

@@ -1229,6 +1229,7 @@
                 "thMaxProgress": "RH {th} Max. Fortschritt ({current}/{target})"
             },
             "widget": {
+                "levelsToThMax": "Noch {count} Level bis RH-{th}-Max.",
                 "noProfileNotice": "Hinweis: Verbinde ein Spielerkürzel, um deinen Fortschritt auf der Heldenreise zu verfolgen und Meilenstein-Belohnungen einzusehen.",
                 "openInTracker": "Im Heldenreise-Tracker öffnen"
             }

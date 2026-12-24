@@ -1,6 +1,7 @@
 import { state as globalState } from '../../core/state.js';
 
 import { getCumulativeHeroLevel, getMaxCumulativeLevelsByTH, hasSyncedHeroInfo, isDefaultOrGuestPlayer } from '../../domain/income/heroJourneyLevels.js';
+import { updateSyncedHeroHintLayout } from './heroJourneyDividersDisplay.js';
 
 let filterScrollPositions = {};
 let isAutoScrollingFlag = false;
@@ -341,6 +342,7 @@ export function initFilterRowResizeObserver() {
             updateFilterRowLayout();
             updateProgressBarContainerLayout();
             updateCollapsedNoteLayout();
+            updateSyncedHeroHintLayout();
         });
     });
 
@@ -536,6 +538,8 @@ const boundHeroJourneyResizeScopes = new WeakSet();
 export function initHeroJourneyResizeListener(scope = null) {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
 
+    initFilterRowResizeObserver();
+
     let heroJourneyResizeFrame = null;
     const onResize = () => {
         if (heroJourneyResizeFrame !== null) return;
@@ -543,6 +547,7 @@ export function initHeroJourneyResizeListener(scope = null) {
             updateCustomScrollbar();
             updateFilterRowLayout();
             updateClaimSwitchPillPosition();
+            updateSyncedHeroHintLayout();
             heroJourneyResizeFrame = null;
         });
     };
