@@ -183,6 +183,11 @@ dialog.modal,
             max-height: $modal-max-height;
         }
 
+        > .privacy-notice,
+        > .modal-info-text {
+            flex-shrink: 0;
+        }
+
         > .privacy-notice {
             padding-left: $spacing-xl;
             padding-right: $spacing-xl;

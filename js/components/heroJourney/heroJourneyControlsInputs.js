@@ -185,10 +185,11 @@ export function initHeroJourneyControls(hjState, renderUI, resetFiltersFn) {
     if (expandTableBtn) {
         expandTableBtn.addEventListener('click', () => {
             hjState.tableMaximized = !hjState.tableMaximized;
-            renderUI();
             if (hjState.tableMaximized) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+            renderUI();
+            if (!hjState.tableMaximized) {
                 const target = document.querySelector('.hero-journey-page__view-toggle-bar') || document.getElementById('hj-table-wrapper');
                 if (target) {
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });

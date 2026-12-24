@@ -3,6 +3,8 @@
 .hero-journey-page {
     &.has-expanded-table {
         height: 100vh;
+        height: 100dvh;
+        min-height: 0;
         max-height: 100dvh;
         overflow: hidden;
 
@@ -17,15 +19,20 @@
         .hero-journey-page__main {
             display: flex;
             flex-direction: column;
-            flex: 1;
+            flex: 1 1 0%;
             min-height: 0;
+            overflow: hidden;
             padding: $spacing-md 20px $spacing-lg;
             box-sizing: border-box;
             margin-bottom: 0;
 
             @media (max-width: $breakpoint-phone) {
-                padding: $spacing-sm $spacing-md $spacing-md;
+                padding: $spacing-sm $spacing-md calc(#{$spacing-md} + env(safe-area-inset-bottom, 0px));
             }
+        }
+
+        .hero-journey-page__error-banner {
+            flex-shrink: 0;
         }
 
         .hero-journey-page__view-toggle-bar {
@@ -37,7 +44,6 @@
             flex: 1 1 0%;
             min-height: 0;
             max-height: none;
-            height: 100%;
             margin-bottom: 0;
             display: flex;
             flex-direction: column;
@@ -47,7 +53,6 @@
             flex: 1 1 0%;
             min-height: 0;
             max-height: none;
-            height: 100%;
             overflow-y: auto;
         }
     }
@@ -145,6 +150,7 @@
         width: 100%;
         overflow-x: auto;
         overflow-y: auto;
+        overscroll-behavior: contain;
         flex: 1;
         min-height: 0;
         max-height: 100%;

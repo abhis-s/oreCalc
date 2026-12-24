@@ -885,6 +885,20 @@
             display: none !important;
         }
     }
+
+    &:not(.has-expanded-table) {
+        @media (max-width: $breakpoint-modal), (max-height: $modal-height-tall) {
+            .eq-details-modal-content .modal-body {
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+
+            .eq-details-table-wrapper {
+                flex: 1 0 260px;
+                min-height: 260px;
+            }
+        }
+    }
 }
 
 .eq-details-table-wrapper {
@@ -941,6 +955,7 @@
     min-height: 0;
     overflow-x: auto;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: $shape-corner-medium;
     border: 1px solid color-mix(in srgb, $border-primary 40%, transparent);
 }

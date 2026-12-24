@@ -1,14 +1,13 @@
 @use '../abstracts/mixins' as *;
 
 .hero-journey-page {
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     background-color: $bg-app;
     color: $text-primary;
 
     &__main {
-        flex: 1;
         @include app-layout-container;
     }
 

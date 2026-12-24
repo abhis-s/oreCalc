@@ -460,8 +460,7 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
-main,
-#main-content {
+:where(main, #main-content) {
     flex: 1 0 auto;
 
     &:focus,

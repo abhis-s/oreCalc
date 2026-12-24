@@ -701,7 +701,8 @@
     z-index: $z-index-popover;
     width: 90vw;
     max-width: min(300px, 90vw);
-    max-height: calc(100vh - 24px);
+    max-height: calc(100vh - #{$spacing-xl});
+    max-height: calc(100dvh - #{$spacing-xl});
     overflow-y: auto;
     background-color: $bg-surface-primary;
     border: 1px solid $border-primary;
