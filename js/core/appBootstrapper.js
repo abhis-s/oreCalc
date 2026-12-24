@@ -27,7 +27,6 @@ import { initializeChangelogModal } from '../components/changelog/changelogModal
 import { initializeCommitsModal } from '../components/changelog/commitsModal.js';
 import { initializeHeroCards } from '../components/equipment/heroCard.js';
 import { initializeStorageInputs } from '../components/equipment/storageInputs.js';
-import { initializeFab } from '../components/fab/fab.js';
 import { initializeClanWarInputs } from '../components/income/clanWarInputs.js';
 import { initializeCraftPassInputs } from '../components/income/craftPassInputs.js';
 import { initializeCwlInputs } from '../components/income/cwlInputs.js';
@@ -57,7 +56,7 @@ import { initShortcutsModalListener } from '../components/shortcuts/shortcutsMod
 import { initClipboardInputs } from '../components/common/clipboardInputController.js';
 import { handleSpotrightDeepLink } from '../components/spotright/spotrightNavigator.js';
 import { initializeGlobalHaptics } from '../services/hapticService.js';
-import { initializeCloudSaveButtons, registerCloudSaveDialogHandler } from '../services/cloudSaveService.js';
+import { initializeOnlineSyncListener, registerCloudSaveDialogHandler } from '../services/cloudSaveService.js';
 import { showAlert, showConfirm } from '../ui/noticeModal.js';
 import { initBanNoticeListener } from '../ui/banNoticeController.js';
 import { applyCardLayout, initCardLayoutManager, destroyCardLayoutManager, refreshLayout, repackCards } from '../ui/cardLayoutManager.js';
@@ -207,7 +206,6 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     initializeModalHistoryManager();
     initializePlayerDropdown();
     initializePlayerModal(lifecycleScope);
-    initializeFab();
     initializeAppSettings();
     initializeChangelogModal();
     initializeCommitsModal();
@@ -240,7 +238,7 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
 
     registerCloudSaveDialogHandler({ showAlert, showConfirm });
     initBanNoticeListener();
-    initializeCloudSaveButtons();
+    initializeOnlineSyncListener();
 
     validateAllInputs();
     validateAllSelects();

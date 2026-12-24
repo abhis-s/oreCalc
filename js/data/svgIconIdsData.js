@@ -20,7 +20,6 @@ export const SVG_ICON_IDS = Object.freeze(new Set([
     "chevron-up",
     "close",
     "cloud-check",
-    "cloud-error",
     "cloud-off",
     "commits",
     "compress",

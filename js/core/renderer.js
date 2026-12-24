@@ -2,7 +2,6 @@ import { renderHeroCards } from '../components/equipment/heroCardDisplay.js';
 import { renderRemainingTime } from '../components/equipment/remainingTimeDisplay.js';
 import { renderRequiredOres } from '../components/equipment/requiredOresDisplay.js';
 import { renderStorageInputs } from '../components/equipment/storageDisplay.js';
-import { renderFab } from '../components/fab/fab.js';
 import { renderHeroJourneyDisplay, updateHeroJourneyUpcomingBadges } from '../components/home/heroJourneyDisplay.js';
 import { setupHeroJourneyInputs } from '../components/home/heroJourneyInputs.js';
 import { renderHomeProfile } from '../components/home/homeProfileDisplay.js';
@@ -50,7 +49,6 @@ export function renderApp(state) {
     renderTabs(state.activeTab);
     renderNavigation(state.activeTab);
     renderPlayerDropdown();
-    renderFab(state.savedPlayerTags[0]);
 
     renderRequiredOres(state.derived.requiredOres);
     renderRemainingTime(state.derived.remainingTime);

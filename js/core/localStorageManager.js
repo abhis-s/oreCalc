@@ -23,16 +23,6 @@ import {
 import { consolidateLocalStorageKeys, sweepObsoleteStorageKeys } from './storageMigrations.js';
 import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from './playerStorageSanitizer.js';
 
-/**
- * Emits saving status event to decoupled UI listeners.
- * @param {'saving' | 'idle' | 'error'} status
- */
-function emitSavingStatus(status) {
-    if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
-        document.dispatchEvent(new CustomEvent('app:savingState', { detail: { status } }));
-    }
-}
-
 let saveTimeout;
 let isResettingState = false;
 
@@ -242,19 +232,14 @@ export function saveState(state, immediate = false) {
                 ? state.savedPlayerTags.map(normalizePlayerTag).filter(Boolean)
                 : ['DEFAULT0'];
             localStorage.setItem(getActivePlayerTagsKey(), JSON.stringify(tagsToSave.length > 0 ? tagsToSave : ['DEFAULT0']));
-
-            emitSavingStatus('idle');
-
         } catch (error) {
             console.error("Could not save partitioned state to localStorage", error);
-            emitSavingStatus('error');
         }
     };
 
     if (immediate) {
         performSave();
     } else {
-        emitSavingStatus('saving');
         saveTimeout = setTimeout(performSave, 1000);
     }
 }

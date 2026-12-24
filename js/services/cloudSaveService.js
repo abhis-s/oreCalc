@@ -94,16 +94,6 @@ export function registerCloudSaveDialogHandler(handler) {
 const showAlert = (message, titleKey, okBtnKey) => cloudDialogHandler.showAlert(message, titleKey, okBtnKey);
 const showConfirm = (message, titleKey, okBtnKey, cancelBtnKey) => cloudDialogHandler.showConfirm(message, titleKey, okBtnKey, cancelBtnKey);
 
-/**
- * Emits saving status event to decoupled UI listeners.
- * @param {'saving' | 'success' | 'error' | 'idle'} status
- */
-function emitSavingStatus(status) {
-    if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
-        document.dispatchEvent(new CustomEvent('app:savingState', { detail: { status } }));
-    }
-}
-
 let justSyncedFromQr = false;
 
 /**
@@ -664,12 +654,9 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
  * Pushes decoupled user preferences to cloud without serializing or pushing player data.
  * Respects strict invariant: non-signed in users with only DEFAULT0 never touch the network.
  *
- * @param {{ silent?: boolean }} [options={}]
  * @returns {Promise<boolean>}
  */
-export async function triggerPreferencesSave(options = {}) {
-    const { silent = true } = options;
-
+export async function triggerPreferencesSave() {
     if (typeof localStorage === 'undefined') return false;
 
     const isAuthed = isAuthenticated();
@@ -700,24 +687,20 @@ export async function triggerPreferencesSave(options = {}) {
             const resolvers = pendingPreferencesResolvers;
             pendingPreferencesResolvers = [];
             try {
-                if (!silent) emitSavingStatus('saving');
                 const preferences = stripDeviceLocalUiSettings(state.uiSettings);
 
                 await saveUserPreferences(currentUserId, preferences);
                 const prefUpdatedAt = Number(state.uiSettings?.updatedAt) || Date.now();
                 persistStoredAppSettings({ updatedAt: prefUpdatedAt });
-                if (!silent) emitSavingStatus('success');
                 resolvers.forEach(r => r(true));
             } catch (error) {
                 if (error?.message === 'apiErrors.invalidSystemClock') {
                     logger.warn('Preferences cloud save paused due to device clock skew:', error);
-                    if (!silent) emitSavingStatus('error');
                     await notifyInvalidSystemClock();
                     resolvers.forEach(r => r(false));
                     return;
                 }
                 logger.error('Failed to save decoupled user preferences:', error);
-                if (!silent) emitSavingStatus('error');
                 resolvers.forEach(r => r(false));
             }
         }, 500);
@@ -765,14 +748,12 @@ async function executeCloudSave(options = {}) {
 
     const currentUserId = getActiveUserId();
     if (currentUserId) {
-        if (!silent) emitSavingStatus('saving');
         try {
             saveState(state, true);
 
             const hasRealPlayer = state.savedPlayerTags.some(t => t && t !== 'DEFAULT0');
             if (!hasRealPlayer && !isAuthed) {
                 if (!silent) {
-                    emitSavingStatus('error');
                     await showAlert(translate('alerts.saveDefaultOnly'));
                 }
                 logger.log("Skipping cloud save: Only default or guest player tag exists.");
@@ -790,19 +771,16 @@ async function executeCloudSave(options = {}) {
                 await saveUserData(currentUserId, stateToSave);
             }
 
-            if (!silent) emitSavingStatus('success');
             return true;
         } catch (error) {
             if (error?.message === 'apiErrors.invalidSystemClock') {
                 logger.warn('Cloud save paused due to device clock skew:', error);
-                emitSavingStatus('error');
                 await notifyInvalidSystemClock();
                 return false;
             }
             logger.error('Failed to save data to cloud:', error);
             if (error.message === 'apiErrors.accountBanned') {
                 handleAccountBannedError(error);
-                if (!silent) emitSavingStatus('error');
                 return false;
             }
             if (error.message === 'apiErrors.deletedUser') {
@@ -840,14 +818,12 @@ async function executeCloudSave(options = {}) {
                 const sessionCheck = await validateAndRenewSession({ force: true });
                 if (sessionCheck.status === 'expired') {
                     if (!silent) {
-                        emitSavingStatus('error');
                         await showAlert(translate('auth.sessionExpired'));
                     }
                     return false;
                 }
             }
             if (!silent) {
-                emitSavingStatus('error');
                 await showAlert(translate('alerts.saveFailed', { error: translate(error.message) }));
             }
             return false;
@@ -907,44 +883,12 @@ export async function triggerCloudSave(options = {}) {
     return result;
 }
 
-const boundCloudSaveButtons = new WeakSet();
 let hasAttachedOnlineSaveListener = false;
 
 /**
- * Initializes floating action button and shortcut bindings for manual cloud sync.
+ * Registers the one-time listener that flushes pending offline edits to the cloud when connectivity returns.
  */
-export function initializeCloudSaveButtons() {
-    const floatingSaveBtn = document.getElementById('floating-save-btn');
-    const fabSaveDataPill = document.getElementById('fab-save-data-pill');
-
-    if (floatingSaveBtn && !boundCloudSaveButtons.has(floatingSaveBtn)) {
-        boundCloudSaveButtons.add(floatingSaveBtn);
-        floatingSaveBtn.addEventListener('click', () => {
-            saveState(state);
-            triggerCloudSave();
-        });
-    }
-    if (fabSaveDataPill && !boundCloudSaveButtons.has(fabSaveDataPill)) {
-        boundCloudSaveButtons.add(fabSaveDataPill);
-        fabSaveDataPill.addEventListener('click', async () => {
-            saveState(state);
-            const success = await triggerCloudSave();
-            if (success) {
-                setTimeout(() => {
-                    const main = document.getElementById('main-fab');
-                    const menu = document.querySelector('.fab-menu');
-                    const overlay = document.getElementById('overlay') || document.querySelector('.overlay');
-                    if (main && menu && overlay && main.classList.contains('is-active')) {
-                        main.classList.remove('is-active');
-                        menu.classList.remove('show');
-                        overlay.classList.remove('show');
-                        document.body.classList.remove('open-fab');
-                    }
-                }, 2000);
-            }
-        });
-    }
-
+export function initializeOnlineSyncListener() {
     if (!hasAttachedOnlineSaveListener) {
         hasAttachedOnlineSaveListener = true;
         let isOnlineSyncInFlight = false;

@@ -11,7 +11,6 @@ import { closeAllModals } from '../../utils/modalHistoryManager.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { showConfirm } from '../../ui/noticeModal.js';
-import { closeFabMenu } from '../fab/fab.js';
 import { openEquipmentDetailsModal } from '../equipment/equipmentDetailsModalInputs.js';
 import { getEquipLevel } from '../equipment/equipmentDetailsModalData.js';
 import { setAnimateNextRender } from '../planner/calendarDisplay.js';
@@ -144,23 +143,6 @@ function updatePositions() {
         }
     }
 
-    // Special case: if target is the fab container and the menu is visible,
-    // merge their bounding rects so the highlight box wraps the expanded menu.
-    if (target.classList.contains('fab-container')) {
-        const fabMenu = target.querySelector('.fab-menu.show');
-        if (fabMenu) {
-            const menuRect = fabMenu.getBoundingClientRect();
-            rect = {
-                top: Math.min(rect.top, menuRect.top),
-                left: Math.min(rect.left, menuRect.left),
-                right: Math.max(rect.right, menuRect.right),
-                bottom: Math.max(rect.bottom, menuRect.bottom),
-                width: Math.max(rect.right, menuRect.right) - Math.min(rect.left, menuRect.left),
-                height: Math.max(rect.bottom, menuRect.bottom) - Math.min(rect.top, menuRect.top)
-            };
-        }
-    }
-
     const padding = 6;
 
     highlightBox.style.top = `${rect.top - padding}px`;
@@ -263,25 +245,6 @@ async function executeStepEnter(step) {
     }
     if (step.id === 'profile-dropdown') {
         openDropdown();
-    } else if (step.id === 'action-sync') {
-        const isSmallScreen = window.innerWidth < 780;
-        if (isSmallScreen) {
-            const mainFab = document.getElementById('main-fab');
-            const fabMenu = document.querySelector('.fab-menu');
-            const overlay = document.getElementById('overlay');
-            if (mainFab && fabMenu) {
-                mainFab.classList.add('is-active');
-                fabMenu.classList.add('show');
-                overlay?.classList.add('show');
-                document.body.classList.add('open-fab');
-            }
-        } else {
-            const saveBtn = document.getElementById('floating-save-btn');
-            if (saveBtn) {
-                saveBtn.dataset.originalDisplay = saveBtn.style.display;
-                saveBtn.style.setProperty('display', 'block', 'important');
-            }
-        }
     } else if (step.id === 'eq-details-modal') {
         const playerLevel = getEquipLevel('fireHeart', 'Dragon Duke', 'dragonDuke');
         await openEquipmentDetailsModal('fireHeart', playerLevel);
@@ -301,13 +264,6 @@ async function executeStepLeave(step) {
     }
     if (step.id === 'profile-dropdown') {
         closeDropdown();
-    } else if (step.id === 'action-sync') {
-        closeFabMenu();
-        const saveBtn = document.getElementById('floating-save-btn');
-        if (saveBtn && saveBtn.dataset.originalDisplay !== undefined) {
-            saveBtn.style.display = saveBtn.dataset.originalDisplay;
-            delete saveBtn.dataset.originalDisplay;
-        }
     } else if (step.id === 'eq-details-modal') {
         const closeBtn = document.getElementById('close-equipment-details-modal-btn') || document.getElementById('close-eq-details-modal-btn');
         if (closeBtn) closeBtn.click();
@@ -528,14 +484,6 @@ function closeTour() {
     window.isTourRunning = false;
     window.isTourPending = false;
     document.body.classList.remove('tour-active');
-    document.body.classList.remove('open-fab');
-    closeFabMenu();
-
-    const saveBtn = document.getElementById('floating-save-btn');
-    if (saveBtn && saveBtn.dataset.originalDisplay !== undefined) {
-        saveBtn.style.display = saveBtn.dataset.originalDisplay;
-        delete saveBtn.dataset.originalDisplay;
-    }
 
     window.removeEventListener('resize', updatePositions);
     window.removeEventListener('scroll', updatePositions, { capture: true });

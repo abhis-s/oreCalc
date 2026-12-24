@@ -18,8 +18,7 @@
     transition: transform $duration-fast $ease-decelerate, opacity $duration-fast $ease-decelerate;
 
     .animated-btn-text,
-    .animated-btn-icon-wrapper,
-    .animated-btn-icon-disabled {
+    .animated-btn-icon-wrapper {
         pointer-events: none;
     }
 
@@ -30,8 +29,7 @@
         transition: transform $duration-fast $ease-decelerate;
     }
 
-    .animated-btn-icon-wrapper,
-    .animated-btn-icon-disabled {
+    .animated-btn-icon-wrapper {
         @extend %flex-center;
         height: 100%;
         left: 0;
@@ -53,10 +51,6 @@
         transition: transform $duration-fast $ease-decelerate, opacity $duration-fast $ease-decelerate;
     }
 
-    .animated-btn-icon-disabled {
-        opacity: 0;
-    }
-
     &:hover:not(:disabled) {
         .animated-btn-text {
             opacity: 0;
@@ -76,79 +70,15 @@
     &:disabled {
         cursor: not-allowed;
         opacity: 0.6;
-
-        &:has(.animated-btn-icon-disabled) {
-            .animated-btn-text {
-                display: none;
-            }
-
-            .animated-btn-icon-wrapper {
-                display: none;
-            }
-
-            .animated-btn-icon-disabled {
-                opacity: 1;
-            }
-        }
     }
 }
 
 .task-btn {
     position: relative;
     overflow: hidden;
-
-    &.saving,
-    &.error,
-    &.success {
-        cursor: not-allowed;
-
-        > *:not(.button-loader):not(.button-error-icon):not(.button-success-icon) {
-            opacity: 0 !important;
-            visibility: hidden !important;
-            transform: translateY(10px);
-            pointer-events: none;
-        }
-    }
-
-    &.saving {
-        .button-loader {
-            opacity: 1;
-            visibility: visible;
-
-            span {
-                animation-play-state: running;
-            }
-        }
-    }
-
-    &.error {
-        background-color: var(--btn-bg-red) !important;
-        color: var(--btn-color-red) !important;
-        border-color: var(--btn-border-red) !important;
-
-        .button-error-icon {
-            opacity: 1;
-            visibility: visible;
-            transform: translate(-50%, -50%) scale(1);
-        }
-    }
-
-    &.success {
-        background-color: var(--btn-bg-emerald) !important;
-        color: var(--btn-color-emerald) !important;
-        border-color: var(--btn-border-emerald) !important;
-
-        .button-success-icon {
-            opacity: 1;
-            visibility: visible;
-            transform: translate(-50%, -50%) scale(1);
-        }
-    }
 }
 
-.button-loader,
-.button-error-icon,
-.button-success-icon {
+.button-loader {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -157,9 +87,6 @@
     visibility: hidden;
     transition: opacity $duration-moderate $ease-smooth, transform $duration-moderate $ease-bounce;
     pointer-events: none;
-}
-
-.button-loader {
     display: flex;
     gap: $spacing-xs;
 
@@ -180,67 +107,8 @@
     animation-play-state: running;
 }
 
-.button-error-icon,
-.button-success-icon {
-    transform: translate(-50%, -50%) scale(0.5);
-
-    svg {
-        fill: currentColor;
-        width: 24px;
-        height: 24px;
-        display: block;
-    }
-}
-
 .btn-accent {
     @include btn-accent-style;
-}
-
-#floating-save-btn {
-    @extend .btn-accent;
-    bottom: 20px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    position: fixed;
-    right: 20px;
-    z-index: $z-index-fab;
-    isolation: isolate;
-
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate3d(0, 0, 0) scale(1);
-    transform-origin: bottom right;
-    will-change: transform, opacity;
-    transition: opacity $duration-moderate $ease-standard,
-                transform $duration-moderate $ease-standard;
-
-    body.is-keyboard-open & {
-        opacity: 0;
-        pointer-events: none;
-        transform: translate3d(0, $spacing-lg, 0) scale(0.9);
-    }
-
-    .save-button-tooltip {
-        background-color: $bg-surface-tertiary;
-        border-radius: $shape-corner-compact;
-        bottom: 125%;
-        color: $text-primary;
-        left: 50%;
-        opacity: 0;
-        padding: 5px 10px;
-        position: absolute;
-        text-align: center;
-        transition: opacity $duration-moderate $ease-smooth;
-        visibility: hidden;
-        pointer-events: none;
-        white-space: nowrap;
-        z-index: $z-index-base;
-        transform: translateX(-50%);
-    }
-
-    &:disabled:hover .save-button-tooltip {
-        opacity: 1;
-        visibility: visible;
-    }
 }
 
 #copy-user-id-btn {

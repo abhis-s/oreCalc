@@ -41,7 +41,6 @@ import { persistAppSettings } from './components/common/appSettingsManager.js';
 import { logger } from './utils/logger.js';
 import './utils/imageManager.js';
 import './utils/svgManager.js';
-import './ui/savingIndicator.js';
 
 import { cancelStartupReleaseModal, scheduleStartupReleaseModal } from './components/changelog/changelogModal.js';
 import { dom, initializeDOMElements } from './dom/domElements.js';

@@ -1,7 +1,6 @@
 {
     "actions": {
         "accept": "Accept",
-        "actionsMenu": "Actions Menu",
         "back": "Back",
         "cancel": "Cancel",
         "checkUpdates": "Check for Updates",
@@ -52,7 +51,6 @@
         "skipAnyway": "Skip Anyway",
         "submit": "Submit",
         "support": "Support",
-        "syncToCloud": "Sync to Cloud",
         "toggleTheme": "Toggle Theme",
         "translate": "Translate",
         "undo": "Undo",
@@ -81,7 +79,6 @@
         "importSuccess": "Data imported successfully! Reloading app...",
         "invalidUserId": "Invalid User ID format.",
         "noPlayerToRefresh": "No player tag selected to refresh.",
-        "refreshFailed": "Failed to refresh player data: <code>{error}</code>",
         "restoreBackupInvalid": "The selected file is not a valid ClashCalc or OreCalc backup.",
         "restoreBackupSuccess": "Backup restored successfully! Updating village data...",
         "sameUserId": "Cannot link to your own active User ID.",
@@ -681,7 +678,6 @@
         "apiToken": "In-Game API Token",
         "apiTokenHint": "Hint: You can find your API Token in game under Settings > More Settings > API Token.",
         "clanBadge": "Clan Badge",
-        "dataNotFound": "Player data not found. Please enter a valid tag or click Load.",
         "disclaimer": "By loading a player tag, you agree to our <a href=\"#\" id=\"add-player-terms-link\" class=\"theme-link\">Terms of Use</a> and acknowledge our <a href=\"#\" id=\"add-player-privacy-link\" class=\"theme-link\">Privacy Policy</a>. Player data is retrieved from the Clash of Clans API.",
         "guest": "Guest",
         "label": "Player",
@@ -714,7 +710,6 @@
         "offline": "Offline",
         "online": "Online",
         "processing": "Processing...",
-        "saving": "Saving...",
         "success": "Success",
         "synced": "Synced!",
         "unsupported": "(Unsupported on this device)",
@@ -1806,7 +1801,6 @@
             "eqDetailsModalTitle": "Interactive Details & Modifiers",
             "eqSettingsDesc": "Configure the layout of the Equipment tab.",
             "eqSettingsTitle": "Equipment Configuration Settings",
-            "fabDesc": "Access quick actions like refreshing your active profile data or manually syncing/saving your data to the cloud.",
             "finish": "Got it!",
             "heroJourneyDesc": "Track your progress through Hero Journey as you level up your heroes and unlock milestone rewards, including ore chests, equipment, and hero skins.",
             "heroJourneyTitle": "Hero Journey Track",
@@ -1820,8 +1814,6 @@
             "profileCardTitle": "Player Overview & Progress",
             "profileDesc": "Switch between different saved profiles, press the refresh button to update player data, or click '+ Add Player' to add more accounts.",
             "profileTitle": "Active Profile Selector",
-            "saveDesc": "Manually trigger cloud synchronization to back up your profiles and sync progress across devices.",
-            "saveTitle": "Cloud Sync & Save",
             "step": "Step {current} of {total}"
         }
     }

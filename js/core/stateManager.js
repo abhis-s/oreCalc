@@ -99,7 +99,7 @@ export function handleStateUpdate(updateFn, silent = false, options = {}) {
     }
 
     if (options.preferencesOnly) {
-        triggerPreferencesSave({ silent: true }).catch(() => {});
+        triggerPreferencesSave().catch(() => {});
         return;
     }
 

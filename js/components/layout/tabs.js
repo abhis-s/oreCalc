@@ -6,7 +6,6 @@ import { syncLastCommittedPathname } from '../../core/appShellNavigator.js';
 
 import { shouldPromptStoredOresReminder } from '../../domain/equipment/storageGoalDomain.js';
 import { consumeModalHistoryForNavigation } from '../../utils/modalHistoryManager.js';
-import { closeFabMenu } from '../fab/fab.js';
 import { setAnimateNextRender } from '../planner/calendar.js';
 import { openStoredOresModal } from '../planner/priorityListModal.js';
 import { renderTabs } from './tabDisplay.js';
@@ -222,8 +221,6 @@ export function initializeTabs() {
             const button = event.target.closest('[data-tab]');
             if (!button || button.classList?.contains?.('navigation-drawer__tab')) return;
             if (!validTabKeys.includes(button.dataset.tab)) return;
-
-            closeFabMenu();
 
             const tabId = `${button.dataset.tab}-tab`;
             if (tabId === state.activeTab) {

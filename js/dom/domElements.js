@@ -90,14 +90,13 @@ export function initializeDOMElements() {
         }
     }
 
-    const { drawer, tabs, fab } = getNavigationDOMElements();
+    const { drawer, tabs } = getNavigationDOMElements();
 
     Object.assign(dom, {
         preloader: document.getElementById('preloader'),
         overlay: document.getElementById('overlay'),
 
         controls: {
-            saveButton: document.getElementById('floating-save-btn'),
             resetDataButton: document.getElementById('reset-data-btn'),
         },
 
@@ -108,7 +107,6 @@ export function initializeDOMElements() {
 
         drawer: drawer,
         tabs: tabs,
-        fab: fab,
 
         player: getPlayerDOMElements(),
         equipment: getEquipmentDOMElements(),

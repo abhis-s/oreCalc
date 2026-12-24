@@ -48,28 +48,6 @@ export const tourSteps = [
         placement: 'bottom'
     },
     {
-        id: 'action-sync',
-        setId: 'v1.0',
-        order: '01.10',
-        target: () => {
-            const isSmallScreen = window.innerWidth < 780;
-            return isSmallScreen ? '.fab-container' : '#floating-save-btn';
-        },
-        tab: 'home',
-        titleKey: () => {
-            const isSmallScreen = window.innerWidth < 780;
-            return isSmallScreen ? 'actions.actionsMenu' : 'views.tour.saveTitle';
-        },
-        descKey: () => {
-            const isSmallScreen = window.innerWidth < 780;
-            return isSmallScreen ? 'views.tour.fabDesc' : 'views.tour.saveDesc';
-        },
-        placement: () => {
-            const isSmallScreen = window.innerWidth < 780;
-            return isSmallScreen ? 'top' : 'left';
-        }
-    },
-    {
         // Navigates to Equipment, then highlights the tab button
         id: 'nav-equipment',
         setId: 'v1.0',

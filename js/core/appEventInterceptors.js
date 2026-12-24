@@ -235,12 +235,6 @@ export function initializeGlobalInterceptors() {
                 }
                 return;
             }
-
-            const mainFab = document.getElementById('main-fab');
-            if (mainFab && mainFab.classList.contains('is-active')) {
-                mainFab.click();
-                mainFab.focus();
-            }
         }
     });
 

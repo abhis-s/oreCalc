@@ -140,10 +140,7 @@
 
 .tour-active-target {
     z-index: $z-index-tour-target !important;
-
-    &:not(.fab-container):not(#floating-save-btn):not(.floating-save-btn) {
-        position: relative;
-    }
+    position: relative;
 }
 
 .card-title.tour-active-target,

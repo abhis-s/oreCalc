@@ -22,22 +22,6 @@
         will-change: transform;
     }
 
-    .fab-container {
-        opacity: 1;
-        pointer-events: none;
-        transform: scale(1);
-        bottom: 90px;
-        right: 30px;
-    }
-
-    #floating-save-btn {
-        opacity: 0;
-        pointer-events: none;
-        transform: scale(0.5);
-        bottom: 90px;
-        right: 30px;
-    }
-
     #income-tab .income-cards-grid {
         grid-template-columns: 1fr;
     }

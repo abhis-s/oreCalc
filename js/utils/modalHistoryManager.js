@@ -280,9 +280,6 @@ export function closeModalAnimated(modalOrId, callback) {
             document.body?.classList?.remove('open-drawer');
             modal.style.transform = '';
         }
-        if (modal.id === 'fab-menu' || modal.classList.contains('fab-menu')) {
-            document.body?.classList?.remove('open-fab');
-        }
 
         if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
             const visibleModals = document.querySelectorAll('.modal.show, .dialog-overlay.show, dialog.modal[open], dialog.navigation-drawer[open]');
@@ -455,7 +452,7 @@ export function initializeModalHistoryManager() {
 
                     const target = /** @type {any} */ (mutation.target);
 
-                    // Target check: modals, dialog overlays, side drawer, FAB menu (excluding guided-setup-modal and notice-modal)
+                    // Target check: modals, dialog overlays, side drawer (excluding guided-setup-modal and notice-modal)
                     const isModal = ((target.classList.contains('modal') || target.tagName === 'DIALOG') && target.id !== 'guided-setup-modal' && target.id !== 'notice-modal') ||
                                     target.classList.contains('dialog-overlay') ||
                                     target.classList.contains('nav-drawer') ||
@@ -469,8 +466,6 @@ export function initializeModalHistoryManager() {
                                     target.id === 'app-settings-modal' ||
                                     target.id === 'star-bonus-multiplier-modal';
 
-                    const isBodyDrawerOrFab = target === document.body && (mutation.attributeName === 'class');
-
                     if (isModal && target.id !== 'guided-setup-modal' && target.id !== 'notice-modal') {
                         const isOpen = (target.classList.contains('show') ||
                                        target.classList.contains('open') ||
@@ -479,12 +474,6 @@ export function initializeModalHistoryManager() {
                                        !target.classList.contains('closing');
 
                         handleModalStateChange(target, isOpen);
-                    } else if (isBodyDrawerOrFab) {
-                        const fabMenu = document.getElementById('fab-menu');
-                        if (fabMenu) {
-                            const isFabOpen = document.body.classList.contains('open-fab');
-                            handleModalStateChange(fabMenu, isFabOpen);
-                        }
                     }
                 });
             });
@@ -500,7 +489,7 @@ export function initializeModalHistoryManager() {
     }
 
     if (typeof document.querySelectorAll === 'function') {
-        const initialTargets = document.querySelectorAll('dialog:not(#guided-setup-modal):not(#notice-modal), .modal:not(#guided-setup-modal):not(#notice-modal), .dialog-overlay, .nav-drawer, .navigation-drawer, #nav-drawer, #navigation-drawer, #fab-menu, #priority-list-modal, #equipment-details-modal, #changelog-modal, #commits-modal, #app-settings-modal, #star-bonus-multiplier-modal');
+        const initialTargets = document.querySelectorAll('dialog:not(#guided-setup-modal):not(#notice-modal), .modal:not(#guided-setup-modal):not(#notice-modal), .dialog-overlay, .nav-drawer, .navigation-drawer, #nav-drawer, #navigation-drawer, #priority-list-modal, #equipment-details-modal, #changelog-modal, #commits-modal, #app-settings-modal, #star-bonus-multiplier-modal');
         initialTargets.forEach(observeModalTarget);
     }
 }
@@ -685,7 +674,7 @@ function handleModalStateChange(element, isOpen, options = {}) {
 export function dismissModalsForNavigation(options = {}) {
     const { animateDrawer = false } = options;
     const hasOpenDialogs = typeof document !== 'undefined' && Boolean(
-        document.querySelector('.modal.show, dialog.modal[open], dialog.navigation-drawer[open], .navigation-drawer.open, #fab-menu.open')
+        document.querySelector('.modal.show, dialog.modal[open], dialog.navigation-drawer[open], .navigation-drawer.open')
     );
     const hadModal = modalStack.length > 0 || hasOpenDialogs;
     if (!hadModal) {
@@ -738,7 +727,7 @@ export function closeAllModals(options = {}) {
 
     suppressHistoryPop = true;
     try {
-        const candidateModals = document.querySelectorAll('dialog, .modal, .dialog-overlay, .nav-drawer, .navigation-drawer, #fab-menu');
+        const candidateModals = document.querySelectorAll('dialog, .modal, .dialog-overlay, .nav-drawer, .navigation-drawer');
         candidateModals.forEach(modal => {
             const isDrawer = isNavigationDrawerElement(modal);
             const isOpen = modal.classList.contains('show') ||
@@ -795,9 +784,6 @@ export function closeAllModals(options = {}) {
                         hamburger.setAttribute('aria-expanded', 'false');
                     }
                 }
-                if (modal.id === 'fab-menu' || modal.classList.contains('fab-menu')) {
-                    document.body.classList.remove('open-fab');
-                }
                 handleModalStateChange(modal, false);
             }
         });
@@ -816,7 +802,7 @@ export function closeAllModals(options = {}) {
                 overlay.style.opacity = '';
             }
         }
-        document.body.classList.remove('open-drawer', 'open-fab');
+        document.body.classList.remove('open-drawer');
     } finally {
         scheduleReleaseSuppressHistoryPop(shouldAnimateDrawer ? MOTION_DURATION_EXIT_MS + 100 : 100);
     }
