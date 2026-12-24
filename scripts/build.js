@@ -86,6 +86,45 @@ const projectRoot = process.cwd();
 const distDir = path.join(projectRoot, 'dist');
 const verbose = process.argv.includes('--verbose') || process.env.VERBOSE === 'true';
 
+// Project-owned files carrying a copyright year (third-party license texts are excluded).
+const COPYRIGHT_FILES = [
+    'LICENSE',
+    '404.html',
+    'partials/navigation-drawer.html',
+    'legal/licenses.html',
+    'legal/privacy-en.html',
+    'legal/privacy-de.html',
+    'legal/terms-en.html',
+    'legal/terms-de.html'
+];
+const COPYRIGHT_YEAR_REGEX = /(?:&copy;|\u00A9|\(c\))\s*(\d{4})(?:\s*[-\u2013]\s*(\d{4}))?/i;
+
+/**
+ * Warns for every project-owned copyright notice whose end year differs from the system year.
+ *
+ * @param {string} rootDir - Project root containing the copyright files.
+ * @param {number} [currentYear] - Year to compare against (defaults to the system year).
+ * @returns {string[]} The warning messages that were emitted.
+ */
+function checkCopyrightYears(rootDir, currentYear = new Date().getFullYear()) {
+    const warnings = [];
+    for (const relPath of COPYRIGHT_FILES) {
+        const filePath = path.join(rootDir, relPath);
+        if (!fs.existsSync(filePath)) continue;
+        const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+        lines.forEach((line, index) => {
+            const match = COPYRIGHT_YEAR_REGEX.exec(line);
+            if (!match) return;
+            const endYear = Number(match[2] || match[1]);
+            if (endYear !== currentYear) {
+                warnings.push(`${relPath}:${index + 1} copyright year ${endYear} does not match current year ${currentYear}.`);
+            }
+        });
+    }
+    warnings.forEach(message => console.warn(`[WARN] ${message}`));
+    return warnings;
+}
+
 /**
  * Recursively parses HTML content to locate and resolve custom include directives.
  * Replaces comments of format `<!-- include: partials/file.html -->` with actual contents.
@@ -392,6 +431,8 @@ async function build(options = {}) {
         }
         fs.mkdirSync(distDir, { recursive: true });
         console.log('[OK] dist directory cleaned.');
+
+        checkCopyrightYears(projectRoot);
 
         console.log('\n--- Copying and compiling files ---');
 
@@ -763,6 +804,7 @@ module.exports = {
     resolveAvailableParallelism,
     resolveBuildMetadata,
     filterUserFacingCommits,
+    checkCopyrightYears,
     syncPreloadAssetVersions,
     build
 };
