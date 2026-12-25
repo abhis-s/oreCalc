@@ -81,9 +81,8 @@ export function createSpotrightDialog() {
                     <span class="spotright-footer-shortcuts-label" data-i18n="views.shortcuts.title">${escapeHTML(translate('views.shortcuts.title'))}</span>
                     <kbd class="spotright-footer-kbd">?</kbd>
                 </button>
-                <div class="spotright-footer-brand" title="${escapeHTML(translate('views.spotright.betaTooltip'))}" data-i18n-title="views.spotright.betaTooltip">
+                <div class="spotright-footer-brand">
                     <span class="spotright-footer-brand-name">Spotright</span>
-                    <span class="spotright-footer-beta-chip" data-i18n="views.spotright.beta">${escapeHTML(translate('views.spotright.beta'))}</span>
                 </div>
             </div>
         </div>

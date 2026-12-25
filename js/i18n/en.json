@@ -1816,8 +1816,6 @@
         },
         "spotright": {
             "activeVillage": "Active",
-            "beta": "Beta",
-            "betaTooltip": "Spotright is currently in preview. Use the Feedback button to report suggestions.",
             "loadVillageTag": "Load Village #{tag}",
             "noResults": "No matching results found",
             "placeholder": "Search tools, equipment, heroes...",

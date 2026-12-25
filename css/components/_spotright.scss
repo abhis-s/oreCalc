@@ -868,22 +868,6 @@ mark.spotright-match-highlight {
     letter-spacing: 0.2px;
 }
 
-.spotright-footer-beta-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    font-weight: $font-weight-bold;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    line-height: 1.2;
-    padding: 1.5px 7px;
-    border-radius: $shape-corner-full;
-    background-color: color-mix(in srgb, $bg-surface-secondary 70%, transparent);
-    border: 1px solid color-mix(in srgb, $border-inverse 12%, transparent);
-    color: $text-muted;
-}
-
 .spotright-empty-state {
     display: flex;
     flex-direction: column;

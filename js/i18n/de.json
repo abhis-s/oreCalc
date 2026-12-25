@@ -1816,8 +1816,6 @@
         },
         "spotright": {
             "activeVillage": "Aktiv",
-            "beta": "Beta",
-            "betaTooltip": "Spotright befindet sich derzeit in der Vorschau. Verwende die Feedback-Schaltfläche, um Vorschläge zu melden.",
             "loadVillageTag": "Dorf #{tag} laden",
             "noResults": "Keine passenden Ergebnisse gefunden",
             "placeholder": "Tools, Ausrüstung, Helden durchsuchen...",
