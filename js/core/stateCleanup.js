@@ -1,4 +1,6 @@
 import { normalizeStarBonusMultiplier } from '../domain/income/starBonusIncome.js';
+import { findHeroEquipment } from '../domain/equipment/comingSoonEquipmentDomain.js';
+import { isEquipmentAtMaxLevel } from '../domain/equipment/equipmentProgressDomain.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { heroData } from '../data/heroData.js';
 import {
@@ -276,8 +278,42 @@ export function attachHeroStateAliases(heroes) {
 }
 
 /**
- * Normalizes and secures a heroes state slice by migrating legacy names to canonical keys
- * and attaching non-enumerable backward-compatibility accessors.
+ * Forces all maxed equipment entries in a heroes state slice to remain enabled (checked: true).
+ *
+ * @param {Record<string, any> | null | undefined} heroes - Heroes state slice to normalize in-place.
+ * @returns {boolean} True if any equipment checked state was corrected.
+ */
+export function enforceMaxEquipmentEnabled(heroes) {
+    if (!heroes || typeof heroes !== 'object') return false;
+    let modified = false;
+
+    for (const heroKey of Object.keys(heroes)) {
+        const heroEntry = heroes[heroKey];
+        if (!heroEntry?.equipment || typeof heroEntry.equipment !== 'object') continue;
+
+        const heroDef = heroData[heroKey] || Object.values(heroData).find(h => h.name === heroKey || h.key === heroKey);
+        if (!heroDef) continue;
+
+        for (const equipKey of Object.keys(heroEntry.equipment)) {
+            const equipState = heroEntry.equipment[equipKey];
+            if (!equipState || typeof equipState !== 'object') continue;
+
+            const equipMeta = findHeroEquipment(heroDef, equipKey, equipState);
+            if (!equipMeta) continue;
+
+            if (isEquipmentAtMaxLevel(equipMeta.type, equipState.level) && equipState.checked !== true) {
+                equipState.checked = true;
+                modified = true;
+            }
+        }
+    }
+
+    return modified;
+}
+
+/**
+ * Normalizes and secures a heroes state slice by migrating legacy names to canonical keys,
+ * attaching non-enumerable backward-compatibility accessors, and forcing maxed equipment enabled.
  *
  * @param {Record<string, any>} heroes - Heroes state slice.
  * @returns {Record<string, any>} The normalized heroes state slice.
@@ -286,6 +322,7 @@ export function normalizeHeroesState(heroes) {
     if (!heroes || typeof heroes !== 'object') return heroes;
     migrateHeroesToKeys(heroes);
     attachHeroStateAliases(heroes);
+    enforceMaxEquipmentEnabled(heroes);
     return heroes;
 }
 

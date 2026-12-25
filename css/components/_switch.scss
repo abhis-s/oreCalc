@@ -80,11 +80,11 @@ $theme-switch-icon-light: $palette-amber-600;
         }
     }
 
-    input:hover + .slider:before {
+    input:not(:disabled):hover + .slider:before {
         transform: scale(1.1);
     }
 
-    input:active + .slider:before {
+    input:not(:disabled):active + .slider:before {
         width: 32px;
     }
 
@@ -99,11 +99,11 @@ $theme-switch-icon-light: $palette-amber-600;
         }
     }
 
-    input:checked:hover + .slider:before {
+    input:checked:not(:disabled):hover + .slider:before {
         transform: translateX(20px) scale(1.1);
     }
 
-    input:checked:active + .slider:before {
+    input:checked:not(:disabled):active + .slider:before {
         transform: translateX(12px);
     }
 
@@ -129,7 +129,7 @@ $theme-switch-icon-light: $palette-amber-600;
             }
         }
 
-        input:active + .slider:before {
+        input:not(:disabled):active + .slider:before {
             width: 38px;
         }
 
@@ -139,11 +139,11 @@ $theme-switch-icon-light: $palette-amber-600;
             }
         }
 
-        input:checked:hover + .slider:before {
+        input:checked:not(:disabled):hover + .slider:before {
             transform: translateX(26px) scale(1.1);
         }
 
-        input:checked:active + .slider:before {
+        input:checked:not(:disabled):active + .slider:before {
             transform: translateX(14px);
         }
     }
@@ -213,7 +213,7 @@ $theme-switch-icon-light: $palette-amber-600;
             }
         }
 
-        input:checked:hover + .slider:before {
+        input:checked:not(:disabled):hover + .slider:before {
             transform: translateX(20px) scale(1.1);
         }
 

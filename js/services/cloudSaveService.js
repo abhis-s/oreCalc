@@ -10,7 +10,7 @@ import { escapeHTML } from '../utils/stringUtils.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { compareVersions, getRunningAppVersion } from '../utils/versionUtils.js';
 import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from '../core/playerStorageSanitizer.js';
-import { normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
+import { enforceMaxEquipmentEnabled, normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
 
 import { getApiBaseUrl, loadUserData, markUserMigrated, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
 import { clearAuthCredentialsOnly, isAuthenticated, purgeAccountDataOnLogout } from './authClientService.js';
@@ -161,6 +161,7 @@ export function buildSanitizedPlayerPayload(rawPlayer) {
             ? structuredClone(sanitizedPlayer.heroes)
             : safeJsonParse(JSON.stringify(sanitizedPlayer.heroes), {});
         migrateHeroesToKeys(sanitizedPlayer.heroes);
+        enforceMaxEquipmentEnabled(sanitizedPlayer.heroes);
     }
     if (sanitizedPlayer.playerProfile) {
         sanitizedPlayer.playerProfile = sanitizePlayerProfile(sanitizedPlayer.playerProfile);

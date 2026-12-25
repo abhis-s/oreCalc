@@ -5,6 +5,7 @@
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { getDefensesData } from '../../data/defenseTargetsData.js';
+import { EQUIPMENT_MAX_LEVELS } from '../../data/equipmentCommonData.js';
 import { equipmentDamageData } from '../../data/equipmentDamageData.js';
 import { getDefaultModifierKey } from '../../domain/equipment/modifierCalculator.js';
 import {
@@ -139,10 +140,12 @@ export function syncPlayerVillageData(playerData, options = {}) {
         for (const heroState of Object.values(playerData.heroes)) {
             if (heroState?.equipment && typeof heroState.equipment === 'object') {
                 for (const [equipName, eqState] of Object.entries(heroState.equipment)) {
-                    if (eqState && typeof eqState === 'object' && eqState.checked === false) continue;
                     const cleanName = normalizeEquipKey(equipName);
                     const lvl = Number(eqState?.level) || (typeof eqState === 'number' ? eqState : 0);
-                    if (equipmentDamageData[cleanName] && lvl > 0) {
+                    const eqData = equipmentDamageData[cleanName];
+                    const eqMaxLvl = eqData?.maxLevel || (eqData?.rarity ? EQUIPMENT_MAX_LEVELS[eqData.rarity] : Infinity);
+                    if (eqState && typeof eqState === 'object' && eqState.checked === false && lvl < eqMaxLvl) continue;
+                    if (eqData && lvl > 0) {
                         damageCalcState.offense.equipment[cleanName] = lvl;
                         ownedEquipKeys.add(cleanName);
                         if (Array.isArray(damageCalcState.simulator?.steps)) {

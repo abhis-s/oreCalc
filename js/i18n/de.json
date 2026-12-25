@@ -1570,6 +1570,7 @@
             "infinity": "Unendlich",
             "levelSelectModalHelp": "Lege Ziellevel für bis zu 3 Upgrade-Stufen fest. Die App schlägt automatisch Ziele in 3er-Schritten vor. Leere Felder deaktivieren eine Stufe.",
             "lockedEquipmentHiddenCount": "{count} gesperrte Ausrüstungen ausgeblendet",
+            "maxEquipmentAlwaysEnabled": "Maximierte Ausrüstung ist immer aktiviert.",
             "nameStep": "{equipmentName} (#{step})",
             "noMoreChips": "Alle Chips für diesen Monat wurden bereits im Kalender platziert.",
             "noPriorityItems": "Keine Prioritäten gesetzt. Klicke „Bearbeiten“ zum Hinzufügen.",

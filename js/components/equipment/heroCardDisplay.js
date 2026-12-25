@@ -183,10 +183,6 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             const label = equipLabel;
             const equipmentImage = equipItem.querySelector('.equipment-image');
 
-            if (equipmentImage) {
-                equipmentImage.classList.toggle('grayscale', equipState.checked === false);
-            }
-
             const isUnowned = isEquipmentServerUnowned(equipName, state);
             const isAutoLevel = shouldApplyHeroJourneyAutoLevel(heroName, equipName, state, trackResolution);
             const isCraftPassPreleveled = isEligibleForCraftPassPrelevel(equipKey, equipState?.type || equip.type, state) && Boolean(state.income?.craftPass?.craftPass);
@@ -243,7 +239,10 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
                 clearEquipmentTemporarilyVisible(heroName, equipName);
             }
 
-            if (equipmentImage) equipmentImage.classList.toggle('gold-glow', isMaxLevel);
+            if (equipmentImage) {
+                equipmentImage.classList.toggle('grayscale', !isMaxLevel && equipState.checked === false);
+                equipmentImage.classList.toggle('gold-glow', isMaxLevel);
+            }
 
             if (upgradeButton) {
                 upgradeButton.style.visibility = isMaxLevel ? 'hidden' : 'visible';

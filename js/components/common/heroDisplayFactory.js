@@ -43,11 +43,11 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
     container.dataset.equipName = equip.name;
     container.dataset.equipType = equip.type;
 
-    const isChecked = equipState?.checked ?? true;
     const currentLevel = equipState?.level ?? 1;
-    const grayscaleClass = !isChecked ? 'grayscale' : '';
     const maxLevel = getEquipmentMaxLevel(equip.type);
     const isMaxLevel = currentLevel >= maxLevel;
+    const isChecked = isMaxLevel ? true : (equipState?.checked !== false);
+    const grayscaleClass = !isChecked ? 'grayscale' : '';
 
     let isOverLeveled = false;
     if (plannerState) {
@@ -102,6 +102,12 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
         checkbox.id = `${idPrefixKebab}-${equipKeyKebab}-toggle`;
         checkbox.name = `${idPrefixKebab}-${equipKeyKebab}-toggle`;
         checkbox.checked = isChecked;
+        checkbox.disabled = isMaxLevel;
+        if (isMaxLevel) {
+            checkbox.setAttribute('disabled', '');
+            checkbox.setAttribute('aria-disabled', 'true');
+            switchLabel.title = translate('views.planner.maxEquipmentAlwaysEnabled');
+        }
         checkbox.setAttribute('aria-label', translate('views.planner.toggleEquipment', {
             name: equipDisplayName || equip.name
         }));

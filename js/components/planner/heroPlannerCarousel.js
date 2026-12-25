@@ -1,5 +1,7 @@
+import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { heroData } from '../../data/heroData.js';
 import { getActiveCustomComingSoon, getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { isEquipmentAtMaxLevel } from '../../domain/equipment/equipmentProgressDomain.js';
 import { translate } from '../../i18n/translator.js';
 
 import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
@@ -13,46 +15,78 @@ import { refreshLayout } from '../../ui/cardLayoutManager.js';
 /**
  * Updates the existing hero switches without destroying the DOM elements.
  */
-function updateExistingHeroSwitches(heroesState) {
+function updateExistingHeroSwitches(heroesState, plannerState) {
     const carouselContent = dom.planner?.heroCarouselContent;
     if (!carouselContent) return;
 
     const heroPages = carouselContent.querySelectorAll('.hero-page');
     heroPages.forEach(heroPage => {
-        const heroKey = heroPage.dataset.heroKey || toCamelCase(heroPage.dataset.heroName || '');
-        const heroName = heroPage.dataset.heroName || heroData[heroKey]?.name;
+        const pageEl = /** @type {HTMLElement} */ (heroPage);
+        const heroKey = pageEl.dataset.heroKey || toCamelCase(pageEl.dataset.heroName || '');
+        const heroName = pageEl.dataset.heroName || heroData[heroKey]?.name;
         const heroState = heroesState[heroName] || heroesState[heroKey] || { equipment: {} };
 
         const heroKeyKebab = toKebabCase(heroKey);
-        const heroToggle = heroPage.querySelector(`#planner-${heroKeyKebab}-toggle`);
+        const heroToggle = /** @type {HTMLInputElement | null} */ (pageEl.querySelector(`#planner-${heroKeyKebab}-toggle`));
         if (heroToggle) {
             heroToggle.checked = heroState.enabled !== false;
         }
 
-        const nameText = heroPage.querySelector('.hero-name-text');
+        const nameText = pageEl.querySelector('.hero-name-text');
         if (nameText) {
             nameText.textContent = translate(`entities.heroes.${heroKey}`);
         }
 
-        const equipmentItems = heroPage.querySelectorAll('.equipment-item-planner');
+        const equipmentItems = pageEl.querySelectorAll('.equipment-item-planner');
         equipmentItems.forEach(item => {
-            const equipKey = item.dataset.equipKey || toCamelCase(item.dataset.equipName || '');
-            const equipName = item.dataset.equipName;
+            const equipEl = /** @type {HTMLElement} */ (item);
+            const equipKey = equipEl.dataset.equipKey || toCamelCase(equipEl.dataset.equipName || '');
+            const equipName = equipEl.dataset.equipName;
             const equipState = heroState.equipment?.[equipName] || heroState.equipment?.[equipKey] || {};
-            const equipToggle = item.querySelector('input[type="checkbox"]');
+            const heroDef = heroData[heroKey] || Object.values(heroData).find(h => h.name === heroName || h.key === heroKey);
+            const equipDef = heroDef?.equipment?.find(e => e.key === equipKey || e.name === equipName);
+            const equipType = equipEl.dataset.equipType || equipDef?.type || 'common';
+            const currentLevel = Number(equipState.level) || 1;
+            const maxLevel = getEquipmentMaxLevel(equipType);
+            const isMaxLevel = isEquipmentAtMaxLevel(equipType, currentLevel);
+            const isChecked = isMaxLevel ? true : (equipState.checked !== false);
+            const customMaxLevel = plannerState?.customMaxLevel?.[equipType] ?? maxLevel;
+            const isOverLeveled = Boolean(plannerState && currentLevel >= customMaxLevel && !isMaxLevel);
+
+            const equipToggle = /** @type {HTMLInputElement | null} */ (equipEl.querySelector('input[type="checkbox"]'));
             if (equipToggle) {
-                equipToggle.checked = equipState.checked !== false;
+                equipToggle.checked = isChecked;
+                equipToggle.disabled = isMaxLevel;
+                if (isMaxLevel) {
+                    equipToggle.setAttribute('disabled', '');
+                    equipToggle.setAttribute('aria-disabled', 'true');
+                } else {
+                    equipToggle.removeAttribute('disabled');
+                    equipToggle.removeAttribute('aria-disabled');
+                }
             }
 
-            const equipImage = item.querySelector('.equipment-image');
+            const switchLabel = equipEl.querySelector('label.switch');
+            if (switchLabel) {
+                if (isMaxLevel) {
+                    switchLabel.setAttribute('title', translate('views.planner.maxEquipmentAlwaysEnabled'));
+                } else {
+                    switchLabel.removeAttribute('title');
+                }
+            }
+
+            const equipImage = equipEl.querySelector('.equipment-image');
             if (equipImage) {
-                equipImage.classList.toggle('grayscale', equipState.checked === false);
+                equipImage.classList.toggle('grayscale', !isChecked);
+                equipImage.classList.toggle('gold-glow', isMaxLevel);
+                equipImage.classList.toggle('over-leveled-glow', isOverLeveled);
             }
 
-            const equipLabel = item.querySelector('span');
+            const equipLabel = /** @type {HTMLElement | null} */ (equipEl.querySelector('.equipment-info > span'));
             if (equipLabel) {
                 equipLabel.textContent = getEquipmentDisplayName(equipKey);
                 equipLabel.dataset.i18n = getEquipmentNameI18nKey(equipKey);
+                equipLabel.classList.toggle('over-leveled-glow', isOverLeveled);
             }
         });
     });
@@ -74,7 +108,7 @@ export function initializeHeroPlannerCarousel(heroesState, plannerState) {
     // If carousel is already populated with matching custom equipment, just update switch states
     // to preserve animations and prevent re-rendering "snap"
     if (carouselContent.children.length > 0 && carouselContent.dataset.comingSoonSig === comingSoonSig) {
-        updateExistingHeroSwitches(heroesState);
+        updateExistingHeroSwitches(heroesState, plannerState);
         return;
     }
 

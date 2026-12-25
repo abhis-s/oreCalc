@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { enforceMaxEquipmentEnabled } from './stateCleanup.js';
 import { handleStateUpdate, switchActivePlayer } from './stateManager.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { applyThemeSettings } from './themeManager.js';
@@ -94,7 +95,10 @@ export function initMainAppCrossTabSync() {
                     if (activeTag && state.allPlayersData?.[activeTag]) {
                         const playerData = state.allPlayersData[activeTag];
                         handleStateUpdate(() => {
-                            if (playerData.heroes) state.heroes = playerData.heroes;
+                            if (playerData.heroes) {
+                                enforceMaxEquipmentEnabled(playerData.heroes);
+                                state.heroes = playerData.heroes;
+                            }
                             if (playerData.storedOres) state.storedOres = playerData.storedOres;
                             if (playerData.income) state.income = playerData.income;
                             if (playerData.planner) state.planner = playerData.planner;
@@ -211,7 +215,10 @@ export function initMainAppCrossTabSync() {
                     hasPendingActivePlayerSync = true;
                 } else {
                     handleStateUpdate(() => {
-                        if (playerData.heroes) state.heroes = playerData.heroes;
+                        if (playerData.heroes) {
+                            enforceMaxEquipmentEnabled(playerData.heroes);
+                            state.heroes = playerData.heroes;
+                        }
                         if (playerData.storedOres) state.storedOres = playerData.storedOres;
                         if (playerData.income) state.income = playerData.income;
                         if (playerData.planner) state.planner = playerData.planner;

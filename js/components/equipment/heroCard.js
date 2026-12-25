@@ -1,3 +1,4 @@
+import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { heroData } from '../../data/heroData.js';
 import { translate } from '../../i18n/translator.js';
 
@@ -176,61 +177,77 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
     refreshLayout('equipment-left');
 
     container.querySelectorAll('input[type="number"]').forEach(input => {
-        addValidation(input, { inputName: translate('validation.level') });
+        const numberInput = /** @type {HTMLInputElement} */ (input);
+        addValidation(numberInput, { inputName: translate('validation.level') });
 
-        const customButtons = [
-            {
-                hotkey: 'd',
-                label: () => {
-                    const heroCard = /** @type {HTMLElement | null} */ (input.closest('.hero-card'));
-                    const heroLookup = heroCard?.dataset.heroKey || heroCard?.dataset.heroName;
-                    const equipItem = /** @type {HTMLElement | null} */ (input.closest('.equipment-item'));
-                    const equipLookup = equipItem?.dataset.equipKey || equipItem?.dataset.equipName;
-                    const isChecked = (heroLookup && equipLookup) ? (state.heroes[heroLookup]?.equipment?.[equipLookup]?.checked !== false) : true;
-                    return isChecked ? translate('actions.disable') : translate('actions.enable');
-                },
-                clickToFill: false,
-                className: () => {
-                    const heroCard = /** @type {HTMLElement | null} */ (input.closest('.hero-card'));
-                    const heroLookup = heroCard?.dataset.heroKey || heroCard?.dataset.heroName;
-                    const equipItem = /** @type {HTMLElement | null} */ (input.closest('.equipment-item'));
-                    const equipLookup = equipItem?.dataset.equipKey || equipItem?.dataset.equipName;
-                    const isChecked = (heroLookup && equipLookup) ? (state.heroes[heroLookup]?.equipment?.[equipLookup]?.checked !== false) : true;
-                    return isChecked ? 'popover-btn-disable' : 'popover-btn-enable';
-                },
-                action: (inputElement) => {
-                    const heroCard = /** @type {HTMLElement | null} */ (inputElement.closest('.hero-card'));
-                    const heroLookup = heroCard?.dataset.heroKey || heroCard?.dataset.heroName;
-                    const equipItem = /** @type {HTMLElement | null} */ (inputElement.closest('.equipment-item'));
-                    const equipLookup = equipItem?.dataset.equipKey || equipItem?.dataset.equipName;
-                    if (!heroLookup || !equipLookup) return;
+        const resolveEquipInputContext = (inputElement) => {
+            const heroCard = /** @type {HTMLElement | null} */ (inputElement.closest('.hero-card'));
+            const heroLookup = heroCard?.dataset.heroKey || heroCard?.dataset.heroName;
+            const equipItem = /** @type {HTMLElement | null} */ (inputElement.closest('.equipment-item'));
+            const equipLookup = equipItem?.dataset.equipKey || equipItem?.dataset.equipName;
+            const equipType = equipItem?.dataset.equipType;
+            const maxLevel = equipType ? getEquipmentMaxLevel(equipType) : (Number(inputElement.max) || 18);
+            const equipState = (heroLookup && equipLookup) ? state.heroes[heroLookup]?.equipment?.[equipLookup] : null;
+            const stateLevel = Number(equipState?.level) || 1;
+            const inputLevel = parseInt(inputElement.value, 10);
+            const isMaxed = stateLevel >= maxLevel || (Number.isFinite(inputLevel) && inputLevel >= maxLevel);
+            return { heroLookup, equipLookup, equipState, maxLevel, isMaxed };
+        };
 
-                    handleStateUpdate(() => {
-                        if (!state.heroes[heroLookup]) state.heroes[heroLookup] = { equipment: {} };
-                        if (!state.heroes[heroLookup].equipment[equipLookup]) state.heroes[heroLookup].equipment[equipLookup] = {};
+        const getCustomButtons = () => {
+            const ctx = resolveEquipInputContext(numberInput);
+            if (ctx.isMaxed) return [];
 
-                        const currentlyChecked = state.heroes[heroLookup].equipment[equipLookup].checked !== false;
-                        state.heroes[heroLookup].equipment[equipLookup].checked = !currentlyChecked;
-                    });
+            return [
+                {
+                    hotkey: 'd',
+                    label: () => {
+                        const inner = resolveEquipInputContext(numberInput);
+                        const isChecked = inner.equipState ? (inner.equipState.checked !== false) : true;
+                        return isChecked ? translate('actions.disable') : translate('actions.enable');
+                    },
+                    clickToFill: false,
+                    className: () => {
+                        const inner = resolveEquipInputContext(numberInput);
+                        const isChecked = inner.equipState ? (inner.equipState.checked !== false) : true;
+                        return isChecked ? 'popover-btn-disable' : 'popover-btn-enable';
+                    },
+                    action: (inputElement) => {
+                        const inner = resolveEquipInputContext(inputElement);
+                        if (!inner.heroLookup || !inner.equipLookup) return;
+
+                        handleStateUpdate(() => {
+                            if (!state.heroes[inner.heroLookup]) state.heroes[inner.heroLookup] = { equipment: {} };
+                            if (!state.heroes[inner.heroLookup].equipment[inner.equipLookup]) state.heroes[inner.heroLookup].equipment[inner.equipLookup] = {};
+
+                            if (inner.isMaxed) {
+                                state.heroes[inner.heroLookup].equipment[inner.equipLookup].checked = true;
+                                return;
+                            }
+
+                            const currentlyChecked = state.heroes[inner.heroLookup].equipment[inner.equipLookup].checked !== false;
+                            state.heroes[inner.heroLookup].equipment[inner.equipLookup].checked = !currentlyChecked;
+                        });
+                    }
                 }
-            }
-        ];
+            ];
+        };
 
-        registerInputPopover(input, {
+        registerInputPopover(numberInput, {
             title: () => translate('validation.level'),
             showRange: true,
             showRecommended: () => {
-                const equipItem = /** @type {HTMLElement | null} */ (input.closest('.equipment-item'));
+                const equipItem = /** @type {HTMLElement | null} */ (numberInput.closest('.equipment-item'));
                 const equipName = equipItem?.dataset.equipName;
                 return Boolean(equipName && state.playerProfile?.ownedEquipment?.[equipName] !== undefined);
             },
             recommendedLabel: () => translate('actions.reset'),
             recommended: () => {
-                const equipItem = /** @type {HTMLElement | null} */ (input.closest('.equipment-item'));
+                const equipItem = /** @type {HTMLElement | null} */ (numberInput.closest('.equipment-item'));
                 const equipName = equipItem?.dataset.equipName;
                 return equipName ? state.playerProfile?.ownedEquipment?.[equipName] : undefined;
             },
-            customButtons: customButtons,
+            customButtons: getCustomButtons,
             clickToFill: {
                 min: false,
                 max: false,
@@ -371,6 +388,9 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
                         if (!state.heroes[heroLookup]) state.heroes[heroLookup] = { equipment: {} };
                         if (!state.heroes[heroLookup].equipment[equipLookup]) state.heroes[heroLookup].equipment[equipLookup] = {};
                         state.heroes[heroLookup].equipment[equipLookup].level = nextLevel;
+                        if (nextLevel >= maxLevel) {
+                            state.heroes[heroLookup].equipment[equipLookup].checked = true;
+                        }
                         cleanupUpgradePlan(state.heroes[heroLookup].equipment[equipLookup]);
                         reindexGlobalPriority();
                     });
@@ -435,8 +455,9 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
         const equipName = equipItem ? equipItem.dataset.equipName : null;
         if (!heroLookup || !equipLookup) return;
 
+        const equipType = equipItem?.dataset.equipType;
         const parsedMax = parseInt(input.max, 10);
-        const maxLevel = Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 18;
+        const maxLevel = equipType ? getEquipmentMaxLevel(equipType) : (Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 18);
         let value = parseInt(input.value, 10);
         if (isNaN(value)) value = 1;
         value = Math.max(1, Math.min(value, maxLevel));
@@ -446,6 +467,9 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
             if (!state.heroes[heroLookup].equipment[equipLookup]) state.heroes[heroLookup].equipment[equipLookup] = {};
 
             state.heroes[heroLookup].equipment[equipLookup].level = value;
+            if (value >= maxLevel) {
+                state.heroes[heroLookup].equipment[equipLookup].checked = true;
+            }
             cleanupUpgradePlan(state.heroes[heroLookup].equipment[equipLookup]);
             reindexGlobalPriority();
         });

@@ -11,7 +11,7 @@ import { translate } from '../i18n/translator.js';
 import { getPlayerStorageKey } from './storageKeys.js';
 import { getSavedProfiles } from './playerStorage.js';
 import { sanitizeImageUrl } from './playerStorageSanitizer.js';
-import { calculateEquipmentProgress } from '../domain/equipment/equipmentProgressDomain.js';
+import { calculateEquipmentProgress, isEquipmentAtMaxLevel } from '../domain/equipment/equipmentProgressDomain.js';
 import { getCumulativeHeroLevel, getHeroMaxLevelForTH, getMaxCumulativeHeroLevel } from '../domain/income/heroJourneyLevels.js';
 import { heroJourneyNodes } from '../data/heroJourneyData.js';
 import { leagueTiers } from '../data/leagueTiers.js';
@@ -120,7 +120,7 @@ export function resolvePlayerSummaryStats(cleanTag = '', explicitProfile = null)
                         if (heroState?.equipment) {
                             for (const eq of hero.equipment) {
                                 const eqState = heroState.equipment[eq.key] || heroState.equipment[eq.name];
-                                if (eqState && eqState.checked !== false) {
+                                if (eqState && (eqState.checked !== false || isEquipmentAtMaxLevel(eq.type, eqState.level))) {
                                     const lvl = eqState.level || 1;
                                     ownedEquipment[eq.key] = lvl;
                                     ownedEquipment[eq.name] = lvl;

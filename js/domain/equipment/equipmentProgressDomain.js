@@ -7,6 +7,19 @@ import { getEquipmentMaxLevel, getEquipmentUpgradeCost } from '../../data/equipm
 import { heroData } from '../../data/heroData.js';
 
 /**
+ * Checks whether an equipment entry has reached its rarity's maximum level.
+ *
+ * @param {string | null | undefined} rarity - Equipment rarity ('common', 'epic', 'legendary').
+ * @param {number | string | null | undefined} level - Current equipment level.
+ * @returns {boolean} True when level has reached or exceeded the rarity max level.
+ */
+export function isEquipmentAtMaxLevel(rarity, level) {
+    if (!rarity) return false;
+    const maxLevel = getEquipmentMaxLevel(rarity);
+    return (Number(level) || 1) >= maxLevel;
+}
+
+/**
  * Rounds an ore investment percentage while reserving 100% strictly for completed totals.
  *
  * @param {number} spent - Amount spent so far.

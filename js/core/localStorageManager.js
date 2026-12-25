@@ -1,5 +1,5 @@
 import { getDefaultPlayerState as initializeDefaultPlayerState, state } from './state.js';
-import { cleanupOrphanedPlayerPartitions, migrateHeroesToKeys } from './stateCleanup.js';
+import { cleanupOrphanedPlayerPartitions, enforceMaxEquipmentEnabled, migrateHeroesToKeys } from './stateCleanup.js';
 import { extractDeviceLocalUiSettings, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { getRunningAppVersion, stripVersionBuildMetadata } from '../utils/versionUtils.js';
@@ -156,6 +156,7 @@ export function saveState(state, immediate = false) {
 
                 if (playerData.heroes) {
                     migrateHeroesToKeys(playerData.heroes);
+                    enforceMaxEquipmentEnabled(playerData.heroes);
                 }
 
                 state.allPlayersData[cleanPlayerTag] = playerData;
@@ -195,6 +196,7 @@ export function saveState(state, immediate = false) {
                     if (otherData && typeof otherData === 'object') {
                         if (otherData.heroes) {
                             migrateHeroesToKeys(otherData.heroes);
+                            enforceMaxEquipmentEnabled(otherData.heroes);
                         }
                         const otherKey = getPlayerStorageKey(cleanOther, targetPrefix);
                         if (immediate || localStorage.getItem(otherKey) === null) {
@@ -396,6 +398,9 @@ export function loadState() {
                 }
                 if (playerObj.playerProfile) {
                     playerObj.playerProfile = sanitizePlayerProfile(playerObj.playerProfile);
+                }
+                if (playerObj.heroes) {
+                    enforceMaxEquipmentEnabled(playerObj.heroes);
                 }
                 if (playerObj.planner?.calendar?.dates) {
                     playerObj.planner.calendar.dates = stripAutoPlacedCalendarChips(playerObj.planner.calendar.dates);

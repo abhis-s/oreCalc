@@ -1,3 +1,6 @@
+import { heroData } from '../../data/heroData.js';
+import { findHeroEquipment } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { isEquipmentAtMaxLevel } from '../../domain/equipment/equipmentProgressDomain.js';
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
@@ -79,14 +82,38 @@ function initializeCarouselEventListeners() {
                     state.heroes[heroName].enabled = /** @type {HTMLInputElement} */ (target).checked;
                 });
             } else if (target.matches('.equipment-item-planner input[type="checkbox"]')) {
-                const heroName = target.closest('.hero-page')?.dataset.heroName;
-                const equipEl = target.closest('.equipment-item-planner');
-                const equipName = equipEl?.dataset.equipKey || equipEl?.dataset.equipName;
-                if (!heroName || !equipName) return;
+                const checkbox = /** @type {HTMLInputElement} */ (target);
+                const heroPage = /** @type {HTMLElement | null} */ (target.closest('.hero-page'));
+                const heroLookup = heroPage?.dataset.heroKey || heroPage?.dataset.heroName;
+                const heroName = heroPage?.dataset.heroName;
+                const equipEl = /** @type {HTMLElement | null} */ (target.closest('.equipment-item-planner'));
+                const equipLookup = equipEl?.dataset.equipKey || equipEl?.dataset.equipName;
+                if (!heroLookup || !equipLookup) return;
+
+                const heroEntry = state.heroes[heroLookup] || (heroName ? state.heroes[heroName] : null);
+                const equipState = heroEntry?.equipment?.[equipLookup] || (equipEl?.dataset.equipName ? heroEntry?.equipment?.[equipEl.dataset.equipName] : null);
+                const heroDef = heroData[heroLookup] || (heroName ? Object.values(heroData).find(h => h.name === heroName || h.key === heroLookup) : null);
+                const equipMeta = heroDef ? findHeroEquipment(heroDef, equipLookup, equipState) : null;
+                const equipType = equipEl?.dataset.equipType || equipMeta?.type;
+                const currentLevel = Number(equipState?.level) || 1;
+
+                if (isEquipmentAtMaxLevel(equipType, currentLevel)) {
+                    checkbox.checked = true;
+                    checkbox.disabled = true;
+                    checkbox.setAttribute('disabled', '');
+                    checkbox.setAttribute('aria-disabled', 'true');
+                    if (equipState && equipState.checked !== true) {
+                        handleStateUpdate(() => {
+                            equipState.checked = true;
+                        });
+                    }
+                    return;
+                }
+
                 handleStateUpdate(() => {
-                    if (!state.heroes[heroName]) state.heroes[heroName] = { equipment: {} };
-                    if (!state.heroes[heroName].equipment[equipName]) state.heroes[heroName].equipment[equipName] = {};
-                    state.heroes[heroName].equipment[equipName].checked = /** @type {HTMLInputElement} */ (target).checked;
+                    if (!state.heroes[heroLookup]) state.heroes[heroLookup] = { equipment: {} };
+                    if (!state.heroes[heroLookup].equipment[equipLookup]) state.heroes[heroLookup].equipment[equipLookup] = {};
+                    state.heroes[heroLookup].equipment[equipLookup].checked = checkbox.checked;
                 });
             }
         });

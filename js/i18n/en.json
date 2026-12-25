@@ -1570,6 +1570,7 @@
             "infinity": "Infinity",
             "levelSelectModalHelp": "Set target levels for up to 3 upgrade steps. The app automatically suggests targets in multiples of 3. Clear inputs to disable steps.",
             "lockedEquipmentHiddenCount": "{count} locked equipment hidden",
+            "maxEquipmentAlwaysEnabled": "Maxed equipment is always enabled.",
             "nameStep": "{equipmentName} (#{step})",
             "noMoreChips": "All chips for this month have already been placed on the calendar.",
             "noPriorityItems": "No priority items set. Click \"Edit\" to add some.",

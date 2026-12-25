@@ -1,4 +1,5 @@
 import { heroData } from '../data/heroData.js';
+import { getEquipmentMaxLevel } from '../data/equipmentCommonData.js';
 import { CRAFT_PASS_PRELEVEL } from '../data/incomeSources/craftPass.js';
 import { resolveBestMatchShopOfferSet } from '../data/incomeSources/shopOffers.js';
 import { getWarOreValue } from '../data/incomeSources/warOres.js';
@@ -18,7 +19,7 @@ import { loadPlayerData, updateAllPlayersData, updateSavedPlayerTags } from '../
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { sanitizePlayerProfile } from '../core/playerStorageSanitizer.js';
 import { getDefaultPlayerState, state } from '../core/state.js';
-import { attachHeroStateAliases } from '../core/stateCleanup.js';
+import { attachHeroStateAliases, enforceMaxEquipmentEnabled } from '../core/stateCleanup.js';
 import { handleStateUpdate } from '../core/stateManager.js';
 import { normalizeSliceTimestamps } from '../core/stateSliceSync.js';
 
@@ -316,7 +317,7 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
             if (serverEquip) {
                 equipState.level = serverEquip.level;
 
-                if (isInitialLoadForBase || !wasEquipPreviouslySynced) {
+                if (Number(equipState.level) >= getEquipmentMaxLevel(equip.type) || isInitialLoadForBase || !wasEquipPreviouslySynced) {
                     equipState.checked = true;
                 } else {
                     equipState.checked = basePlayerState.heroes?.[heroKey]?.equipment?.[equipKey]?.checked
@@ -346,6 +347,7 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
     }
 
     attachHeroStateAliases(newPlayerState.heroes);
+    enforceMaxEquipmentEnabled(newPlayerState.heroes);
 
     const selected = newPlayerState.income.shopOffers?.selectedSet;
     if (selected !== 0 && selected !== '0' && selected !== 'custom' && playerData.townHallLevel) {

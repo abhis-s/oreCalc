@@ -2,6 +2,7 @@ import { MAX_SAVED_PLAYERS, STORAGE_KEY_MAP } from './constants.js';
 import { getResettingState, saveState } from './localStorageManager.js';
 import { normalizePlayerTag, getPlayerStorageKey, getStorageItem } from './storageKeys.js';
 import { getDefaultPlayerState, state } from './state.js';
+import { enforceMaxEquipmentEnabled } from './stateCleanup.js';
 import { getRunningAppVersion } from '../utils/versionUtils.js';
 import { snapshotActivePlayerSlices, stampModifiedPlayerSlices } from './stateSliceSync.js';
 import { getApiBaseUrl } from '../services/apiService.js';
@@ -177,6 +178,7 @@ export function switchActivePlayer(newTag, options = {}) {
         let defaultState = null;
         const ensureDefaultPlayer = () => (defaultState || (defaultState = getDefaultPlayerState()));
         if (!newPlayerData.heroes) newPlayerData.heroes = ensureDefaultPlayer().heroes;
+        enforceMaxEquipmentEnabled(newPlayerData.heroes);
         if (!newPlayerData.storedOres) newPlayerData.storedOres = ensureDefaultPlayer().storedOres;
         if (!newPlayerData.income) newPlayerData.income = ensureDefaultPlayer().income;
         if (!newPlayerData.planner) newPlayerData.planner = ensureDefaultPlayer().planner;

@@ -154,7 +154,7 @@ export function isTrackedEquipmentMaxed(heroesState, plannerState) {
 
         for (const equipName in hero.equipment) {
             const equip = hero.equipment[equipName];
-            if (!equip || equip.checked === false) continue;
+            if (!equip) continue;
 
             const eqObj = heroObj.equipment.find(e => e.name === equipName || e.key === equipName);
             if (!eqObj) {
@@ -162,9 +162,12 @@ export function isTrackedEquipmentMaxed(heroesState, plannerState) {
                 continue;
             }
 
-            checkedCount++;
             const maxLevel = plannerState?.customMaxLevel?.[eqObj.type] || getEquipmentMaxLevel(eqObj.type);
             const currentLevel = equip.level || 1;
+            const isAtTrueMax = currentLevel >= getEquipmentMaxLevel(eqObj.type);
+            if (equip.checked === false && !isAtTrueMax) continue;
+
+            checkedCount++;
             if (currentLevel < maxLevel) {
                 levelsRemaining += (maxLevel - currentLevel);
             }

@@ -16,6 +16,7 @@ import { toMinorUnits } from '../utils/incomeUtils.js';
 import {
     attachHeroStateAliases,
     cleanupRemovedStarBonusState,
+    enforceMaxEquipmentEnabled,
     migrateComingSoonEquipment,
     migrateHeroesToKeys,
     normalizeHeroesState
@@ -489,6 +490,7 @@ function ensureStateDefaults(s) {
                         }
                     }
                 }
+                enforceMaxEquipmentEnabled(ps.heroes);
             }
 
             if (!ps.storedOres) {
