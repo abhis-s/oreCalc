@@ -15,7 +15,7 @@ import {
 import { getSupercellEventsForYear } from '../domain/income/supercellEventsSchedule.js';
 
 /**
- * Computes the cumulative accumulated ore amounts from tomorrow up to a specified target date.
+ * Computes the cumulative accumulated ore amounts from today up to a specified target date.
  * @param {Date} targetDate - Target destination Date object in UTC.
  * @param {{shiny?: number|string, glowy?: number|string, starry?: number|string}|any} initialOres - Starting base stored ore quantities.
  * @returns {{shiny: number, glowy: number, starry: number}} Calculated cumulative ore amounts.
@@ -30,7 +30,6 @@ export function calculateCumulativeOres(targetDate, initialOres) {
     const todayUTC = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 
     let currentDate = new Date(todayUTC);
-    currentDate.setUTCDate(currentDate.getUTCDate() + 1); // Start calculations from the next day
     /** @type {Map<number, Array<{ middleMs: number, rewards: { shiny: number, glowy: number, starry: number } }>>} */
     const supercellEventsByYear = new Map();
     const getYearSupercellEventEntries = (year) => {

@@ -1,6 +1,7 @@
 import { CANONICAL_CHIP_PRIORITY_ORDER, getSourceById, incomeData } from '../data/incomeSourceRegistry.js';
 import { translate } from '../i18n/translator.js';
 
+import { ORE_TYPES } from '../core/constants.js';
 import { state } from '../core/state.js';
 
 import { isStarBonusMultiplierType } from '../domain/income/starBonusIncome.js';
@@ -9,6 +10,112 @@ import { attachChipPointerListeners } from './chipPointerManager.js';
 import { formatDate, getScheduleDates } from './dateUtils.js';
 import { formatNumber } from './numberFormatter.js';
 import { getSVG } from './svgManager.js';
+
+const TOOLTIP_MARGIN_PX = 10;
+
+/**
+ * Appends a single-line ore row to a chip tooltip.
+ * Renders only non-zero ores in canonical order, falling back to all defined zeroes if all are 0.
+ * @param {HTMLElement} tooltipContent
+ * @param {Object} oreData
+ */
+function appendTooltipOresRow(tooltipContent, oreData) {
+    const entries = [];
+    for (const ore of ORE_TYPES) {
+        const raw = oreData?.[ore];
+        if (raw === undefined || raw === null) continue;
+        const val = parseFloat(String(raw));
+        if (!Number.isNaN(val)) {
+            entries.push({ ore, val });
+        }
+    }
+
+    if (entries.length === 0) return;
+
+    const nonZeroEntries = entries.filter(({ val }) => val !== 0);
+    const itemsToRender = nonZeroEntries.length > 0 ? nonZeroEntries : entries;
+
+    const oresRow = document.createElement('div');
+    oresRow.classList.add('tooltip-ores-row');
+
+    for (const { ore, val } of itemsToRender) {
+        const oreItem = document.createElement('div');
+        oreItem.classList.add('ore-count-item');
+
+        const valueEl = document.createElement('span');
+        if (val < 0) {
+            valueEl.classList.add('negative-value');
+        }
+        valueEl.textContent = formatNumber(val);
+
+        const iconEl = document.createElement('clashcalc-assets-image');
+        iconEl.setAttribute('src', `assets/${ore}_ore.png`);
+        iconEl.setAttribute('alt', translate(`entities.ores.${ore}`));
+        iconEl.setAttribute('data-i18n-alt', `entities.ores.${ore}`);
+        iconEl.classList.add('ore-icon-small');
+
+        oreItem.append(valueEl, iconEl);
+        oresRow.appendChild(oreItem);
+    }
+
+    tooltipContent.appendChild(oresRow);
+}
+
+/**
+ * Attaches hover and focus listeners for a chip tooltip with pre-clamp layout measurement.
+ * @param {HTMLElement} chip
+ * @param {HTMLElement} tooltip
+ * @param {{ checkDragging?: boolean }} [options]
+ */
+function attachChipTooltipListeners(chip, tooltip, { checkDragging = false } = {}) {
+    const showTooltip = () => {
+        if (checkDragging && state.isChipDragging) return;
+
+        document.querySelectorAll('.active-chip-tooltip-element').forEach(el => {
+            if (el.parentNode === document.body) el.parentNode.removeChild(el);
+        });
+
+        const tooltipId = 'active-chip-tooltip';
+        tooltip.id = tooltipId;
+        chip.setAttribute('aria-describedby', tooltipId);
+
+        // Anchor at left: 0px before reading width so right-edge chips do not compress
+        // wrapping text/ores via shrink-to-fit prior to viewport clamping.
+        tooltip.style.position = 'absolute';
+        tooltip.style.left = '0px';
+        tooltip.style.top = '0px';
+        tooltip.style.transform = 'translateX(-50%)';
+
+        document.body.appendChild(tooltip);
+        tooltip.classList.add('visible');
+
+        const rect = chip.getBoundingClientRect();
+        const tooltipRect = tooltip.getBoundingClientRect();
+        const scrollX = window.scrollX || window.pageXOffset;
+        const scrollY = window.scrollY || window.pageYOffset;
+
+        const minCenterX = TOOLTIP_MARGIN_PX + tooltipRect.width / 2 + scrollX;
+        const maxCenterX = window.innerWidth - TOOLTIP_MARGIN_PX - tooltipRect.width / 2 + scrollX;
+        const rawCenterX = rect.left + rect.width / 2 + scrollX;
+        const clampedCenterX = Math.min(Math.max(rawCenterX, minCenterX), Math.max(minCenterX, maxCenterX));
+
+        tooltip.style.left = `${clampedCenterX}px`;
+        tooltip.style.top = `${rect.bottom + scrollY + TOOLTIP_MARGIN_PX}px`;
+    };
+
+    const hideTooltip = () => {
+        chip.removeAttribute('aria-describedby');
+        tooltip.classList.remove('visible');
+        if (tooltip.parentNode === document.body) {
+            document.body.removeChild(tooltip);
+        }
+    };
+
+    chip.addEventListener('mouseenter', showTooltip);
+    chip.addEventListener('mouseleave', hideTooltip);
+    chip.addEventListener('focus', showTooltip);
+    chip.addEventListener('blur', hideTooltip);
+}
 
 function getChipValidRangeString(chip, data, incomeSource) {
     const [calYear, calMonth] = (state.planner?.calendar?.view?.month || '2026-08').split('-').map(Number);
@@ -219,30 +326,7 @@ export function createIncomeChip(text, className, data, month, year, id = null) 
     }
     tooltipContent.appendChild(chipName);
 
-    if (data.shiny !== undefined) {
-        const shinyOre = document.createElement('div');
-        shinyOre.classList.add('ore-count-item');
-        const shinyVal = parseFloat(data.shiny);
-        const isNegative = shinyVal < 0;
-        shinyOre.innerHTML = `<span class="${isNegative ? 'negative-value' : ''}">${formatNumber(shinyVal)}</span> <clashcalc-assets-image src="assets/shiny_ore.png" alt="${translate('entities.ores.shiny')}" data-i18n-alt="entities.ores.shiny" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(shinyOre);
-    }
-    if (data.glowy !== undefined) {
-        const glowyOre = document.createElement('div');
-        glowyOre.classList.add('ore-count-item');
-        const glowyVal = parseFloat(data.glowy);
-        const isNegative = glowyVal < 0;
-        glowyOre.innerHTML = `<span class="${isNegative ? 'negative-value' : ''}">${formatNumber(glowyVal)}</span> <clashcalc-assets-image src="assets/glowy_ore.png" alt="${translate('entities.ores.glowy')}" data-i18n-alt="entities.ores.glowy" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(glowyOre);
-    }
-    if (data.starry !== undefined) {
-        const starryOre = document.createElement('div');
-        starryOre.classList.add('ore-count-item');
-        const starryVal = parseFloat(data.starry);
-        const isNegative = starryVal < 0;
-        starryOre.innerHTML = `<span class="${isNegative ? 'negative-value' : ''}">${formatNumber(starryVal)}</span> <clashcalc-assets-image src="assets/starry_ore.png" alt="${translate('entities.ores.starry')}" data-i18n-alt="entities.ores.starry" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(starryOre);
-    }
+    appendTooltipOresRow(tooltipContent, data);
 
     const validRangeText = getChipValidRangeString(chip, data, incomeSource);
     if (validRangeText) {
@@ -253,53 +337,7 @@ export function createIncomeChip(text, className, data, month, year, id = null) 
     }
 
     tooltip.appendChild(tooltipContent);
-
-    const showTooltip = () => {
-        if (state.isChipDragging) return;
-
-        document.querySelectorAll('.active-chip-tooltip-element').forEach(el => {
-            if (el.parentNode === document.body) el.parentNode.removeChild(el);
-        });
-
-        const tooltipId = 'active-chip-tooltip';
-        tooltip.id = tooltipId;
-        chip.setAttribute('aria-describedby', tooltipId);
-
-        document.body.appendChild(tooltip);
-        tooltip.classList.add('visible');
-
-        const rect = chip.getBoundingClientRect();
-        const scrollX = window.scrollX || window.pageXOffset;
-        const scrollY = window.scrollY || window.pageYOffset;
-
-        let left = rect.left + rect.width / 2 + scrollX;
-        let top = rect.bottom + scrollY + 10;
-
-        tooltip.style.position = 'absolute';
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
-        tooltip.style.transform = 'translateX(-50%)';
-
-        const tooltipRect = tooltip.getBoundingClientRect();
-        if (tooltipRect.left < 10) {
-            tooltip.style.left = `${10 + tooltipRect.width / 2 + scrollX}px`;
-        } else if (tooltipRect.right > window.innerWidth - 10) {
-            tooltip.style.left = `${window.innerWidth - 10 - tooltipRect.width / 2 + scrollX}px`;
-        }
-    };
-
-    const hideTooltip = () => {
-        chip.removeAttribute('aria-describedby');
-        tooltip.classList.remove('visible');
-        if (tooltip.parentNode === document.body) {
-            document.body.removeChild(tooltip);
-        }
-    };
-
-    chip.addEventListener('mouseenter', showTooltip);
-    chip.addEventListener('mouseleave', hideTooltip);
-    chip.addEventListener('focus', showTooltip);
-    chip.addEventListener('blur', hideTooltip);
+    attachChipTooltipListeners(chip, tooltip, { checkDragging: true });
 
     // Attach Unified Pointer Events Drag Physics
     if (isDraggable) {
@@ -358,71 +396,10 @@ export function createOverflowChip(count, aggregatedData, type, className) {
     chipName.textContent = translate('views.income.ores.moreOf', { count: count, displayName: displayName });
     tooltipContent.appendChild(chipName);
 
-    if (aggregatedData.shiny !== undefined) {
-        const shinyOre = document.createElement('div');
-        shinyOre.classList.add('ore-count-item');
-        shinyOre.innerHTML = `<span>${formatNumber(parseFloat(aggregatedData.shiny))}</span> <clashcalc-assets-image src="assets/shiny_ore.png" alt="${translate('entities.ores.shiny')}" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(shinyOre);
-    }
-    if (aggregatedData.glowy !== undefined) {
-        const glowyOre = document.createElement('div');
-        glowyOre.classList.add('ore-count-item');
-        glowyOre.innerHTML = `<span>${formatNumber(parseFloat(aggregatedData.glowy))}</span> <clashcalc-assets-image src="assets/glowy_ore.png" alt="${translate('entities.ores.glowy')}" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(glowyOre);
-    }
-    if (aggregatedData.starry !== undefined) {
-        const starryOre = document.createElement('div');
-        starryOre.classList.add('ore-count-item');
-        starryOre.innerHTML = `<span>${formatNumber(parseFloat(aggregatedData.starry))}</span> <clashcalc-assets-image src="assets/starry_ore.png" alt="${translate('entities.ores.starry')}" class="ore-icon-small"></clashcalc-assets-image>`;
-        tooltipContent.appendChild(starryOre);
-    }
+    appendTooltipOresRow(tooltipContent, aggregatedData);
 
     tooltip.appendChild(tooltipContent);
-
-    const showTooltip = () => {
-        document.querySelectorAll('.active-chip-tooltip-element').forEach(el => {
-            if (el.parentNode === document.body) el.parentNode.removeChild(el);
-        });
-
-        const tooltipId = 'active-chip-tooltip';
-        tooltip.id = tooltipId;
-        chip.setAttribute('aria-describedby', tooltipId);
-
-        document.body.appendChild(tooltip);
-        tooltip.classList.add('visible');
-
-        const rect = chip.getBoundingClientRect();
-        const scrollX = window.scrollX || window.pageXOffset;
-        const scrollY = window.scrollY || window.pageYOffset;
-
-        let left = rect.left + rect.width / 2 + scrollX;
-        let top = rect.bottom + scrollY + 10;
-
-        tooltip.style.position = 'absolute';
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
-        tooltip.style.transform = 'translateX(-50%)';
-
-        const tooltipRect = tooltip.getBoundingClientRect();
-        if (tooltipRect.left < 10) {
-            tooltip.style.left = `${10 + tooltipRect.width / 2 + scrollX}px`;
-        } else if (tooltipRect.right > window.innerWidth - 10) {
-            tooltip.style.left = `${window.innerWidth - 10 - tooltipRect.width / 2 + scrollX}px`;
-        }
-    };
-
-    const hideTooltip = () => {
-        chip.removeAttribute('aria-describedby');
-        tooltip.classList.remove('visible');
-        if (tooltip.parentNode === document.body) {
-            document.body.removeChild(tooltip);
-        }
-    };
-
-    chip.addEventListener('mouseenter', showTooltip);
-    chip.addEventListener('mouseleave', hideTooltip);
-    chip.addEventListener('focus', showTooltip);
-    chip.addEventListener('blur', hideTooltip);
+    attachChipTooltipListeners(chip, tooltip);
 
     return chip;
 }

@@ -112,6 +112,58 @@ export function getEquipmentSchedule() {
 }
 
 /**
+ * Deduplicates equipment milestones occurring on the same date by hero and equipment identity,
+ * keeping the highest reached targetLevel and summing requiredOres across merged steps.
+ * @param {Array<any>} [milestones=[]]
+ * @returns {Array<any>}
+ */
+export function deduplicateDayMilestones(milestones = []) {
+    if (!Array.isArray(milestones) || milestones.length === 0) {
+        return [];
+    }
+
+    const milestoneMap = new Map();
+    const milestoneOrder = [];
+
+    for (const item of milestones) {
+        if (!item) continue;
+        const key = `${item.heroName || ''}||${item.name || item.key || ''}`;
+        const existing = milestoneMap.get(key);
+        const itemOres = item.requiredOres || { shiny: 0, glowy: 0, starry: 0 };
+
+        if (!existing) {
+            milestoneOrder.push(key);
+            milestoneMap.set(key, {
+                ...item,
+                requiredOres: item.requiredOres
+                    ? {
+                        shiny: Number(itemOres.shiny) || 0,
+                        glowy: Number(itemOres.glowy) || 0,
+                        starry: Number(itemOres.starry) || 0
+                    }
+                    : undefined
+            });
+            continue;
+        }
+
+        const combinedOres = (existing.requiredOres || item.requiredOres)
+            ? {
+                shiny: (Number(existing.requiredOres?.shiny) || 0) + (Number(itemOres.shiny) || 0),
+                glowy: (Number(existing.requiredOres?.glowy) || 0) + (Number(itemOres.glowy) || 0),
+                starry: (Number(existing.requiredOres?.starry) || 0) + (Number(itemOres.starry) || 0)
+            }
+            : undefined;
+        const winner = (Number(item.targetLevel) || 0) > (Number(existing.targetLevel) || 0) ? item : existing;
+        milestoneMap.set(key, {
+            ...winner,
+            requiredOres: combinedOres
+        });
+    }
+
+    return milestoneOrder.map(key => milestoneMap.get(key)).filter(Boolean);
+}
+
+/**
  * Calculates all unique ISO week entries within a given month.
  * @param {number} year
  * @param {number} month 1-based month index

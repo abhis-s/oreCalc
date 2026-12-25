@@ -13,6 +13,7 @@ import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.j
 import { handleChipDropOnCalendar, handleDragLeave, handleDragOver, handleDrop } from './calendarDragDrop.js';
 import { getActiveStorageForecast, positionTrackAtIndex, renderCalendar, setAnimateNextRender } from './calendarDisplay.js';
 import {
+    getActiveTrackIndex,
     handleMediaQueryChange,
     handleTouchEnd,
     handleTouchMove,
@@ -105,13 +106,16 @@ export function initializeCalendarEventListeners() {
 
     setCurrentView(mediaQuery.matches ? 'weekly' : 'monthly');
 
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let jumpHighlightTimer;
+
     if (countdownStrip && !boundCalendarElements.has(countdownStrip)) {
         boundCalendarElements.add(countdownStrip);
         countdownStrip.addEventListener('click', (e) => {
             const target = /** @type {HTMLElement|null} */ (e.target);
-            const pill = /** @type {HTMLElement|null} */ (target?.closest('.storage-countdown-pill'));
-            if (!pill || !pill.dataset.targetDate) return;
-            const targetDateStr = pill.dataset.targetDate;
+            const tile = /** @type {HTMLElement|null} */ (target?.closest('.storage-countdown-tile'));
+            if (!tile || !tile.dataset.targetDate) return;
+            const targetDateStr = tile.dataset.targetDate;
             const [y, m, d] = targetDateStr.split('-');
             const targetMonth = `${y}-${m}`;
             const targetDateObj = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
@@ -124,11 +128,42 @@ export function initializeCalendarEventListeners() {
             });
             setAnimateNextRender(true);
             renderCalendar(state.planner);
+
+            const track = document.getElementById('calendar-track');
+            if (!track) return;
+            const activeIndex = Math.min(Math.max(0, track.children.length - 1), getActiveTrackIndex());
+            const activeSlide = track.children[activeIndex] || track.firstElementChild;
+            const targetCell =
+                activeSlide?.querySelector(`.day-cell[data-date="${targetDateStr}"]:not(.other-month)`)
+                || activeSlide?.querySelector(`.day-cell[data-date="${targetDateStr}"]`);
+            if (targetCell instanceof HTMLElement) {
+                targetCell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                targetCell.classList.remove('storage-jump-highlight');
+                void targetCell.offsetWidth;
+                targetCell.classList.add('storage-jump-highlight');
+                clearTimeout(jumpHighlightTimer);
+                jumpHighlightTimer = setTimeout(() => {
+                    targetCell.classList.remove('storage-jump-highlight');
+                }, 1300);
+            }
         });
     }
 
     if (calendarContainer && !boundCalendarElements.has(calendarContainer)) {
         boundCalendarElements.add(calendarContainer);
+        if (typeof ResizeObserver === 'function') {
+            let lastObservedWidth = Math.round(calendarContainer.getBoundingClientRect().width);
+            const containerResizeObserver = new ResizeObserver((entries) => {
+                const width = Math.round(entries[0]?.contentRect?.width || 0);
+                if (width <= 0 || width === lastObservedWidth) return;
+                lastObservedWidth = width;
+                const track = document.getElementById('calendar-track');
+                if (!track) return;
+                const activeIndex = Math.min(Math.max(0, track.children.length - 1), getActiveTrackIndex());
+                positionTrackAtIndex(activeIndex);
+            });
+            containerResizeObserver.observe(calendarContainer);
+        }
         calendarContainer.addEventListener('wheel', handleWheel, { passive: false });
         calendarContainer.addEventListener('touchstart', handleTouchStart, { passive: true });
         calendarContainer.addEventListener('touchmove', handleTouchMove, { passive: false });
@@ -352,7 +387,7 @@ export function initializeCalendarEventListeners() {
             if (currentView === 'monthly' || currentView === 'weekly') {
                 const track = document.getElementById('calendar-track');
                 if (track) {
-                    const activeIndex = Math.max(0, track.children.length - 2);
+                    const activeIndex = Math.min(Math.max(0, track.children.length - 1), getActiveTrackIndex());
                     positionTrackAtIndex(activeIndex);
                 }
             }

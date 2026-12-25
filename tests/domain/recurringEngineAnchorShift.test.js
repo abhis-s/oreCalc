@@ -2,6 +2,7 @@ import { describe, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { state, getDefaultState } = await import('../../js/core/state.js');
+const { getStarBonusForTownHall } = await import('../../js/data/incomeSources/starBonus.js');
 const { checkAndGenerateRecurringChips, reindexCalendarChips, calculateCumulativeOres } = await import('../../js/utils/chipManager.js');
 
 describe('Recurring Engine and Anchor Shift Domain Suite', () => {
@@ -76,6 +77,35 @@ describe('Recurring Engine and Anchor Shift Domain Suite', () => {
         assert.equal(cumulative.shiny, 6000);
         assert.equal(cumulative.glowy, 600);
         assert.equal(cumulative.starry, 60);
+    });
+
+    test('calculateCumulativeOres accrues baseline Star Bonus and scheduled chips starting on todayUTC (Day 0)', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 7, 15, 14, 30, 0) });
+
+        state.playerProfile = { townHallLevel: 19 };
+        state.income.prospector = { goldPass: false };
+        state.income.supercellEvents = { worldChampionship: false };
+
+        const expectedStarBonus = getStarBonusForTownHall(19);
+        const todayUTC = new Date(Date.UTC(2026, 7, 15));
+        const initialOres = { shiny: 1000, glowy: 100, starry: 10 };
+
+        state.planner.calendar.dates['2026-08'] = {
+            '15': ['custom-extra-day0-cal']
+        };
+        state.planner.calendar.customChipData = {
+            'custom-extra-day0-cal': {
+                shiny: 250,
+                glowy: 25,
+                starry: 2
+            }
+        };
+
+        const cumulative = calculateCumulativeOres(todayUTC, initialOres);
+
+        assert.equal(cumulative.shiny, 1000 + Math.round(expectedStarBonus.shiny) + 250);
+        assert.equal(cumulative.glowy, 100 + Math.round(expectedStarBonus.glowy) + 25);
+        assert.equal(cumulative.starry, 10 + Math.round(expectedStarBonus.starry) + 2);
     });
 
     test('autoPlaceChipsByHistory finds past month chips using YYYY-MM lookup key', async () => {

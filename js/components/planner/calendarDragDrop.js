@@ -70,19 +70,15 @@ export function handleDrop(e) {
 }
 
 /**
- * Handles placing or swapping an income chip onto a calendar day cell.
+ * Places or moves an income chip onto a specific YYYY-MM-DD calendar date.
  * @param {Object} incomeChipData
- * @param {HTMLElement} chipContainer
+ * @param {string} targetDate
  */
-export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
-    if (!chipContainer || !chipContainer.classList.contains('valid-drop-range')) return;
-    chipContainer.classList.remove('valid-drop-target', 'invalid-drop-target');
+function placeChipOnDate(incomeChipData, targetDate) {
+    if (!incomeChipData || !targetDate) return;
     const isAssistedProspector = incomeChipData.type === 'prospector' && state.income?.prospector?.assistedConversion;
     if ((incomeChipData.type === 'starBonus' || incomeChipData.type === 'prospector') && !incomeChipData.isCustom && !isAssistedProspector) return;
 
-    const dayCell = chipContainer.closest('.day-cell');
-    if (!dayCell || !dayCell.dataset.date) return;
-    const targetDate = dayCell.dataset.date;
     const wasCustom = incomeChipData.isCustom || incomeChipData.id.startsWith('custom-');
     const originalIncomingId = incomeChipData.id;
 
@@ -125,7 +121,8 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
                     state.planner.calendar.customChipData[finalDraggedId] = {
                         shiny: dragIncome.shiny || 0,
                         glowy: dragIncome.glowy || 0,
-                        starry: dragIncome.starry || 0
+                        starry: dragIncome.starry || 0,
+                        isSwappedAuto: true
                     };
                 } else {
                     finalDraggedId = originalIncomingId.includes('-cal') ? originalIncomingId : `${originalIncomingId}-cal`;
@@ -142,7 +139,8 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
                     state.planner.calendar.customChipData[finalTargetId] = {
                         shiny: autoIncome.shiny || 0,
                         glowy: autoIncome.glowy || 0,
-                        starry: autoIncome.starry || 0
+                        starry: autoIncome.starry || 0,
+                        isSwappedAuto: true
                     };
                 }
 
@@ -203,8 +201,6 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
                     return;
                 }
             } else if (
-                baseDraggedType !== 'clanWar' &&
-                baseDraggedType !== 'cwl' &&
                 baseDraggedType !== 'prospector' &&
                 draggedType !== 'custom' &&
                 draggedType !== 'extras' &&
@@ -212,9 +208,9 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
                 !draggedType.startsWith('extras')
             ) {
                 const hasDuplicate = targetDayChips.some(id => {
-                    const type = id.split('-')[0];
+                    const existingBaseType = id.replace(/^custom-/, '').split('-')[0];
                     const originalId = id.split('-cal')[0];
-                    return type === draggedType && originalId !== draggedOriginalId;
+                    return existingBaseType === baseDraggedType && originalId !== draggedOriginalId;
                 });
                 if (hasDuplicate) {
                     console.warn(`[Calendar] Prevented duplicate chip of type ${draggedType} on day ${day}`);
@@ -224,15 +220,32 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
         }
 
         if (!isNewChip) {
-            const originalId = incomeChipData.id.split('-cal')[0];
-            for (const mYKey in state.planner.calendar.dates) {
-                for (const dKey in state.planner.calendar.dates[mYKey]) {
-                    const chipIds = state.planner.calendar.dates[mYKey][dKey];
-                    const index = chipIds.findIndex(id => id.split('-cal')[0] === originalId);
-                    if (index > -1) {
-                        chipIds.splice(index, 1);
-                        if (chipIds.length === 0) delete state.planner.calendar.dates[mYKey][dKey];
-                        if (Object.keys(state.planner.calendar.dates[mYKey]).length === 0) delete state.planner.calendar.dates[mYKey];
+            let removedFromSource = false;
+            if (incomeChipData.originalDate) {
+                const [origY, origM, origD] = incomeChipData.originalDate.split('-');
+                const origKey = `${origY}-${origM}`;
+                const sourceChips = state.planner.calendar.dates[origKey]?.[origD];
+                if (Array.isArray(sourceChips)) {
+                    const exactIdx = sourceChips.indexOf(incomeChipData.id);
+                    if (exactIdx > -1) {
+                        sourceChips.splice(exactIdx, 1);
+                        if (sourceChips.length === 0) delete state.planner.calendar.dates[origKey][origD];
+                        if (Object.keys(state.planner.calendar.dates[origKey]).length === 0) delete state.planner.calendar.dates[origKey];
+                        removedFromSource = true;
+                    }
+                }
+            }
+            if (!removedFromSource) {
+                const originalId = incomeChipData.id.split('-cal')[0];
+                for (const mYKey in state.planner.calendar.dates) {
+                    for (const dKey in state.planner.calendar.dates[mYKey]) {
+                        const chipIds = state.planner.calendar.dates[mYKey][dKey];
+                        const index = chipIds.findIndex(id => id.split('-cal')[0] === originalId);
+                        if (index > -1) {
+                            chipIds.splice(index, 1);
+                            if (chipIds.length === 0) delete state.planner.calendar.dates[mYKey][dKey];
+                            if (Object.keys(state.planner.calendar.dates[mYKey]).length === 0) delete state.planner.calendar.dates[mYKey];
+                        }
                     }
                 }
             }
@@ -248,7 +261,8 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
                     starry: chipData.starry || 0,
                     multiplier: chipData.multiplier,
                     result: chipData.result,
-                    customType: chipData.customType || ''
+                    customType: chipData.customType || '',
+                    isRecurring: Boolean(chipData.isRecurring)
                 };
             }
         }
@@ -399,4 +413,28 @@ export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
             targetDayCell.classList.remove('drop-pulse');
         }, 600);
     }
+}
+
+/**
+ * Handles placing or swapping an income chip onto a calendar day cell drop container.
+ * @param {Object} incomeChipData
+ * @param {HTMLElement} chipContainer
+ */
+export function handleChipDropOnCalendar(incomeChipData, chipContainer) {
+    if (!chipContainer || !chipContainer.classList.contains('valid-drop-range')) return;
+    chipContainer.classList.remove('valid-drop-target', 'invalid-drop-target');
+    const dayCell = chipContainer.closest('.day-cell');
+    if (!dayCell || !dayCell.dataset.date) return;
+    placeChipOnDate(incomeChipData, dayCell.dataset.date);
+}
+
+/**
+ * Reassigns an existing calendar chip directly from one date to another valid date.
+ * @param {Object} incomeChipData
+ * @param {string} sourceDateStr
+ * @param {string} targetDateStr
+ */
+export function reassignChipToDate(incomeChipData, sourceDateStr, targetDateStr) {
+    if (!incomeChipData || !sourceDateStr || !targetDateStr || sourceDateStr === targetDateStr) return;
+    placeChipOnDate({ ...incomeChipData, originalDate: sourceDateStr }, targetDateStr);
 }

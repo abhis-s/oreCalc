@@ -1,11 +1,12 @@
-import { ORE_TYPES } from '../../core/constants.js';
+import { ORE_TYPES, STORAGE_LIMITS } from '../../core/constants.js';
 import { translate } from '../../i18n/translator.js';
 
-import { selectIsEquipmentMaxed } from '../../core/selectors.js';
+import { selectIsEquipmentMaxed, selectStorageMetrics } from '../../core/selectors.js';
 import { state } from '../../core/state.js';
 
 import { checkAndGenerateRecurringChips } from '../../utils/chipManager.js';
 import { formatDate, getDateOfWeek, getISOWeekNumber, getMaxDate, getMinDate } from '../../utils/dateUtils.js';
+import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { generateMonthGrid, generateWeekGrid } from './calendarGridDisplay.js';
 import {
@@ -44,13 +45,16 @@ function cancelPendingCalendarBuffers() {
 
 /**
  * Synchronously mounts any pending adjacent swipe-buffer calendar grids before a gesture starts.
+ * @returns {boolean} True if a pending buffer mount ran synchronously.
  */
 export function flushPendingCalendarBuffers() {
     const flushFn = pendingBufferFlushFn;
     cancelPendingCalendarBuffers();
     if (typeof flushFn === 'function') {
         flushFn();
+        return true;
     }
+    return false;
 }
 
 /**
@@ -82,8 +86,47 @@ export function getActiveStorageForecast() {
     return activeStorageForecast;
 }
 
+const COUNTDOWN_TILE_CLASSES = {
+    shiny: 'storage-countdown-tile--shiny',
+    glowy: 'storage-countdown-tile--glowy',
+    starry: 'storage-countdown-tile--starry'
+};
+
 /**
- * Renders the compact storage full countdown strip above the calendar track.
+ * Patches an existing countdown telemetry tile element in place to avoid tearing down SVG/image nodes.
+ *
+ * @param {HTMLButtonElement} tileEl
+ * @param {{ ore: string, dateStr: string, oreShort: string, isFull: boolean, valueText: string, ariaText: string, pct: number }} model
+ */
+function syncCountdownTile(tileEl, model) {
+    if (tileEl.dataset.targetDate !== model.dateStr) {
+        tileEl.dataset.targetDate = model.dateStr;
+    }
+    if (tileEl.title !== model.ariaText) {
+        tileEl.title = model.ariaText;
+    }
+    if (tileEl.getAttribute('aria-label') !== model.ariaText) {
+        tileEl.setAttribute('aria-label', model.ariaText);
+    }
+    tileEl.classList.toggle('is-full', model.isFull);
+
+    const nameEl = tileEl.querySelector('.storage-countdown-name');
+    if (nameEl && nameEl.textContent !== model.oreShort) {
+        nameEl.textContent = model.oreShort;
+    }
+    const valueEl = tileEl.querySelector('.storage-countdown-value');
+    if (valueEl && valueEl.textContent !== model.valueText) {
+        valueEl.textContent = model.valueText;
+    }
+    const fillEl = /** @type {HTMLElement | null} */ (tileEl.querySelector('.storage-countdown-meter-fill'));
+    const widthStr = `${model.pct}%`;
+    if (fillEl && fillEl.style.width !== widthStr) {
+        fillEl.style.width = widthStr;
+    }
+}
+
+/**
+ * Renders or updates the compact storage full countdown telemetry strip above the calendar track.
  *
  * @param {HTMLElement | null} container
  * @param {any} forecast
@@ -92,47 +135,100 @@ function renderStorageCountdownStrip(container, forecast) {
     if (!container) return;
 
     if (!forecast || !forecast.firstFullDates) {
-        container.hidden = true;
-        container.replaceChildren();
+        if (!container.hidden || container.childElementCount > 0) {
+            container.hidden = true;
+            container.replaceChildren();
+        }
         return;
     }
 
-    const pills = ORE_TYPES.map(ore => {
-        const fullInfo = forecast.firstFullDates[ore];
-        if (!fullInfo) return '';
+    const daysSuffix = translate('time.daysSuffix');
+    const fullShortText = translate('views.equipment.storageFullShort');
+    const todayShortText = translate('views.planner.dayOverview.todayBadge');
+    const metrics = selectStorageMetrics(state);
 
+    /** @type {Array<{ ore: string, dateStr: string, oreShort: string, isFull: boolean, valueText: string, ariaText: string, pct: number }>} */
+    const tileModels = [];
+    for (const ore of ORE_TYPES) {
+        const fullInfo = forecast.firstFullDates[ore];
+        if (!fullInfo) continue;
+
+        const oreShort = translate(`entities.ores.${ore}Short`);
         const oreName = translate(`entities.ores.${ore}`);
-        const isFull = fullInfo.alreadyFull;
-        const pillText = isFull
+        const isFull = Boolean(fullInfo.alreadyFull);
+        const valueText = isFull
+            ? fullShortText
+            : (fullInfo.daysFromToday === 0 ? todayShortText : `${fullInfo.daysFromToday}${daysSuffix}`);
+        const ariaText = isFull
             ? translate('views.planner.storageAlreadyFull', { ore: oreName })
             : translate('views.planner.storageFullInDays', { ore: oreName, days: fullInfo.daysFromToday });
+        const limit = STORAGE_LIMITS[ore] || 1;
+        const rawAmount = Number(state.storedOres?.[ore]) || 0;
+        const pct = metrics?.[ore]?.clampedPct ?? Math.min(100, Math.round((rawAmount / limit) * 100));
 
-        const fullClass = isFull ? ' pill--full' : '';
-        return `
-            <button type="button" class="storage-countdown-pill${fullClass} pill--${ore}" data-target-date="${fullInfo.dateStr}">
-                <clashcalc-assets-image src="assets/${ore}_ore.png" class="storage-countdown-icon"></clashcalc-assets-image>
-                <span class="storage-countdown-text">${pillText}</span>
-            </button>
-        `;
-    }).filter(Boolean);
+        tileModels.push({ ore, dateStr: fullInfo.dateStr, oreShort, isFull, valueText, ariaText, pct });
+    }
 
-    if (pills.length === 0) {
-        container.hidden = true;
-        container.replaceChildren();
+    if (tileModels.length === 0) {
+        if (!container.hidden || container.childElementCount > 0) {
+            container.hidden = true;
+            container.replaceChildren();
+        }
         return;
     }
+
+    const titleText = translate('views.planner.storageCountdownStrip');
+    const existingInner = container.querySelector('.calendar-storage-countdown-inner');
+    const existingTiles = existingInner
+        ? /** @type {HTMLButtonElement[]} */ ([...existingInner.querySelectorAll('.storage-countdown-tile')])
+        : [];
+    const canPatchInPlace = existingTiles.length === tileModels.length && existingTiles.every((el, idx) => {
+        const fill = /** @type {HTMLElement | null} */ (el.querySelector('.storage-countdown-meter-fill'));
+        return fill?.dataset?.ore === tileModels[idx].ore;
+    });
+
+    if (canPatchInPlace && existingInner) {
+        const titleSpan = existingInner.querySelector('[data-i18n="views.planner.storageCountdownStrip"]');
+        if (titleSpan && titleSpan.textContent !== titleText) {
+            titleSpan.textContent = titleText;
+        }
+        existingTiles.forEach((tileEl, idx) => syncCountdownTile(tileEl, tileModels[idx]));
+        container.hidden = false;
+        return;
+    }
+
+    const tilesMarkup = tileModels.map(m => {
+        const tileClass = COUNTDOWN_TILE_CLASSES[m.ore];
+        const fullClass = m.isFull ? ' is-full' : '';
+        return `
+            <button type="button" class="storage-countdown-tile ${tileClass}${fullClass}" data-target-date="${m.dateStr}" title="${escapeHTML(m.ariaText)}" aria-label="${escapeHTML(m.ariaText)}">
+                <span class="storage-countdown-tile-main">
+                    <clashcalc-assets-image src="assets/${m.ore}_ore.png" loading="eager" class="storage-countdown-icon"></clashcalc-assets-image>
+                    <span class="storage-countdown-name">${escapeHTML(m.oreShort)}</span>
+                    <span class="storage-countdown-value">${escapeHTML(m.valueText)}</span>
+                </span>
+                <span class="storage-countdown-meter" aria-hidden="true">
+                    <span class="storage-countdown-meter-fill" data-ore="${m.ore}"></span>
+                </span>
+            </button>
+        `;
+    }).join('');
 
     container.innerHTML = `
         <div class="calendar-storage-countdown-inner">
             <span class="storage-countdown-title">
                 <clashcalc-assets-svg name="timer" class="storage-countdown-title-icon"></clashcalc-assets-svg>
-                <span data-i18n="views.planner.storageCountdownStrip">${translate('views.planner.storageCountdownStrip')}</span>
+                <span data-i18n="views.planner.storageCountdownStrip">${escapeHTML(titleText)}</span>
             </span>
-            <div class="storage-countdown-pills">
-                ${pills.join('')}
+            <div class="storage-countdown-tiles">
+                ${tilesMarkup}
             </div>
         </div>
     `;
+
+    const renderedTiles = /** @type {HTMLButtonElement[]} */ ([...container.querySelectorAll('.storage-countdown-tile')]);
+    renderedTiles.forEach((tileEl, idx) => syncCountdownTile(tileEl, tileModels[idx]));
+
     container.hidden = false;
 }
 
@@ -146,16 +242,15 @@ export function positionTrackAtIndex(index, animated = false) {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarContainer || !calendarTrack) return;
 
-    calendarTrack.style.transition = animated ? 'transform 0.3s ease-out' : 'none';
-    const currentTranslate = index === 0 ? 0 : -index * calendarContainer.offsetWidth;
-    calendarTrack.style.transform = `translateX(${currentTranslate}px)`;
+    calendarTrack.style.transition = animated ? 'transform 0.22s ease-out' : 'none';
+    calendarTrack.style.transform = `translateX(${-(index * 100) / 3}%)`;
 
     const activeGrid = calendarTrack.children[index];
     if (activeGrid) {
         requestAnimationFrame(() => {
             const height = /** @type {HTMLElement} */ (activeGrid).offsetHeight;
             if (height > 0) {
-                calendarContainer.style.transition = animated ? 'height 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none';
+                calendarContainer.style.transition = animated ? 'height 0.22s cubic-bezier(0.4, 0, 0.2, 1)' : 'none';
                 calendarContainer.style.height = `${height}px`;
             } else {
                 calendarContainer.style.height = '';
@@ -190,6 +285,8 @@ export function renderCalendar(plannerState) {
 
     plannerState.calendar.isDirty = false;
     cancelPendingCalendarBuffers();
+    document.getElementById('active-calendar-tooltip')?.remove();
+    document.querySelectorAll('.active-chip-tooltip-element').forEach(el => el.remove());
 
     checkAndGenerateRecurringChips();
 
@@ -338,4 +435,8 @@ export function renderCalendar(plannerState) {
             calendarContainer.style.minHeight = '';
         }
     });
+
+    if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('calendarRendered'));
+    }
 }

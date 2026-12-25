@@ -5,6 +5,7 @@
 
 .calendar-container {
     overflow: hidden;
+    overscroll-behavior-x: contain;
     position: relative;
     width: 100%;
 }
@@ -19,21 +20,21 @@
 .calendar-grid {
     width: calc(100% / 3);
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-template-rows: auto;
-    grid-auto-rows: minmax(80px, auto);
+    grid-auto-rows: minmax(76px, auto);
     text-align: center;
     flex-shrink: 0;
-    border: 1px solid $border-primary;
+    border: $spacing-hairline solid $border-primary;
     border-radius: $shape-corner-medium;
     overflow: hidden;
     background-color: $bg-surface-secondary;
-    gap: 1px;
+    gap: $spacing-hairline;
 
     .day-name {
         font-weight: $font-weight-bold;
         color: $text-secondary;
-        padding: $spacing-md 5px;
+        padding: $spacing-sm $spacing-xs;
         background-color: $bg-surface-primary;
         font-size: 0.8em;
         text-transform: uppercase;
@@ -41,52 +42,71 @@
     }
 
     .day-cell {
-        padding: $spacing-md 5px $spacing-sm 5px;
+        padding: $spacing-sm $spacing-xs;
         cursor: pointer;
         transition: background-color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth;
         background-color: $bg-surface-primary;
-        min-height: 80px;
+        min-height: 76px;
 
         &:hover {
             background-color: $bg-surface-tertiary;
             z-index: $z-index-component;
-            box-shadow: inset 0 0 0 1px $accent-primary;
+            box-shadow: inset 0 0 0 $spacing-hairline $accent-primary;
+        }
+
+        &.today {
+            background-color: color-mix(in srgb, var(--accent-primary) 7%, $bg-surface-primary);
+            box-shadow: inset 0 0 0 $spacing-hairline color-mix(in srgb, var(--accent-primary) 38%, transparent);
+
+            &:hover {
+                background-color: color-mix(in srgb, var(--accent-primary) 11%, $bg-surface-tertiary);
+                box-shadow: inset 0 0 0 $spacing-hairline var(--accent-primary);
+            }
+        }
+
+        &.is-past:not(.other-month) {
+            .date-display {
+                color: $text-muted;
+            }
+
+            .chip-container,
+            .calendar-equipment-container,
+            .calendar-storage-ribbon {
+                opacity: 0.72;
+                transition: opacity $duration-fast $ease-smooth;
+            }
+
+            &:hover {
+                .chip-container,
+                .calendar-equipment-container,
+                .calendar-storage-ribbon {
+                    opacity: 1;
+                }
+            }
         }
 
         &.other-month {
             background-color: $bg-app;
             color: $text-muted;
 
-            .income-chip {
+            .income-chip,
+            .calendar-equipment-container,
+            .calendar-storage-ribbon {
                 opacity: 0.4;
                 filter: grayscale(0.5);
             }
         }
 
         .chip-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(32px, calc(50% - 2px)), 1fr));
-            gap: 3px;
-            justify-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
             align-content: flex-start;
+            gap: $spacing-xs $spacing-2xs;
+            padding-top: $spacing-2xs;
             width: 100%;
             box-sizing: border-box;
-
-            &.subgrid-1 {
-                grid-template-columns: 1fr;
-                justify-items: center;
-            }
-
-            &.subgrid-2 {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 3px;
-            }
-
-            &.subgrid-compact-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 3px;
-            }
         }
     }
 }
@@ -112,6 +132,7 @@
     justify-content: flex-start;
     overflow: visible;
     position: relative;
+    scroll-margin-top: calc(92px + env(safe-area-inset-top, 0px));
 
     &.drop-pulse {
         animation: dropPulse 0.6s ease-out;
@@ -139,14 +160,16 @@
     }
 
     .date-display {
-        width: 28px;
-        height: 28px;
+        width: $icon-size-lg;
+        height: $icon-size-lg;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 0 auto 10px;
+        margin: 0 auto $spacing-xs;
         border-radius: 50%;
-        font-size: 0.95em;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-semibold;
+        font-variant-numeric: tabular-nums;
         transition: background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth;
         flex-shrink: 0;
     }
@@ -198,10 +221,6 @@
             font-size: 1.1rem;
             font-weight: $font-weight-semibold;
             min-width: 150px;
-
-            &.header-fade-in {
-                animation: headerFadeIn 0.3s ease-out forwards;
-            }
         }
     }
 
@@ -236,6 +255,7 @@
 .month-chip-container {
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     padding: 10px;
     gap: $spacing-sm;
     @extend %hide-scrollbar;
@@ -316,21 +336,25 @@
     }
 }
 
-@keyframes headerFadeIn {
-    from {
-        opacity: 0.3;
-        transform: translateY(-2px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 @media (max-width: #{$breakpoint-desktop - 1px}) {
     .calendar-header {
         h2 {
             font-size: 1.1rem;
+        }
+    }
+
+    .calendar-grid {
+        grid-auto-rows: minmax(68px, auto);
+
+        .day-cell {
+            min-height: 68px;
+            padding: $spacing-xs $spacing-2xs;
+
+            .date-display {
+                width: $icon-size-base;
+                height: $icon-size-base;
+                margin-bottom: $spacing-2xs;
+            }
         }
     }
 }
@@ -362,7 +386,7 @@
 // --- 3. MILESTONES & LEVEL-UP ACCUMULATION ---
 
 .day-cell.equipment-accumulating {
-    background-color: color-mix(in srgb, var(--equip-color) 4%, #{$bg-surface-primary}) !important;
+    background-color: color-mix(in srgb, var(--equip-color) 4%, #{$bg-surface-primary});
     position: relative;
 
     &::after {
@@ -375,19 +399,25 @@
         background-color: var(--equip-color);
         opacity: 0.7;
         z-index: $z-index-interactive;
-        transition: all $duration-fast $ease-smooth;
+        transition: opacity $duration-fast $ease-smooth;
+    }
+
+    &.other-month::after {
+        opacity: 0.4;
+    }
+
+    &.is-past:not(.other-month)::after {
+        opacity: 0.55;
     }
 
     &.range-start::after {
-        border-top-left-radius: 3px;
-        border-bottom-left-radius: 3px;
-        left: 4px;
+        border-top-left-radius: $shape-corner-2xs;
+        border-bottom-left-radius: $shape-corner-2xs;
     }
 
     &.range-end::after {
-        border-top-right-radius: 3px;
-        border-bottom-right-radius: 3px;
-        right: 4px;
+        border-top-right-radius: $shape-corner-2xs;
+        border-bottom-right-radius: $shape-corner-2xs;
     }
 }
 
@@ -395,12 +425,12 @@
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: $spacing-xs;
+    gap: $spacing-2xs;
     justify-content: center;
     align-items: center;
     width: 100%;
     margin-top: auto;
-    padding-top: 6px;
+    padding-top: $spacing-xs;
     box-sizing: border-box;
     z-index: 3;
 }
@@ -408,19 +438,18 @@
 .calendar-equipment-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    background: rgba(45, 52, 54, 0.4);
-    border: 1.5px solid color-mix(in srgb, var(--equip-color) 40%, #{$border-primary});
-    border-radius: $shape-corner-compact;
-    padding: 3px 6px;
+    gap: $spacing-2xs;
+    background-color: color-mix(in srgb, var(--equip-color) 14%, $bg-surface-primary);
+    border: $spacing-hairline solid color-mix(in srgb, var(--equip-color) 42%, $border-primary);
+    border-radius: $shape-corner-xs;
+    padding: $spacing-2xs $spacing-xs;
     cursor: help;
     transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, box-shadow $duration-fast $ease-smooth;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    backdrop-filter: blur(4px);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 
     &:hover {
-        background: rgba(45, 52, 54, 0.7);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), 0 0 10px color-mix(in srgb, var(--equip-color) 50%, transparent);
+        background-color: color-mix(in srgb, var(--equip-color) 22%, $bg-surface-secondary);
+        box-shadow: 0 3px 8px color-mix(in srgb, var(--equip-color) 24%, transparent);
         border-color: var(--equip-color);
         z-index: $z-index-overlay;
     }
@@ -431,25 +460,30 @@
 }
 
 .calendar-equipment-icon {
-    width: 16px;
-    height: 16px;
+    width: $icon-size-xs;
+    height: $icon-size-xs;
     object-fit: contain;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
 }
 
 .calendar-equipment-fallback {
-    width: 14px;
-    height: 14px;
-    background: rgba(0, 0, 0, 0.25);
+    width: $icon-size-xs;
+    height: $icon-size-xs;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: $font-size-3xs;
+    font-weight: $font-weight-bold;
+    background-color: $bg-surface-tertiary;
+    color: $text-primary;
     border-radius: $shape-corner-xs;
 }
 
 .calendar-equipment-level {
-    font-size: 0.72em;
+    font-size: $font-size-3xs;
     font-weight: $font-weight-bold;
-    color: $color-white-const;
+    color: $text-primary;
     white-space: nowrap;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    font-variant-numeric: tabular-nums;
 }
 
 #calendar-track > .weekly-view-grid {
@@ -466,7 +500,7 @@
         flex-direction: row;
         align-items: center;
         padding: $spacing-md 15px;
-        border: 1px solid $border-primary;
+        border: $spacing-hairline solid $border-primary;
         border-radius: $shape-corner-large;
         background-color: $bg-surface-primary;
         min-height: auto;
@@ -477,6 +511,23 @@
             border-color: $accent-primary;
             background-color: $bg-surface-secondary;
             transform: translateX($motion-offset-xs);
+        }
+
+        &.today {
+            background-color: color-mix(in srgb, var(--accent-primary) 7%, $bg-surface-primary);
+            box-shadow: inset 0 0 0 $spacing-hairline color-mix(in srgb, var(--accent-primary) 38%, transparent);
+        }
+
+        &.is-past:not(.other-month) {
+            .day-name-short,
+            .date-display {
+                color: $text-muted;
+            }
+
+            .chip-container,
+            .calendar-equipment-container {
+                opacity: 0.72;
+            }
         }
 
         .date-display {
@@ -491,22 +542,14 @@
                 right: auto;
                 width: 4px;
                 height: 100%;
-                border-top-left-radius: inherit;
-                border-bottom-left-radius: inherit;
+                border-radius: 0;
             }
 
-            &.range-start::after {
-                border-top-left-radius: 0;
-                border-bottom-left-radius: 0;
-                top: 4px;
-                height: calc(100% - 4px);
-            }
-
+            &.range-start::after,
             &.range-end::after {
-                border-top-left-radius: 0;
-                border-bottom-left-radius: inherit;
-                bottom: 4px;
-                height: calc(100% - 4px);
+                top: 0;
+                bottom: 0;
+                height: 100%;
             }
         }
 
@@ -635,6 +678,27 @@
         }
     }
 
+    .tooltip-storage-full {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: $spacing-2xs;
+        margin-top: $spacing-xs;
+        padding-top: $spacing-xs;
+        width: 100%;
+        border-top: $spacing-hairline dashed $border-primary;
+    }
+
+    .tooltip-storage-full-item {
+        display: inline-flex;
+        align-items: center;
+        gap: $spacing-xs;
+        font-size: clamp(10px, 2.2vw, 12px);
+        font-weight: $font-weight-semibold;
+        color: $color-warning;
+        white-space: nowrap;
+    }
+
     .tooltip-in-progress {
         display: flex;
         flex-direction: column;
@@ -642,7 +706,7 @@
         gap: $spacing-xs;
         margin-top: $spacing-sm;
         width: 100%;
-        border-top: 1px dashed $border-primary;
+        border-top: $spacing-hairline dashed $border-primary;
         padding-top: $spacing-sm;
         box-sizing: border-box;
 
@@ -658,11 +722,11 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(45, 52, 54, 0.4);
+            background-color: color-mix(in srgb, var(--equip-color, var(--accent-primary)) 14%, $bg-surface-primary);
             padding: $spacing-xs $spacing-sm;
             border-radius: $shape-corner-small;
-            border: 1px solid var(--equip-color, #2d3436);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            border: $spacing-hairline solid var(--equip-color, var(--border-primary));
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
             margin-top: $spacing-2xs;
         }
 
@@ -675,20 +739,20 @@
         .in-progress-fallback {
             font-size: 0.7em;
             font-weight: $font-weight-bold;
-            color: #dfe6e9;
-            width: 14px;
-            height: 14px;
+            color: $text-primary;
+            width: $icon-size-xs;
+            height: $icon-size-xs;
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: #2d3436;
+            background-color: $bg-surface-tertiary;
             border-radius: $shape-corner-xs;
         }
 
         .in-progress-level {
             font-size: clamp(9px, 2.2vw, 11px);
             font-weight: $font-weight-bold;
-            color: $color-white-const;
+            color: $text-primary;
             white-space: nowrap;
         }
     }
@@ -699,23 +763,25 @@
     inset: unset;
     margin: 0;
     z-index: $z-index-popover;
-    width: 90vw;
-    max-width: min(300px, 90vw);
-    max-height: calc(100vh - #{$spacing-xl});
-    max-height: calc(100dvh - #{$spacing-xl});
+    width: 92vw;
+    max-width: min(352px, 92vw);
+    max-height: calc(100dvh - 104px);
     overflow-y: auto;
     background-color: $bg-surface-primary;
-    border: 1px solid $border-primary;
+    border: $spacing-hairline solid $border-primary;
     border-radius: $shape-corner-medium;
     box-shadow: $elevation-4;
-    padding: 14px;
+    padding: $spacing-md;
     display: none;
     flex-direction: column;
-    gap: $spacing-md;
+    gap: $spacing-sm;
     box-sizing: border-box;
 
-    &.show,
-    &:popover-open {
+    @media (max-width: #{$breakpoint-desktop - 1px}) {
+        max-height: calc(100dvh - 160px);
+    }
+
+    &.show {
         display: flex;
     }
 
@@ -723,76 +789,145 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: $spacing-xs;
         padding-bottom: $spacing-sm;
-        border-bottom: 1px solid $border-secondary;
+        border-bottom: $spacing-hairline solid $border-secondary;
+
+        .day-overview-date-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: $spacing-xs;
+            min-width: 0;
+        }
 
         .day-overview-date {
             margin: 0;
-            font-size: 0.95rem;
+            font-size: $font-size-md;
             font-weight: $font-weight-semibold;
             color: $accent-primary;
         }
 
+        .day-overview-today-badge {
+            font-size: $font-size-3xs;
+            font-weight: $font-weight-bold;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: $spacing-hairline $spacing-xs;
+            border-radius: $shape-corner-full;
+            background-color: $accent-primary-soft;
+            color: $accent-primary;
+            border: $spacing-hairline solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+            line-height: 1.2;
+        }
+
         .day-overview-close-btn {
-            background: none;
-            border: none;
+            background-color: $bg-surface-secondary;
+            border: $spacing-hairline solid $border-primary;
+            border-radius: $card-radius;
             color: $text-secondary;
             cursor: pointer;
-            padding: $spacing-xs;
-            display: flex;
+            width: $icon-size-2xl;
+            min-width: $icon-size-2xl;
+            height: $icon-size-2xl;
+            min-height: $icon-size-2xl;
+            aspect-ratio: 1 / 1;
+            padding: 0;
+            box-sizing: border-box;
+            flex-shrink: 0;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: $shape-corner-small;
-            transition: background-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
+            transition: background-color $duration-fast $ease-smooth,
+                        border-color $duration-fast $ease-smooth,
+                        color $duration-fast $ease-smooth,
+                        transform $duration-moderate $ease-smooth;
 
+            clashcalc-assets-svg,
+            orecalc-assets-svg,
             svg {
-                width: 16px;
-                height: 16px;
+                width: $icon-size-base;
+                height: $icon-size-base;
+                display: block;
+                flex-shrink: 0;
+                fill: currentColor;
             }
 
-            &:hover {
+            &:hover,
+            &:focus-visible {
                 background-color: $bg-surface-tertiary;
+                border-color: $accent-primary;
                 color: $text-primary;
+                transform: scale(1.08) rotate(90deg);
+            }
+
+            &:active {
+                transform: scale(0.94);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+
+                &:hover,
+                &:focus-visible,
+                &:active {
+                    transform: none;
+                }
             }
         }
     }
 
-    .day-overview-summary-card {
+    .day-overview-telemetry {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-sm;
         background-color: $bg-surface-secondary;
-        border: 1px solid $border-secondary;
+        border: $spacing-hairline solid $border-secondary;
         border-radius: $shape-corner-small;
-        padding: 10px;
+        padding: $spacing-sm $spacing-md;
 
-        .day-overview-summary-title {
-            font-size: $font-size-xs;
+        .day-overview-telemetry-block {
+            display: flex;
+            flex-direction: column;
+            gap: $spacing-xs;
+
+            & + .day-overview-telemetry-block {
+                border-top: $spacing-hairline solid $border-secondary;
+                padding-top: $spacing-sm;
+            }
+        }
+
+        .day-overview-telemetry-label {
+            font-size: $font-size-2xs;
             font-weight: $font-weight-semibold;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: $text-secondary;
-            margin-bottom: 6px;
+            color: $text-muted;
         }
 
-        .day-overview-ores-grid {
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
+        .day-overview-telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: $spacing-sm;
 
             .day-ore-stat {
                 display: flex;
                 align-items: center;
-                gap: 5px;
+                gap: $spacing-xs;
+                min-width: 0;
 
                 .day-ore-val {
-                    font-size: 0.85rem;
-                    font-weight: $font-weight-semibold;
+                    font-size: $font-size-sm;
+                    font-weight: $font-weight-bold;
                     color: $text-primary;
-                    font-family: 'Roboto Mono', monospace;
+                    font-variant-numeric: tabular-nums;
                 }
 
                 .ore-icon-small {
-                    width: 16px;
-                    height: 16px;
+                    width: $icon-size-xs;
+                    height: $icon-size-xs;
+                    object-fit: contain;
+                    flex-shrink: 0;
                 }
             }
         }
@@ -801,39 +936,40 @@
     .day-overview-milestones {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: $spacing-xs;
 
         .day-overview-section-title {
-            font-size: $font-size-xs;
+            font-size: $font-size-2xs;
             font-weight: $font-weight-semibold;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: $text-secondary;
+            color: $text-muted;
         }
 
         .day-overview-milestones-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: $spacing-xs;
 
             .day-overview-milestone-item {
                 display: flex;
                 align-items: center;
                 gap: $spacing-sm;
-                background-color: $bg-surface-secondary;
-                border: 1.5px solid var(--equip-color, $border-primary);
+                background-color: color-mix(in srgb, var(--equip-color, transparent) 8%, $bg-surface-secondary);
+                border: $spacing-hairline solid $border-secondary;
+                border-left: 3px solid var(--equip-color, var(--border-primary));
                 border-radius: $shape-corner-small;
-                padding: 6px 10px;
+                padding: $spacing-xs $spacing-sm;
 
                 .milestone-icon {
-                    width: 24px;
-                    height: 24px;
+                    width: $icon-size-lg;
+                    height: $icon-size-lg;
                     object-fit: contain;
                 }
 
                 .milestone-fallback {
-                    width: 24px;
-                    height: 24px;
+                    width: $icon-size-lg;
+                    height: $icon-size-lg;
                     background-color: $bg-surface-tertiary;
                     color: $text-primary;
                     border-radius: $shape-corner-xs;
@@ -850,7 +986,7 @@
                     gap: $spacing-2xs;
 
                     .milestone-title {
-                        font-size: 0.85rem;
+                        font-size: $font-size-sm;
                         font-weight: $font-weight-semibold;
                         color: $text-primary;
                     }
@@ -867,12 +1003,11 @@
     .day-overview-chips-section {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        max-height: 200px;
+        max-height: 280px;
         overflow-y: auto;
 
         .day-overview-empty {
-            font-size: 0.8rem;
+            font-size: $font-size-xs;
             color: $text-muted;
             text-align: center;
             padding: $spacing-sm 0;
@@ -882,41 +1017,105 @@
         .day-overview-chips-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
 
             .day-overview-chip-row {
                 display: flex;
-                align-items: center;
-                justify-content: space-between;
-                background-color: $bg-surface-secondary;
-                border: 1px solid $border-secondary;
-                border-radius: $shape-corner-small;
-                padding: 6px 10px;
-                gap: $spacing-sm;
+                flex-direction: column;
+                background-color: transparent;
+                border-top: $spacing-hairline solid $border-secondary;
+                padding: $spacing-sm 0;
+                gap: $spacing-xs;
+
+                &:first-child {
+                    border-top: none;
+                    padding-top: $spacing-2xs;
+                }
+
+                &:last-child {
+                    padding-bottom: 0;
+                }
+
+                .chip-row-main {
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: $spacing-sm;
+                    padding-left: $spacing-sm;
+
+                    &::before {
+                        content: '';
+                        position: absolute;
+                        left: 0;
+                        top: $spacing-2xs;
+                        bottom: $spacing-2xs;
+                        width: 3px;
+                        border-radius: $shape-corner-full;
+                        background-color: var(--chip-color, $bg-surface-tertiary);
+                    }
+                }
+
+                .chip-row-source-icon {
+                    width: $icon-size-base;
+                    height: $icon-size-base;
+                    object-fit: contain;
+                    flex-shrink: 0;
+                }
+
+                .chip-row-source-svg {
+                    width: $icon-size-base;
+                    height: $icon-size-base;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: $text-secondary;
+                    flex-shrink: 0;
+
+                    svg {
+                        width: $icon-size-sm;
+                        height: $icon-size-sm;
+                        fill: currentColor;
+                    }
+                }
 
                 .chip-row-info {
                     display: flex;
                     flex-direction: column;
-                    gap: 3px;
+                    gap: $spacing-2xs;
                     flex-grow: 1;
+                    min-width: 0;
+
+                    .chip-row-head {
+                        display: flex;
+                        align-items: baseline;
+                        flex-wrap: wrap;
+                        gap: $spacing-xs;
+                    }
 
                     .chip-row-title {
-                        font-size: 0.82rem;
+                        font-size: $font-size-sm;
                         font-weight: $font-weight-semibold;
                         color: $text-primary;
+                    }
+
+                    .chip-row-tag {
+                        font-size: $font-size-3xs;
+                        font-weight: $font-weight-medium;
+                        color: $text-muted;
                     }
 
                     .chip-row-ores {
                         display: flex;
                         align-items: center;
-                        gap: 6px;
+                        flex-wrap: wrap;
+                        gap: $spacing-xs $spacing-sm;
                         font-size: $font-size-xs;
                         color: $text-secondary;
-                        font-family: 'Roboto Mono', monospace;
+                        font-variant-numeric: tabular-nums;
 
                         .ore-icon-tiny {
-                            width: 12px;
-                            height: 12px;
+                            width: $icon-size-2xs;
+                            height: $icon-size-2xs;
                             vertical-align: middle;
                         }
                     }
@@ -925,23 +1124,35 @@
                 .chip-row-actions {
                     display: flex;
                     align-items: center;
-                    gap: $spacing-xs;
+                    gap: $spacing-2xs;
+                    flex-shrink: 0;
 
                     .chip-action-btn {
                         background: none;
-                        border: 1px solid $border-primary;
+                        border: $spacing-hairline solid transparent;
                         border-radius: $shape-corner-compact;
                         color: $text-secondary;
                         cursor: pointer;
-                        padding: $spacing-xs;
+                        width: $icon-size-xl;
+                        height: $icon-size-xl;
+                        padding: 0;
                         display: flex;
                         align-items: center;
                         justify-content: center;
                         transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
 
                         svg {
-                            width: 12px;
-                            height: 12px;
+                            width: $icon-size-sm;
+                            height: $icon-size-sm;
+                            fill: currentColor;
+                        }
+
+                        &.btn-reassign:hover,
+                        &.btn-reassign[aria-expanded="true"],
+                        &.btn-edit:hover {
+                            background-color: $accent-primary-soft;
+                            border-color: $accent-primary;
+                            color: $accent-primary;
                         }
 
                         &.btn-remove:hover {
@@ -949,11 +1160,77 @@
                             border-color: $color-danger;
                             color: $color-danger;
                         }
+                    }
+                }
 
-                        &.btn-edit:hover {
+                .day-overview-reassign-panel {
+                    margin-left: $spacing-sm;
+                    padding: $spacing-xs $spacing-sm;
+                    background-color: $bg-surface-secondary;
+                    border: $spacing-hairline solid $border-secondary;
+                    border-radius: $shape-corner-small;
+                    display: flex;
+                    flex-direction: column;
+                    gap: $spacing-xs;
+
+                    &[hidden] {
+                        display: none !important;
+                    }
+
+                    .day-overview-reassign-header {
+                        font-size: $font-size-3xs;
+                        font-weight: $font-weight-semibold;
+                        text-transform: uppercase;
+                        letter-spacing: 0.04em;
+                        color: $text-muted;
+                    }
+
+                    .day-overview-reassign-dates {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: $spacing-xs;
+
+                        &.is-grid {
+                            display: grid;
+                            grid-template-columns: repeat(7, minmax(0, 1fr));
+                            gap: $spacing-2xs;
+
+                            .day-overview-date-pill {
+                                padding: $spacing-xs 0;
+                                text-align: center;
+                            }
+                        }
+                    }
+
+                    .day-overview-date-pill {
+                        padding: $spacing-xs $spacing-sm;
+                        min-height: 26px;
+                        background-color: $bg-surface-primary;
+                        border: $spacing-hairline solid $border-secondary;
+                        border-radius: $shape-corner-xs;
+                        color: $text-primary;
+                        font-family: inherit;
+                        font-size: $font-size-2xs;
+                        font-weight: $font-weight-semibold;
+                        font-variant-numeric: tabular-nums;
+                        cursor: pointer;
+                        transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
+
+                        &:hover:not(:disabled) {
                             background-color: $accent-primary-soft;
                             border-color: $accent-primary;
                             color: $accent-primary;
+                        }
+
+                        &.is-current {
+                            background-color: $accent-primary-soft;
+                            border-color: $accent-primary;
+                            color: $accent-primary;
+                        }
+
+                        &:disabled:not(.is-current) {
+                            opacity: 0.4;
+                            cursor: not-allowed;
                         }
                     }
                 }

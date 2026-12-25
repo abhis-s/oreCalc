@@ -4,7 +4,7 @@ import { state } from '../core/state.js';
 
 import { getProspectorIncomeForDate } from '../domain/income/prospectorManager.js';
 import { isStarBonusMultiplierType } from '../domain/income/starBonusIncome.js';
-import { getScheduleDates } from './dateUtils.js';
+import { addDays, getDaysInMonth, getMaxDate, getMinDate, getScheduleDates } from './dateUtils.js';
 
 /**
  * Extracts prospector trade details for comparison.
@@ -72,23 +72,40 @@ function normalizeDateStr(date) {
 }
 
 /**
- * Highlights valid day cell drop targets based on chip schedule, constraints, and coexistence rules.
- * @param {HTMLElement} chip
+ * Builds normalized validation context for drop-target highlighting and day reassignment.
+ *
  * @param {Object} chipData
+ * @param {number} calYear
+ * @param {number} calMonth 1-based month number
+ * @param {string | null} sourceDateStr
+ * @param {string | null} [explicitStartDate=null]
+ * @param {string | null} [explicitEndDate=null]
+ * @returns {Object}
  */
-export function highlightDropTargets(chip, chipData) {
-    const [calYear, calMonth] = (state.planner?.calendar?.view?.month || '2026-08').split('-').map(Number);
-    const chipStartDate = chip?.dataset?.startDate;
-    const chipEndDate = chip?.dataset?.endDate;
-    const incomeSource = getSourceById(chipData.type);
+function buildTargetValidationContext(chipData, calYear, calMonth, sourceDateStr = null, explicitStartDate = null, explicitEndDate = null) {
+    const baseType = String(chipData.type || '').replace(/^custom-/, '');
+    const incomeSource = getSourceById(chipData.type) || getSourceById(baseType);
+    const isCustom = chipData.isCustom === true || chipData.isCustom === 'true' || String(chipData.isCustom) === 'true';
+    const isRecurring = chipData.isRecurring === true || chipData.isRecurring === 'true' || String(chipData.isRecurring) === 'true';
+    const isGenericCustom = chipData.type === 'custom'
+        || chipData.type === 'extras'
+        || String(chipData.type || '').startsWith('custom')
+        || String(chipData.type || '').startsWith('extras');
 
-    let validDates = [];
-    if (chipStartDate && chipEndDate) {
-        let currentDate = new Date(chipStartDate + 'T00:00:00Z');
-        const endDate = new Date(chipEndDate + 'T00:00:00Z');
+    const validDates = [];
+    if (explicitStartDate && explicitEndDate) {
+        let currentDate = new Date(explicitStartDate + 'T00:00:00Z');
+        const endDate = new Date(explicitEndDate + 'T00:00:00Z');
         while (currentDate <= endDate) {
             validDates.push(normalizeDateStr(currentDate));
             currentDate.setUTCDate(currentDate.getUTCDate() + 1);
+        }
+    } else if (incomeSource?.schedule?.type === 'weekly' && sourceDateStr) {
+        const refDate = new Date(`${sourceDateStr}T00:00:00Z`);
+        const offsetFromTuesday = (refDate.getUTCDay() - 2 + 7) % 7;
+        const weekStart = addDays(refDate, -offsetFromTuesday);
+        for (let i = 0; i < 7; i++) {
+            validDates.push(normalizeDateStr(addDays(weekStart, i)));
         }
     } else if (incomeSource?.schedule) {
         const scheduledDates = getScheduleDates(calYear, calMonth - 1, incomeSource.schedule);
@@ -106,25 +123,250 @@ export function highlightDropTargets(chip, chipData) {
         });
     }
 
-    const calendarCells = document.querySelectorAll('.day-cell');
     const maxChips = incomeSource?.getCount ? incomeSource.getCount(state, calMonth - 1, calYear) : 0;
-
     const monthYearKeyForCalc = `${calYear}-${String(calMonth).padStart(2, '0')}`;
+    const monthDates = state.planner?.calendar?.dates?.[monthYearKeyForCalc] || {};
     let existingDays = [];
-    if (state.planner.calendar.dates[monthYearKeyForCalc]) {
-        for (const d in state.planner.calendar.dates[monthYearKeyForCalc]) {
-            if (state.planner.calendar.dates[monthYearKeyForCalc][d].some(id => id.startsWith(chipData.type))) {
-                existingDays.push(parseInt(d, 10));
+    const cwlDays = [];
+    for (const d in monthDates) {
+        const dayNum = parseInt(d, 10);
+        const dayChips = monthDates[d] || [];
+        if (dayChips.some(id => id.replace(/^custom-/, '').split('-')[0] === baseType)) {
+            existingDays.push(dayNum);
+        }
+        if (baseType === 'clanWar' && dayChips.some(id => id.replace(/^custom-/, '').split('-')[0] === 'cwl')) {
+            cwlDays.push(dayNum);
+        }
+    }
+
+    const isSameMonthAsSource = Boolean(sourceDateStr && sourceDateStr.startsWith(`${monthYearKeyForCalc}-`));
+    const sourceDay = isSameMonthAsSource && sourceDateStr ? parseInt(sourceDateStr.split('-')[2], 10) : NaN;
+    if (Number.isFinite(sourceDay)) {
+        existingDays = existingDays.filter(d => d !== sourceDay);
+    }
+    existingDays.sort((a, b) => a - b);
+    cwlDays.sort((a, b) => a - b);
+
+    return {
+        chipData,
+        incomeSource,
+        baseType,
+        calYear,
+        calMonth,
+        validDates,
+        maxChips,
+        existingDays,
+        cwlDays,
+        isCustom,
+        isRecurring,
+        isGenericCustom,
+        sourceDateStr
+    };
+}
+
+/**
+ * Evaluates whether a given YYYY-MM-DD cell date is a valid target for the chip context.
+ *
+ * @param {string} cellDate
+ * @param {Object} ctx
+ * @returns {{ isValidRange: boolean, hasDuplicateType: boolean, hasConflictingBonus: boolean }}
+ */
+function evaluateTargetDate(cellDate, ctx) {
+    const {
+        chipData,
+        incomeSource,
+        baseType,
+        calYear,
+        calMonth,
+        validDates,
+        maxChips,
+        existingDays,
+        cwlDays,
+        isCustom,
+        isRecurring,
+        isGenericCustom,
+        sourceDateStr
+    } = ctx;
+    const [year, month, day] = cellDate.split('-').map(Number);
+    const monthYearKey = `${year}-${String(month).padStart(2, '0')}`;
+    const dayKey = String(day).padStart(2, '0');
+
+    let isValidRange = false;
+    if (isCustom && !isRecurring) {
+        isValidRange = true;
+    } else if (isGenericCustom) {
+        isValidRange = true;
+    } else if (incomeSource?.schedule?.type === 'weekly' && validDates.length > 0) {
+        isValidRange = validDates.includes(normalizeDateStr(cellDate));
+    } else if (incomeSource?.isValidDate) {
+        isValidRange = incomeSource.isValidDate(day, month - 1, year);
+    } else if (validDates.length > 0) {
+        isValidRange = validDates.includes(normalizeDateStr(cellDate));
+    } else {
+        isValidRange = true;
+    }
+
+    const isMultiplierStarBonus = isStarBonusMultiplierType(chipData.type);
+    if (isValidRange && isMultiplierStarBonus && maxChips > 0) {
+        if (existingDays.length > 0) {
+            const minEx = existingDays[0];
+            const maxEx = existingDays.at(-1);
+            const newMin = Math.min(day, minEx);
+            const newMax = Math.max(day, maxEx);
+            if ((newMax - newMin + 1) > maxChips) {
+                isValidRange = false;
             }
         }
     }
 
-    const currentDayOnCalendar = chip?.closest('.day-cell')?.dataset?.date?.split('-')[2];
-    if (currentDayOnCalendar) {
-        const dayInt = parseInt(currentDayOnCalendar, 10);
-        existingDays = existingDays.filter(d => d !== dayInt);
+    // Regular single-clan Clan Wars cannot overlap CWL (or finish within 1 day of CWL ending) or sit closer than minReoccurrenceDays
+    const enforcesSingleClanWarRules = baseType === 'clanWar' && (!isCustom || isRecurring) && (maxChips < 12);
+    if (isValidRange && enforcesSingleClanWarRules && month === calMonth && year === calYear) {
+        if (cwlDays.length > 0) {
+            const cwlMinDay = cwlDays[0];
+            const cwlCooldownEnd = cwlDays.at(-1) + 1;
+            if (cwlDays.includes(day) || (day >= cwlMinDay && day <= cwlCooldownEnd)) {
+                isValidRange = false;
+            }
+        }
+        const minSpacing = incomeSource?.minReoccurrenceDays || 0;
+        if (isValidRange && minSpacing > 0 && existingDays.some(existingDay => Math.abs(day - existingDay) < minSpacing)) {
+            isValidRange = false;
+        }
     }
-    existingDays.sort((a, b) => a - b);
+
+    const chipsOnThisDate = state.planner.calendar.dates[monthYearKey]?.[dayKey] || [];
+
+    if (chipData.type === 'prospector') {
+        let targetProspectorId = chipsOnThisDate.find(id => id.replace(/^custom-/, '').startsWith('prospector'));
+        let hasTargetProspector = Boolean(targetProspectorId);
+        if (!hasTargetProspector && state.income.prospector && state.income.prospector.goldPass) {
+            hasTargetProspector = true;
+        }
+        if (hasTargetProspector) {
+            const dragDetails = getProspectorDetails(chipData, chipData.id, sourceDateStr || undefined);
+            const targetDetails = getProspectorDetails({ type: 'prospector' }, targetProspectorId, cellDate);
+            if (dragDetails.oreMark === targetDetails.oreMark && dragDetails.amount === targetDetails.amount) {
+                isValidRange = false;
+            }
+        }
+    }
+
+    let hasDuplicateType = false;
+    let hasConflictingBonus = false;
+
+    const draggedOriginalId = (chipData.id || '').split('-cal')[0];
+    const baseDraggedType = chipData.type.replace(/^custom-/, '');
+
+    for (const existingChipId of chipsOnThisDate) {
+        const existingOriginalId = existingChipId.split('-cal')[0];
+        const cleanExistingId = existingChipId.replace(/^custom-/, '');
+        const baseExistingType = cleanExistingId.split('-')[0];
+
+        if (baseDraggedType.startsWith('starBonus') && baseExistingType.startsWith('starBonus')) {
+            if (existingChipId.endsWith('-auto')) {
+                hasConflictingBonus = true;
+            }
+        }
+
+        if ((baseDraggedType === 'shopOffers' || baseDraggedType === 'eventTrader' || baseDraggedType === 'craftPass' || baseDraggedType === 'eventPass' || baseDraggedType === 'supercellEvents') &&
+            (baseExistingType === baseDraggedType)) {
+            if (existingChipId.endsWith('-auto')) {
+                hasDuplicateType = true;
+            }
+        }
+
+        if (chipData.type === 'custom' || chipData.type === 'extras' || chipData.type.startsWith('custom-') || chipData.type.startsWith('custom') || chipData.type.startsWith('extras')) {
+            const draggedCustomType = chipData.customType || '';
+            const existingCustomType = state.planner.calendar.customChipData?.[existingChipId]?.customType || '';
+            if (draggedCustomType && existingCustomType === draggedCustomType && existingOriginalId !== draggedOriginalId) {
+                hasDuplicateType = true;
+            }
+        }
+
+        if (existingOriginalId !== draggedOriginalId && baseExistingType === baseDraggedType) {
+            if (baseDraggedType !== 'gemTrader' &&
+                baseDraggedType !== 'raidMedalTrader' &&
+                baseDraggedType !== 'prospector' &&
+                baseDraggedType !== 'custom' &&
+                baseDraggedType !== 'shopOffers' &&
+                baseDraggedType !== 'eventTrader' &&
+                baseDraggedType !== 'craftPass' &&
+                baseDraggedType !== 'eventPass' &&
+                baseDraggedType !== 'supercellEvents') {
+                hasDuplicateType = true;
+            }
+        }
+    }
+
+    return { isValidRange, hasDuplicateType, hasConflictingBonus };
+}
+
+/**
+ * Returns candidate dates inside the chip's active schedule or month bounds for inline reassignment.
+ *
+ * @param {Object} chipData
+ * @param {string} sourceDateStr YYYY-MM-DD
+ * @returns {Array<{ dateStr: string, isCurrent: boolean, isDisabled: boolean }>}
+ */
+export function getValidReassignCandidates(chipData, sourceDateStr) {
+    if (!chipData || !sourceDateStr) return [];
+    const [sourceYear, sourceMonth] = sourceDateStr.split('-').map(Number);
+    const ctx = buildTargetValidationContext(chipData, sourceYear, sourceMonth, sourceDateStr, null, null);
+
+    const minB = getMinDate();
+    const maxB = getMaxDate();
+    const minStr = `${minB.year}-${String(minB.month).padStart(2, '0')}-01`;
+    const maxLastDay = getDaysInMonth(maxB.year, maxB.month - 1);
+    const maxStr = `${maxB.year}-${String(maxB.month).padStart(2, '0')}-${String(maxLastDay).padStart(2, '0')}`;
+
+    const candidateSet = new Set();
+    if (ctx.incomeSource?.schedule?.type === 'weekly' && ctx.validDates.length > 0) {
+        ctx.validDates.forEach(d => {
+            if (d && d >= minStr && d <= maxStr) candidateSet.add(d);
+        });
+    } else if (ctx.validDates.length > 0 && !ctx.isCustom && !ctx.isGenericCustom && !ctx.incomeSource?.isValidDate) {
+        ctx.validDates.forEach(d => {
+            if (d && d >= minStr && d <= maxStr) candidateSet.add(d);
+        });
+    } else {
+        const daysInMonth = getDaysInMonth(sourceYear, sourceMonth - 1);
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dStr = `${sourceYear}-${String(sourceMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            if (dStr >= minStr && dStr <= maxStr) {
+                candidateSet.add(dStr);
+            }
+        }
+    }
+
+    const sortedDates = [...candidateSet].sort();
+    const results = [];
+    for (const dateStr of sortedDates) {
+        const { isValidRange, hasDuplicateType, hasConflictingBonus } = evaluateTargetDate(dateStr, ctx);
+        const isCurrent = dateStr === sourceDateStr;
+        if (!isValidRange && !isCurrent) continue;
+        results.push({
+            dateStr,
+            isCurrent,
+            isDisabled: isCurrent || !isValidRange || hasDuplicateType || hasConflictingBonus
+        });
+    }
+    return results;
+}
+
+/**
+ * Highlights valid day cell drop targets based on chip schedule, constraints, and coexistence rules.
+ * @param {HTMLElement} chip
+ * @param {Object} chipData
+ */
+export function highlightDropTargets(chip, chipData) {
+    const [calYear, calMonth] = (state.planner?.calendar?.view?.month || '2026-08').split('-').map(Number);
+    const chipStartDate = chip?.dataset?.startDate || null;
+    const chipEndDate = chip?.dataset?.endDate || null;
+    const sourceDateStr = chip?.closest('.day-cell')?.dataset?.date || null;
+
+    const ctx = buildTargetValidationContext(chipData, calYear, calMonth, sourceDateStr, chipStartDate, chipEndDate);
+    const calendarCells = document.querySelectorAll('.day-cell');
 
     calendarCells.forEach(cell => {
         const chipContainer = cell.querySelector('.chip-container');
@@ -132,107 +374,8 @@ export function highlightDropTargets(chip, chipData) {
 
         const cellDate = /** @type {HTMLElement} */ (cell).dataset.date;
         if (!cellDate) return;
-        const [year, month, day] = cellDate.split('-').map(Number);
-        const monthYearKey = `${year}-${String(month).padStart(2, '0')}`;
-        const dayKey = String(day).padStart(2, '0');
 
-        let isValidRange = false;
-        const isCustom = chipData.isCustom === true || chipData.isCustom === 'true' || String(chipData.isCustom) === 'true';
-        const isRecurring = chipData.isRecurring === true || chipData.isRecurring === 'true' || String(chipData.isRecurring) === 'true';
-        const isGenericCustom = chipData.type === 'custom' || chipData.type === 'extras' || chipData.type.startsWith('custom-') || chipData.type.startsWith('custom') || chipData.type.startsWith('extras');
-
-        if (isCustom && !isRecurring) {
-            isValidRange = true;
-        } else if (isGenericCustom) {
-            isValidRange = true;
-        } else if (incomeSource?.isValidDate) {
-            isValidRange = incomeSource.isValidDate(day, month - 1, year);
-        } else if (validDates.length > 0) {
-            const formattedCellDate = normalizeDateStr(cellDate);
-            isValidRange = validDates.includes(formattedCellDate);
-        } else {
-            isValidRange = true;
-        }
-
-        const isMultiplierStarBonus = isStarBonusMultiplierType(chipData.type);
-        if (isValidRange && isMultiplierStarBonus && maxChips > 0) {
-            if (existingDays.length > 0) {
-                const minEx = existingDays[0];
-                const maxEx = existingDays.at(-1);
-                const newMin = Math.min(day, minEx);
-                const newMax = Math.max(day, maxEx);
-                if ((newMax - newMin + 1) > maxChips) {
-                    isValidRange = false;
-                }
-            }
-        }
-
-        const chipsOnThisDate = state.planner.calendar.dates[monthYearKey]?.[dayKey] || [];
-
-        if (chipData.type === 'prospector') {
-            let targetProspectorId = chipsOnThisDate.find(id => id.replace(/^custom-/, '').startsWith('prospector'));
-            let hasTargetProspector = !!targetProspectorId;
-            if (!hasTargetProspector && state.income.prospector && state.income.prospector.goldPass) {
-                hasTargetProspector = true;
-            }
-            if (hasTargetProspector) {
-                const dragDetails = getProspectorDetails(chipData, chip?.id, chip?.closest('.day-cell')?.dataset?.date);
-                const targetDetails = getProspectorDetails({ type: 'prospector' }, targetProspectorId, cellDate);
-                if (dragDetails.oreMark === targetDetails.oreMark && dragDetails.amount === targetDetails.amount) {
-                    isValidRange = false;
-                }
-            }
-        }
-
-        let hasDuplicateType = false;
-        let hasConflictingBonus = false;
-
-        const draggedOriginalId = (chipData.id || '').split('-cal')[0];
-        const baseDraggedType = chipData.type.replace(/^custom-/, '');
-
-        for (const existingChipId of chipsOnThisDate) {
-            const existingOriginalId = existingChipId.split('-cal')[0];
-            const cleanExistingId = existingChipId.replace(/^custom-/, '');
-            const baseExistingType = cleanExistingId.split('-')[0];
-
-            if (baseDraggedType.startsWith('starBonus') && baseExistingType.startsWith('starBonus')) {
-                if (existingChipId.endsWith('-auto')) {
-                    hasConflictingBonus = true;
-                }
-            }
-
-            if ((baseDraggedType === 'shopOffers' || baseDraggedType === 'eventTrader' || baseDraggedType === 'craftPass' || baseDraggedType === 'eventPass' || baseDraggedType === 'supercellEvents') &&
-                (baseExistingType === baseDraggedType)) {
-                if (existingChipId.endsWith('-auto')) {
-                    hasDuplicateType = true;
-                }
-            }
-
-            if (chipData.type === 'custom' || chipData.type === 'extras' || chipData.type.startsWith('custom-') || chipData.type.startsWith('custom') || chipData.type.startsWith('extras')) {
-                const draggedCustomType = chipData.customType || '';
-                const existingCustomType = state.planner.calendar.customChipData?.[existingChipId]?.customType || '';
-                if (draggedCustomType && existingCustomType === draggedCustomType && existingOriginalId !== draggedOriginalId) {
-                    hasDuplicateType = true;
-                }
-            }
-
-            if (existingOriginalId !== draggedOriginalId && baseExistingType === baseDraggedType) {
-                if (baseDraggedType !== 'gemTrader' &&
-                    baseDraggedType !== 'raidMedalTrader' &&
-                    baseDraggedType !== 'clanWar' &&
-                    baseDraggedType !== 'cwl' &&
-                    baseDraggedType !== 'prospector' &&
-                    baseDraggedType !== 'custom' &&
-                    !baseDraggedType.startsWith('starBonus') &&
-                    baseDraggedType !== 'shopOffers' &&
-                    baseDraggedType !== 'eventTrader' &&
-                    baseDraggedType !== 'craftPass' &&
-                    baseDraggedType !== 'eventPass' &&
-                    baseDraggedType !== 'supercellEvents') {
-                    hasDuplicateType = true;
-                }
-            }
-        }
+        const { isValidRange, hasDuplicateType, hasConflictingBonus } = evaluateTargetDate(cellDate, ctx);
 
         if (isValidRange && !hasDuplicateType && !hasConflictingBonus) {
             chipContainer.classList.add('valid-drop-range');

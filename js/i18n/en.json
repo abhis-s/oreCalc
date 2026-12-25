@@ -1563,14 +1563,17 @@
             "customMaxReachedDesc": "Tracked equipment reached your custom targets. Higher levels can still be planned.",
             "customMaxReachedTitle": "Custom Max Targets Reached",
             "dayOverview": {
+                "currentStorage": "Current Storage Balance",
                 "dayIncome": "Day's Ore Income",
                 "editCustom": "Edit Custom Chip",
                 "equipmentMilestone": "Equipment Milestone",
                 "noChips": "No scheduled income events on this date.",
+                "overCap": "Over cap",
                 "projectedStorage": "Projected Storage Balance",
+                "reassignDay": "Move to another day",
                 "returnToPool": "Return to Pool",
-                "storageOverflowNotice": "Storage will overflow on this day without spending",
-                "title": "Day Overview"
+                "title": "Day Overview",
+                "todayBadge": "Today"
             },
             "editPriorityList": "Edit Priority List",
             "equipmentHiddenCount": "{count} maxed equipment hidden",
@@ -1628,7 +1631,7 @@
             "step": "Step",
             "stepLevelRange": "Step #{n} Lvl {x} to Lvl {y}",
             "storageAlreadyFull": "{ore} storage full",
-            "storageCountdownStrip": "Time until storages full",
+            "storageCountdownStrip": "Storages full",
             "storageFullInDays": "{ore} full in {days}d",
             "suggestionInterleave": "Finish {itemNames} while waiting for {itemName} ores. No delay to your plan.",
             "suggestionReleaseInterleave": "Finish {itemNames} before {itemName} releases on {date}. No delay to your plan.",

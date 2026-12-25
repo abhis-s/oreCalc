@@ -106,9 +106,11 @@ function getPlacedChipIds() {
     }
 
     const typePlacedCounts = {}; // Key: `${baseType}|${monthYearKey}`, value: count
+    const exactStandardIdsByKey = {}; // Key: `${baseType}|${monthYearKey}`, value: Set<string>
 
     for (const monthYearKey in state.planner.calendar.dates) {
         const days = state.planner.calendar.dates[monthYearKey];
+        const [myYear, myMonth] = monthYearKey.split('-');
         for (const dayKey in days) {
             const chipIds = days[dayKey];
             chipIds.forEach(chipId => {
@@ -133,6 +135,10 @@ function getPlacedChipIds() {
                 if (baseType) {
                     const countKey = `${baseType}|${monthYearKey}`;
                     typePlacedCounts[countKey] = (typePlacedCounts[countKey] || 0) + 1;
+                    if (!exactStandardIdsByKey[countKey]) exactStandardIdsByKey[countKey] = new Set();
+                    if (originalId.startsWith(`${baseType}-`) && originalId.endsWith(`-${myYear}-${myMonth}`)) {
+                        exactStandardIdsByKey[countKey].add(originalId);
+                    }
                 }
             });
         }
@@ -142,12 +148,15 @@ function getPlacedChipIds() {
         const [baseType, monthYearKey] = countKey.split('|');
         const [year, month] = monthYearKey.split('-');
         const count = typePlacedCounts[countKey];
-        for (let i = 0; i < count; i++) {
-            const instanceStr = String(i + 1).padStart(2, '0');
+        let markedCount = exactStandardIdsByKey[countKey]?.size || 0;
+        for (let i = 1; i <= 31 && markedCount < count; i++) {
+            const instanceStr = String(i).padStart(2, '0');
             const standardId = `${baseType}-${instanceStr}-${year}-${month}`;
-            placedChipOriginalIds.add(standardId);
+            if (!placedChipOriginalIds.has(standardId)) {
+                placedChipOriginalIds.add(standardId);
+                markedCount++;
+            }
         }
-
     }
 
     return placedChipOriginalIds;

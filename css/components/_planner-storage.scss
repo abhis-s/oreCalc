@@ -1,6 +1,6 @@
 @use '../abstracts/variables' as *;
 
-// Storage countdown strip above the calendar
+// Storage countdown telemetry strip above the calendar (Concept A)
 .calendar-storage-countdown-strip {
     width: 100%;
     margin-bottom: $spacing-sm;
@@ -16,18 +16,23 @@
     align-items: center;
     justify-content: flex-start;
     flex-wrap: wrap;
-    gap: $spacing-xs;
-    padding: $spacing-2xs 0;
+    gap: $spacing-sm $spacing-md;
+    padding: $spacing-xs $spacing-md;
+    background-color: $bg-surface-secondary;
+    border: $spacing-hairline solid $border-secondary;
+    border-radius: $shape-corner-small;
 }
 
 .storage-countdown-title {
     display: inline-flex;
     align-items: center;
-    gap: $spacing-2xs;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-medium;
+    gap: $spacing-xs;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: $text-secondary;
-    margin-right: $spacing-xs;
+    flex-shrink: 0;
 }
 
 .storage-countdown-title-icon {
@@ -36,81 +41,152 @@
     fill: currentColor;
 }
 
-.storage-countdown-pills {
+.storage-countdown-tiles {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     flex-wrap: wrap;
     gap: $spacing-xs;
 }
 
-.storage-countdown-pill {
+.storage-countdown-tile {
+    --tile-accent: var(--accent-primary);
+    position: relative;
     display: inline-flex;
-    align-items: center;
-    gap: $spacing-2xs;
-    padding: $spacing-2xs $spacing-sm;
-    background-color: $bg-surface-secondary;
-    border: 1px solid $border-primary;
-    border-radius: $shape-corner-full;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--tile-accent) 8%, $bg-surface-primary);
+    border: $spacing-hairline solid color-mix(in srgb, var(--tile-accent) 28%, $border-primary);
+    border-radius: $shape-corner-compact;
     font-family: inherit;
-    font-size: $font-size-xs;
-    font-weight: $font-weight-medium;
-    color: $text-secondary;
+    color: $text-primary;
     cursor: pointer;
-    transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
+    transition: background-color $duration-fast $ease-smooth,
+        border-color $duration-fast $ease-smooth,
+        transform $duration-fast $ease-smooth,
+        box-shadow $duration-fast $ease-smooth;
 
     &:hover {
-        background-color: $bg-surface-tertiary;
-        border-color: $border-accent;
-        color: $text-primary;
+        background-color: color-mix(in srgb, var(--tile-accent) 14%, $bg-surface-primary);
+        border-color: color-mix(in srgb, var(--tile-accent) 55%, $border-primary);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px color-mix(in srgb, var(--tile-accent) 18%, transparent);
     }
 
-    &.pill--full {
-        border-color: color-mix(in srgb, $color-warning 40%, transparent);
-        color: $color-warning;
-        background-color: color-mix(in srgb, $color-warning 8%, transparent);
+    &:active {
+        transform: translateY(0);
     }
+
+    &:focus-visible {
+        outline: $focus-ring-width solid $outline-focus;
+        outline-offset: $focus-ring-offset-inset;
+    }
+
+    &.storage-countdown-tile--shiny {
+        --tile-accent: #{$shiny-ore};
+    }
+
+    &.storage-countdown-tile--glowy {
+        --tile-accent: #{$glowy-ore};
+    }
+
+    &.storage-countdown-tile--starry {
+        --tile-accent: #{$starry-ore};
+    }
+
+    &.is-full {
+        background-color: color-mix(in srgb, var(--tile-accent) 13%, $bg-surface-primary);
+        border-color: color-mix(in srgb, var(--tile-accent) 48%, transparent);
+
+        .storage-countdown-value {
+            color: var(--tile-accent);
+        }
+    }
+}
+
+.storage-countdown-tile-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-xs;
+    padding: $spacing-xs $spacing-sm;
 }
 
 .storage-countdown-icon {
-    width: $icon-size-2xs;
-    height: $icon-size-2xs;
+    width: $icon-size-xs;
+    height: $icon-size-xs;
     object-fit: contain;
+    flex-shrink: 0;
 }
 
-.storage-countdown-text {
+.storage-countdown-name {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+    color: $text-secondary;
     line-height: 1;
 }
 
-// Calendar day cell storage milestone badges
-.calendar-storage-container {
+.storage-countdown-value {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    color: $text-primary;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.storage-countdown-meter {
+    display: block;
+    width: 100%;
+    height: $spacing-2xs;
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    overflow: hidden;
+}
+
+.storage-countdown-meter-fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background-color: var(--tile-accent);
+    transition: width $duration-base $ease-smooth;
+}
+
+// Calendar day cell storage-full ribbon (Concept C)
+.calendar-storage-ribbon {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: $spacing-2xs;
     justify-content: center;
     align-items: center;
     width: 100%;
-    margin-top: $spacing-2xs;
+    margin-top: $spacing-xs;
     box-sizing: border-box;
     z-index: $z-index-interactive;
+
+    &.calendar-storage-ribbon--weekly {
+        width: auto;
+        margin-top: 0;
+    }
 }
 
-.calendar-storage-badge {
+.calendar-storage-ribbon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-xs;
+    max-width: 100%;
+    padding: $spacing-hairline $spacing-xs;
+    background-color: color-mix(in srgb, var(--storage-accent) 12%, $bg-surface-primary);
+    border: $spacing-hairline solid color-mix(in srgb, var(--storage-accent) 34%, transparent);
+    border-radius: $shape-corner-xs;
+    color: $text-primary;
+    font-size: $font-size-3xs;
+    font-weight: $font-weight-bold;
+    line-height: 1.2;
+    cursor: default;
+}
+
+.calendar-storage-ribbon-icons {
     display: inline-flex;
     align-items: center;
     gap: $spacing-2xs;
-    font-size: $font-size-3xs;
-    font-weight: $font-weight-bold;
-    padding: $spacing-hairline $spacing-xs;
-    border-radius: $shape-corner-xs;
-    line-height: 1.2;
-    cursor: default;
-
-    &.calendar-storage-badge--full {
-        background-color: color-mix(in srgb, $color-gold-glow 20%, rgba(0, 0, 0, 0.4));
-        color: $color-gold-glow;
-        border: 1px solid color-mix(in srgb, $color-gold-glow 40%, transparent);
-    }
 }
 
 .calendar-storage-icon {
@@ -120,14 +196,122 @@
     fill: currentColor;
 }
 
-.calendar-storage-text {
+.calendar-storage-ribbon-text {
     font-size: $font-size-3xs;
     white-space: nowrap;
+    color: var(--storage-accent);
+}
+
+@keyframes storageJumpPulse {
+    0% {
+        box-shadow: inset 0 0 0 2px var(--accent-primary), 0 0 0 0 color-mix(in srgb, var(--accent-primary) 45%, transparent);
+    }
+    40% {
+        box-shadow: inset 0 0 0 2px var(--accent-primary), 0 0 12px 2px color-mix(in srgb, var(--accent-primary) 35%, transparent);
+    }
+    100% {
+        box-shadow: inset 0 0 0 0 transparent;
+    }
 }
 
 .day-cell {
     &.storage-full-day {
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, $color-gold-glow 35%, transparent);
+        --storage-accent: #{$color-gold-glow};
+        background-color: color-mix(in srgb, var(--storage-accent) 4%, $bg-surface-secondary);
+        box-shadow: inset 0 -3px 0 0 var(--storage-accent);
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--storage-accent) 8%, $bg-surface-tertiary);
+            box-shadow: inset 0 0 0 $spacing-hairline var(--accent-primary), inset 0 -3px 0 0 var(--storage-accent);
+        }
+
+        &.today {
+            background-color: color-mix(in srgb, var(--accent-primary) 7%, color-mix(in srgb, var(--storage-accent) 4%, $bg-surface-secondary));
+            box-shadow: inset 0 0 0 $spacing-hairline color-mix(in srgb, var(--accent-primary) 40%, transparent), inset 0 -3px 0 0 var(--storage-accent);
+
+            &:hover {
+                box-shadow: inset 0 0 0 $spacing-hairline var(--accent-primary), inset 0 -3px 0 0 var(--storage-accent);
+            }
+        }
+    }
+
+    &.storage-jump-highlight {
+        animation: storageJumpPulse 1.2s $ease-smooth;
+        z-index: $z-index-component;
+    }
+}
+
+#calendar-track > .weekly-view-grid .day-cell {
+    &.storage-full-day {
+        background-color: color-mix(in srgb, var(--storage-accent) 5%, $bg-surface-primary);
+        border-color: color-mix(in srgb, var(--storage-accent) 32%, $border-primary);
+        box-shadow: inset 3px 0 0 0 var(--storage-accent);
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--storage-accent) 8%, $bg-surface-secondary);
+            border-color: var(--accent-primary);
+            box-shadow: inset 3px 0 0 0 var(--storage-accent);
+        }
+
+        &.today {
+            background-color: color-mix(in srgb, var(--accent-primary) 7%, color-mix(in srgb, var(--storage-accent) 5%, $bg-surface-primary));
+            box-shadow: inset 0 0 0 $spacing-hairline color-mix(in srgb, var(--accent-primary) 40%, transparent), inset 3px 0 0 0 var(--storage-accent);
+        }
+    }
+}
+
+@media (max-width: $breakpoint-desktop) {
+    .calendar-grid .calendar-storage-ribbon:not(.calendar-storage-ribbon--weekly) .calendar-storage-ribbon-text {
+        display: none;
+    }
+}
+
+@media (max-width: $breakpoint-calendar-weekly) {
+    .calendar-storage-countdown-inner {
+        flex-direction: column;
+        align-items: center;
+        gap: $spacing-xs;
+        padding: $spacing-xs $spacing-sm;
+    }
+
+    .storage-countdown-title {
+        justify-content: center;
+    }
+
+    .storage-countdown-tiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: $spacing-xs;
+    }
+
+    .storage-countdown-tile {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .storage-countdown-tile-main {
+        padding: $spacing-xs;
+    }
+
+    .storage-countdown-name {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .storage-countdown-tile,
+    .storage-countdown-meter-fill {
+        transition: none;
+    }
+
+    .storage-countdown-tile:hover {
+        transform: none;
+    }
+
+    .day-cell.storage-jump-highlight {
+        animation: none;
+        box-shadow: inset 0 0 0 2px var(--accent-primary);
     }
 }
 
@@ -177,33 +361,91 @@
     }
 }
 
-// Day overview popover storage balances & overflow notice
-.day-overview-storage-card {
-    margin-top: $spacing-md;
-    padding-top: $spacing-md;
-    border-top: 1px solid $border-primary;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
+// Day overview popover storage telemetry columns
+.day-overview-storage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $spacing-sm;
 }
 
-.day-overview-overflow-notice {
+.day-storage-tile {
+    --day-storage-accent: var(--accent-primary);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-hairline;
+    padding: 0 0 $spacing-sm;
+    min-width: 0;
+
+    &.day-storage-tile--shiny {
+        --day-storage-accent: #{$shiny-ore};
+    }
+
+    &.day-storage-tile--glowy {
+        --day-storage-accent: #{$glowy-ore};
+    }
+
+    &.day-storage-tile--starry {
+        --day-storage-accent: #{$starry-ore};
+    }
+
+    &.is-full .day-storage-tile-sub {
+        color: var(--day-storage-accent);
+        font-weight: $font-weight-semibold;
+    }
+
+    &.is-overflow .day-storage-tile-sub {
+        color: $color-warning;
+        font-weight: $font-weight-bold;
+    }
+}
+
+.day-storage-tile-top {
     display: flex;
     align-items: center;
     gap: $spacing-xs;
-    padding: $spacing-xs $spacing-sm;
-    background-color: color-mix(in srgb, $color-warning 15%, transparent);
-    border: 1px solid color-mix(in srgb, $color-warning 30%, transparent);
-    border-radius: $shape-corner-xs;
-    font-size: $font-size-xs;
-    color: $color-warning;
-    margin-top: $spacing-2xs;
 
-    clashcalc-assets-svg,
-    orecalc-assets-svg {
-        width: $icon-size-xs;
-        height: $icon-size-xs;
-        fill: currentColor;
+    .ore-icon-tiny {
+        width: $icon-size-2xs;
+        height: $icon-size-2xs;
+        object-fit: contain;
         flex-shrink: 0;
+    }
+}
+
+.day-storage-tile-val {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+    color: $text-primary;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.day-storage-tile-sub {
+    font-size: $font-size-3xs;
+    color: $text-muted;
+    font-variant-numeric: tabular-nums;
+}
+
+.day-storage-tile-meter {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: $spacing-2xs;
+    border-radius: $shape-corner-full;
+    overflow: hidden;
+    background-color: $bg-surface-tertiary;
+}
+
+.day-storage-tile-meter-fill {
+    height: 100%;
+    width: 0;
+    background-color: var(--day-storage-accent);
+
+    .day-storage-tile.is-overflow & {
+        background-color: $color-warning;
     }
 }

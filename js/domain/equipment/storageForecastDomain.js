@@ -43,30 +43,8 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
     const startUTC = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate()));
     const endUTC = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate()));
 
-    const startYear = startUTC.getUTCFullYear();
-    const startMonth = String(startUTC.getUTCMonth() + 1).padStart(2, '0');
-    const startDay = String(startUTC.getUTCDate()).padStart(2, '0');
-    const startStr = `${startYear}-${startMonth}-${startDay}`;
-    const [startWeekYear, startWeekNo] = getISOWeekNumber(startUTC);
-    const startWeekKey = `${startWeekYear}-${String(startWeekNo).padStart(2, '0')}`;
-
-    // Check Day 0 (Today / starting balance)
-    for (const ore of ores) {
-        if (balance[ore] >= STORAGE_LIMITS[ore]) {
-            firstFullDates[ore] = {
-                dateStr: startStr,
-                monthKey: `${startYear}-${startMonth}`,
-                weekKey: startWeekKey,
-                daysFromToday: 0,
-                alreadyFull: true,
-                overflowAmount: Math.max(0, balance[ore] - STORAGE_LIMITS[ore])
-            };
-        }
-    }
-
     const MAX_FORECAST_DAYS = 2000;
     let currentDate = new Date(startUTC);
-    currentDate.setUTCDate(currentDate.getUTCDate() + 1);
     let daysSimulated = 0;
 
     while (currentDate.getTime() <= endUTC.getTime() && daysSimulated < MAX_FORECAST_DAYS) {
@@ -80,29 +58,41 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
         const weekKey = `${weekYear}-${String(weekNo).padStart(2, '0')}`;
         const daysFromToday = Math.round((currentDate.getTime() - startUTC.getTime()) / (1000 * 60 * 60 * 24));
 
-        // 1. Deduct scheduled equipment upgrades occurring on this date
+        // 1. Add net daily income first (matches completion-date spending semantics)
+        const dayIncome = calculateDailyCalendarIncome(currentDate, appState);
+
+        // 2. Sum scheduled equipment upgrades finishing on this date
+        const scheduledSpent = { shiny: 0, glowy: 0, starry: 0 };
         const scheduledUpgrades = equipmentSchedule?.milestones?.[dateStr];
         if (Array.isArray(scheduledUpgrades)) {
             for (const upgrade of scheduledUpgrades) {
                 if (upgrade?.requiredOres) {
-                    balance.shiny = Math.max(0, balance.shiny - (upgrade.requiredOres.shiny || 0));
-                    balance.glowy = Math.max(0, balance.glowy - (upgrade.requiredOres.glowy || 0));
-                    balance.starry = Math.max(0, balance.starry - (upgrade.requiredOres.starry || 0));
+                    scheduledSpent.shiny += upgrade.requiredOres.shiny || 0;
+                    scheduledSpent.glowy += upgrade.requiredOres.glowy || 0;
+                    scheduledSpent.starry += upgrade.requiredOres.starry || 0;
                 }
             }
         }
 
-        // 2. Add net daily income
-        const dayIncome = calculateDailyCalendarIncome(currentDate, appState);
-
         for (const ore of ores) {
             const currentBal = balance[ore];
             const earned = dayIncome[ore] || 0;
-            const newBal = Math.max(0, currentBal + earned);
+            const spent = scheduledSpent[ore] || 0;
+            const newBal = Math.max(0, currentBal + earned - spent);
             const cap = STORAGE_LIMITS[ore];
 
-            // Transition check: crossed from < cap to >= cap
-            if (currentBal < cap && newBal >= cap) {
+            // Day 0 already-full check only when balance started full and remains full after Day 0 activity
+            if (daysFromToday === 0 && currentBal >= cap && newBal >= cap) {
+                firstFullDates[ore] = {
+                    dateStr,
+                    monthKey,
+                    weekKey,
+                    daysFromToday: 0,
+                    alreadyFull: true,
+                    overflowAmount: Math.max(0, newBal - cap)
+                };
+            } else if (currentBal < cap && newBal >= cap) {
+                // Transition check: crossed from < cap to >= cap
                 if (!firstFullDates[ore]) {
                     firstFullDates[ore] = {
                         dateStr,
@@ -123,12 +113,12 @@ export function calculateStorageForecast(appState, startDate, endDate, equipment
                 });
             }
 
-            // Overflow check: storage was at cap with positive income, or crossed cap with excess
-            if ((currentBal >= cap && earned > 0) || (currentBal < cap && newBal > cap)) {
-                const dailyExcess = currentBal >= cap ? earned : (newBal - cap);
+            // Overflow check: balance ends above cap with net positive excess above previous day / cap
+            const netAboveCapGain = newBal - Math.max(cap, currentBal);
+            if (newBal > cap && netAboveCapGain > 0) {
                 if (!overflowByDate[dateStr]) overflowByDate[dateStr] = {};
                 overflowByDate[dateStr][ore] = {
-                    dailyExcess,
+                    dailyExcess: netAboveCapGain,
                     totalBalance: newBal,
                     overflowAmount: newBal - cap
                 };

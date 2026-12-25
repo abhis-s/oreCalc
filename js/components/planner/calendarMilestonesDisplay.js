@@ -158,6 +158,28 @@ export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { milestone
         `;
     }
 
+    let storageFullHtml = '';
+    const storageOresAttr = dayCell.dataset.storageFullOres;
+    if (storageOresAttr) {
+        const itemsHtml = storageOresAttr
+            .split(',')
+            .filter(Boolean)
+            .map(ore => {
+                const safeOre = escapeHTML(ore);
+                const safeOreName = escapeHTML(translate(`entities.ores.${ore}`));
+                return `
+                    <div class="tooltip-storage-full-item">
+                        <clashcalc-assets-image src="assets/${safeOre}_ore.png" class="ore-icon-small" alt="${safeOreName}"></clashcalc-assets-image>
+                        <span>${escapeHTML(translate('views.planner.storageAlreadyFull', { ore: safeOreName }))}</span>
+                    </div>
+                `;
+            })
+            .join('');
+        if (itemsHtml) {
+            storageFullHtml = `<div class="tooltip-storage-full">${itemsHtml}</div>`;
+        }
+    }
+
     const tooltip = document.createElement('div');
     tooltip.classList.add('ore-tooltip');
     tooltip.id = 'active-calendar-tooltip';
@@ -168,6 +190,7 @@ export function handleDayCellMouseEnter(e, activeEquipmentSchedule = { milestone
         <div class="ore-count-item"><span>${formatNumber(cumulativeOres.shiny)}</span> <clashcalc-assets-image src="assets/shiny_ore.png" alt="${translate('entities.ores.shiny')}" class="ore-icon-small"></clashcalc-assets-image></div>
         <div class="ore-count-item"><span>${formatNumber(cumulativeOres.glowy)}</span> <clashcalc-assets-image src="assets/glowy_ore.png" alt="${translate('entities.ores.glowy')}" class="ore-icon-small"></clashcalc-assets-image></div>
         <div class="ore-count-item"><span>${formatNumber(cumulativeOres.starry)}</span> <clashcalc-assets-image src="assets/starry_ore.png" alt="${translate('entities.ores.starry')}" class="ore-icon-small"></clashcalc-assets-image></div>
+        ${storageFullHtml}
         ${inProgressHtml}
     `;
 

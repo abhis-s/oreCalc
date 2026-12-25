@@ -8,9 +8,14 @@ import { getProspectorIncomeForDate } from '../../domain/income/prospectorManage
 import { createIncomeChip } from '../../utils/chipFactory.js';
 import { formatDate, getShortDayNames } from '../../utils/dateUtils.js';
 
-import { getCurrentView, getHeroColor, getMidnightUTCTime } from './calendarScheduler.js';
+import { deduplicateDayMilestones, getCurrentView, getHeroColor, getMidnightUTCTime } from './calendarScheduler.js';
 
 const sourceOrder = [...CANONICAL_CHIP_PRIORITY_ORDER];
+const STORAGE_ACCENT_VARS = {
+    shiny: 'var(--shiny-ore)',
+    glowy: 'var(--glowy-ore)',
+    starry: 'var(--starry-ore)'
+};
 
 /**
  * Creates a single day cell in the calendar grid.
@@ -33,6 +38,8 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
     today.setUTCHours(0, 0, 0, 0);
     if (date.getTime() === today.getTime()) {
         dayCell.classList.add('today');
+    } else if (date.getTime() < today.getTime()) {
+        dayCell.classList.add('is-past');
     }
 
     const currentView = getCurrentView();
@@ -185,16 +192,17 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
                 displayClass = incomeSource.className;
             }
             const roundedIncome = { shiny: Math.round(income.shiny), glowy: Math.round(income.glowy), starry: Math.round(income.starry) };
+            const customProps = state.planner.calendar.customChipData?.[chipId];
+            const isSwappedAutoProspector = Boolean(
+                customProps?.isSwappedAuto || (type === 'prospector' && /^custom-prospector-[^-]+-cal$/.test(chipId))
+            );
             const chipDataForFactory = {
                 type,
                 instance,
-                isCustom: chipId.startsWith('custom-'),
+                ...(customProps || {}),
+                isCustom: chipId.startsWith('custom-') && !isSwappedAutoProspector,
                 ...roundedIncome
             };
-            if (state.planner.calendar.customChipData?.[chipId]) {
-                const customProps = state.planner.calendar.customChipData[chipId];
-                Object.assign(chipDataForFactory, customProps);
-            }
             const chipElement = createIncomeChip('', displayClass, chipDataForFactory, originalMonth, originalYear, chipId);
 
             chipsToRender.push({ type: type, element: chipElement });
@@ -208,14 +216,6 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
         if (indexB === -1) indexB = 9999;
         return indexA - indexB;
     });
-
-    if (chipsToRender.length === 1) {
-        chipContainer.classList.add('subgrid-1');
-    } else if (chipsToRender.length === 2) {
-        chipContainer.classList.add('subgrid-2');
-    } else if (chipsToRender.length >= 3) {
-        chipContainer.classList.add('subgrid-compact-grid');
-    }
 
     chipsToRender.forEach(item => {
         chipContainer.appendChild(item.element);
@@ -251,48 +251,7 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
             const equipContainer = document.createElement('div');
             equipContainer.classList.add('calendar-equipment-container');
 
-            const uniqueMilestones = [];
-            const milestoneMap = new Map();
-            const milestoneOrder = [];
-
-            milestones.forEach(item => {
-                const key = `${item.heroName || ''}||${item.name || ''}`;
-                const existing = milestoneMap.get(key);
-                const itemOres = item.requiredOres || { shiny: 0, glowy: 0, starry: 0 };
-                if (!existing) {
-                    milestoneOrder.push(key);
-                    milestoneMap.set(key, {
-                        ...item,
-                        requiredOres: item.requiredOres
-                            ? {
-                                shiny: Number(itemOres.shiny) || 0,
-                                glowy: Number(itemOres.glowy) || 0,
-                                starry: Number(itemOres.starry) || 0
-                            }
-                            : undefined
-                    });
-                } else {
-                    const combinedOres = (existing.requiredOres || item.requiredOres)
-                        ? {
-                            shiny: (Number(existing.requiredOres?.shiny) || 0) + (Number(itemOres.shiny) || 0),
-                            glowy: (Number(existing.requiredOres?.glowy) || 0) + (Number(itemOres.glowy) || 0),
-                            starry: (Number(existing.requiredOres?.starry) || 0) + (Number(itemOres.starry) || 0)
-                        }
-                        : undefined;
-                    const winner = item.targetLevel > existing.targetLevel ? item : existing;
-                    milestoneMap.set(key, {
-                        ...winner,
-                        requiredOres: combinedOres
-                    });
-                }
-            });
-
-            milestoneOrder.forEach(key => {
-                const aggregated = milestoneMap.get(key);
-                if (aggregated) {
-                    uniqueMilestones.push(aggregated);
-                }
-            });
+            const uniqueMilestones = deduplicateDayMilestones(milestones);
 
             uniqueMilestones.forEach(item => {
                 const badge = document.createElement('div');
@@ -339,37 +298,49 @@ export function createDayCell(date, plannerState, activeEquipmentSchedule = { mi
     if (storageForecast) {
         const storageMilestones = storageForecast.milestonesByDate?.[dateStr];
         if (storageMilestones && storageMilestones.length > 0) {
+            const primaryOre = storageMilestones[0].ore;
             dayCell.classList.add('storage-full-day');
-            const storageContainer = document.createElement('div');
-            storageContainer.classList.add('calendar-storage-container');
+            dayCell.dataset.storageFullOres = storageMilestones.map(m => m.ore).join(',');
+            if (STORAGE_ACCENT_VARS[primaryOre]) {
+                dayCell.style.setProperty('--storage-accent', STORAGE_ACCENT_VARS[primaryOre]);
+            }
 
+            const ribbon = document.createElement('div');
+            ribbon.classList.add('calendar-storage-ribbon');
+            if (currentView === 'weekly') {
+                ribbon.classList.add('calendar-storage-ribbon--weekly');
+            }
+
+            const fullLabel = translate('views.equipment.storageFullShort');
+            ribbon.title = storageMilestones
+                .map(m => `${translate(`entities.ores.${m.ore}`)}: ${fullLabel}`)
+                .join(', ');
+
+            const pill = document.createElement('div');
+            pill.classList.add('calendar-storage-ribbon-pill');
+
+            const iconsGroup = document.createElement('span');
+            iconsGroup.classList.add('calendar-storage-ribbon-icons');
             storageMilestones.forEach(m => {
-                const badge = document.createElement('div');
-                badge.className = `calendar-storage-badge calendar-storage-badge--full badge--${m.ore}`;
-                badge.title = `${translate(`entities.ores.${m.ore}`)}: ${translate('views.equipment.storageFullShort')}`;
-
                 const img = document.createElement('clashcalc-assets-image');
                 img.setAttribute('src', `assets/${m.ore}_ore.png`);
+                img.setAttribute('loading', 'eager');
                 img.classList.add('calendar-storage-icon');
-                badge.appendChild(img);
-
-                const txt = document.createElement('span');
-                txt.classList.add('calendar-storage-text');
-                txt.textContent = translate('views.equipment.storageFullShort');
-                badge.appendChild(txt);
-
-                storageContainer.appendChild(badge);
+                iconsGroup.appendChild(img);
             });
+            pill.appendChild(iconsGroup);
+
+            const txt = document.createElement('span');
+            txt.classList.add('calendar-storage-ribbon-text');
+            txt.textContent = fullLabel;
+            pill.appendChild(txt);
+
+            ribbon.appendChild(pill);
 
             if (currentView === 'weekly') {
-                const dayMeta = dayCell.querySelector('.day-meta-container');
-                if (dayMeta) {
-                    dayMeta.appendChild(storageContainer);
-                } else {
-                    dayCell.appendChild(storageContainer);
-                }
+                chipContainer.prepend(ribbon);
             } else {
-                dayCell.appendChild(storageContainer);
+                dayCell.appendChild(ribbon);
             }
         }
     }

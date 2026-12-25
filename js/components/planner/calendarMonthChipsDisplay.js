@@ -3,49 +3,17 @@ import { formatDate, getMinDate, getMaxDate } from '../../utils/dateUtils.js';
 import { getWeeksInMonth, getCurrentView } from './calendarScheduler.js';
 
 /** @type {number | null} */
-let headerFadeOuterRafId = null;
-/** @type {number | null} */
-let headerFadeInnerRafId = null;
-/** @type {number | null} */
 let activeChipScrollRafId = null;
 
 /**
- * Updates the calendar month/year header with a fade-in animation.
+ * Updates the calendar month/year header cleanly in place.
  * @param {string} text
  */
 export function updateHeader(text) {
     const currentMonthYearHeader = document.getElementById('current-month-year');
     if (!currentMonthYearHeader) return;
-    const prevText = currentMonthYearHeader.textContent || '';
-    if (prevText === text) return;
-    currentMonthYearHeader.textContent = text;
-    if (!prevText) {
-        currentMonthYearHeader.classList.add('header-fade-in');
-        return;
-    }
-    currentMonthYearHeader.classList.remove('header-fade-in');
-    if (typeof cancelAnimationFrame === 'function') {
-        if (headerFadeOuterRafId !== null) {
-            cancelAnimationFrame(headerFadeOuterRafId);
-            headerFadeOuterRafId = null;
-        }
-        if (headerFadeInnerRafId !== null) {
-            cancelAnimationFrame(headerFadeInnerRafId);
-            headerFadeInnerRafId = null;
-        }
-    }
-    if (typeof requestAnimationFrame === 'function') {
-        headerFadeOuterRafId = requestAnimationFrame(() => {
-            headerFadeOuterRafId = null;
-            headerFadeInnerRafId = requestAnimationFrame(() => {
-                headerFadeInnerRafId = null;
-                if (currentMonthYearHeader.isConnected) {
-                    currentMonthYearHeader.classList.add('header-fade-in');
-                }
-            });
-        });
-    } else {
-        currentMonthYearHeader.classList.add('header-fade-in');
+    if (currentMonthYearHeader.textContent !== text) {
+        currentMonthYearHeader.textContent = text;
     }
 }
 

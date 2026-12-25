@@ -1563,14 +1563,17 @@
             "customMaxReachedDesc": "Verfolgte Ausrüstungen haben deine individuellen Ziellevel erreicht. Höhere Level können weiterhin geplant werden.",
             "customMaxReachedTitle": "Individuelle Ziellevel erreicht",
             "dayOverview": {
+                "currentStorage": "Aktueller Lagerbestand",
                 "dayIncome": "Tages-Erzeinkommen",
                 "editCustom": "Eigenen Chip bearbeiten",
                 "equipmentMilestone": "Ausrüstungs-Meilenstein",
                 "noChips": "Keine geplanten Einkommens-Events an diesem Tag.",
+                "overCap": "Über Limit",
                 "projectedStorage": "Voraussichtlicher Lagerbestand",
+                "reassignDay": "Auf anderen Tag verschieben",
                 "returnToPool": "Zurück in Vorrat",
-                "storageOverflowNotice": "Lager läuft an diesem Tag ohne Ausgaben über",
-                "title": "Tagesübersicht"
+                "title": "Tagesübersicht",
+                "todayBadge": "Heute"
             },
             "editPriorityList": "Prioritätenliste bearbeiten",
             "equipmentHiddenCount": "{count} maxierte Ausrüstungen ausgeblendet",
@@ -1628,7 +1631,7 @@
             "step": "Stufe",
             "stepLevelRange": "Stufe #{n} Lvl {x} bis Lvl {y}",
             "storageAlreadyFull": "{ore}-Lager voll",
-            "storageCountdownStrip": "Zeit bis Lager voll sind",
+            "storageCountdownStrip": "Lager voll",
             "storageFullInDays": "{ore} voll in {days}T",
             "suggestionInterleave": "Beende {itemNames}, während du auf Erze für {itemName} wartest. Dein Plan wird nicht verzögert.",
             "suggestionReleaseInterleave": "Beende {itemNames}, bevor {itemName} am {date} erscheint. Dein Plan wird nicht verzögert.",

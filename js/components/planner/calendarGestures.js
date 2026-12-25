@@ -6,6 +6,18 @@ import { getDateOfWeek, getISOWeekNumber, getMaxDate, getMinDate } from '../../u
 import { flushPendingCalendarBuffers, positionTrackAtIndex, renderCalendar, setAnimateNextRender } from './calendarDisplay.js';
 import { getCurrentView, setCurrentView } from './calendarScheduler.js';
 
+const WHEEL_AXIS_RATIO = 2;
+const WHEEL_VERTICAL_LOCK_MS = 260;
+const WHEEL_SWIPE_THRESHOLD = 55;
+const WHEEL_REPEAT_THRESHOLD = 110;
+const WHEEL_MIN_INITIAL_DELTA_X = 2;
+const WHEEL_REPEAT_MIN_DELTA_X = 4;
+const WHEEL_IDLE_RESET_MS = 180;
+const SLIDE_TRANSITION_MS = 220;
+const SLIDE_FALLBACK_TIMEOUT_MS = 260;
+const TOUCH_LOCK_MIN_DISTANCE = 12;
+const TOUCH_AXIS_RATIO = 1.5;
+
 let isSwiping = false;
 let touchDirection = null;
 let touchStartX = 0;
@@ -13,14 +25,29 @@ let touchStartY = 0;
 let currentTranslate = 0;
 let prevTranslate = 0;
 let isTransitioning = false;
-let canScroll = true;
-let wheelDebounceTimeout = null;
+let wheelDeltaX = 0;
+let lastVerticalWheelAt = 0;
+let hasTriggeredInStream = false;
+let lastSwipeDirection = 0;
+let wheelStreamTimeout = null;
+
+/**
+ * Converts a WheelEvent axis delta into approximate CSS pixels across delta modes.
+ * @param {number} value
+ * @param {number} deltaMode
+ * @returns {number}
+ */
+function getWheelPixelDelta(value, deltaMode) {
+    if (deltaMode === 1) return value * 40;
+    if (deltaMode === 2) return value * 400;
+    return value;
+}
 
 /**
  * Resolves the active track index (0 or 1) based on current view and boundaries.
  * @returns {number}
  */
-function getActiveTrackIndex() {
+export function getActiveTrackIndex() {
     if (!state.planner?.calendar?.view?.month) return 1;
 
     const [yearStr, monthStr] = state.planner.calendar.view.month.split('-');
@@ -128,23 +155,26 @@ export function shiftNext() {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarTrack) return;
 
-    flushPendingCalendarBuffers();
+    if (flushPendingCalendarBuffers()) {
+        void calendarTrack.offsetWidth;
+    }
 
+    const nextIndex = Math.min(calendarTrack.children.length - 1, getActiveTrackIndex() + 1);
     isTransitioning = true;
-    calendarTrack.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-    currentTranslate = -calendarTrack.parentElement.offsetWidth * 2;
-    calendarTrack.style.transform = `translateX(${currentTranslate}px)`;
+    calendarTrack.style.transition = `transform ${SLIDE_TRANSITION_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+    calendarTrack.style.transform = `translateX(${-(nextIndex * 100) / 3}%)`;
 
     let transitionHandled = false;
-    const handleTransition = () => {
+    const handleTransition = (ev) => {
+        if (ev?.target && ev.target !== calendarTrack) return;
         if (transitionHandled) return;
         transitionHandled = true;
         calendarTrack.removeEventListener('transitionend', handleTransition);
         onNextReady();
     };
 
-    calendarTrack.addEventListener('transitionend', handleTransition, { once: true });
-    setTimeout(handleTransition, 350);
+    calendarTrack.addEventListener('transitionend', handleTransition);
+    setTimeout(handleTransition, SLIDE_FALLBACK_TIMEOUT_MS);
 }
 
 function onPrevReady() {
@@ -221,21 +251,24 @@ export function shiftPrev() {
     const calendarTrack = document.getElementById('calendar-track');
     if (!calendarTrack) return;
 
-    flushPendingCalendarBuffers();
+    if (flushPendingCalendarBuffers()) {
+        void calendarTrack.offsetWidth;
+    }
 
     isTransitioning = true;
     positionTrackAtIndex(0, true);
 
     let transitionHandled = false;
-    const handleTransition = () => {
+    const handleTransition = (ev) => {
+        if (ev?.target && ev.target !== calendarTrack) return;
         if (transitionHandled) return;
         transitionHandled = true;
         calendarTrack.removeEventListener('transitionend', handleTransition);
         onPrevReady();
     };
 
-    calendarTrack.addEventListener('transitionend', handleTransition, { once: true });
-    setTimeout(handleTransition, 350);
+    calendarTrack.addEventListener('transitionend', handleTransition);
+    setTimeout(handleTransition, SLIDE_FALLBACK_TIMEOUT_MS);
 }
 
 /**
@@ -276,9 +309,11 @@ export function handleTouchMove(e) {
     const diffY = currentY - touchStartY;
 
     if (touchDirection === null) {
-        if (Math.abs(diffX) < 10 && Math.abs(diffY) < 10) return;
+        const absDiffX = Math.abs(diffX);
+        const absDiffY = Math.abs(diffY);
+        if (absDiffX < TOUCH_LOCK_MIN_DISTANCE && absDiffY < TOUCH_LOCK_MIN_DISTANCE) return;
 
-        if (Math.abs(diffY) >= Math.abs(diffX)) {
+        if (absDiffX <= absDiffY * TOUCH_AXIS_RATIO) {
             touchDirection = 'vertical';
             isSwiping = false;
             return;
@@ -330,28 +365,84 @@ export function handleTouchEnd() {
 
 /**
  * Handles horizontal mouse wheel / trackpad scrolling on the calendar track.
+ * Enforces horizontal axis dominance, vertical-scroll lockout, and cumulative delta thresholds
+ * so vertical or slightly diagonal touchpad scrolling never triggers unintended calendar jumps.
  * @param {WheelEvent} e - Native wheel event object.
  */
 export function handleWheel(e) {
-    if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+    const dx = getWheelPixelDelta(e.deltaX, e.deltaMode);
+    const dy = getWheelPixelDelta(e.deltaY, e.deltaMode);
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (absX === 0 && absY === 0) return;
+
+    const now = Date.now();
+
+    if (absY > 0 && absX <= absY * WHEEL_AXIS_RATIO) {
+        if (absY >= 2) {
+            lastVerticalWheelAt = now;
+        }
+        wheelDeltaX = 0;
+        hasTriggeredInStream = false;
+        lastSwipeDirection = 0;
+        clearTimeout(wheelStreamTimeout);
         return;
     }
+
+    // Claim horizontally dominant wheel starts immediately so browser swipe navigation never latches
     e.preventDefault();
 
-    clearTimeout(wheelDebounceTimeout);
+    clearTimeout(wheelStreamTimeout);
+    wheelStreamTimeout = setTimeout(() => {
+        wheelDeltaX = 0;
+        hasTriggeredInStream = false;
+        lastSwipeDirection = 0;
+    }, WHEEL_IDLE_RESET_MS);
 
-    if (canScroll && !isTransitioning) {
-        canScroll = false;
-        if (e.deltaX > 0) {
+    if (e.deltaMode === 0 && now - lastVerticalWheelAt < WHEEL_VERTICAL_LOCK_MS) {
+        wheelDeltaX = 0;
+        return;
+    }
+
+    if (isTransitioning) {
+        wheelDeltaX = 0;
+        return;
+    }
+
+    const reversedDirection = (wheelDeltaX > 0 && dx < 0)
+        || (wheelDeltaX < 0 && dx > 0)
+        || (lastSwipeDirection !== 0 && ((lastSwipeDirection > 0 && dx < 0) || (lastSwipeDirection < 0 && dx > 0)));
+    if (reversedDirection) {
+        wheelDeltaX = 0;
+        hasTriggeredInStream = false;
+        lastSwipeDirection = 0;
+    }
+
+    const minDelta = hasTriggeredInStream && e.deltaMode === 0
+        ? WHEEL_REPEAT_MIN_DELTA_X
+        : (wheelDeltaX === 0 ? WHEEL_MIN_INITIAL_DELTA_X : 0);
+    if (absX < minDelta) {
+        return;
+    }
+
+    wheelDeltaX += dx;
+    const requiredThreshold = hasTriggeredInStream && e.deltaMode === 0
+        ? WHEEL_REPEAT_THRESHOLD
+        : WHEEL_SWIPE_THRESHOLD;
+
+    if (Math.abs(wheelDeltaX) >= requiredThreshold) {
+        const direction = wheelDeltaX > 0 ? 1 : -1;
+        wheelDeltaX = 0;
+        hasTriggeredInStream = true;
+        lastSwipeDirection = direction;
+
+        if (direction > 0) {
             shiftNext();
-        } else if (e.deltaX < 0) {
+        } else {
             shiftPrev();
         }
     }
-
-    wheelDebounceTimeout = setTimeout(() => {
-        canScroll = true;
-    }, 50);
 }
 
 /**
