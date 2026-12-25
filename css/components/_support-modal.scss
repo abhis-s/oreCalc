@@ -113,6 +113,11 @@
         color: $text-secondary;
     }
 
+    &__required-mark {
+        color: $color-danger;
+        margin-inline-start: $spacing-xs;
+    }
+
     .input-style {
         @include input-focus-ring;
         width: 100%;

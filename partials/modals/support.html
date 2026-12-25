@@ -28,13 +28,17 @@
         <form id="support-form" class="support-modal__form modal-body" role="tabpanel" aria-labelledby="support-tab-feedback" novalidate>
             <div class="form-group">
                 <div class="support-label-row">
-                    <label for="support-email" id="support-email-label" class="input-label" data-i18n="views.settings.options.contactEmail"></label>
+                    <label for="support-email" class="input-label">
+                        <span id="support-email-label" data-i18n="views.settings.options.contactEmail"></span><span id="support-email-required" class="support-modal__required-mark" aria-hidden="true" hidden>*</span>
+                    </label>
                     <span id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></span>
                 </div>
                 <input type="email" id="support-email" name="email" class="input-style" maxlength="100" data-i18n-placeholder="views.settings.options.emailPlaceholder" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="support-email-error" data-modal-autofocus>
             </div>
             <div class="form-group support-modal__message-group">
-                <label for="support-message" id="support-message-label" class="input-label" data-i18n="views.settings.options.bugDescription"></label>
+                <label for="support-message" class="input-label">
+                    <span id="support-message-label" data-i18n="views.settings.options.bugDescription"></span><span class="support-modal__required-mark" aria-hidden="true">*</span>
+                </label>
                 <textarea id="support-message" name="message" class="input-style" minlength="20" maxlength="5000" rows="4" data-i18n-placeholder="views.settings.options.bugDescPlaceholder" required aria-describedby="support-message-error"></textarea>
                 <div class="textarea-footer">
                     <span id="support-message-error" class="input-error-msg" role="alert" aria-live="polite"></span>

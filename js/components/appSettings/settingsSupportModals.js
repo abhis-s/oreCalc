@@ -201,6 +201,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
     const modalTitle = document.getElementById('support-modal-title');
     const form = /** @type {HTMLFormElement | null} */ (document.getElementById('support-form'));
     const emailLabel = document.getElementById('support-email-label');
+    const emailRequiredMark = document.getElementById('support-email-required');
     const emailInput = /** @type {HTMLInputElement | null} */ (document.getElementById('support-email'));
     const emailError = document.getElementById('support-email-error');
     const messageLabel = document.getElementById('support-message-label');
@@ -300,6 +301,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
         if (modalTitle) setTranslatedText(modalTitle, config.titleKey);
         if (form) form.setAttribute('aria-labelledby', `support-tab-${currentMode}`);
         if (emailLabel) setTranslatedText(emailLabel, config.emailLabelKey);
+        if (emailRequiredMark) emailRequiredMark.hidden = !config.emailRequired;
         if (emailInput) emailInput.required = config.emailRequired;
         if (messageLabel) setTranslatedText(messageLabel, config.messageLabelKey);
         if (messageInput) {

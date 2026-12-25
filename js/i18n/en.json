@@ -1698,13 +1698,13 @@
                 "yourSyncCode": "Your Sync Code"
             },
             "contact": {
-                "emailLabel": "Contact Email *",
-                "messageLabel": "Message *",
+                "emailLabel": "Contact Email",
+                "messageLabel": "Message",
                 "messagePlaceholder": "How can we help? Write your message here...",
                 "privacyInfo": "By sending this message, you agree that your message and email address will be processed in accordance with our {link}."
             },
             "feedback": {
-                "descLabel": "Your Feedback *",
+                "descLabel": "Your Feedback",
                 "descPlaceholder": "Tell us what you like, what could be improved, or suggest new features...",
                 "info": "Have a suggestion, idea, or feedback? Let us know how we can make ClashCalc better!",
                 "privacyInfo": "By submitting feedback, you agree that your feedback and the provided email address will be processed in accordance with our {link}.",
@@ -1751,7 +1751,7 @@
             "options": {
                 "accentColor": "Accent Color",
                 "bugDescPlaceholder": "Please describe the issue in detail...",
-                "bugDescription": "Description *",
+                "bugDescription": "Description",
                 "bugDescriptionOptional": "Description (Optional)",
                 "cardLayout": "Card Layout",
                 "contactEmail": "Contact Email (Optional)",
