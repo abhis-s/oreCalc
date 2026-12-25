@@ -1,6 +1,6 @@
 import { deepFreeze } from '../../utils/objectUtils.js';
 
-export const SHOP_OFFER_ORDER = deepFreeze({
+const SHOP_OFFER_ORDER = deepFreeze({
     'shiny_large': 1,
     'starry': 2,
     'glowy': 3,
@@ -9,7 +9,7 @@ export const SHOP_OFFER_ORDER = deepFreeze({
 });
 
 export const shopOfferData = deepFreeze({
-    "0": { shiny: 0, glowy: 0, starry: 0, townHallLevel: 0 },
+    "0": { shiny: 0, glowy: 0, starry: 0 },
     "newSet": {
         name: "New Set",
         shiny_large: {
@@ -41,165 +41,19 @@ export const shopOfferData = deepFreeze({
             maxPacks: 2,
         },
     },
-    "16": {
-        disabled: true,
-        townHallLevel: 16,
-        shiny_large: {
-            shiny: 12000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier10',
-            maxPacks: 2,
-        },
-        glowy: {
-            shiny: 0,
-            glowy: 750,
-            starry: 0,
-            priceTier: 'tier7',
-            maxPacks: 2,
-        },
-        starry: {
-            shiny: 0,
-            glowy: 0,
-            starry: 75,
-            priceTier: 'tier7',
-            maxPacks: 2,
-        },
-        shiny_small: {
-            shiny: 6000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier7',
-            maxPacks: 2,
-        },
-    },
-    "14": {
-        disabled: true,
-        townHallLevel: 14,
-        shiny_large: {
-            shiny: 12000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier10',
-            maxPacks: 2,
-        },
-        glowy: {
-            shiny: 0,
-            glowy: 630,
-            starry: 0,
-            priceTier: 'tier6',
-            maxPacks: 2,
-        },
-        starry: {
-            shiny: 0,
-            glowy: 0,
-            starry: 65,
-            priceTier: 'tier6',
-            maxPacks: 2,
-        },
-        shiny_small: {
-            shiny: 5000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier6',
-            maxPacks: 2,
-        },
-    },
-    "11": {
-        disabled: true,
-        townHallLevel: 11,
-        shiny_large: {
-            shiny: 12000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier10',
-            maxPacks: 2,
-        },
-        glowy: {
-            shiny: 0,
-            glowy: 500,
-            starry: 0,
-            priceTier: 'tier5',
-            maxPacks: 2,
-        },
-        starry: {
-            shiny: 0,
-            glowy: 0,
-            starry: 55,
-            priceTier: 'tier5',
-            maxPacks: 2,
-        },
-        shiny_small: {
-            shiny: 4000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier5',
-            maxPacks: 2,
-        },
-    },
-    "8": {
-        disabled: true,
-        townHallLevel: 8,
-        glowy: {
-            shiny: 0,
-            glowy: 400,
-            starry: 0,
-            priceTier: 'tier4',
-            maxPacks: 2,
-        },
-        starry: {
-            shiny: 0,
-            glowy: 0,
-            starry: 40,
-            priceTier: 'tier4',
-            maxPacks: 2,
-        },
-        shiny_small: {
-            shiny: 3000,
-            glowy: 0,
-            starry: 0,
-            priceTier: 'tier4',
-            maxPacks: 2,
-        },
-    },
 });
 
 /**
- * Resolves the best matching Shop Offer set key.
- * Priority:
- * 1. If 'newSet' exists and is not disabled in shopOfferData, return 'newSet'.
- * 2. If any set named 'New Set' exists and is not disabled, return its key.
- * 3. If any active (non-disabled) Town Hall set exists <= thLevel, return the closest matching TH set.
- * 4. Otherwise, return '0' (None).
+ * Returns sorted shop offer pack entries for a preset set key.
  *
- * @param {number} [thLevel] - Player's Town Hall level.
- * @returns {string} Resolved set key ('newSet', TH key, or '0').
+ * @param {string} setKey - Set key in `shopOfferData` (e.g. `'newSet'`).
+ * @returns {Array<{ id: string, shiny: number, glowy: number, starry: number, priceTier: string, maxPacks: number }>}
  */
-export function resolveBestMatchShopOfferSet(thLevel) {
-    if (shopOfferData['newSet'] && !shopOfferData['newSet'].disabled) {
-        return 'newSet';
-    }
-    for (const key in shopOfferData) {
-        const set = shopOfferData[key];
-        if (set && !set.disabled && (set.name === 'New Set' || key.toLowerCase() === 'newset')) {
-            return key;
-        }
-    }
-
-    if (thLevel !== undefined && thLevel !== null) {
-        let closestTh = -1;
-        let bestThSet = null;
-        for (const setKey in shopOfferData) {
-            const set = shopOfferData[setKey];
-            if (set && !set.disabled && typeof set.townHallLevel === 'number' && set.townHallLevel > 0) {
-                if (set.townHallLevel <= thLevel && set.townHallLevel > closestTh) {
-                    closestTh = set.townHallLevel;
-                    bestThSet = setKey;
-                }
-            }
-        }
-        if (bestThSet) return bestThSet;
-    }
-
-    return '0';
+export function getShopOfferEntries(setKey) {
+    if (!setKey || setKey === '0' || !Object.hasOwn(shopOfferData, setKey)) return [];
+    const setObj = /** @type {Record<string, any>} */ (shopOfferData[setKey]);
+    return Object.entries(setObj)
+        .filter(([id, val]) => id !== 'name' && Boolean(val) && typeof val === 'object')
+        .sort(([idA], [idB]) => (SHOP_OFFER_ORDER[idA] || 99) - (SHOP_OFFER_ORDER[idB] || 99))
+        .map(([id, offer]) => ({ ...offer, id }));
 }

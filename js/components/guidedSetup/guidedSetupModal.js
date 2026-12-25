@@ -33,7 +33,6 @@ export {
     renderGuidedSetupTraderRows,
     renderAllGuidedSetupTraderOffers,
     renderGuidedSetupShopOffers,
-    getBestMatchShopOfferSet,
     updateGuidedSetupStepView,
     syncGuidedSetupQuickSettings,
     toggleSubpanels

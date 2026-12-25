@@ -278,7 +278,7 @@
 /**
  * @typedef {Object} ShopOffersIncomeState
  * @property {boolean} [enabled] - Whether shop offers income is enabled
- * @property {number | string | null} [selectedSet] - Active shop offer bundle set index
+ * @property {number | string | null} [selectedSet] - Active shop offer set key ('0' | 'newSet' | 'custom')
  * @property {Record<string, number>} [purchases] - Map of offer keys to purchase counts
  * @property {CustomShopOfferConfig} [custom] - Custom monthly shop offer amounts and optional price tier
  */

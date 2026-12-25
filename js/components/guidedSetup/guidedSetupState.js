@@ -1,4 +1,3 @@
-import { resolveBestMatchShopOfferSet } from '../../data/incomeSources/shopOffers.js';
 import { getWarOreValue } from '../../data/incomeSources/warOres.js';
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
@@ -210,19 +209,22 @@ export function applyPreferencesToProfile(playerObj) {
 
     // Shop Offers
     if (!playerObj.income.shopOffers) {
-        playerObj.income.shopOffers = { enabled: false, selectedSet: "0", purchases: {} };
+        playerObj.income.shopOffers = { enabled: false, selectedSet: '0', purchases: {}, '0': {} };
     }
     if (!playerObj.income.shopOffers.purchases) {
         playerObj.income.shopOffers.purchases = {};
     }
     playerObj.income.shopOffers.enabled = guidedSetupState.tempShopOffersBuy;
-    const bestMatchSet = resolveBestMatchShopOfferSet(thLevel);
-    playerObj.income.shopOffers.selectedSet = bestMatchSet;
-    const purchasesObj = guidedSetupState.tempShopOffersBuy
-        ? structuredClone(guidedSetupState.tempShopOffersPurchases || {})
-        : {};
-    playerObj.income.shopOffers[bestMatchSet] = purchasesObj;
-    playerObj.income.shopOffers.purchases = purchasesObj;
+    if (guidedSetupState.tempShopOffersBuy) {
+        const purchasesObj = structuredClone(guidedSetupState.tempShopOffersPurchases || {});
+        playerObj.income.shopOffers.selectedSet = 'newSet';
+        playerObj.income.shopOffers.newSet = purchasesObj;
+        playerObj.income.shopOffers.purchases = purchasesObj;
+    } else {
+        playerObj.income.shopOffers.selectedSet = '0';
+        playerObj.income.shopOffers['0'] = {};
+        playerObj.income.shopOffers.purchases = {};
+    }
 
     // Clan Wars
     if (!playerObj.income.clanWar) {
@@ -415,10 +417,11 @@ export function syncPreferencesFromProfile(tag) {
         guidedSetupState.tempGoldPass = Boolean(income.goldPass?.enabled || income.prospector?.goldPass);
     }
     if (income.shopOffers) {
-        guidedSetupState.tempShopOffersBuy = Boolean(income.shopOffers.enabled);
-        const bestMatchSet = resolveBestMatchShopOfferSet(guidedSetupState.selectedTH);
+        const hasActiveSet = income.shopOffers.selectedSet === 'newSet' &&
+            Object.values(income.shopOffers.newSet || {}).some(v => Number(v) > 0);
+        guidedSetupState.tempShopOffersBuy = Boolean(income.shopOffers.enabled || hasActiveSet);
         guidedSetupState.tempShopOffersPurchases = structuredClone(
-            income.shopOffers[bestMatchSet] || income.shopOffers.purchases || {}
+            income.shopOffers.newSet || income.shopOffers.purchases || {}
         );
     }
 

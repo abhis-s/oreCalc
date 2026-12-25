@@ -1,5 +1,5 @@
 import { ORE_TYPES } from '../../core/constants.js';
-import { shopOfferData, SHOP_OFFER_ORDER } from '../../data/incomeSources/shopOffers.js';
+import { shopOfferData, getShopOfferEntries } from '../../data/incomeSources/shopOffers.js';
 import { currencyData, priceTierRegistry } from '../../data/pricingData.js';
 import { translate } from '../../i18n/translator.js';
 
@@ -19,14 +19,23 @@ function getActivePricingContext() {
 }
 
 function resolveSelectedShopOfferSet(shopOfferState) {
-    let selected = shopOfferState?.selectedSet;
-    if (selected === undefined || selected === null) {
-        const firstKey = Object.keys(shopOfferState || {}).find(
-            k => k !== 'selectedSet' && k !== 'enabled' && k !== 'purchases' && k !== 'custom' && Boolean(shopOfferData[k] && !shopOfferData[k].disabled)
+    const rawSelected = shopOfferState?.selectedSet;
+    if (rawSelected === undefined || rawSelected === null || rawSelected === '') {
+        const hasActiveNewSet = Boolean(
+            shopOfferState?.newSet &&
+            typeof shopOfferState.newSet === 'object' &&
+            Object.values(shopOfferState.newSet).some(v => Number(v) > 0)
         );
-        selected = firstKey || '0';
+        return hasActiveNewSet ? 'newSet' : '0';
     }
-    return String(selected);
+    const selectedStr = String(rawSelected).trim();
+    if (selectedStr === '0' || selectedStr.toLowerCase() === 'none') {
+        return '0';
+    }
+    if (selectedStr === 'custom' || selectedStr === 'newSet') {
+        return selectedStr;
+    }
+    return 'newSet';
 }
 
 function renderShopOfferCustomCostOptions(selectedTier = '') {
@@ -67,20 +76,14 @@ export function renderShopOfferSelectorContent() {
     selector.replaceChildren();
 
     for (const key in shopOfferData) {
-        if (shopOfferData[key]?.disabled) continue;
         const option = document.createElement('option');
         option.value = key;
-        const thLevel = shopOfferData[key]?.townHallLevel;
         if (key === '0') {
             option.dataset.i18n = 'app.none';
             option.textContent = translate('app.none');
         } else if (key === 'newSet' || shopOfferData[key]?.name === 'New Set') {
             option.dataset.i18n = 'views.income.shopOffers.newSet';
             option.textContent = translate('views.income.shopOffers.newSet');
-        } else if (thLevel) {
-            option.dataset.i18n = 'views.income.shopOffers.thSet';
-            option.dataset.i18nArgs = JSON.stringify({ th: thLevel });
-            option.textContent = translate('views.income.shopOffers.thSet', { th: thLevel });
         } else {
             option.textContent = key;
         }
@@ -243,15 +246,7 @@ export function renderShopOfferGrid(shopOfferState) {
         return;
     }
 
-    const offersForSet = (setKey !== '0' && shopOfferData[setKey] && !shopOfferData[setKey].disabled) ?
-        Object.entries(shopOfferData[setKey])
-            .filter(([offerId]) => offerId !== 'townHallLevel' && offerId !== 'disabled' && offerId !== 'name')
-            .sort(([idA], [idB]) => (SHOP_OFFER_ORDER[idA] || 99) - (SHOP_OFFER_ORDER[idB] || 99))
-            .map(([offerId, offer]) => ({
-                ...offer,
-                id: offerId
-            }))
-        : [];
+    const offersForSet = getShopOfferEntries(setKey);
 
     const rows = container.querySelectorAll('.offer-grid-row');
     const isSetChanged = container.dataset.renderedSet !== setKey;

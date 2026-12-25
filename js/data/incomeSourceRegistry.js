@@ -205,7 +205,7 @@ export const incomeData = Object.freeze({
         getIncome: (state) => getDerivedSourceIncome(state, 'shopOffers', 'monthly'),
         getResourceString: (state) => {
             const selected = state.income?.shopOffers?.selectedSet;
-            if (!selected) return '';
+            if (!selected || String(selected) === '0' || String(selected).toLowerCase() === 'none') return '';
             const upperCode = (state.uiSettings?.currency?.code || 'USD').toUpperCase();
             const symbol = currencyData[upperCode]?.symbol || '';
             const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[upperCode] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;
@@ -213,7 +213,7 @@ export const incomeData = Object.freeze({
         },
         getResourceMeta: (state) => {
             const selected = state.income?.shopOffers?.selectedSet;
-            if (!selected) return { icon: '', text: '' };
+            if (!selected || String(selected) === '0' || String(selected).toLowerCase() === 'none') return { icon: '', text: '' };
             const upperCode = (state.uiSettings?.currency?.code || 'USD').toUpperCase();
             const symbol = currencyData[upperCode]?.symbol || '';
             const cost = state.derived?.incomeSources?.shopOffers?.monthly?.[upperCode] || state.derived?.incomeSources?.shopOffers?.monthly?.USD || 0;

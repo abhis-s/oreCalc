@@ -1,4 +1,4 @@
-import { shopOfferData, SHOP_OFFER_ORDER, resolveBestMatchShopOfferSet } from '../../data/incomeSources/shopOffers.js';
+import { getShopOfferEntries } from '../../data/incomeSources/shopOffers.js';
 import { eventTraderData, gemTraderData, raidMedalTraderData } from '../../data/incomeSources/traders.js';
 import { currencyData } from '../../data/pricingData.js';
 import { translate } from '../../i18n/translator.js';
@@ -136,35 +136,22 @@ export function renderAllGuidedSetupTraderOffers() {
 }
 
 /**
- * Resolves the closest matching Town Hall Shop Offer set identifier for a given TH level.
- * @param {number} [thLevel] - Town Hall level.
- * @returns {string} Town Hall set key in shopOfferData.
- */
-export function getBestMatchShopOfferSet(thLevel) {
-    return resolveBestMatchShopOfferSet(thLevel);
-}
-
-/**
  * Renders the Shop Offer pack configuration list inside the Guided Setup settings subpanel.
- * @param {number} thLevel - Active player Town Hall level.
  * @param {Record<string, number>} [purchasedOffers={}] - Map of offer IDs to purchased pack counts.
  */
-export function renderGuidedSetupShopOffers(thLevel, purchasedOffers = {}) {
+export function renderGuidedSetupShopOffers(purchasedOffers = {}) {
     const container = document.getElementById('guided-setup-shop-offers-inputs-container');
     if (!container) return;
     container.replaceChildren();
 
     const safePurchases = structuredClone(purchasedOffers);
-    const bestSet = getBestMatchShopOfferSet(thLevel);
-    const offers = shopOfferData[bestSet];
-    if (!offers) return;
+    const offers = getShopOfferEntries('newSet');
+    if (offers.length === 0) return;
 
     const currentCurrency = guidedSetupState.tempCurrencyCode || state.uiSettings?.currency?.code || 'USD';
 
-    Object.entries(offers)
-        .filter(([id]) => id !== 'townHallLevel' && id !== 'disabled' && id !== 'name')
-        .sort(([idA], [idB]) => (SHOP_OFFER_ORDER[idA] || 99) - (SHOP_OFFER_ORDER[idB] || 99))
-        .forEach(([id, data]) => {
+    offers.forEach((data) => {
+            const id = data.id;
             const oreType = data.shiny ? 'shiny' : data.glowy ? 'glowy' : 'starry';
             const oreValue = data.shiny || data.glowy || data.starry;
 
@@ -336,7 +323,6 @@ export function updateGuidedSetupStepView(stepNumber) {
  */
 export function syncGuidedSetupQuickSettings(tag) {
     const playerObj = tag ? state.allPlayersData?.[tag] : null;
-    const currentTH = playerObj?.playerProfile?.townHallLevel || playerObj?.townHallLevel || guidedSetupState.selectedTH || 16;
 
     guidedSetupState.tempStoredShiny = playerObj?.storedOres?.shiny || 0;
     guidedSetupState.tempStoredGlowy = playerObj?.storedOres?.glowy || 0;
@@ -456,7 +442,7 @@ export function syncGuidedSetupQuickSettings(tag) {
     const shopOffersBuySwitch = /** @type {HTMLInputElement|null} */ (document.getElementById('guided-setup-pref-shop-offers-buy'));
     if (shopOffersBuySwitch) shopOffersBuySwitch.checked = Boolean(guidedSetupState.tempShopOffersBuy);
 
-    renderGuidedSetupShopOffers(currentTH, guidedSetupState.tempShopOffersPurchases || {});
+    renderGuidedSetupShopOffers(guidedSetupState.tempShopOffersPurchases || {});
 
     // Hydrate trader pack select dropdown values in DOM
     const raidStarrySelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('guided-setup-pref-raid-medals-starry'));

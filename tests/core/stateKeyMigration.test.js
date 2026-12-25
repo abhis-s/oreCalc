@@ -4,9 +4,10 @@ import { heroData } from '../../js/data/heroData.js';
 import {
     migrateHeroesToKeys,
     attachHeroStateAliases,
-    normalizeHeroesState
+    normalizeHeroesState,
+    migrateLegacyShopOffersState
 } from '../../js/core/stateCleanup.js';
-import { getDefaultState } from '../../js/core/state.js';
+import { getDefaultState, initializeState, state } from '../../js/core/state.js';
 import { calculateEquipmentProgress } from '../../js/domain/equipment/equipmentProgressDomain.js';
 import { inferTownHallLevel } from '../../js/core/playerStorage.js';
 
@@ -220,5 +221,81 @@ describe('State Key Migration & Transparent Backward Compatibility Suite', () =>
             heroes: { dragonDuke: { level: 1 } },
             income: { clanWar: { warPerformance: { thLevel: 19 } } }
         }), 19);
+    });
+
+    test('migrateLegacyShopOffersState migrates legacy sets to newSet, preserves custom, and normalizes none/null/0 to 0', () => {
+        const legacyPlayer = {
+            income: {
+                shopOffers: {
+                    enabled: true,
+                    selectedSet: '16',
+                    '16': { shiny_large: 2, starry: 5 },
+                    '14': { glowy: 1 }
+                }
+            }
+        };
+
+        assert.equal(migrateLegacyShopOffersState(legacyPlayer), true);
+        assert.equal(legacyPlayer.income.shopOffers.selectedSet, 'newSet');
+        assert.deepEqual(legacyPlayer.income.shopOffers.newSet, { shiny_large: 2, starry: 2 });
+        assert.equal(legacyPlayer.income.shopOffers['16'], undefined);
+        assert.equal(legacyPlayer.income.shopOffers['14'], undefined);
+        assert.equal(migrateLegacyShopOffersState(legacyPlayer), false);
+
+        for (const noneVal of ['0', 0, 'none', 'None', null, undefined, '']) {
+            const nonePlayer = {
+                income: {
+                    shopOffers: {
+                        enabled: false,
+                        selectedSet: noneVal,
+                        '16': { shiny_large: 2 }
+                    }
+                }
+            };
+            migrateLegacyShopOffersState(nonePlayer);
+            assert.equal(nonePlayer.income.shopOffers.selectedSet, '0');
+            assert.equal(nonePlayer.income.shopOffers['16'], undefined);
+            assert.equal(nonePlayer.income.shopOffers.newSet, undefined);
+        }
+
+        const customPlayer = {
+            income: {
+                shopOffers: {
+                    enabled: true,
+                    selectedSet: 'custom',
+                    custom: { shiny: 4000, glowy: 200, starry: 20, priceTier: 'tier5' },
+                    '11': { glowy: 1 }
+                }
+            }
+        };
+        migrateLegacyShopOffersState(customPlayer);
+        assert.equal(customPlayer.income.shopOffers.selectedSet, 'custom');
+        assert.deepEqual(customPlayer.income.shopOffers.custom, {
+            shiny: 4000,
+            glowy: 200,
+            starry: 20,
+            priceTier: 'tier5'
+        });
+        assert.equal(customPlayer.income.shopOffers['11'], undefined);
+
+        initializeState({
+            appVersion: '3.3.0',
+            savedPlayerTags: ['LEGACY_TH'],
+            allPlayersData: {
+                LEGACY_TH: {
+                    playerProfile: { tag: 'LEGACY_TH', townHallLevel: 14 },
+                    income: {
+                        shopOffers: {
+                            enabled: true,
+                            selectedSet: 14,
+                            '14': { glowy: 1 }
+                        }
+                    }
+                }
+            }
+        });
+        assert.equal(state.allPlayersData['LEGACY_TH'].income.shopOffers.selectedSet, 'newSet');
+        assert.deepEqual(state.allPlayersData['LEGACY_TH'].income.shopOffers.newSet, { glowy: 1 });
+        assert.equal(state.allPlayersData['LEGACY_TH'].income.shopOffers['14'], undefined);
     });
 });

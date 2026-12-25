@@ -202,8 +202,7 @@ export function initializeGuidedSetupStepsInputs(modal) {
 
     currencySelect?.addEventListener('change', (e) => {
         guidedSetupState.tempCurrencyCode = /** @type {HTMLSelectElement} */ (e.target).value;
-        const thLevel = guidedSetupState.selectedTH || 16;
-        renderGuidedSetupShopOffers(thLevel, guidedSetupState.tempShopOffersPurchases);
+        renderGuidedSetupShopOffers(guidedSetupState.tempShopOffersPurchases);
     });
 
     // Delegated change listener for dynamic select dropdowns (Trader rows and Shop offers)

@@ -1,5 +1,4 @@
 import { heroData } from '../data/heroData.js';
-import { shopOfferData, resolveBestMatchShopOfferSet } from '../data/incomeSources/shopOffers.js';
 import {
     CALENDAR_SETTINGS_DEFAULTS,
     MAX_TOWN_HALL,
@@ -19,6 +18,7 @@ import {
     enforceMaxEquipmentEnabled,
     migrateComingSoonEquipment,
     migrateHeroesToKeys,
+    migrateLegacyShopOffersState,
     normalizeHeroUpgradePlans,
     normalizeHeroesState
 } from './stateCleanup.js';
@@ -197,7 +197,7 @@ function getDefaultPlayerStateProperties() {
         storedOres: { shiny: 0, glowy: 0, starry: 0, allowOverflow: false },
         onboardingTimestamp: null,
         income: {
-            shopOffers: { enabled: false, selectedSet: null, purchases: {}, '0': {} },
+            shopOffers: { enabled: false, selectedSet: '0', purchases: {}, '0': {} },
             raidMedals: { enabled: false, earned: 1200, packs: { shiny: 0, glowy: 0, starry: 0 } },
             gems: { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } },
             eventPass: {
@@ -520,29 +520,10 @@ function ensureStateDefaults(s) {
             if (!ps.income) {
                 ps.income = getDefaultPlayerStateProperties().income;
             } else {
-                if (!ps.income.shopOffers) ps.income.shopOffers = { enabled: false, selectedSet: null, purchases: {}, '0': {} };
-                if (!ps.income.shopOffers.purchases) ps.income.shopOffers.purchases = {};
-
-                const currentSet = ps.income.shopOffers.selectedSet;
-                const currentSetKey = currentSet !== undefined && currentSet !== null ? String(currentSet) : null;
-                if (currentSetKey && currentSetKey !== '0' && currentSetKey !== 'custom' && (shopOfferData[currentSetKey]?.disabled || !shopOfferData[currentSetKey])) {
-                    const thLevel = ps.playerProfile?.townHallLevel;
-                    const resolvedSet = resolveBestMatchShopOfferSet(thLevel);
-                    ps.income.shopOffers.selectedSet = resolvedSet;
-                    if (!ps.income.shopOffers[resolvedSet]) {
-                        ps.income.shopOffers[resolvedSet] = {};
-                    }
-                } else if (currentSetKey && currentSetKey !== 'custom' && !ps.income.shopOffers[currentSetKey]) {
-                    ps.income.shopOffers[currentSetKey] = {};
-                }
-                if (currentSetKey === 'custom' || ps.income.shopOffers.custom) {
-                    const c = ps.income.shopOffers.custom || {};
-                    ps.income.shopOffers.custom = {
-                        shiny: Number(c.shiny) || 0,
-                        glowy: Number(c.glowy) || 0,
-                        starry: Number(c.starry) || 0,
-                        priceTier: typeof c.priceTier === 'string' ? c.priceTier : ''
-                    };
+                if (!ps.income.shopOffers || typeof ps.income.shopOffers !== 'object') {
+                    ps.income.shopOffers = { enabled: false, selectedSet: '0', purchases: {}, '0': {} };
+                } else {
+                    migrateLegacyShopOffersState(ps);
                 }
 
                 if (!ps.income.raidMedals) ps.income.raidMedals = { enabled: false, earned: 1200, packs: { shiny: 0, glowy: 0, starry: 0 } };

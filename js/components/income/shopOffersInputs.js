@@ -1,5 +1,5 @@
 import { CUSTOM_SHOP_OFFER_LIMITS, ORE_TYPES } from '../../core/constants.js';
-import { shopOfferData, SHOP_OFFER_ORDER } from '../../data/incomeSources/shopOffers.js';
+import { getShopOfferEntries } from '../../data/incomeSources/shopOffers.js';
 
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
@@ -119,14 +119,7 @@ export function initializeShopOffers(scope = null) {
         document.addEventListener('languageChanged', renderShopOfferSelectorContent);
     }
 
-    const getDynamicOffers = () => {
-        const sel = selector.value;
-        if (sel === '0' || sel === 'custom' || !shopOfferData[sel] || shopOfferData[sel].disabled) return [];
-        return Object.entries(shopOfferData[sel])
-            .filter(([id]) => id !== 'townHallLevel' && id !== 'disabled' && id !== 'name')
-            .sort(([idA], [idB]) => (SHOP_OFFER_ORDER[idA] || 99) - (SHOP_OFFER_ORDER[idB] || 99))
-            .map(([id, data]) => ({ ...data, id }));
-    };
+    const getDynamicOffers = () => getShopOfferEntries(selector.value);
 
     initializeOfferGrid({
         container,

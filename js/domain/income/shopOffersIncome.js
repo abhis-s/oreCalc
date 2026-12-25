@@ -49,6 +49,7 @@ export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0':
     let selected = shopOfferState.selectedSet;
     if (selected === undefined || selected === null) {
         const firstKey = Object.keys(shopOfferState).find(k => (
+            k !== '0' &&
             k !== 'selectedSet' &&
             k !== 'enabled' &&
             k !== 'purchases' &&
@@ -71,7 +72,7 @@ export function calculateShopOfferIncome(shopOfferState = { selectedSet: 0, '0':
                 totalCosts[currencyCode] = (totalCosts[currencyCode] || 0) + offerCosts[currencyCode];
             }
         }
-    } else if (setKey && setKey !== '0' && shopOfferData[setKey]) {
+    } else if (setKey && setKey !== '0' && Object.hasOwn(shopOfferData, setKey)) {
         const currentSetData = shopOfferData[setKey];
         const currentSetPurchases = shopOfferState[setKey] || {};
 

@@ -3,6 +3,7 @@ import { findHeroEquipment } from '../domain/equipment/comingSoonEquipmentDomain
 import { isEquipmentAtMaxLevel } from '../domain/equipment/equipmentProgressDomain.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { heroData } from '../data/heroData.js';
+import { shopOfferData } from '../data/incomeSources/shopOffers.js';
 import {
     CANONICAL_PLAYER_PREFIX,
     COMING_SOON_EQUIPMENT_MAPPINGS,
@@ -460,6 +461,7 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                                         migrateComingSoonEquipment(parsed.heroes);
                                         normalizeHeroUpgradePlans(parsed.heroes);
                                     }
+                                    migrateLegacyShopOffersState(parsed);
                                     localStorage.setItem(canonicalKey, JSON.stringify(parsed));
                                 } else {
                                     localStorage.setItem(canonicalKey, raw);
@@ -497,6 +499,9 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                                     shouldWrite = true;
                                 }
                             }
+                            if (migrateLegacyShopOffersState(parsed)) {
+                                shouldWrite = true;
+                            }
                             if (shouldWrite) {
                                 localStorage.setItem(canonicalKey, JSON.stringify(parsed));
                             }
@@ -513,12 +518,14 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                 migrateComingSoonEquipment(stateObj.heroes);
                 normalizeHeroUpgradePlans(stateObj.heroes);
             }
+            migrateLegacyShopOffersState(stateObj);
             if (stateObj.allPlayersData && typeof stateObj.allPlayersData === 'object') {
                 for (const t in stateObj.allPlayersData) {
                     if (stateObj.allPlayersData[t]?.heroes) {
                         migrateComingSoonEquipment(stateObj.allPlayersData[t].heroes);
                         normalizeHeroUpgradePlans(stateObj.allPlayersData[t].heroes);
                     }
+                    migrateLegacyShopOffersState(stateObj.allPlayersData[t]);
                 }
             }
         }
@@ -610,4 +617,117 @@ export function cleanupRemovedStarBonusState(playerState, defaultStarBonusSettin
             sbSettings.multiplier = normalizeStarBonusMultiplier(sbSettings.multiplier);
         }
     }
+}
+
+const CANONICAL_SHOP_OFFER_KEYS = new Set(['enabled', 'selectedSet', 'purchases', '0', 'newSet', 'custom']);
+
+/**
+ * Extracts valid pack counts from a legacy shop offer set entry into canonical `newSet` shape.
+ * @param {unknown} rawPacks
+ * @returns {Record<string, number>}
+ */
+function extractMigratedNewSetPacks(rawPacks) {
+    const newSetDef = shopOfferData.newSet;
+    if (!rawPacks || typeof rawPacks !== 'object' || Array.isArray(rawPacks) || !newSetDef) {
+        return {};
+    }
+    /** @type {Record<string, number>} */
+    const migrated = {};
+    for (const [offerId, countRaw] of Object.entries(rawPacks)) {
+        if (offerId === 'name' || !Object.hasOwn(newSetDef, offerId)) continue;
+        const offerDef = /** @type {any} */ (newSetDef[offerId]);
+        const maxPacks = typeof offerDef?.maxPacks === 'number' ? offerDef.maxPacks : 2;
+        const clamped = Math.min(Math.max(Math.trunc(Number(countRaw) || 0), 0), maxPacks);
+        if (clamped > 0) {
+            migrated[offerId] = clamped;
+        }
+    }
+    return migrated;
+}
+
+/**
+ * Migrates legacy Town-Hall-based shop offer sets (`16`, `14`, `11`, `8`, or other obsolete keys)
+ * to `'newSet'` while preserving `'custom'` and normalizing `'none'`/`null`/`0` selections to `'0'`.
+ * Purges obsolete legacy set keys from `playerState.income.shopOffers`.
+ *
+ * @param {Record<string, any> | null | undefined} playerState - Player state partition object.
+ * @returns {boolean} True if shopOffers state was modified.
+ */
+export function migrateLegacyShopOffersState(playerState) {
+    const so = playerState?.income?.shopOffers;
+    if (!so || typeof so !== 'object' || Array.isArray(so)) return false;
+
+    let modified = false;
+    if (!so.purchases || typeof so.purchases !== 'object' || Array.isArray(so.purchases)) {
+        so.purchases = {};
+        modified = true;
+    }
+
+    const rawSelected = so.selectedSet;
+    const rawStr = rawSelected !== undefined && rawSelected !== null ? String(rawSelected).trim() : null;
+    const lowerStr = rawStr !== null ? rawStr.toLowerCase() : null;
+
+    let nextSelectedSet;
+    if (rawStr === null || rawStr === '' || lowerStr === '0' || lowerStr === 'none') {
+        nextSelectedSet = '0';
+    } else if (rawStr === 'custom' || rawStr === 'newSet') {
+        nextSelectedSet = rawStr;
+    } else {
+        nextSelectedSet = 'newSet';
+        const newSetDef = shopOfferData.newSet;
+        const hasExistingNewSetPacks = Boolean(
+            so.newSet &&
+            typeof so.newSet === 'object' &&
+            Object.entries(so.newSet).some(([k, v]) => k !== 'name' && Object.hasOwn(newSetDef, k) && Number(v) > 0)
+        );
+        if (!hasExistingNewSetPacks) {
+            const fromLegacy = extractMigratedNewSetPacks(so[rawStr]);
+            const migratedPacks = Object.keys(fromLegacy).length > 0
+                ? fromLegacy
+                : extractMigratedNewSetPacks(so.purchases);
+            if (Object.keys(migratedPacks).length > 0) {
+                so.newSet = migratedPacks;
+                modified = true;
+            }
+        }
+    }
+
+    if (so.selectedSet !== nextSelectedSet) {
+        so.selectedSet = nextSelectedSet;
+        modified = true;
+    }
+
+    if (nextSelectedSet !== 'custom' && (!so[nextSelectedSet] || typeof so[nextSelectedSet] !== 'object' || Array.isArray(so[nextSelectedSet]))) {
+        so[nextSelectedSet] = {};
+        modified = true;
+    }
+
+    if (nextSelectedSet === 'custom' || so.custom) {
+        const c = (so.custom && typeof so.custom === 'object' && !Array.isArray(so.custom)) ? so.custom : {};
+        const normalizedCustom = {
+            shiny: Number(c.shiny) || 0,
+            glowy: Number(c.glowy) || 0,
+            starry: Number(c.starry) || 0,
+            priceTier: typeof c.priceTier === 'string' ? c.priceTier : ''
+        };
+        if (
+            !so.custom ||
+            so.custom.shiny !== normalizedCustom.shiny ||
+            so.custom.glowy !== normalizedCustom.glowy ||
+            so.custom.starry !== normalizedCustom.starry ||
+            so.custom.priceTier !== normalizedCustom.priceTier
+        ) {
+            so.custom = normalizedCustom;
+            modified = true;
+        }
+    }
+
+    for (const key of Object.keys(so)) {
+        if (!CANONICAL_SHOP_OFFER_KEYS.has(key)) {
+            delete so[key];
+            modified = true;
+        }
+    }
+
+    return modified;
 }

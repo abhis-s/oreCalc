@@ -1,7 +1,6 @@
 import { heroData } from '../data/heroData.js';
 import { getEquipmentMaxLevel } from '../data/equipmentCommonData.js';
 import { CRAFT_PASS_PRELEVEL } from '../data/incomeSources/craftPass.js';
-import { resolveBestMatchShopOfferSet } from '../data/incomeSources/shopOffers.js';
 import { getWarOreValue } from '../data/incomeSources/warOres.js';
 import { translate } from '../i18n/translator.js';
 
@@ -19,7 +18,7 @@ import { loadPlayerData, updateAllPlayersData, updateSavedPlayerTags } from '../
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { sanitizePlayerProfile } from '../core/playerStorageSanitizer.js';
 import { getDefaultPlayerState, state } from '../core/state.js';
-import { attachHeroStateAliases, enforceMaxEquipmentEnabled } from '../core/stateCleanup.js';
+import { attachHeroStateAliases, enforceMaxEquipmentEnabled, migrateLegacyShopOffersState } from '../core/stateCleanup.js';
 import { handleStateUpdate } from '../core/stateManager.js';
 import { normalizeSliceTimestamps } from '../core/stateSliceSync.js';
 
@@ -349,17 +348,6 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
     attachHeroStateAliases(newPlayerState.heroes);
     enforceMaxEquipmentEnabled(newPlayerState.heroes);
 
-    const selected = newPlayerState.income.shopOffers?.selectedSet;
-    if (selected !== 0 && selected !== '0' && selected !== 'custom' && playerData.townHallLevel) {
-        const thLevel = playerData.townHallLevel;
-        const bestMatchSet = resolveBestMatchShopOfferSet(thLevel);
-        if (!newPlayerState.income.shopOffers) newPlayerState.income.shopOffers = {};
-        newPlayerState.income.shopOffers.selectedSet = bestMatchSet;
-        if (!newPlayerState.income.shopOffers[bestMatchSet]) {
-            newPlayerState.income.shopOffers[bestMatchSet] = {};
-        }
-    }
-
     const defaultIncome = getDefaultPlayerState().income;
     const existingCustomShopOffers = newPlayerState.income?.shopOffers?.custom;
     newPlayerState.income = {
@@ -450,6 +438,8 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
             ...(newPlayerState.income?.prospector || {})
         }
     };
+
+    migrateLegacyShopOffersState(newPlayerState);
 
     const isFallback = Boolean(isMaintenanceFallback || isMaintenanceFallbackPayload(playerData));
     const prevLastRefreshed = typeof basePlayerState.lastRefreshedAt === 'number' ? basePlayerState.lastRefreshedAt : 0;

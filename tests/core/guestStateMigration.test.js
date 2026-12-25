@@ -192,6 +192,7 @@ test('guest state migration copies custom income settings from DEFAULT0 to newly
     assert.equal(player.income.cwl.winRate, 80);
 
     assert.equal(player.income.shopOffers.enabled, true);
+    assert.equal(player.income.shopOffers.selectedSet, 'newSet');
     assert.deepEqual(player.income.shopOffers.purchases, { '16': { 'pack_1': 2 } });
     assert.equal(player.income.raidMedals.earned, 1500);
     assert.equal(player.income.raidMedals.packs.glowy, 2);
@@ -390,4 +391,49 @@ test('initializeState strips DEFAULT0 from savedState when real tags are present
     assert.deepEqual(stateModule.state.savedPlayerTags, ['PLAYER_ONE']);
     assert.ok(stateModule.state.allPlayersData['PLAYER_ONE']);
     assert.equal(stateModule.state.allPlayersData['DEFAULT0'], undefined);
+});
+
+test('processPlayerDataResponse preserves None and Custom shop offers without TH-based auto-assignment', () => {
+    stateModule.state.allPlayersData['DEFAULT0'].income.shopOffers = {
+        enabled: false,
+        selectedSet: null,
+        purchases: {},
+        '0': {}
+    };
+
+    processPlayerDataResponse({
+        tag: '#NONE1',
+        name: 'NoOffers',
+        townHallLevel: 16,
+        heroes: [],
+        heroEquipment: []
+    }, { updateOrder: true });
+
+    assert.equal(stateModule.state.allPlayersData['NONE1'].income.shopOffers.selectedSet, '0');
+
+    stateModule.state.allPlayersData['CUSTOM1'] = {
+        ...getDefaultPlayerState(),
+        income: {
+            ...getDefaultPlayerState().income,
+            shopOffers: {
+                enabled: true,
+                selectedSet: 'custom',
+                custom: { shiny: 3000, glowy: 120, starry: 15, priceTier: 'tier3' }
+            }
+        }
+    };
+    stateModule.state.savedPlayerTags = ['CUSTOM1'];
+
+    processPlayerDataResponse({
+        tag: '#CUSTOM1',
+        name: 'CustomOffers',
+        townHallLevel: 18,
+        heroes: [],
+        heroEquipment: []
+    }, { updateOrder: true });
+
+    const customShop = stateModule.state.allPlayersData['CUSTOM1'].income.shopOffers;
+    assert.equal(customShop.selectedSet, 'custom');
+    assert.equal(customShop.custom.shiny, 3000);
+    assert.equal(customShop.custom.priceTier, 'tier3');
 });

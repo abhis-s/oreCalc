@@ -51,7 +51,7 @@ describe('Home Income Table Conditional Row Filtering Suite', () => {
         state.income.shopOffers.selectedSet = null;
         assert.equal(isHomeTableRowVisible('shopOffers', state), false);
 
-        state.income.shopOffers.selectedSet = '16';
+        state.income.shopOffers.selectedSet = 'custom';
         assert.equal(isHomeTableRowVisible('shopOffers', state), true);
     });
 

@@ -60,15 +60,33 @@ test('calculateShopOfferIncome computes exact ore totals, timeframe scaling, and
     }
 });
 
-test('calculateShopOfferIncome infers first numeric key when selectedSet is omitted', () => {
-    const numericSetKey = Object.keys(shopOfferData).find((k) => /^\d+$/.test(k) && Number(k) > 0 && shopOfferData[k].shiny_large);
-    assert.ok(numericSetKey);
-
-    const result = calculateShopOfferIncome({
-        [numericSetKey]: {
+test('calculateShopOfferIncome infers newSet when selectedSet is omitted and falls back to 0', () => {
+    const inferredNewSet = calculateShopOfferIncome({
+        '0': {},
+        newSet: {
             shiny_large: 1
         }
     });
+    assert.equal(inferredNewSet.monthly.shiny, shopOfferData.newSet.shiny_large.shiny);
 
-    assert.equal(result.monthly.shiny, shopOfferData[numericSetKey].shiny_large.shiny);
+    const omittedNoneOnly = calculateShopOfferIncome({ '0': {} });
+    assert.equal(omittedNoneOnly.monthly.shiny, 0);
+});
+
+test('calculateShopOfferIncome returns zero for removed legacy sets and computes custom offers', () => {
+    const legacy = calculateShopOfferIncome({
+        selectedSet: '16',
+        '16': { shiny_large: 2 }
+    });
+    assert.equal(legacy.monthly.shiny, 0);
+    assert.equal(legacy.monthly.USD || 0, 0);
+
+    const custom = calculateShopOfferIncome({
+        selectedSet: 'custom',
+        custom: { shiny: 5000, glowy: 250, starry: 25, priceTier: 'tier5' }
+    });
+    assert.equal(custom.monthly.shiny, 5000);
+    assert.equal(custom.monthly.glowy, 250);
+    assert.equal(custom.monthly.starry, 25);
+    assert.equal(custom.monthly.USD, getPriceForTier('tier5', 'USD'));
 });
