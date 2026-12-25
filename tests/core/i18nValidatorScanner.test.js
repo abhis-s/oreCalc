@@ -15,7 +15,8 @@ const {
     checkAlphabeticalSort,
     validateTemplateLiteral,
     validateDomainEnumerations,
-    validateDictionaries
+    validateDictionaries,
+    resolveStrictDeMode
 } = require('../../scripts/validate-i18n.js');
 
 const enFilePath = path.join(projectRoot, 'js/i18n/en.json');
@@ -248,6 +249,40 @@ describe('i18n Validator & Template Literal Scanner Suite', () => {
             } finally {
                 fs.rmSync(tmpDir, { recursive: true, force: true });
             }
+        });
+
+        test('allows missing and obsolete German keys when strictDe is false while still failing placeholder mismatches', () => {
+            const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-test-de-relaxed-'));
+            try {
+                fs.writeFileSync(path.join(tmpDir, 'en.json'), JSON.stringify({ a: 'Level {level}', b: 'Beta' }, null, 2));
+                fs.writeFileSync(path.join(tmpDir, 'de.json'), JSON.stringify({ a: 'Stufe {level}', legacy: 'Alt' }, null, 2));
+
+                const mockEnMap = { a: 'Level {level}', b: 'Beta' };
+                const { hasErrors, report } = validateDictionaries(tmpDir, mockEnMap, 2, ['en', 'de'], { strictDe: false });
+
+                assert.equal(hasErrors, false);
+                const deReport = report.find(r => r.lang === 'de');
+                assert.ok(deReport.status.includes('INCOMPLETE'));
+                assert.ok(deReport.status.includes('OBSOLETE KEYS'));
+                assert.equal(deReport.missing, 1);
+                assert.equal(deReport.obsolete, 1);
+
+                fs.writeFileSync(path.join(tmpDir, 'de.json'), JSON.stringify({ a: 'Stufe {wrong}' }, null, 2));
+                const brokenPh = validateDictionaries(tmpDir, mockEnMap, 2, ['en', 'de'], { strictDe: false });
+                assert.equal(brokenPh.hasErrors, true);
+                assert.ok(brokenPh.report.find(r => r.lang === 'de').status.includes('PLACEHOLDER ERROR'));
+            } finally {
+                fs.rmSync(tmpDir, { recursive: true, force: true });
+            }
+        });
+
+        test('resolveStrictDeMode prioritizes CLI flags, reads I18N_STRICT_DE, and defaults to false', () => {
+            assert.equal(resolveStrictDeMode(['node', 'script'], {}), false);
+            assert.equal(resolveStrictDeMode(['node', 'script'], { I18N_STRICT_DE: '1' }), true);
+            assert.equal(resolveStrictDeMode(['node', 'script'], { I18N_STRICT_DE: 'true' }), true);
+            assert.equal(resolveStrictDeMode(['node', 'script'], { I18N_STRICT_DE: '0' }), false);
+            assert.equal(resolveStrictDeMode(['node', 'script', '--strict-de'], { I18N_STRICT_DE: '0' }), true);
+            assert.equal(resolveStrictDeMode(['node', 'script', '--allow-incomplete-de'], { I18N_STRICT_DE: '1' }), false);
         });
 
         test('produces soft warning without fatal error when Turkish or Chinese (community) has missing keys', () => {

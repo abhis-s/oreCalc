@@ -18,5 +18,5 @@ Fixes #(issue number)
 - [ ] Code adheres to the 4-tier architectural separation (Data -> Domain -> Core -> UI)
 - [ ] Zero inline styles in HTML templates; styles centralized in SCSS design tokens
 - [ ] Zero emojis or Unicode dingbats in source code and templates
-- [ ] Translation strings updated in `js/i18n/en.json` and `js/i18n/de.json` (if applicable)
+- [ ] Translation strings updated in `js/i18n/en.json` (if applicable; `de.json` optional for contributors)
 - [ ] Verified responsive layout (desktop and mobile viewports)

@@ -119,7 +119,8 @@ Never reuse semantic tokens for unrelated properties (e.g. do not use `$text-pri
 ## Localization & Internationalization
 
 - **Zero Hardcoded Visible Strings**: Every user-facing string must route through the translation engine (`js/i18n/translator.js`).
-- **Reference Locales**: Add canonical keys in alphabetical order to `js/i18n/en.json` (English) and `js/i18n/de.json` (German).
+- **Reference Locale**: Add canonical keys in alphabetical order to `js/i18n/en.json` (English).
+- **German (`de.json`)**: Maintainer-managed. External contributors do **not** need to add or translate German strings; missing keys automatically fall back to English and do not block contributor tests, builds, or PR checks. If you are fluent in German and include `de.json` entries, keep keys sorted alphabetically and preserve `{placeholder}` variables.
 - **Community Locales**: Community translations for Turkish (`tr.json`) and Chinese (`zh.json`) are managed via Crowdin. Do not create machine-translated strings for community locales directly.
 
 ---
@@ -131,5 +132,5 @@ Before submitting a pull request, verify:
 - [ ] `pnpm test` passes cleanly (asserts variable scopes, unused exports, TypeScript checks, feature suites, and i18n dictionary parity).
 - [ ] `pnpm run build` compiles with exit code 0 and generates the production Service Worker precache.
 - [ ] All project text files terminate with a single trailing newline (`\n`) and contain zero trailing whitespace or consecutive blank lines.
-- [ ] All user-facing strings are defined in `en.json` and `de.json`.
+- [ ] All user-facing strings are defined in `en.json` (with `de.json` optional for external contributors).
 - [ ] No prohibited emojis, dingbats, or hardcoded inline styles have been added.

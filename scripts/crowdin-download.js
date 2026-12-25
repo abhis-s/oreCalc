@@ -2,6 +2,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const { getAllKeys, isAllowedEnglishIdentity } = require('./validate-i18n.js');
 
 const SAFE_BRANCH_REGEX = /^[a-zA-Z0-9._/-]+$/;
 const SAFE_LANG_REGEX = /^[a-zA-Z-]+$/;
@@ -138,7 +139,7 @@ function sanitizeDownloadedTranslations() {
 
     let enFlat = {};
     try {
-        enFlat = flattenObj(JSON.parse(fs.readFileSync(enPath, 'utf8')));
+        enFlat = getAllKeys(JSON.parse(fs.readFileSync(enPath, 'utf8')));
     } catch (e) {
         return;
     }
@@ -170,6 +171,7 @@ function sanitizeDownloadedTranslations() {
     // Strip untranslated English fallback strings from downloaded community locale JSON files (excluding developer-maintained en and de)
     const localeFiles = fs.readdirSync(i18nDir).filter(f => f.endsWith('.json') && f !== 'en.json' && f !== 'de.json');
     for (const file of localeFiles) {
+        const lang = path.basename(file, '.json');
         const filePath = path.join(i18nDir, file);
         let data;
         try {
@@ -191,26 +193,14 @@ function sanitizeDownloadedTranslations() {
                 } else if (typeof obj[key] === 'string') {
                     const val = obj[key];
                     const enVal = enFlat[fullKey];
-                    // Exclude genuine proper nouns, brand names, and short strings (< 15 chars) that are legitimately identical across languages
-                    const allowedIdenticalKeys = [
-                        'views.settings.about.github',
-                        'views.settings.about.buyMeACoffee',
-                        'views.settings.options.emailPlaceholder'
-                    ];
-
-                    const isLanguageName = fullKey.startsWith('views.settings.languages.');
-                    const isLongString = val.length >= 15;
-                    const isAllowedBrand = allowedIdenticalKeys.some(k => fullKey.includes(k));
-                    // Strings with only placeholders and symbols/punctuation (e.g. "{equipmentName} (#{step})") are structural templates, not English words
-                    const isPurePlaceholderFormat = val.replace(/\{[^{}]+\}/g, '').replace(/[^a-zA-Z]/g, '').length === 0;
 
                     // Strip Crowdin In-Context / Pseudo-localization strings (e.g. "crwdns573:0...")
                     if (val.includes('crwdns') || val.includes('crwdne')) {
                         delete obj[key];
                         strippedCount++;
                     }
-                    // Strip if value is identical to English source text AND (it's >= 15 chars OR a language name key) AND not an allowed brand term or placeholder format
-                    else if (enVal && val === enVal && (isLongString || isLanguageName) && !isAllowedBrand && !isPurePlaceholderFormat) {
+                    // Strip untranslated English strings unless permitted by the per-locale registry or placeholder format check
+                    else if (enVal && val === enVal && !isAllowedEnglishIdentity(lang, fullKey, val)) {
                         delete obj[key];
                         strippedCount++;
                     }
@@ -224,20 +214,6 @@ function sanitizeDownloadedTranslations() {
             console.log(`[CLEAN] Stripped ${strippedCount} untranslated English fallback string(s) from ${file}`);
         }
     }
-}
-
-function flattenObj(obj, prefix = '') {
-    let res = {};
-    for (const key in obj) {
-        if (!Object.hasOwn(obj, key)) continue;
-        const fullKey = prefix ? `${prefix}.${key}` : key;
-        if (typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key])) {
-            Object.assign(res, flattenObj(obj[key], fullKey));
-        } else {
-            res[fullKey] = obj[key];
-        }
-    }
-    return res;
 }
 
 fetchLanguagesAndDownload();

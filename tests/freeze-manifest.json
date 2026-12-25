@@ -48,7 +48,7 @@
     "tests/core/equipmentMetadata.test.js": "a3395fec7f4e5455b608711beb25a83ead2c8631d66b3458e0c4d4ace235708c",
     "tests/core/guestStateMigration.test.js": "bb637d47d916b8ae3390383bf3e300ce6897e0af2602e36b78528e653a20118f",
     "tests/core/homeTableVisibility.test.js": "047219b6d6e5e0b699cdda0a6a65cb51460fa9dc90513773804838d57d6e6ada",
-    "tests/core/i18nValidatorScanner.test.js": "f3fa697ab828ea194f8dcf5d2841fa629443a8b030867982fa4db8a562cfe90d",
+    "tests/core/i18nValidatorScanner.test.js": "6596f86110adde538765b7b478015a0860d6ade96eaa6011501c59e4c1b4bff2",
     "tests/core/imageManager.test.js": "ce148089fa07b7fc55f59f10f1bab8d12320757a3a70027356a6fcfe5dc34225",
     "tests/core/inputValidatorIME.test.js": "8eccb6956cf817b526154e65a51a963b7025a1873fa2b82528aa06e0bd0d0051",
     "tests/core/jsArchitectureQuality.test.js": "b6e16d32ae50b5f99fee4ee1d00456b5fb75384c8b289c78a637aea891cea667",

@@ -1,3 +1,4 @@
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -62,6 +63,185 @@ const ALLOWED_DUPLICATE_KEYS = {
     'views.shortcuts.keys.keyboardSpace': 'Linguistic: Keyboard spacebar key (German: Leertaste) vs spell housing space (views.damageCalc.clusterPlanner.spellSpaceLabel)'
 };
 
+// Scoped per-locale registry of keys permitted to match en.json verbatim.
+// '*' applies to every locale; language keys cover verified cognates, official game terms, or keycaps.
+const ALLOWED_ENGLISH_BY_LOCALE = Object.freeze({
+    '*': new Set([
+        'app.brandToolName',
+        'auth.providerWindows',
+        'views.damageCalc.brandToolName',
+        'views.settings.about.github',
+        'views.shortcuts.keys.keyboardEsc',
+        'views.shortcuts.keys.keyboardTab'
+    ]),
+    de: new Set([
+        'actions.ok',
+        'app.version',
+        'auth.avatarAlt',
+        'auth.avatars.golem',
+        'auth.avatars.pekka',
+        'auth.defaultPasskeyName',
+        'auth.passkeys',
+        'auth.prestige',
+        'entities.defenses.monolith',
+        'entities.leagues.golem_19',
+        'entities.leagues.golem_20',
+        'entities.leagues.golem_21',
+        'entities.leagues.pekka_22',
+        'entities.leagues.pekka_23',
+        'entities.leagues.pekka_24',
+        'nav.dock.hub',
+        'nav.drawerTitle',
+        'status.info',
+        'status.offline',
+        'status.online',
+        'time.secondsSuffix',
+        'validation.level',
+        'validation.max',
+        'validation.maxValue',
+        'validation.min',
+        'validation.minValue',
+        'views.changelog.type.feature',
+        'views.changelog.type.fix',
+        'views.damageCalc.popovers.simulationBadge',
+        'views.damageCalc.zapQuake.tradeoffOptimalBadge',
+        'views.equipment.lvl',
+        'views.equipment.modifiers.standard',
+        'views.guidedSetup.clan',
+        'views.heroJourney.filters.filterSkins',
+        'views.heroJourney.nodes.nodeLevel',
+        'views.heroJourney.nodes.questTitleFormat',
+        'views.heroJourney.nodes.thStartLvl',
+        'views.heroJourney.page.tableColDetails',
+        'views.income.chips',
+        'views.income.craftPass.prelevelBadge',
+        'views.income.eventPass.supercellStore',
+        'views.income.shortcuts.eventPass',
+        'views.income.shortcuts.eventTrader',
+        'views.income.shortcuts.shopOffers',
+        'views.income.shortcuts.starBonus',
+        'views.income.shortcuts.starBonus2x',
+        'views.income.shortcuts.starBonus4x',
+        'views.income.shortcuts.supercellEvents',
+        'views.income.supercellEvents.live',
+        'views.income.supercellEvents.tableEvent',
+        'views.landing.badgeTracker',
+        'views.landing.drawerSubtitle',
+        'views.settings.about.buyMeACoffee',
+        'views.settings.about.statusShort',
+        'views.settings.feedback.title',
+        'views.shortcuts.categories.global'
+    ]),
+    tr: new Set([
+        'actions.ok',
+        'auth.avatarAlt',
+        'auth.avatars.goblin',
+        'auth.avatars.golem',
+        'auth.avatars.pekka',
+        'entities.leagues.golem_19',
+        'entities.leagues.golem_20',
+        'entities.leagues.golem_21',
+        'entities.leagues.pekka_22',
+        'entities.leagues.pekka_23',
+        'entities.leagues.pekka_24',
+        'entities.leagues.titan_25',
+        'entities.leagues.titan_26',
+        'entities.leagues.titan_27',
+        'nav.dock.hub',
+        'time.yearsSuffix',
+        'validation.min',
+        'views.income.shortcuts.supercellEvents',
+        'views.shortcuts.keys.keyboardCommand',
+        'views.shortcuts.keys.keyboardCtrl',
+        'views.shortcuts.keys.keyboardEnter',
+        'views.shortcuts.keys.keyboardShift'
+    ]),
+    zh: new Set([
+        'views.settings.options.emailPlaceholder',
+        'views.shortcuts.keys.keyboardCommand',
+        'views.shortcuts.keys.keyboardCtrl',
+        'views.shortcuts.keys.keyboardShift'
+    ])
+});
+
+// Self-invalidating baseline of en.json edits verified not to alter target locale meaning.
+// If en.json changes again for any listed key, the stored source no longer matches and triggers [WARN].
+const REVIEWED_STALE_SOURCES = Object.freeze({
+    de: Object.freeze({
+        'views.equipment.rarityMaxLevel': 'Max Lvl {level}',
+        'views.tour.heroJourneyDesc': 'Track your progress through Hero Journey as you level up your heroes and unlock milestone rewards, including ore chests, equipment, and hero skins.'
+    }),
+    tr: Object.freeze({
+        'views.planner.priorityPlaceholder': 'Your priority list is empty. Click on any equipment above to add an upgrade plan.'
+    }),
+    zh: Object.freeze({
+        'entities.stats.recallHealPercent': 'Recall Heal Percent',
+        'views.equipment.rarityMaxLevel': 'Max Lvl {level}',
+        'views.planner.priorityPlaceholder': 'Your priority list is empty. Click on any equipment above to add an upgrade plan.'
+    })
+});
+
+function isPurePlaceholderFormat(value) {
+    if (typeof value !== 'string') return false;
+    return value.replace(/\{[^{}]+\}/g, '').replace(/[^a-zA-Z]/g, '').length === 0;
+}
+
+function isAllowedEnglishIdentity(lang, key, value) {
+    if (isPurePlaceholderFormat(value)) return true;
+    if (ALLOWED_ENGLISH_BY_LOCALE['*'].has(key)) return true;
+    return Boolean(ALLOWED_ENGLISH_BY_LOCALE[lang]?.has(key));
+}
+
+function validateRegistryKeys(enKeysMap) {
+    const errors = [];
+    for (const [scope, keySet] of Object.entries(ALLOWED_ENGLISH_BY_LOCALE)) {
+        for (const key of keySet) {
+            if (!(key in enKeysMap)) {
+                errors.push(`[ERROR] Stale key "${key}" in ALLOWED_ENGLISH_BY_LOCALE[${scope}] does not exist in en.json.`);
+            }
+        }
+    }
+    for (const [lang, entries] of Object.entries(REVIEWED_STALE_SOURCES)) {
+        for (const key of Object.keys(entries)) {
+            if (!(key in enKeysMap)) {
+                errors.push(`[ERROR] Stale key "${key}" in REVIEWED_STALE_SOURCES[${lang}] does not exist in en.json.`);
+            }
+        }
+    }
+    return errors;
+}
+
+function findDisallowedEnglishIdentities(lang, langKeysMap, enKeysMap) {
+    const errors = [];
+    for (const [key, langVal] of Object.entries(langKeysMap)) {
+        if (typeof langVal !== 'string' || typeof enKeysMap[key] !== 'string') continue;
+        if (langVal === enKeysMap[key] && !isAllowedEnglishIdentity(lang, key, langVal)) {
+            errors.push(`[ERROR] [${lang}] Untranslated string matches en.json without scoped allowlist entry: "${key}" (${JSON.stringify(langVal)})`);
+        }
+    }
+    return errors;
+}
+
+function normalizeStaleSourceText(value) {
+    if (typeof value !== 'string') return '';
+    return normalizeComparisonText(value.replace(/['’]s\b/gi, ''));
+}
+
+/**
+ * Normalizes a translation string for comparison by lowercasing and collapsing punctuation and whitespace.
+ * @param {string} value
+ * @returns {string}
+ */
+function normalizeComparisonText(value) {
+    if (typeof value !== 'string') return '';
+    return value
+        .trim()
+        .toLowerCase()
+        .replace(/[.,;:!?'"`“”‘’()-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 /**
  * Detects unauthorized duplicate string values, casing discrepancies, or punctuation-normalized
  * near-duplicates in en.json.
@@ -84,10 +264,7 @@ function findDuplicateEnStrings(enKeysMap, allowedDuplicates = ALLOWED_DUPLICATE
         if (!lowerToValues[lower]) lowerToValues[lower] = [];
         lowerToValues[lower].push({ key, val });
 
-        const normalized = lower
-            .replace(/[.,;:!?'"`“”‘’()-]+/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim();
+        const normalized = normalizeComparisonText(val);
         if (normalized) {
             if (!normalizedToValues[normalized]) normalizedToValues[normalized] = [];
             normalizedToValues[normalized].push({ key, val });
@@ -147,6 +324,9 @@ function findDictionaryIntegrityIssues(lang, keysMap) {
         if (typeof val !== 'string') continue;
         if (/[\u200B-\u200D\uFEFF]/.test(val)) {
             errors.push(`[ERROR] [${lang}] Invisible zero-width character found in key "${key}"`);
+        }
+        if (/\s\*$/.test(val.trim())) {
+            errors.push(`[ERROR] [${lang}] Mandatory field asterisk must be rendered in UI markup/CSS, not in dictionary key "${key}"`);
         }
         const tagMatches = val.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi);
         for (const tagMatch of tagMatches) {
@@ -597,6 +777,14 @@ function auditUnusedKeys(enKeysMap, codeFiles, usedKeysInCode) {
 }
 
 function runValidatorCli() {
+    // Load local .env quietly when present so maintainers can enable I18N_STRICT_DE=1 locally
+    try {
+        require('dotenv').config({ path: path.join(projectRoot, '.env'), quiet: true });
+    } catch (_) {
+        // dotenv is a devDependency and intentionally absent in production container builds
+    }
+
+    const strictDe = resolveStrictDeMode();
     console.log('--- OreCalc Canonical i18n & Translation Linter ---\n');
 
     if (!fs.existsSync(enFilePath)) {
@@ -716,11 +904,18 @@ function runValidatorCli() {
     } catch (e) {
     }
 
+    const registryErrors = validateRegistryKeys(enKeysMap);
+    if (registryErrors.length > 0) {
+        hasErrors = true;
+        registryErrors.forEach(err => console.error(err));
+    }
+
     const { hasErrors: dictErrors, report, errors: validationErrors } = validateDictionaries(
         i18nDir,
         enKeysMap,
         totalEnKeys,
-        enabledLangCodes
+        enabledLangCodes,
+        { strictDe, checkEnglishIdentity: true }
     );
 
     if (dictErrors) {
@@ -758,13 +953,17 @@ function runValidatorCli() {
                 console.error(`[ERROR] CHANGELOG.md badge key missing in en.json: ${typeKey}`);
             }
             if (!(typeKey in deKeysMap)) {
-                hasErrors = true;
-                console.error(`[ERROR] CHANGELOG.md badge key missing in de.json: ${typeKey}`);
+                if (strictDe) {
+                    hasErrors = true;
+                    console.error(`[ERROR] CHANGELOG.md badge key missing in de.json: ${typeKey}`);
+                } else {
+                    console.warn(`[WARN] CHANGELOG.md badge key missing in de.json (non-strict mode): ${typeKey}`);
+                }
             }
         }
     }
 
-    console.log(`\n[i18n] Translation Quality Report (${report.length} locales, ${totalEnKeys} keys):`);
+    console.log(`\n[i18n] Translation Quality Report (${report.length} locales, ${totalEnKeys} keys; de strict mode: ${strictDe ? 'ON' : 'OFF'}):`);
     let hasCommunityMissing = false;
     report.forEach(r => {
         if (r.lang === 'en') {
@@ -777,9 +976,23 @@ function runValidatorCli() {
         }
     });
 
+    const deReport = report.find(r => r.lang === 'de');
+    if (deReport && (deReport.missing > 0 || deReport.obsolete > 0)) {
+        if (strictDe) {
+            console.log('\n[INFO] Strict German completeness check is active (--strict-de / I18N_STRICT_DE=1). Contributors adding English-only strings do not need strict German parity.');
+        } else {
+            console.log('\n[i18n] Note: German (de.json) has incomplete/obsolete keys (non-blocking). Set I18N_STRICT_DE=1 or run "pnpm run i18n:strict" for strict maintainer validation.');
+        }
+    }
+
     if (hasCommunityMissing) {
         console.log('\n[i18n] Note: Missing strings in community translations (non-en, non-de) will be imported directly on GitHub using Crowdin CI.');
     }
+
+    const targetLangs = report.map(r => r.lang).filter(lang => lang !== 'en').sort();
+    const staleVerbose = process.argv.includes('--stale-verbose') || process.argv.includes('--verbose');
+    const staleAuditResult = auditStaleTranslations(projectRoot, i18nDir, enKeysMap, targetLangs);
+    printStaleTranslationReport(staleAuditResult, { verbose: staleVerbose });
 
     if (hasErrors) {
         console.error('\n[ERROR] i18n validation failed! Please fix errors above.');
@@ -789,7 +1002,335 @@ function runValidatorCli() {
     }
 }
 
-function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes = ['en', 'de', 'tr', 'zh']) {
+/**
+ * Loads first-parent commit metadata and file blobs under `i18nRelDir` via a single batched git call.
+ * Returns `{ skipped: true, reason }` in shallow checkouts or environments without git history.
+ * @param {string} repoRoot
+ * @param {string} i18nRelDir
+ */
+function readGitI18nHistory(repoRoot, i18nRelDir) {
+    try {
+        const inside = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        if (inside !== 'true') {
+            return { skipped: true, reason: 'not inside a git working tree' };
+        }
+        const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        if (shallow === 'true') {
+            return { skipped: true, reason: 'shallow git clone detected' };
+        }
+    } catch (e) {
+        return { skipped: true, reason: 'git history unavailable' };
+    }
+
+    let logOut = '';
+    try {
+        logOut = execFileSync('git', [
+            'log', '--first-parent', '--reverse', '--name-only', '--no-renames',
+            '--format=__COMMIT__%H\t%ad\t%s', '--date=short', '--', `${i18nRelDir}/`
+        ], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            maxBuffer: 20 * 1024 * 1024,
+            stdio: ['ignore', 'pipe', 'ignore']
+        });
+    } catch (e) {
+        return { skipped: true, reason: 'unable to read git log for i18n dictionaries' };
+    }
+
+    const escapedDir = i18nRelDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const localePathRegex = new RegExp(`^${escapedDir}/([a-zA-Z-]+)\\.json$`);
+    const commits = [];
+    let current = null;
+
+    for (const line of logOut.split('\n')) {
+        if (!line) continue;
+        if (line.startsWith('__COMMIT__')) {
+            const [hash, date, ...subjectParts] = line.slice(10).split('\t');
+            current = {
+                hash,
+                short: hash.slice(0, 7),
+                date,
+                subject: subjectParts.join('\t'),
+                files: []
+            };
+            commits.push(current);
+        } else if (current && localePathRegex.test(line.trim())) {
+            current.files.push(line.trim());
+        }
+    }
+
+    if (commits.length < 2) {
+        return { skipped: true, reason: 'fewer than 2 i18n history commits available' };
+    }
+
+    const queries = [];
+    for (const commit of commits) {
+        for (const filePath of commit.files) {
+            queries.push(`${commit.hash}:${filePath}`);
+        }
+    }
+
+    const blobs = new Map();
+    if (queries.length > 0) {
+        const batchBuf = execFileSync('git', ['cat-file', '--batch'], {
+            cwd: repoRoot,
+            input: `${queries.join('\n')}\n`,
+            encoding: null,
+            maxBuffer: 100 * 1024 * 1024,
+            stdio: ['pipe', 'pipe', 'ignore']
+        });
+
+        let offset = 0;
+        let queryIdx = 0;
+        while (offset < batchBuf.length && queryIdx < queries.length) {
+            const newlineIdx = batchBuf.indexOf(0x0a, offset);
+            if (newlineIdx === -1) break;
+            const header = batchBuf.subarray(offset, newlineIdx).toString('utf8');
+            offset = newlineIdx + 1;
+            const query = queries[queryIdx++];
+            if (header.endsWith(' missing')) continue;
+
+            const sizeIdx = header.lastIndexOf(' ');
+            const byteLength = Number(header.slice(sizeIdx + 1));
+            blobs.set(query, batchBuf.subarray(offset, offset + byteLength).toString('utf8'));
+            offset += byteLength + 1; // Skip trailing LF emitted after each git object
+        }
+    }
+
+    return { skipped: false, commits, blobs };
+}
+
+/**
+ * Truncates long preview text for compact warning lines while collapsing newlines.
+ * @param {string} value
+ * @param {number} [maxLen=72]
+ * @returns {string}
+ */
+function truncateAuditText(value, maxLen = 72) {
+    const clean = String(value).replace(/\s+/g, ' ').trim();
+    if (maxLen <= 0 || clean.length <= maxLen) return clean;
+    return `${clean.slice(0, maxLen - 3)}...`;
+}
+
+/**
+ * Detects translations whose English source value in `en.json` changed in place after
+ * the target locale last modified that key, grouping word changes separately from minor edits.
+ * @param {string} repoRoot
+ * @param {string} targetDir
+ * @param {Record<string, string>} enKeysMap
+ * @param {string[]} targetLangs
+ */
+function auditStaleTranslations(repoRoot, targetDir, enKeysMap, targetLangs) {
+    const i18nRelDir = path.relative(repoRoot, targetDir).replace(/\\/g, '/');
+    const history = readGitI18nHistory(repoRoot, i18nRelDir);
+    if (history.skipped) {
+        return history;
+    }
+
+    const trackedLangs = ['en', ...targetLangs];
+    const prev = {};
+    const lastWrite = {};
+    for (const lang of trackedLangs) {
+        prev[lang] = {};
+        lastWrite[lang] = {};
+    }
+
+    const steps = history.commits.map((commit, idx) => ({
+        idx,
+        short: commit.short,
+        date: commit.date,
+        files: commit.files,
+        hash: commit.hash,
+        isWorkingTree: false
+    }));
+    steps.push({
+        idx: steps.length,
+        short: 'WORKING_TREE',
+        date: 'local',
+        files: trackedLangs.map(lang => `${i18nRelDir}/${lang}.json`),
+        hash: 'WORKING_TREE',
+        isWorkingTree: true
+    });
+
+    for (const step of steps) {
+        const curr = {};
+        for (const lang of trackedLangs) curr[lang] = prev[lang];
+
+        for (const relFile of step.files) {
+            const lang = path.basename(relFile, '.json');
+            if (!curr[lang]) continue;
+
+            if (step.isWorkingTree && lang === 'en') {
+                curr.en = enKeysMap;
+                continue;
+            }
+
+            const query = `${step.hash}:${relFile}`;
+            if (!step.isWorkingTree && !history.blobs.has(query)) {
+                curr[lang] = {};
+                continue;
+            }
+
+            try {
+                const raw = step.isWorkingTree
+                    ? fs.readFileSync(path.join(repoRoot, relFile), 'utf8')
+                    : history.blobs.get(query);
+                if (typeof raw === 'string') {
+                    curr[lang] = getAllKeys(JSON.parse(raw));
+                }
+            } catch (e) {
+                // Skip historical malformed snapshots without wiping accumulated state
+            }
+        }
+
+        for (const lang of trackedLangs) {
+            for (const [key, val] of Object.entries(curr[lang])) {
+                if (typeof val === 'string' && prev[lang][key] !== val) {
+                    lastWrite[lang][key] = {
+                        idx: step.idx,
+                        short: step.short,
+                        date: step.date,
+                        val,
+                        enAtTime: curr.en[key]
+                    };
+                }
+            }
+        }
+
+        for (const lang of trackedLangs) prev[lang] = curr[lang];
+    }
+
+    const enNow = prev.en;
+    const byLocale = {};
+
+    for (const lang of targetLangs) {
+        const wordStale = [];
+        const minorStale = [];
+        const reviewedStale = [];
+
+        for (const key of Object.keys(prev[lang]).sort()) {
+            if (!(key in enNow) || typeof enNow[key] !== 'string') continue;
+            const localeWrite = lastWrite[lang][key];
+            const enWrite = lastWrite.en[key];
+            if (!localeWrite || !enWrite || localeWrite.enAtTime === undefined) continue;
+            if (localeWrite.enAtTime === enNow[key] || enWrite.idx <= localeWrite.idx) continue;
+
+            const entry = {
+                key,
+                oldEn: localeWrite.enAtTime,
+                newEn: enNow[key],
+                localeLast: localeWrite,
+                enLast: enWrite
+            };
+
+            if (normalizeStaleSourceText(localeWrite.enAtTime) === normalizeStaleSourceText(enNow[key])) {
+                minorStale.push(entry);
+            } else if (REVIEWED_STALE_SOURCES[lang]?.[key] === enNow[key]) {
+                reviewedStale.push(entry);
+            } else {
+                wordStale.push(entry);
+            }
+        }
+
+        byLocale[lang] = { wordStale, minorStale, reviewedStale };
+    }
+
+    return { skipped: false, commitCount: history.commits.length, byLocale };
+}
+
+/**
+ * Prints a non-blocking soft-warning report for translations outpaced by in-place en.json updates.
+ * @param {{ skipped: boolean, reason?: string, byLocale?: Record<string, { wordStale: any[], minorStale: any[], reviewedStale?: any[] }> }} auditResult
+ * @param {{ verbose?: boolean }} [options={}]
+ */
+function printStaleTranslationReport(auditResult, { verbose = false } = {}) {
+    console.log('\n--- Stale Translation Audit (Normalized Git Source Diff) ---');
+    if (auditResult.skipped) {
+        console.log(`[INFO] Stale translation audit skipped (${auditResult.reason}).`);
+        return;
+    }
+
+    const langs = Object.keys(auditResult.byLocale || {}).sort();
+    let hasAnyWordStale = false;
+
+    for (const lang of langs) {
+        const { wordStale, minorStale, reviewedStale = [] } = auditResult.byLocale[lang];
+        const suppressedNotes = [];
+        if (minorStale.length > 0) suppressedNotes.push(`${minorStale.length} minor casing/punctuation/apostrophe edit(s) ignored`);
+        if (reviewedStale.length > 0) suppressedNotes.push(`${reviewedStale.length} reviewed equivalent(s)`);
+        const suffix = suppressedNotes.length > 0 ? ` (${suppressedNotes.join('; ')})` : '';
+
+        if (wordStale.length > 0) {
+            hasAnyWordStale = true;
+            console.warn(`[WARN] [${lang}] ${wordStale.length} key(s) may be stale (en.json wording changed after ${lang} last updated them${suppressedNotes.length > 0 ? `; ${suppressedNotes.join('; ')}` : ''}):`);
+
+            const maxItems = verbose ? wordStale.length : 10;
+            for (const item of wordStale.slice(0, maxItems)) {
+                const maxPreviewLen = verbose ? 0 : 72;
+                const oldPreview = JSON.stringify(truncateAuditText(item.oldEn, maxPreviewLen));
+                const newPreview = JSON.stringify(truncateAuditText(item.newEn, maxPreviewLen));
+                const commitSuffix = verbose ? ` [${item.enLast.date} ${item.enLast.short}]` : '';
+                console.warn(`   - ${item.key}${commitSuffix}: ${oldPreview} -> ${newPreview}`);
+            }
+
+            if (!verbose && wordStale.length > 10) {
+                console.warn(`   ... and ${wordStale.length - 10} more (run "node scripts/validate-i18n.js --stale-verbose" for full details)`);
+            }
+        } else if (suppressedNotes.length > 0) {
+            console.log(`[OK] [${lang}] 0 word-level stale keys${suffix}.`);
+        } else {
+            console.log(`[OK] [${lang}] 0 stale keys relative to en.json git history.`);
+        }
+
+        if (verbose && minorStale.length > 0) {
+            console.log(`[INFO] [${lang}] Ignored minor casing/punctuation/apostrophe en.json edits (${minorStale.length}):`);
+            for (const item of minorStale) {
+                console.log(`   - ${item.key} [${item.enLast.date} ${item.enLast.short}]: ${JSON.stringify(item.oldEn)} -> ${JSON.stringify(item.newEn)}`);
+            }
+        }
+        if (verbose && reviewedStale.length > 0) {
+            console.log(`[INFO] [${lang}] Reviewed non-breaking en.json wording edits (${reviewedStale.length}):`);
+            for (const item of reviewedStale) {
+                console.log(`   - ${item.key} [${item.enLast.date} ${item.enLast.short}]: ${JSON.stringify(item.oldEn)} -> ${JSON.stringify(item.newEn)}`);
+            }
+        }
+    }
+
+    if (hasAnyWordStale && !verbose) {
+        console.log('[INFO] Stale audit issues soft warnings only. Run "node scripts/validate-i18n.js --stale-verbose" to inspect full strings.');
+    }
+}
+
+/**
+ * Determines whether missing/obsolete keys in de.json should fail CLI validation.
+ * CLI flags take precedence over environment variables; defaults to false so contributor
+ * local workflows and container builds never break on English-only changes.
+ *
+ * @param {string[]} [argv=process.argv]
+ * @param {Record<string, string | undefined>} [env=process.env]
+ * @returns {boolean}
+ */
+function resolveStrictDeMode(argv = process.argv, env = process.env) {
+    if (Array.isArray(argv)) {
+        if (argv.includes('--allow-incomplete-de')) return false;
+        if (argv.includes('--strict-de')) return true;
+    }
+    const raw = typeof env?.I18N_STRICT_DE === 'string' ? env.I18N_STRICT_DE.trim().toLowerCase() : '';
+    if (raw === '0' || raw === 'false') return false;
+    if (raw === '1' || raw === 'true') return true;
+    return false;
+}
+
+function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes = ['en', 'de', 'tr', 'zh'], options = {}) {
+    const { strictDe = true, checkEnglishIdentity = false } = options;
     const files = fs.readdirSync(i18nDir).filter(file => file.endsWith('.json'));
     const report = [];
     let hasErrors = false;
@@ -889,18 +1430,28 @@ function validateDictionaries(i18nDir, enKeysMap, totalEnKeys, enabledLangCodes 
             }
         }
 
+        const englishIdentityIssues = checkEnglishIdentity
+            ? findDisallowedEnglishIdentities(lang, langKeysMap, enKeysMap)
+            : [];
+        if (englishIdentityIssues.length > 0) {
+            errors.push(...englishIdentityIssues);
+            hasErrors = true;
+        }
+
         const foundCount = totalEnKeys - missingCount;
         const completionPctNum = (foundCount / totalEnKeys) * 100;
         const completionPct = completionPctNum.toFixed(1) + '%';
         const isEnabled = enabledLangCodes.includes(lang);
         const isStrictDeveloperLocale = ['en', 'de'].includes(lang);
+        const enforceCompleteParity = lang === 'en' || (lang === 'de' && strictDe);
 
         let status = isEnabled ? 'ENABLED (PROD)' : 'PENDING (DRAFT)';
 
-        if (placeholderErrors > 0 || sortErrors.length > 0 || (isStrictDeveloperLocale && (missingCount > 0 || obsoleteCount > 0))) {
+        if (placeholderErrors > 0 || sortErrors.length > 0 || englishIdentityIssues.length > 0 || (enforceCompleteParity && (missingCount > 0 || obsoleteCount > 0))) {
             hasErrors = true;
             if (placeholderErrors > 0) status += ' [PLACEHOLDER ERROR]';
             if (sortErrors.length > 0) status += ' [UNSORTED]';
+            if (englishIdentityIssues.length > 0) status += ' [UNTRANSLATED ENGLISH]';
             if (missingCount > 0) status += ' [MISSING KEYS]';
             if (obsoleteCount > 0) status += ' [OBSOLETE KEYS]';
         } else if (missingCount > 0 || obsoleteCount > 0) {
@@ -939,5 +1490,7 @@ module.exports = {
     validateDictionaries,
     ALLOWED_DUPLICATE_KEYS,
     findDuplicateEnStrings,
+    isAllowedEnglishIdentity,
+    resolveStrictDeMode,
     runValidatorCli
 };
