@@ -7,6 +7,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import { bindNumericInput } from '../common/formBindingUtils.js';
 import { initializeOfferGrid } from '../common/offerGrid.js';
 import { dom } from '../../dom/domElements.js';
+import { RAID_MEDAL_DEFAULTS } from '../../domain/income/raidMedalTraderIncome.js';
 import { renderRaidMedalTraderRow } from './raidMedalTraderDisplay.js';
 
 function updateRaidMedalTraderState(offerId, oreType, count) {
@@ -54,12 +55,17 @@ export function initializeRaidMedalTrader() {
         renderRow: renderRaidMedalTraderRow
     });
 
+    earnedInput.min = String(RAID_MEDAL_DEFAULTS.MIN_EARNED);
+    earnedInput.max = String(RAID_MEDAL_DEFAULTS.MAX_EARNED);
+    earnedInput.step = String(RAID_MEDAL_DEFAULTS.STEP);
+    earnedInput.maxLength = String(RAID_MEDAL_DEFAULTS.MAX_EARNED).length;
+
     bindNumericInput(earnedInput, {
         inputName: translate('views.income.ores.raidMedal'),
         popover: {
             title: () => translate('views.income.ores.raidMedal'),
-            min: 0,
-            max: 1970,
+            min: RAID_MEDAL_DEFAULTS.MIN_EARNED,
+            max: RAID_MEDAL_DEFAULTS.MAX_EARNED,
             showRecommended: () => calculateRequiredRaidMedalsCost() > 0,
             recommended: () => calculateRequiredRaidMedalsCost(),
             recommendedLabel: () => translate('views.income.ores.requiredShort'),

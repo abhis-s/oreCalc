@@ -12,6 +12,7 @@ import {
     hideCardHelpPopover,
     isCardHelpPopoverOpen
 } from './cardHelpPopover.js';
+import { hideOpenInputPopovers } from './inputPopoverPositioner.js';
 import { trapFocus, ensureModalAriaSemantics, getInitialModalFocusTarget } from './modalFocusManager.js';
 
 let modalStack = [];
@@ -22,6 +23,24 @@ let suppressHistoryPop = false;
 let suppressHistoryPopTimer = null;
 /** @type {Promise<void> | null} */
 let pendingDrawerClosePromise = null;
+/** @type {WeakMap<HTMLElement, () => boolean | Promise<boolean>>} */
+const modalBeforeCloseGuards = new WeakMap();
+/** @type {WeakMap<HTMLElement, Promise<boolean>>} */
+const pendingDismissGuards = new WeakMap();
+
+/**
+ * Focuses an element without unexpectedly scrolling its container or the page.
+ * Falls back to standard focus() in environments that ignore FocusOptions.
+ * @param {HTMLElement | any} el
+ */
+function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try {
+        el.focus({ preventScroll: true });
+    } catch {
+        el.focus();
+    }
+}
 
 /**
  * Returns true when an element represents the navigation drawer.
@@ -146,6 +165,12 @@ export function openModal(modalOrId, options = {}) {
     const modal = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
     if (!modal) return;
 
+    if (typeof options.beforeClose === 'function') {
+        modalBeforeCloseGuards.set(modal, options.beforeClose);
+    } else {
+        modalBeforeCloseGuards.delete(modal);
+    }
+
     const initialTarget = getInitialModalFocusTarget(modal);
     if (initialTarget && initialTarget !== modal && typeof initialTarget.setAttribute === 'function') {
         initialTarget.setAttribute('autofocus', '');
@@ -218,13 +243,92 @@ function invokeCallbackAfterHistorySettle(callback) {
 }
 
 /**
+ * Resolves any registered beforeClose guard synchronously or asynchronously without stacking prompts.
+ * @param {HTMLElement|HTMLDialogElement|any} modal
+ * @param {(allowed: boolean) => void} onDecision
+ * @returns {boolean} True when a guard is already in flight and the request was ignored.
+ */
+function evaluateDismissGuard(modal, onDecision) {
+    if (pendingDismissGuards.has(modal)) return true;
+
+    const guard = modalBeforeCloseGuards.get(modal);
+    if (typeof guard !== 'function') {
+        onDecision(true);
+        return false;
+    }
+
+    let guardResult;
+    try {
+        guardResult = guard();
+    } catch {
+        onDecision(false);
+        return false;
+    }
+
+    if (guardResult && typeof /** @type {Promise<boolean>} */ (guardResult).then === 'function') {
+        const guardPromise = Promise.resolve(guardResult)
+            .then((allowed) => allowed !== false)
+            .catch(() => false)
+            .finally(() => {
+                if (pendingDismissGuards.get(modal) === guardPromise) {
+                    pendingDismissGuards.delete(modal);
+                }
+            });
+        pendingDismissGuards.set(modal, guardPromise);
+        guardPromise.then(onDecision);
+        return false;
+    }
+
+    onDecision(guardResult !== false);
+    return false;
+}
+
+/**
+ * Restores a pushed modal history entry when a guarded Back navigation is cancelled.
+ * @param {{ element?: any, stateId?: string, wasPushed?: boolean }} item
+ */
+function restoreModalHistoryEntry(item) {
+    if (item?.wasPushed && typeof window !== 'undefined' && window.history?.pushState && window.history.state?.modalStateId !== item.stateId) {
+        const baseState = (window.history.state && typeof window.history.state === 'object') ? { ...window.history.state } : {};
+        window.history.pushState({ ...baseState, modalStateId: item.stateId }, '');
+    }
+}
+
+/**
  * Animates modal dialog closure with smooth scale/fade exit transitions before removing DOM state.
+ * Runs any optional beforeClose guard unless `options.force` is true.
  * @param {HTMLElement|HTMLDialogElement|string|any} modalOrId - Target modal element or ID string.
  * @param {() => void} [callback] - Optional completion callback executed after exit animation finishes.
+ * @param {{ force?: boolean }} [options] - Optional closure flags.
  */
-export function closeModalAnimated(modalOrId, callback) {
+export function closeModalAnimated(modalOrId, callback, options = {}) {
     const modal = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
     if (!modal) return;
+    if (options.force) {
+        performCloseModalAnimated(modal, callback);
+        return;
+    }
+
+    evaluateDismissGuard(modal, (allowed) => {
+        const isOpen = modal.isConnected !== false && (modal.classList?.contains('show') || modal.open);
+        if (!allowed || !isOpen || modal.classList?.contains('closing')) {
+            if (!allowed && isOpen && typeof document !== 'undefined' && !modal.contains(document.activeElement)) {
+                focusWithoutScroll(getInitialModalFocusTarget(modal));
+            }
+            return;
+        }
+        performCloseModalAnimated(modal, callback);
+    });
+}
+
+/**
+ * Executes modal dismissal animation and cleanup without checking close guards.
+ * @param {HTMLElement|HTMLDialogElement|any} modal
+ * @param {() => void} [callback]
+ */
+function performCloseModalAnimated(modal, callback) {
+    if (!modal) return;
+    hideOpenInputPopovers(document);
     if (modal.id === 'guided-setup-modal' || modal.classList.contains('guided-setup-modal-content')) {
         modal.classList.remove('show', 'active', 'open', 'closing');
         if (typeof modal.close === 'function' && modal.open) {
@@ -264,6 +368,7 @@ export function closeModalAnimated(modalOrId, callback) {
 
     const finishClose = () => {
         modal._closingTimer = null;
+        hideOpenInputPopovers(document);
         modal.classList.remove('show', 'active', 'open', 'closing');
         if (typeof modal.querySelectorAll === 'function') {
             modal.querySelectorAll('[autofocus]').forEach((el) => {
@@ -325,6 +430,31 @@ function closeTargetModal(item) {
     } catch (err) {
         console.warn('[ModalHistoryManager] Error closing modal on back navigation:', err);
     }
+}
+
+function handleGuardedPopstate(topModal) {
+    const el = topModal?.element;
+    if (!el) return;
+    const alreadyInFlight = evaluateDismissGuard(el, (allowed) => {
+        const isOpen = el.isConnected !== false && (el.classList?.contains('show') || el.open);
+        if (!allowed) {
+            if (isOpen) {
+                restoreModalHistoryEntry(topModal);
+                if (typeof document !== 'undefined' && !el.contains(document.activeElement)) {
+                    focusWithoutScroll(getInitialModalFocusTarget(el));
+                }
+            }
+            return;
+        }
+        const idx = modalStack.indexOf(topModal);
+        if (idx !== -1) modalStack.splice(idx, 1);
+        if (typeof topModal.closeFn === 'function') {
+            closeTargetModal(topModal);
+        } else {
+            performCloseModalAnimated(el);
+        }
+    });
+    if (alreadyInFlight) restoreModalHistoryEntry(topModal);
 }
 
 const boundHistoryDocs = new WeakSet();
@@ -425,8 +555,13 @@ export function initializeModalHistoryManager() {
                     queueMicrotask(() => {
                         isModalPopping = false;
                     });
-                    const topModal = modalStack.pop();
-                    closeTargetModal(topModal);
+                    const topModal = modalStack.at(-1);
+                    if (topModal?.element && modalBeforeCloseGuards.has(topModal.element)) {
+                        handleGuardedPopstate(topModal);
+                    } else {
+                        modalStack.pop();
+                        closeTargetModal(topModal);
+                    }
                 }
             });
         }
@@ -550,7 +685,7 @@ function handleModalStateChange(element, isOpen, options = {}) {
             // Focus initial interactive element inside modal according to WAI-ARIA hierarchy
             if (initialTarget && typeof initialTarget.focus === 'function') {
                 if (typeof document !== 'undefined' && document.activeElement !== initialTarget) {
-                    initialTarget.focus();
+                    focusWithoutScroll(initialTarget);
                 }
             }
 
@@ -614,6 +749,8 @@ function handleModalStateChange(element, isOpen, options = {}) {
             }
         }
     } else {
+        modalBeforeCloseGuards.delete(element);
+        pendingDismissGuards.delete(element);
         if (typeof element.close === 'function' && element.open && !element.classList?.contains('closing')) {
             try {
                 element.close();
@@ -630,7 +767,7 @@ function handleModalStateChange(element, isOpen, options = {}) {
             // Restore focus to opening trigger element
             if (removed && removed.previousActiveElement && removed.previousActiveElement.isConnected !== false && typeof removed.previousActiveElement.focus === 'function') {
                 try {
-                    removed.previousActiveElement.focus();
+                    focusWithoutScroll(removed.previousActiveElement);
                 } catch (e) {}
             }
 
@@ -726,6 +863,7 @@ export function closeAllModals(options = {}) {
     let keptAnimatedDrawerOverlay = false;
 
     suppressHistoryPop = true;
+    hideOpenInputPopovers(document);
     try {
         const candidateModals = document.querySelectorAll('dialog, .modal, .dialog-overlay, .nav-drawer, .navigation-drawer');
         candidateModals.forEach(modal => {

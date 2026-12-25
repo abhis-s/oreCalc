@@ -114,8 +114,9 @@ function ensureGoalContainerClickListener(container) {
  *
  * @param {Record<'shiny'|'glowy'|'starry', HTMLInputElement | null | undefined>} inputsMap - Ore inputs by ore type.
  * @param {boolean} allowOverflow - Whether storage overflow is permitted.
+ * @param {boolean} [clampValues=false] - Whether to clamp existing values exceeding the updated cap.
  */
-export function syncStoredOreInputBounds(inputsMap, allowOverflow) {
+export function syncStoredOreInputBounds(inputsMap, allowOverflow, clampValues = false) {
     if (!inputsMap || typeof inputsMap !== 'object') return;
 
     for (const ore of ORE_TYPES) {
@@ -125,6 +126,13 @@ export function syncStoredOreInputBounds(inputsMap, allowOverflow) {
         const maxVal = allowOverflow ? STORAGE_OVERFLOW_LIMITS[ore] : STORAGE_LIMITS[ore];
         input.max = String(maxVal);
         input.maxLength = String(maxVal).length;
+        if (clampValues) {
+            const raw = Number(input.value);
+            if (Number.isFinite(raw) && raw > maxVal) {
+                input.value = String(maxVal);
+                if (input.dataset) input.dataset.lastValidValue = String(maxVal);
+            }
+        }
     }
 }
 

@@ -29,6 +29,12 @@ export const townHallStarBonusData = deepFreeze({
 });
 
 const MAX_SUPPORTED_TH = 19;
+export const TH_UPGRADE_4X_BOOST_DAYS = 6;
+export const MIN_ORE_TOWN_HALL = Math.min(
+    ...Object.entries(townHallStarBonusData)
+        .filter(([, ores]) => (ores.shiny || 0) > 0 || (ores.glowy || 0) > 0 || (ores.starry || 0) > 0)
+        .map(([th]) => Number(th))
+);
 
 /**
  * Retrieves the base Star Bonus ore rewards for a given Town Hall level.

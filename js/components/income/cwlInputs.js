@@ -16,9 +16,9 @@ import { dom } from '../../dom/domElements.js';
 
 let calculatedCwlStats = {
     clanTag: null,
-    winRate: 50,
-    drawRate: 0,
-    hitsCount: 7,
+    winRate: CWL_DEFAULTS.WIN_RATE,
+    drawRate: CWL_DEFAULTS.DRAW_RATE,
+    hitsCount: CWL_DEFAULTS.HITS_PER_SEASON,
     hasCalculated: false,
     isFetching: false
 };
@@ -27,9 +27,9 @@ function updateCalculatedStatsFromCache() {
     const cachedSeasons = state.playerProfile?.cwlSeasons || [];
 
     if (cachedSeasons.length === 0) {
-        calculatedCwlStats.winRate = 50;
-        calculatedCwlStats.drawRate = 0;
-        calculatedCwlStats.hitsCount = 7;
+        calculatedCwlStats.winRate = CWL_DEFAULTS.WIN_RATE;
+        calculatedCwlStats.drawRate = CWL_DEFAULTS.DRAW_RATE;
+        calculatedCwlStats.hitsCount = CWL_DEFAULTS.HITS_PER_SEASON;
         calculatedCwlStats.hasCalculated = false;
         return;
     }
@@ -62,7 +62,7 @@ function updateCalculatedStatsFromCache() {
     calculatedCwlStats.hasCalculated = true;
 }
 
-function getRecommendedLabel() {
+export function getCwlRecommendedLabel() {
     const cachedSeasons = state.playerProfile?.cwlSeasons || [];
 
     if (!calculatedCwlStats.hasCalculated || cachedSeasons.length === 0) {
@@ -403,9 +403,9 @@ async function triggerCwlLogFetch(clanTag) {
         if (state.playerProfile?.cwlSeasons && state.playerProfile.cwlSeasons.length > 0) {
             updateCalculatedStatsFromCache();
         } else {
-            calculatedCwlStats.winRate = 50;
-            calculatedCwlStats.drawRate = 0;
-            calculatedCwlStats.hitsCount = 7;
+            calculatedCwlStats.winRate = CWL_DEFAULTS.WIN_RATE;
+            calculatedCwlStats.drawRate = CWL_DEFAULTS.DRAW_RATE;
+            calculatedCwlStats.hitsCount = CWL_DEFAULTS.HITS_PER_SEASON;
         }
     } finally {
         calculatedCwlStats.hasCalculated = true;
@@ -450,6 +450,39 @@ function updateCwlRateState(key, value) {
     state.income.cwl.drawRate = adjusted.drawRate;
 }
 
+export function getCwlPopoverStats() {
+    return calculatedCwlStats;
+}
+
+export function ensureCwlStatsSynced() {
+    const currentClanTag = state.playerProfile?.clan?.tag || (state.playerProfile?.cwlSeasons?.length > 0 ? 'unknown-clan' : undefined);
+
+    if (!currentClanTag) {
+        if (calculatedCwlStats.clanTag !== null) {
+            calculatedCwlStats.clanTag = null;
+            calculatedCwlStats.winRate = CWL_DEFAULTS.WIN_RATE;
+            calculatedCwlStats.drawRate = CWL_DEFAULTS.DRAW_RATE;
+            calculatedCwlStats.hitsCount = CWL_DEFAULTS.HITS_PER_SEASON;
+            calculatedCwlStats.hasCalculated = true;
+        }
+        return;
+    }
+
+    const cachedSeasons = state.playerProfile?.cwlSeasons || [];
+    calculatedCwlStats.clanTag = currentClanTag;
+    if (cachedSeasons.length > 0) {
+        updateCalculatedStatsFromCache();
+    } else {
+        calculatedCwlStats.winRate = CWL_DEFAULTS.WIN_RATE;
+        calculatedCwlStats.drawRate = CWL_DEFAULTS.DRAW_RATE;
+        calculatedCwlStats.hitsCount = CWL_DEFAULTS.HITS_PER_SEASON;
+        calculatedCwlStats.hasCalculated = false;
+    }
+    if (currentClanTag !== 'unknown-clan') {
+        triggerCwlLogFetch(currentClanTag);
+    }
+}
+
 /**
  * Initializes CWL input event bindings, popovers, and validation.
  */
@@ -465,7 +498,7 @@ export function initializeCwlInputs() {
             max: CWL_DEFAULTS.MAX_HITS,
             showRecommended: true,
             recommended: () => calculatedCwlStats.hitsCount,
-            recommendedLabel: () => getRecommendedLabel(),
+            recommendedLabel: () => getCwlRecommendedLabel(),
             clickToFill: {
                 min: true,
                 max: true,
@@ -487,7 +520,7 @@ export function initializeCwlInputs() {
             showRange: true,
             showRecommended: true,
             recommended: () => calculatedCwlStats.winRate,
-            recommendedLabel: () => getRecommendedLabel(),
+            recommendedLabel: () => getCwlRecommendedLabel(),
             clickToFill: {
                 min: true,
                 max: true,
@@ -506,7 +539,7 @@ export function initializeCwlInputs() {
             showRange: true,
             showRecommended: true,
             recommended: () => calculatedCwlStats.drawRate,
-            recommendedLabel: () => getRecommendedLabel(),
+            recommendedLabel: () => getCwlRecommendedLabel(),
             clickToFill: {
                 min: true,
                 max: true,
@@ -539,44 +572,11 @@ export function renderCwlInputs(cwlState) {
     const safeState = cwlState || { oresPerAttack: {} };
 
     if (inputs.hitsPerSeasonInput) inputs.hitsPerSeasonInput.value = safeState.hitsPerSeason || 0;
-    if (inputs.warResults.winRateInput) inputs.warResults.winRateInput.value = safeState.winRate ?? 50;
-    if (inputs.warResults.drawRateInput) inputs.warResults.drawRateInput.value = safeState.drawRate || 0;
+    if (inputs.warResults.winRateInput) inputs.warResults.winRateInput.value = safeState.winRate ?? CWL_DEFAULTS.WIN_RATE;
+    if (inputs.warResults.drawRateInput) inputs.warResults.drawRateInput.value = safeState.drawRate || CWL_DEFAULTS.DRAW_RATE;
     if (inputs.oresPerAttack.shinyInput) inputs.oresPerAttack.shinyInput.value = safeState.oresPerAttack?.shiny || 0;
     if (inputs.oresPerAttack.glowyInput) inputs.oresPerAttack.glowyInput.value = safeState.oresPerAttack?.glowy || 0;
     if (inputs.oresPerAttack.starryInput) inputs.oresPerAttack.starryInput.value = safeState.oresPerAttack?.starry || 0;
 
-    const currentClanTag = state.playerProfile?.clan?.tag || (state.playerProfile?.cwlSeasons?.length > 0 ? "unknown-clan" : undefined);
-
-    if (!currentClanTag) {
-        if (calculatedCwlStats.clanTag !== null) {
-            calculatedCwlStats.clanTag = null;
-            calculatedCwlStats.winRate = 50;
-            calculatedCwlStats.drawRate = 0;
-            calculatedCwlStats.hitsCount = 7;
-            calculatedCwlStats.hasCalculated = true;
-        }
-    } else {
-        const cachedSeasons = state.playerProfile?.cwlSeasons || [];
-
-        if (currentClanTag !== calculatedCwlStats.clanTag || cachedSeasons.length === 0) {
-            calculatedCwlStats.clanTag = currentClanTag;
-            if (cachedSeasons.length > 0) {
-                updateCalculatedStatsFromCache();
-            } else {
-                calculatedCwlStats.winRate = 50;
-                calculatedCwlStats.drawRate = 0;
-                calculatedCwlStats.hitsCount = 7;
-                calculatedCwlStats.hasCalculated = false;
-            }
-            if (currentClanTag !== "unknown-clan") {
-                triggerCwlLogFetch(currentClanTag);
-            }
-        } else {
-            calculatedCwlStats.clanTag = currentClanTag;
-            updateCalculatedStatsFromCache();
-            if (currentClanTag !== "unknown-clan") {
-                triggerCwlLogFetch(currentClanTag);
-            }
-        }
-    }
+    ensureCwlStatsSynced();
 }

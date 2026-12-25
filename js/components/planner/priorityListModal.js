@@ -6,7 +6,6 @@ export {
     openStoredOresModal,
     closeStoredOresModal,
     initializeStoredOresModal,
-    autoPredictStoredOres,
     isInterruptionRestricted
 } from './storedOresModal.js';
 

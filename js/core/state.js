@@ -9,7 +9,10 @@ import {
 import { compareVersions, getRunningAppVersion } from '../utils/versionUtils.js';
 
 import { getCraftPassPrelevelUpdates } from '../domain/equipment/craftPassPrelevelDomain.js';
+import { CLAN_WAR_DEFAULTS } from '../domain/income/clanWarIncome.js';
+import { CWL_DEFAULTS } from '../domain/income/cwlIncome.js';
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack } from '../domain/income/heroJourneyResolution.js';
+import { RAID_MEDAL_DEFAULTS } from '../domain/income/raidMedalTraderIncome.js';
 import { getISOWeekNumber } from '../utils/dateUtils.js';
 import { toMinorUnits } from '../utils/incomeUtils.js';
 import {
@@ -194,11 +197,11 @@ function getDefaultPlayerStateProperties() {
 
     return {
         heroes: getDefaultHeroesState(),
-        storedOres: { shiny: 0, glowy: 0, starry: 0, allowOverflow: false },
+        storedOres: { shiny: 0, glowy: 0, starry: 0, allowOverflow: false, autoPredict: false },
         onboardingTimestamp: null,
         income: {
             shopOffers: { enabled: false, selectedSet: '0', purchases: {}, '0': {} },
-            raidMedals: { enabled: false, earned: 1200, packs: { shiny: 0, glowy: 0, starry: 0 } },
+            raidMedals: { enabled: false, earned: RAID_MEDAL_DEFAULTS.DEFAULT_EARNED, packs: { shiny: 0, glowy: 0, starry: 0 } },
             gems: { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } },
             eventPass: {
                 enabled: false,
@@ -212,18 +215,18 @@ function getDefaultPlayerStateProperties() {
             craftPass: { craftPass: false },
             clanWar: {
                 enabled: false,
-                warsPerMonth: 8,
-                winRate: 70,
-                drawRate: 0,
+                warsPerMonth: CLAN_WAR_DEFAULTS.WARS_PER_MONTH,
+                winRate: CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE,
+                drawRate: CLAN_WAR_DEFAULTS.DRAW_RATE,
                 oresPerAttack: { shiny: 0, glowy: 0, starry: 0 },
                 warPerformance: { thLevel: MAX_TOWN_HALL }
             },
             cwl: {
                 enabled: false,
-                hitsPerSeason: 7,
-                attacksPerEvent: 7,
-                winRate: 50,
-                drawRate: 0,
+                hitsPerSeason: CWL_DEFAULTS.HITS_PER_SEASON,
+                attacksPerEvent: CWL_DEFAULTS.HITS_PER_SEASON,
+                winRate: CWL_DEFAULTS.WIN_RATE,
+                drawRate: CWL_DEFAULTS.DRAW_RATE,
                 oresPerAttack: { shiny: 0, glowy: 0, starry: 0 }
             },
             supercellEvents: { enabled: false, worldChampionship: false },
@@ -504,7 +507,7 @@ function ensureStateDefaults(s) {
             }
 
             if (!ps.storedOres) {
-                ps.storedOres = { shiny: 0, glowy: 0, starry: 0, allowOverflow: false };
+                ps.storedOres = { shiny: 0, glowy: 0, starry: 0, allowOverflow: false, autoPredict: false };
             } else {
                 ps.storedOres.shiny = ps.storedOres.shiny || 0;
                 ps.storedOres.glowy = ps.storedOres.glowy || 0;
@@ -514,6 +517,10 @@ function ensureStateDefaults(s) {
                         ps.storedOres.glowy > STORAGE_LIMITS.glowy ||
                         ps.storedOres.starry > STORAGE_LIMITS.starry;
                     ps.storedOres.allowOverflow = hasOverflow;
+                }
+                ps.storedOres.autoPredict = Boolean(ps.storedOres.autoPredict);
+                if (!ps.storedOres.autoPredict) {
+                    delete ps.storedOres.autoPredictState;
                 }
             }
 
@@ -526,7 +533,7 @@ function ensureStateDefaults(s) {
                     migrateLegacyShopOffersState(ps);
                 }
 
-                if (!ps.income.raidMedals) ps.income.raidMedals = { enabled: false, earned: 1200, packs: { shiny: 0, glowy: 0, starry: 0 } };
+                if (!ps.income.raidMedals) ps.income.raidMedals = { enabled: false, earned: RAID_MEDAL_DEFAULTS.DEFAULT_EARNED, packs: { shiny: 0, glowy: 0, starry: 0 } };
                 if (!ps.income.raidMedals.packs) ps.income.raidMedals.packs = { shiny: 0, glowy: 0, starry: 0 };
 
                 if (!ps.income.gems) ps.income.gems = { enabled: false, packs: { shiny: 0, glowy: 0, starry: 0 } };
@@ -559,9 +566,9 @@ function ensureStateDefaults(s) {
                 if (!ps.income.clanWar) {
                     ps.income.clanWar = {
                         enabled: false,
-                        warsPerMonth: 8,
-                        winRate: 70,
-                        drawRate: 0,
+                        warsPerMonth: CLAN_WAR_DEFAULTS.WARS_PER_MONTH,
+                        winRate: CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE,
+                        drawRate: CLAN_WAR_DEFAULTS.DRAW_RATE,
                         oresPerAttack: { shiny: 0, glowy: 0, starry: 0 },
                         warPerformance: { thLevel: MAX_TOWN_HALL }
                     };
@@ -572,10 +579,10 @@ function ensureStateDefaults(s) {
                 if (!ps.income.cwl) {
                     ps.income.cwl = {
                         enabled: false,
-                        hitsPerSeason: 7,
-                        attacksPerEvent: 7,
-                        winRate: 50,
-                        drawRate: 0,
+                        hitsPerSeason: CWL_DEFAULTS.HITS_PER_SEASON,
+                        attacksPerEvent: CWL_DEFAULTS.HITS_PER_SEASON,
+                        winRate: CWL_DEFAULTS.WIN_RATE,
+                        drawRate: CWL_DEFAULTS.DRAW_RATE,
                         oresPerAttack: { shiny: 0, glowy: 0, starry: 0 }
                     };
                 } else {

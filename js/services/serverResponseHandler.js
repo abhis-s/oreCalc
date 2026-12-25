@@ -23,10 +23,12 @@ import { handleStateUpdate } from '../core/stateManager.js';
 import { normalizeSliceTimestamps } from '../core/stateSliceSync.js';
 
 import { isEligibleForCraftPassPrelevel } from '../domain/equipment/craftPassPrelevelDomain.js';
+import { calculateAutoPredictUpdate } from '../domain/equipment/storedOresPredictionDomain.js';
 import { getDefaultEquipmentUnlockLevel, isHeroJourneyFutureOrUnclaimedEquipment } from '../domain/income/heroJourneyResolution.js';
 import { cleanupUpgradePlan, reindexGlobalPriority } from '../utils/plannerUtils.js';
 
 import { fetchPlayerData, isMaintenanceFallbackPayload } from './apiService.js';
+import { triggerCloudSave } from './cloudSaveService.js';
 
 /**
  * Fetches remote player profile data and syncs equipment, heroes, and town hall state.
@@ -49,18 +51,36 @@ export async function loadAndProcessPlayerData(playerTag, { verifyToken = null, 
 
         const isMaintenanceFallback = isMaintenanceFallbackPayload(playerData);
         const cleanedServerTag = normalizePlayerTag(playerData.tag);
+        /** @type {{ status: string, mutated: boolean, justPaused: boolean, pausedReason: string | null } | null} */
+        let autoPredictOutcome = null;
+
+        const isExistingBefore = Boolean(state.allPlayersData?.[cleanedServerTag]?.heroes)
+            || (Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.includes(cleanedServerTag));
+        const updateOptions = background
+            ? { skipSave: true }
+            : ((isExistingBefore && !updateOrder) ? { allowedSlices: ['heroes', 'storedOres'] } : {});
 
         handleStateUpdate(() => {
             if (normalizePlayerTag(playerTag) !== cleanedServerTag) {
                 console.warn(`Player tag corrected: Original '${playerTag}', Corrected '${cleanedServerTag}'`);
             }
-            processPlayerDataResponse(playerData, { updateOrder, isMaintenanceFallback });
-        }, false, background ? { skipSave: true } : { allowedSlices: ['heroes'] });
+            autoPredictOutcome = processPlayerDataResponse(playerData, { updateOrder, isMaintenanceFallback });
+        }, false, updateOptions);
+
+        if (background && autoPredictOutcome?.mutated && cleanedServerTag !== 'DEFAULT0') {
+            state.timestamp = new Date().toISOString();
+            const isAuthed = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('clashCalc_authToken') && localStorage.getItem('clashCalc_username'));
+            if (isAuthed || state.uiSettings?.cloudSync !== false) {
+                triggerCloudSave({ silent: true, targetTag: cleanedServerTag }).catch(() => {});
+            }
+        }
+
         return {
             success: true,
             cleanTag: cleanedServerTag,
             playerData,
-            ...(isMaintenanceFallback ? { isMaintenanceFallback: true } : {})
+            ...(isMaintenanceFallback ? { isMaintenanceFallback: true } : {}),
+            ...(autoPredictOutcome ? { autoPredictOutcome } : {})
         };
     } catch (error) {
         console.error('Failed to load player data:', error);
@@ -442,11 +462,33 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
     migrateLegacyShopOffersState(newPlayerState);
 
     const isFallback = Boolean(isMaintenanceFallback || isMaintenanceFallbackPayload(playerData));
+    const nowMs = Date.now();
     const prevLastRefreshed = typeof basePlayerState.lastRefreshedAt === 'number' ? basePlayerState.lastRefreshedAt : 0;
-    newPlayerState.lastRefreshedAt = isFallback ? prevLastRefreshed : Date.now();
+    newPlayerState.lastRefreshedAt = isFallback ? prevLastRefreshed : nowMs;
     const sliceTimestamps = normalizeSliceTimestamps(basePlayerState.sliceTimestamps || guestData?.sliceTimestamps, 0);
     if (!isFallback && (!isExistingPlayer || JSON.stringify(newPlayerState.heroes) !== prevHeroesJson)) {
         sliceTimestamps.heroes = newPlayerState.lastRefreshedAt;
+    }
+
+    /** @type {{ status: string, mutated: boolean, justPaused: boolean, pausedReason: string | null } | null} */
+    let autoPredictOutcome = null;
+    if (
+        !isFallback
+        && !isInitialLoadForBase
+        && cleanedTag !== 'DEFAULT0'
+        && basePlayerState.storedOres?.autoPredict === true
+    ) {
+        const prediction = calculateAutoPredictUpdate(basePlayerState, sanitizedProfile, nowMs);
+        autoPredictOutcome = {
+            status: prediction.status,
+            mutated: prediction.mutated,
+            justPaused: prediction.justPaused,
+            pausedReason: prediction.pausedReason
+        };
+        if (prediction.mutated && prediction.nextStoredOres) {
+            newPlayerState.storedOres = prediction.nextStoredOres;
+            sliceTimestamps.storedOres = nowMs;
+        }
     }
     newPlayerState.sliceTimestamps = sliceTimestamps;
 
@@ -477,4 +519,5 @@ export function processPlayerDataResponse(playerData, { updateOrder = true, isMa
         }
     }
     updateAllPlayersData(cleanedTag, newPlayerState);
+    return autoPredictOutcome;
 }

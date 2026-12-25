@@ -16,6 +16,7 @@ import {
 } from '../../data/equipmentCommonData.js';
 import { heroData } from '../../data/heroData.js';
 import { getActiveCustomComingSoon } from './comingSoonEquipmentDomain.js';
+import { AUTO_PREDICT_LIMITS } from './storedOresPredictionDomain.js';
 
 /**
  * Calculates remaining upgrade ore costs from an initial level to a target level.
@@ -286,6 +287,29 @@ export function resolveActiveStorageGoal({ isEquipmentMaxed, storageGoal, stored
  */
 export function shouldPromptStoredOresReminder({ storedOres, lastUpdated = 0, now = Date.now() }) {
     const timeDiff = now - (lastUpdated || 0);
+
+    // Always respect an explicit future snooze (e.g. "Don't show again for 2 months")
+    if (timeDiff < 0) {
+        return false;
+    }
+
+    if (storedOres?.autoPredict) {
+        const autoState = storedOres.autoPredictState;
+        if (autoState && autoState.status && autoState.status !== 'ok') {
+            return true;
+        }
+        if (autoState?.softReminder === 'heavy_spend') {
+            return true;
+        }
+        const capacity = getStorageCapacityMetrics(storedOres);
+        if (capacity.allFull && !storedOres?.allowOverflow) {
+            return false;
+        }
+        const verifiedAt = Math.max(Number(autoState?.lastManualVerifiedAt) || 0, Number(lastUpdated) || 0);
+        const verifiedDiff = now - verifiedAt;
+        return verifiedDiff > (AUTO_PREDICT_LIMITS.REMINDER_CHECKIN_DAYS * 24 * 60 * 60 * 1000);
+    }
+
     const capacity = getStorageCapacityMetrics(storedOres);
 
     // If all storages are full at Blacksmith limits:

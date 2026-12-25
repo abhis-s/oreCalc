@@ -687,13 +687,6 @@ clashcalc-assets-image {
     box-sizing: border-box;
 }
 
-.coming-soon-badge {
-    @extend .badge;
-    background-color: $bg-surface-secondary;
-    color: $text-secondary;
-    border-color: $border-secondary;
-}
-
 %app-tooltip {
     background-color: $bg-surface-tertiary;
     color: $text-primary;

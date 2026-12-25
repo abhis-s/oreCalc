@@ -7,9 +7,11 @@ import { ORE_TYPES } from '../../core/constants.js';
 import { selectIsEquipmentMaxed } from '../../core/selectors.js';
 import { state } from '../../core/state.js';
 import { dom } from '../../dom/domElements.js';
+import { evaluateAutoPredictEligibility } from '../../domain/equipment/storedOresPredictionDomain.js';
 import { translate } from '../../i18n/translator.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { syncStoredOreInputBounds } from '../common/storageControlsHelper.js';
+import { renderAutoPredictStatusNote, syncAutoPredictSwitchDisplay } from '../common/storedOresNoteDisplay.js';
 
 /**
  * Renders stored ores input values and capacity meters in equipment tab with DOM layout protection.
@@ -44,6 +46,19 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
     if (dom.equipment?.allowOverflowToggle) {
         dom.equipment.allowOverflowToggle.checked = Boolean(storedOres?.allowOverflow);
     }
+
+    const autoPredictEligibility = evaluateAutoPredictEligibility(state);
+    syncAutoPredictSwitchDisplay(
+        dom.equipment?.autoPredictSwitch,
+        dom.equipment?.autoPredictSwitchWrapper,
+        dom.equipment?.autoPredictDesc,
+        state
+    );
+    renderAutoPredictStatusNote(dom.equipment?.storageAutoPredictNote, storedOres, {
+        lang: state.uiSettings?.language || 'en',
+        showConfigureAction: Boolean(storedOres?.autoPredict),
+        eligible: autoPredictEligibility.eligible
+    });
 
     const metrics = storageMetrics || state.derived?.storageMetrics;
     ORE_TYPES.forEach(ore => {

@@ -10,12 +10,49 @@
  */
 
 /**
+ * @typedef {Object} AutoPredictSnapshot
+ * @property {Record<string, number>} equipment - Verified home equipment levels keyed by canonical name
+ * @property {number} cumulativeHeroLevel - Clamped cumulative hero level across home heroes
+ * @property {number} townHallLevel - Verified Town Hall level
+ */
+
+/**
+ * @typedef {Object} AutoPredictSummary
+ * @property {number} daysAccrued - Whole 24h days accrued in last prediction
+ * @property {OreQuantity} accrued - Ores accrued from configured recurring income
+ * @property {OreQuantity} heroJourneyGains - Ores gained from crossed Hero's Journey nodes
+ * @property {OreQuantity} spent - Ores spent on observed equipment upgrades
+ * @property {number} levelsGained - Total equipment levels gained in last sync
+ * @property {number} itemsUpgraded - Number of distinct equipment upgraded in last sync
+ * @property {boolean} clampedToZero - Whether a within-tolerance shortfall clamped to 0
+ * @property {number} heavySpendOreCount - Number of ore types exceeding the 70% spend cap reminder threshold
+ */
+
+/**
+ * @typedef {Object} AutoPredictState
+ * @property {'ok' | 'paused_stale_absence' | 'paused_drift' | 'needs_manual_update'} status - Current Auto Predict health status
+ * @property {'stale_absence' | 'drift' | 'spend_cap_exceeded' | 'unaccounted_spend' | 'anomaly_regression' | null} [pausedReason] - Reason Auto Predict paused
+ * @property {{ daysAway?: number, levelsGained?: number, itemsUpgraded?: number, spent?: OreQuantity } | null} [pausedDetails] - Structured context for pause messaging
+ * @property {'heavy_spend' | null} [softReminder] - Non-invalidating gentle check-in reminder flag
+ * @property {OreQuantity | null} [softReminderSpent] - Triggering upgrade spend preserved for heavy-spend check-in display
+ * @property {number} [thBoostDaysRemaining] - Remaining days of 4x Star Bonus boost after a Town Hall upgrade
+ * @property {number} lastManualVerifiedAt - Epoch ms when user last saved/edited stored ores manually
+ * @property {number} lastAccruedAt - Epoch ms accrual cursor advancing in whole 24h steps
+ * @property {number} lastSyncedAt - Epoch ms of last verified non-fallback API refresh
+ * @property {number | null} lastPredictedAt - Epoch ms of last applied prediction
+ * @property {AutoPredictSummary | null} lastSummary - Diagnostic summary of last applied prediction
+ * @property {AutoPredictSnapshot} snapshot - Self-contained village snapshot for delta diffing
+ */
+
+/**
  * @typedef {Object} StoredOres
  * @property {number} shiny - Shiny ore amount
  * @property {number} glowy - Glowy ore amount
  * @property {number} starry - Starry ore amount
  * @property {boolean} [allowOverflow] - Whether user allows ore amounts above Blacksmith storage caps
- * @property {number} [lastUpdated] - Epoch timestamp of last storage update
+ * @property {number} [lastUpdated] - Epoch timestamp of last storage update or future snooze deadline
+ * @property {boolean} [autoPredict] - Whether Auto Predict is enabled for this village
+ * @property {AutoPredictState | null} [autoPredictState] - Auto Predict cursor, snapshot, and status metadata
  */
 
 /**
@@ -443,6 +480,7 @@
  * @property {Record<string, any>} [playerData] - Raw remote player payload
  * @property {boolean} [isMaintenanceFallback] - Whether cached proxy fallback data was served during upstream 503 maintenance
  * @property {boolean} [skipped] - Whether operation was skipped due to fresh cache
+ * @property {{ status: string, mutated: boolean, justPaused: boolean, pausedReason: string | null } | null} [autoPredictOutcome] - Outcome of Auto Predict evaluation during refresh
  */
 
 export {};

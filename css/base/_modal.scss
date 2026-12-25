@@ -1,4 +1,5 @@
 @use '../abstracts/variables' as *;
+@use '../abstracts/mixins' as *;
 @use './placeholder';
 
 // --- 1. MODAL BACKDROP & BODY LOCK ---
@@ -650,7 +651,8 @@ dialog.modal,
 #global-pricing-modal,
 #calc-offense-modal,
 #calc-target-combos-modal,
-#guided-setup-modal {
+#guided-setup-modal,
+#auto-predict-setup-modal {
     @media (max-width: $breakpoint-modal) {
         padding: 0 !important;
 
@@ -716,6 +718,457 @@ dialog.modal,
     margin: 0;
     color: $text-secondary;
     text-align: center;
+}
+
+.stored-ores-auto-predict-note {
+    margin-top: $spacing-xs;
+    width: 100%;
+}
+
+.auto-predict-setup-content {
+    max-width: $modal-width-expanded;
+}
+
+.auto-predict-setup-body {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+
+    > * {
+        flex-shrink: 0;
+    }
+}
+
+.auto-predict-setup-intro {
+    margin: 0;
+    color: $text-secondary;
+    font-size: $font-size-sm;
+    line-height: 1.45;
+}
+
+.auto-predict-section {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding: $spacing-md;
+    background-color: $bg-surface-tertiary;
+    border: $spacing-hairline solid $border-primary;
+    border-radius: $shape-corner-medium;
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: $spacing-sm;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: $font-size-base;
+        font-weight: $font-weight-semibold;
+        color: $text-primary;
+    }
+
+    &__subtitle {
+        margin: 0;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-semibold;
+        color: $text-primary;
+    }
+
+    &__meta {
+        font-size: $font-size-xs;
+        color: $text-secondary;
+        font-weight: $font-weight-medium;
+    }
+
+    &__caption {
+        margin: 0;
+        font-size: $font-size-xs;
+        color: $text-secondary;
+        line-height: 1.4;
+    }
+}
+
+.auto-predict-inline-hint {
+    margin: 0;
+    text-align: center;
+    color: $color-warning;
+}
+
+.auto-predict-star-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-md;
+
+    &__th-icon {
+        margin-inline-start: auto;
+        width: $icon-size-lg;
+        height: $icon-size-lg;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+}
+
+.auto-predict-ore-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-xs;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+
+    .ore-image {
+        width: $icon-size-base;
+        height: $icon-size-base;
+    }
+}
+
+.btn-auto-predict-fill {
+    background-color: transparent;
+    border: $spacing-hairline solid $border-accent;
+    border-radius: $shape-corner-compact;
+    color: $accent-primary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    padding: $spacing-2xs $spacing-sm;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color $duration-fast $ease-smooth;
+
+    &:hover {
+        background-color: $accent-primary-soft;
+    }
+}
+
+.auto-predict-rates-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: $spacing-sm;
+
+    &__divider {
+        inline-size: 0;
+        block-size: 100%;
+        border-inline-start: $spacing-hairline solid $border-primary;
+        justify-self: center;
+    }
+
+    @media (max-width: $breakpoint-phone) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        > .auto-predict-field:first-child {
+            grid-column: 1 / -1;
+        }
+
+        &__divider {
+            grid-column: 1 / -1;
+            inline-size: 100%;
+            block-size: 0;
+            border-inline-start: 0;
+            border-block-start: $spacing-hairline solid $border-primary;
+        }
+    }
+}
+
+%auto-predict-number-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    text-align: center;
+    background-color: $bg-app;
+    border: $spacing-hairline solid $border-primary;
+    border-radius: $shape-corner-compact;
+    color: $text-primary;
+    padding: $spacing-sm $spacing-xs;
+    font-size: $font-size-sm;
+    @include input-focus-ring;
+
+    &.input-error {
+        border-color: $border-danger;
+    }
+
+    &:disabled {
+        background-color: $bg-surface-secondary;
+        color: $text-secondary;
+        cursor: default;
+        opacity: 0.85;
+    }
+}
+
+.auto-predict-field {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+
+    label {
+        font-size: $font-size-xs;
+        color: $text-secondary;
+        font-weight: $font-weight-medium;
+    }
+
+    .popover-wrapper {
+        width: 100%;
+    }
+
+    input[type='number'] {
+        @extend %auto-predict-number-input;
+    }
+}
+
+.auto-predict-raid-earned {
+    @extend %auto-predict-number-input;
+    width: 5.5rem;
+}
+
+.auto-predict-yield-row {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+}
+
+.auto-predict-yield-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
+}
+
+.auto-predict-yield-label {
+    font-size: $font-size-xs;
+    color: $text-secondary;
+    font-weight: $font-weight-medium;
+}
+
+.auto-predict-ore-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $spacing-sm;
+}
+
+.auto-predict-ore-input {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+
+    .ore-image {
+        width: $icon-size-base;
+        height: $icon-size-base;
+        flex-shrink: 0;
+    }
+
+    .popover-wrapper {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+    }
+
+    input[type='number'] {
+        @extend %auto-predict-number-input;
+    }
+}
+
+.auto-predict-trader-table {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+}
+
+.auto-predict-trader-header,
+.auto-predict-trader-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(4rem, 0.8fr) minmax(0, 1fr);
+    align-items: center;
+    gap: $spacing-xs;
+}
+
+.auto-predict-trader-header {
+    padding: 0 $spacing-sm;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-semibold;
+    color: $text-secondary;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+
+    span:nth-child(3) {
+        text-align: center;
+    }
+
+    span:last-child {
+        text-align: right;
+    }
+}
+
+.auto-predict-trader-row {
+    padding: $spacing-xs $spacing-sm;
+    background-color: $bg-surface-secondary;
+    border: $spacing-hairline solid $border-primary;
+    border-radius: $shape-corner-compact;
+
+    &__cost,
+    &__pack,
+    &__total {
+        display: inline-flex;
+        align-items: center;
+        gap: $spacing-xs;
+        font-size: $font-size-xs;
+        min-width: 0;
+
+        .ore-image {
+            width: $icon-size-sm;
+            height: $icon-size-sm;
+            flex-shrink: 0;
+        }
+    }
+
+    &__cost {
+        color: $text-secondary;
+        font-weight: $font-weight-medium;
+    }
+
+    &__pack {
+        color: $text-primary;
+        font-weight: $font-weight-medium;
+    }
+
+    &__total {
+        justify-content: flex-end;
+        color: $text-primary;
+        font-weight: $font-weight-semibold;
+    }
+}
+
+.auto-predict-pack-select {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    text-align-last: center;
+    padding: $spacing-xs $spacing-md $spacing-xs $spacing-xs;
+}
+
+.auto-predict-summary-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: $spacing-xs $spacing-sm;
+    padding-top: $spacing-xs;
+    border-top: $spacing-hairline solid $border-primary;
+
+    &__label {
+        font-size: $font-size-xs;
+        color: $text-secondary;
+        font-weight: $font-weight-medium;
+    }
+
+    &__pills {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: $spacing-sm;
+    }
+
+    &__budget {
+        display: inline-flex;
+        align-items: center;
+        gap: $spacing-xs;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-semibold;
+        color: $text-primary;
+
+        .ore-image {
+            width: $icon-size-sm;
+            height: $icon-size-sm;
+            flex-shrink: 0;
+        }
+
+        &.negative-medals {
+            color: $color-danger;
+        }
+    }
+}
+
+.auto-predict-summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-2xs;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    color: $text-primary;
+
+    .ore-image {
+        width: $icon-size-sm;
+        height: $icon-size-sm;
+    }
+}
+
+.auto-predict-section,
+.auto-predict-subsection {
+    .input-group-flex label {
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+        color: $text-primary;
+
+        &.is-over-budget {
+            color: $color-danger;
+        }
+    }
+}
+
+.auto-predict-details {
+    background-color: $bg-surface-tertiary;
+    border: $spacing-hairline solid $border-primary;
+    border-radius: $shape-corner-medium;
+    overflow: hidden;
+
+    &__summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: $spacing-sm;
+        padding: $spacing-md;
+        cursor: pointer;
+        list-style: none;
+        font-size: $font-size-base;
+        font-weight: $font-weight-semibold;
+        color: $text-primary;
+        user-select: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &__chevron {
+        fill: currentColor;
+        color: $text-secondary;
+        transition: transform $duration-fast $ease-smooth;
+    }
+
+    &[open] &__chevron {
+        transform: rotate(180deg);
+    }
+
+    &__content {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-md;
+        padding: 0 $spacing-md $spacing-md;
+        border-top: $spacing-hairline solid $border-primary;
+        padding-top: $spacing-md;
+    }
+}
+
+.auto-predict-subsection {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+}
+
+.auto-predict-setup-note {
+    margin: 0;
+    width: 100%;
 }
 
 #th-planning-section {

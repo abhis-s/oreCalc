@@ -403,7 +403,8 @@
             <div class="form-group">
                 <div class="load-failure-label-row">
                     <label for="load-failure-email" class="input-label"
-                        data-i18n="views.settings.options.contactEmail">Contact Email (Optional)</label>
+                        data-i18n="app.withOptional"
+                        data-i18n-args='{"label":"@views.settings.contact.emailLabel","optional":"@app.optional"}'>Contact Email (Optional)</label>
                     <span id="load-failure-email-error" class="input-error-msg" role="alert" hidden></span>
                 </div>
                 <input type="email" id="load-failure-email" class="input-style"
@@ -413,7 +414,8 @@
             </div>
             <div class="form-group">
                 <label for="load-failure-desc" class="input-label"
-                    data-i18n="views.settings.options.bugDescriptionOptional">Description (Optional)</label>
+                    data-i18n="app.withOptional"
+                    data-i18n-args='{"label":"@views.settings.options.bugDescription","optional":"@app.optional"}'>Description (Optional)</label>
                 <textarea id="load-failure-desc" class="input-style" rows="3"
                     placeholder="Please describe the issue in detail..."
                     data-i18n-placeholder="views.settings.options.bugDescPlaceholder"></textarea>
@@ -421,7 +423,9 @@
             <div class="form-group">
                 <label class="checkbox-group">
                     <input type="checkbox" id="load-failure-attach-checkbox" checked>
-                    <span class="checkbox-label" data-i18n="views.settings.options.userDataAttachment">Attach User Data (Optional)</span>
+                    <span class="checkbox-label"
+                        data-i18n="app.withOptional"
+                        data-i18n-args='{"label":"@views.settings.options.attachUserData","optional":"@app.optional"}'>Attach User Data (Optional)</span>
                 </label>
             </div>
         </div>

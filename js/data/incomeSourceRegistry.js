@@ -1,6 +1,7 @@
 import { MAX_TOWN_HALL, ZERO_ORES } from '../core/constants.js';
 import { craftPassScheduleData } from './incomeSources/craftPass.js';
 import { eventPassBaseScheduleData } from './incomeSources/eventPass.js';
+import { TH_UPGRADE_4X_BOOST_DAYS } from './incomeSources/starBonus.js';
 import { supercellEventsData } from './incomeSources/supercellEvents.js';
 import { currencyData } from './pricingData.js';
 import { translate } from '../i18n/translator.js';
@@ -175,7 +176,7 @@ export const incomeData = Object.freeze({
                     if (month === undefined || year === undefined) return 0;
                     const upgrades = state.income.starBonus?.thUpgrades || {};
                     const targetStr = `${year}-${String(month + 1).padStart(2, '0')}`;
-                    return Object.values(upgrades).some(u => u === targetStr) ? 6 : 0;
+                    return Object.values(upgrades).some(u => u === targetStr) ? TH_UPGRADE_4X_BOOST_DAYS : 0;
                 },
                 getIncome: (state) => multiplyOres(getDerivedSourceIncome(state, 'starBonus', 'baseDaily'), 4),
                 isValidDate: () => true

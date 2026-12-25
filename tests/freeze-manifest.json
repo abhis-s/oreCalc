@@ -111,6 +111,7 @@
     "tests/domain/stepRecommendationDomain.test.js": "bbfae3b7303e9874f95e031682cc8554b07850889ab8bba26ee54f54316910d3",
     "tests/domain/storageForecast.test.js": "0eea630dfefec334922813d2249b8a1feb37cbbf53c7e03495389d5f45d23a70",
     "tests/domain/storageGoalDomain.test.js": "05afd2744528677e0673c329928eb2d7fd87f2e1100536f360fef314c11ed786",
+    "tests/domain/storedOresPredictionDomain.test.js": "83bc6f731d608db218784dc60c024cdb867f8e995fccd85d8c319f5634a012ab",
     "tests/domain/supercellEventsIncome.test.js": "b8aa0e253c6c95900426691ad0cb6f86a44cdc40d87a4ee883bf8d3259406f7d",
     "tests/domain/supercellEventsSchedule.test.js": "816f4e6751dee3790fe2b66faaa437f2235a3c9d55d86013ddecc6a296961ae7",
     "tests/domain/timeCalculator.test.js": "002e2ae3288638e466edc724384dbfccb1d5c5a09d2f6ed3303514a21a932e76",

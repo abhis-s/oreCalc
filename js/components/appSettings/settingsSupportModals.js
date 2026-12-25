@@ -25,6 +25,7 @@ const SUPPORT_MAX_MESSAGE_LENGTH = 5000;
  * @type {Readonly<Record<SupportMode, Readonly<{
  *   titleKey: string,
  *   emailLabelKey: string,
+ *   emailLabelArgs?: Record<string, string>,
  *   emailRequired: boolean,
  *   emailErrorKey: string,
  *   messageLabelKey: string,
@@ -40,7 +41,8 @@ const SUPPORT_MAX_MESSAGE_LENGTH = 5000;
 const SUPPORT_MODES = Object.freeze({
     bug: Object.freeze({
         titleKey: 'views.settings.bugReport.title',
-        emailLabelKey: 'views.settings.options.contactEmail',
+        emailLabelKey: 'app.withOptional',
+        emailLabelArgs: Object.freeze({ label: '@views.settings.contact.emailLabel', optional: '@app.optional' }),
         emailRequired: false,
         emailErrorKey: 'errors.invalidEmail',
         messageLabelKey: 'views.settings.options.bugDescription',
@@ -54,7 +56,8 @@ const SUPPORT_MODES = Object.freeze({
     }),
     feedback: Object.freeze({
         titleKey: 'views.settings.feedback.title',
-        emailLabelKey: 'views.settings.options.contactEmail',
+        emailLabelKey: 'app.withOptional',
+        emailLabelArgs: Object.freeze({ label: '@views.settings.contact.emailLabel', optional: '@app.optional' }),
         emailRequired: false,
         emailErrorKey: 'errors.invalidEmail',
         messageLabelKey: 'views.settings.feedback.descLabel',
@@ -69,6 +72,7 @@ const SUPPORT_MODES = Object.freeze({
     contact: Object.freeze({
         titleKey: 'views.settings.about.contact',
         emailLabelKey: 'views.settings.contact.emailLabel',
+        emailLabelArgs: undefined,
         emailRequired: true,
         emailErrorKey: 'errors.contactEmailRequired',
         messageLabelKey: 'views.settings.contact.messageLabel',
@@ -300,7 +304,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
 
         if (modalTitle) setTranslatedText(modalTitle, config.titleKey);
         if (form) form.setAttribute('aria-labelledby', `support-tab-${currentMode}`);
-        if (emailLabel) setTranslatedText(emailLabel, config.emailLabelKey);
+        if (emailLabel) setTranslatedText(emailLabel, config.emailLabelKey, config.emailLabelArgs);
         if (emailRequiredMark) emailRequiredMark.hidden = !config.emailRequired;
         if (emailInput) emailInput.required = config.emailRequired;
         if (messageLabel) setTranslatedText(messageLabel, config.messageLabelKey);

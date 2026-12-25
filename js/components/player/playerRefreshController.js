@@ -120,8 +120,13 @@ export async function refreshActivePlayerData({ background = false, force = fals
                 }
                 if (result.isMaintenanceFallback) {
                     showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: !background });
-                } else if (!background && !suppressSuccessToast) {
-                    showToast(translate('status.synced'), 'success');
+                } else {
+                    if (!background && !suppressSuccessToast) {
+                        showToast(translate('status.synced'), 'success');
+                    }
+                    if (result.autoPredictOutcome?.justPaused) {
+                        showToast(translate('views.income.ores.autoPredictPausedToast'), 'warning');
+                    }
                 }
             } else {
                 if (result.errorType === 'apiErrors.protectedTag') {
