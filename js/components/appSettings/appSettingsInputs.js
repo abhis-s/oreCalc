@@ -1,7 +1,10 @@
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
+import { areAllReleasedEquipmentMaxed, resolveEquipmentLevelMode } from '../../domain/equipment/equipmentProgressDomain.js';
+import { isDefaultOrGuestPlayer } from '../../domain/income/heroJourneyLevels.js';
 
 import { populateDropdowns } from './appSettingsDisplay.js';
+import { syncLevelModeControlDisplay } from '../equipment/heroCardDisplay.js';
 import { initializeSettingsAppearance } from './settingsAppearanceInputs.js';
 import { initializeSettingsAccount } from './settingsAccountInputs.js';
 import { initializeAuthModal } from '../auth/authModalInputs.js';
@@ -16,16 +19,61 @@ const boundEquipmentSettingControls = new WeakSet();
  * Binds and synchronizes equipment view filter toggles and empty-state reset button inside the Equipment tab.
  */
 export function initializeEquipmentSettingControls() {
-    const enableLevelInputToggle = /** @type {HTMLInputElement|null} */ (dom.equipment?.enableLevelInputToggle);
-    if (enableLevelInputToggle) {
-        enableLevelInputToggle.checked = state.uiSettings.enableLevelInput;
+    const levelModeControl = /** @type {HTMLElement|null} */ (dom.equipment?.levelModeControl);
+    if (levelModeControl) {
+        syncLevelModeControlDisplay(state.uiSettings, state.heroes);
 
-        if (!boundEquipmentSettingControls.has(enableLevelInputToggle)) {
-            boundEquipmentSettingControls.add(enableLevelInputToggle);
-            enableLevelInputToggle.addEventListener('change', (e) => {
+        if (!boundEquipmentSettingControls.has(levelModeControl)) {
+            boundEquipmentSettingControls.add(levelModeControl);
+
+            const applyLevelModeSelection = (targetMode) => {
+                if (targetMode !== 'readonly' && targetMode !== 'button' && targetMode !== 'input') return;
+                const isSynced = !isDefaultOrGuestPlayer(state);
+                const allEquipmentMaxed = areAllReleasedEquipmentMaxed(state.heroes);
+                if (!isSynced && targetMode === 'readonly') return;
+                if (isSynced && allEquipmentMaxed && targetMode === 'button') return;
+                const currentMode = resolveEquipmentLevelMode(state.uiSettings, isSynced, allEquipmentMaxed);
+                if (currentMode === targetMode) return;
+
+                const nextStoredMode = (!isSynced && targetMode === 'button') ? 'readonly' : targetMode;
                 handleStateUpdate(() => {
-                    state.uiSettings.enableLevelInput = /** @type {HTMLInputElement} */ (e.target).checked;
+                    state.uiSettings.equipmentLevelMode = nextStoredMode;
+                    delete state.uiSettings.enableLevelInput;
                 }, false, { preferencesOnly: true });
+            };
+
+            levelModeControl.addEventListener('click', (e) => {
+                const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement | null} */ (e.target)?.closest?.('.segmented-btn[data-level-mode]'));
+                if (!btn || btn.hidden) return;
+                applyLevelModeSelection(btn.dataset.levelMode);
+            });
+
+            levelModeControl.addEventListener('keydown', (e) => {
+                const radioBtns = Array.from(levelModeControl.querySelectorAll('.segmented-btn[data-level-mode]'))
+                    .map(el => /** @type {HTMLButtonElement} */ (el))
+                    .filter(el => !el.hidden);
+                if (radioBtns.length === 0) return;
+
+                const activeTarget = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement | null} */ (e.target)?.closest?.('.segmented-btn[data-level-mode]'));
+                const currentIndex = activeTarget ? radioBtns.indexOf(activeTarget) : radioBtns.findIndex(b => b.classList.contains('is-active'));
+                if (currentIndex === -1) return;
+
+                let nextIndex = -1;
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                    nextIndex = (currentIndex + 1) % radioBtns.length;
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                    nextIndex = (currentIndex - 1 + radioBtns.length) % radioBtns.length;
+                } else if (e.key === 'Home') {
+                    nextIndex = 0;
+                } else if (e.key === 'End') {
+                    nextIndex = radioBtns.length - 1;
+                }
+                if (nextIndex === -1) return;
+
+                e.preventDefault();
+                const nextBtn = radioBtns[nextIndex];
+                nextBtn.focus();
+                applyLevelModeSelection(nextBtn.dataset.levelMode);
             });
         }
     }

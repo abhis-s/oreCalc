@@ -1055,6 +1055,15 @@
             "heroEquipment": "Hero Equipment",
             "heroJourneyPreLevelInfo": "Unlocks from Hero Journey at Town Hall {th} (Node {node}), already upgraded to Level {level}.",
             "legendary": "Legendary",
+            "levelMode": {
+                "button": "+1 Button",
+                "descButton": "Tap +1 to increment equipment levels.",
+                "descInput": "Enter exact equipment levels manually.",
+                "descReadonly": "Levels follow your synced profile.",
+                "input": "Input",
+                "label": "Level Controls",
+                "readonly": "Read-Only"
+            },
             "lvl": "Lvl",
             "maxLevel": "Max Level",
             "modernCostHelp": "This equipment follows the modern ore upgrade cost schedule. See the Ore Economy Changes notice on the Equipment tab for more details.",
@@ -1561,7 +1570,6 @@
                 "title": "Day Overview"
             },
             "editPriorityList": "Edit Priority List",
-            "enableLevelInput": "Enable level input",
             "equipmentHiddenCount": "{count} maxed equipment hidden",
             "heroCarouselHelp": "Disable any equipment or heroes you do not want to upgrade. Swipe left or right to switch between heroes.",
             "hideLockedEquipment": "Hide locked equipment",

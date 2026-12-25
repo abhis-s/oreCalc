@@ -103,7 +103,6 @@ function runNamingChecks() {
     const expectedSwitchIds = [
         'app-theme-switch',
         'app-card-layout-switch',
-        'eq-enable-level-edit-switch',
         'eq-hide-maxed-switch',
         'eq-hide-locked-switch',
         'home-hj-accelerated-switch',

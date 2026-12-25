@@ -54,11 +54,21 @@
                 </div>
                 <div class="right-panel">
                     <div id="orecalc-equipment-settings-card" class="equipment-card card">
-                        <div class="input-group-flex">
-                            <label for="eq-enable-level-edit-switch" data-i18n="views.planner.enableLevelInput"></label>
-                            <div class="switch">
-                                <input type="checkbox" id="eq-enable-level-edit-switch">
-                                <span class="slider round"></span>
+                        <div class="eq-level-mode-setting">
+                            <div class="field-descriptor-group">
+                                <span id="eq-level-mode-label" class="field-descriptor-group__label" data-i18n="views.equipment.levelMode.label"></span>
+                                <p id="eq-level-mode-desc" class="form-setting-text" data-i18n="views.equipment.levelMode.descReadonly"></p>
+                            </div>
+                            <div id="eq-level-mode-control" class="segmented-control eq-level-mode-control" role="radiogroup" aria-labelledby="eq-level-mode-label">
+                                <button type="button" class="segmented-btn" data-level-mode="readonly" role="radio" aria-checked="false" tabindex="-1" hidden>
+                                    <span data-i18n="views.equipment.levelMode.readonly"></span>
+                                </button>
+                                <button type="button" class="segmented-btn" data-level-mode="button" role="radio" aria-checked="false" tabindex="-1">
+                                    <span data-i18n="views.equipment.levelMode.button"></span>
+                                </button>
+                                <button type="button" class="segmented-btn" data-level-mode="input" role="radio" aria-checked="false" tabindex="-1">
+                                    <span data-i18n="views.equipment.levelMode.input"></span>
+                                </button>
                             </div>
                         </div>
                         <div class="input-group-flex">

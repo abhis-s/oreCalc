@@ -8,6 +8,8 @@ import {
     getActiveCustomComingSoon,
     withoutComingSoonEquipment
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { areAllReleasedEquipmentMaxed, resolveEquipmentLevelMode } from '../../domain/equipment/equipmentProgressDomain.js';
+import { isDefaultOrGuestPlayer } from '../../domain/income/heroJourneyLevels.js';
 
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
 import { addValidation } from '../../utils/inputValidator.js';
@@ -157,6 +159,8 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
         });
     }
 
+    const isSynced = !isDefaultOrGuestPlayer(state);
+    const allEquipmentMaxed = areAllReleasedEquipmentMaxed(heroesState);
     for (const heroKey of heroKeys) {
         const hero = heroData[heroKey];
         const heroDisplayName = hero?.name || heroData[heroKey]?.name || heroKey;
@@ -168,7 +172,9 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
             heroKey,
             mode: 'interactive',
             plannerState: plannerMaxLevels,
-            uiSettings
+            uiSettings,
+            isSynced,
+            allEquipmentMaxed
         });
         container.appendChild(card);
     }
@@ -375,6 +381,7 @@ export function initializeHeroCards(heroesState, uiSettings, plannerMaxLevels, s
         switch(action) {
             case 'increment-level': {
                 if (actionElement.hasAttribute('disabled') || actionElement.classList.contains('disabled')) break;
+                if (resolveEquipmentLevelMode(state.uiSettings, !isDefaultOrGuestPlayer(state), areAllReleasedEquipmentMaxed(state.heroes)) === 'readonly') break;
                 const equipItem = /** @type {HTMLElement | null} */ (actionElement.closest('.equipment-item'));
                 const equipLookup = equipItem ? (equipItem.dataset.equipKey || equipItem.dataset.equipName) : null;
                 const equipName = equipItem ? equipItem.dataset.equipName : null;

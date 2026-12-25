@@ -36,8 +36,7 @@
         transform: translateX(var(--segmented-pill-x, 100%));
     }
 
-    &:has(> .segmented-btn:first-child:nth-last-child(3)),
-    &:has(> .segmented-btn:nth-child(3)) {
+    &:has(> .segmented-btn:nth-child(3)):not(:has(> .segmented-btn[hidden])) {
         &::before {
             width: var(--segmented-pill-width, calc((100% - (#{$spacing-2xs} * 2)) / 3));
         }
@@ -52,6 +51,18 @@
 
         &:has(> .segmented-btn:nth-child(3).is-active)::before {
             transform: translateX(var(--segmented-pill-x, 200%));
+        }
+    }
+
+    &:has(> .segmented-btn[hidden]) {
+        &:has(> .segmented-btn:nth-child(1):not([hidden]).is-active)::before,
+        &:has(> .segmented-btn:nth-child(1)[hidden]):has(> .segmented-btn:nth-child(2):not([hidden]).is-active)::before {
+            transform: translateX(var(--segmented-pill-x, 0));
+        }
+
+        &:has(> .segmented-btn:nth-child(3):not([hidden]).is-active)::before,
+        &:has(> .segmented-btn:nth-child(3)[hidden]):has(> .segmented-btn:nth-child(2):not([hidden]).is-active)::before {
+            transform: translateX(var(--segmented-pill-x, 100%));
         }
     }
 
@@ -79,6 +90,10 @@
         cursor: pointer;
         white-space: nowrap;
         transition: color $transition-fast;
+
+        &[hidden] {
+            display: none;
+        }
 
         clashcalc-assets-svg,
         orecalc-assets-svg,

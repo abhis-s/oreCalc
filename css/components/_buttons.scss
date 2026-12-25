@@ -134,10 +134,14 @@
     cursor: pointer;
     font-size: 12px;
     height: 28px;
-    margin: 0 0 0 5px;
+    margin: 0;
     padding: 0;
     text-decoration: none;
     width: 28px;
+
+    &[hidden] {
+        display: none !important;
+    }
 
     svg {
         display: block;

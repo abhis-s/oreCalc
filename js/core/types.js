@@ -191,12 +191,17 @@
  */
 
 /**
+ * @typedef {'readonly' | 'button' | 'input'} EquipmentLevelMode
+ */
+
+/**
  * @typedef {Object} UISettingsState
  * @property {CurrencySettings} currency - Currency preferences
  * @property {string} [theme] - Color theme ('dark' | 'light')
  * @property {string} [accentColor] - Accent color preference
  * @property {string} [language] - UI language code ('auto' | 'en' | 'de' | 'tr' | 'zh')
- * @property {boolean} [enableLevelInput] - Whether manual numeric level inputs are enabled
+ * @property {EquipmentLevelMode} [equipmentLevelMode] - Equipment level editing mode ('readonly' | 'button' | 'input')
+ * @property {boolean} [enableLevelInput] - Legacy numeric level input toggle migrated to equipmentLevelMode
  * @property {boolean} [hideMaxedEquipment] - Whether maxed equipment cards are collapsed
  * @property {boolean} [hideLockedEquipment] - Whether unreleased equipment cards are hidden
  * @property {boolean} [cloudSync] - Whether cloud synchronization is active

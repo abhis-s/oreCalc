@@ -253,7 +253,7 @@
 .level-display-container {
     align-items: center;
     display: flex;
-    gap: 10px;
+    gap: $spacing-sm;
 }
 
 .level-display {
@@ -277,6 +277,16 @@
     display: flex;
     flex-direction: column;
     gap: $spacing-md;
+}
+
+.eq-level-mode-setting {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+}
+
+.eq-level-mode-control {
+    width: 100%;
 }
 
 .post-max-goal-bar-container {

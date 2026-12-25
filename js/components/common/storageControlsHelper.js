@@ -43,7 +43,7 @@ const segmentedPillResizeObserver = typeof ResizeObserver !== 'undefined'
  *
  * @param {HTMLElement | null} group
  */
-function syncSegmentedControlPill(group) {
+export function syncSegmentedControlPill(group) {
     if (!group || typeof group.querySelector !== 'function') return;
 
     if (segmentedPillResizeObserver && group.dataset?.pillObserved !== 'true') {

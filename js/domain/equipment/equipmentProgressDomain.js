@@ -20,6 +20,65 @@ export function isEquipmentAtMaxLevel(rarity, level) {
 }
 
 /**
+ * Checks whether every officially released equipment item in heroData has reached its rarity's true max level.
+ * Unreleased and custom placeholder equipment do not prevent returning true.
+ *
+ * @param {Record<string, import('../../core/types.js').HeroItem> | null | undefined} heroesState - Heroes state map.
+ * @returns {boolean} True if all released equipment have reached max level.
+ */
+export function areAllReleasedEquipmentMaxed(heroesState) {
+    if (!heroesState || typeof heroesState !== 'object') return false;
+
+    let releasedCount = 0;
+    for (const heroKey in heroData) {
+        const heroDef = heroData[heroKey];
+        const heroState = heroesState[heroDef.name] || heroesState[heroKey];
+        const eqMap = heroState?.equipment;
+
+        for (const equip of heroDef.equipment || []) {
+            if (equip.isUnreleased) continue;
+            releasedCount++;
+            const equipState = eqMap?.[equip.key] || eqMap?.[equip.name];
+            const currentLevel = Number(equipState?.level) || 1;
+            if (currentLevel < getEquipmentMaxLevel(equip.type)) {
+                return false;
+            }
+        }
+    }
+    return releasedCount > 0;
+}
+
+/**
+ * Resolves the effective equipment level interaction mode for the active player profile.
+ * Synced profiles default to 'readonly' and fall back from 'button' to 'readonly' when all
+ * released equipment are maxed, while guest profiles fall back from 'readonly' to 'button'.
+ *
+ * @param {import('../../core/types.js').UISettingsState | Record<string, any> | null | undefined} uiSettings - UI preferences.
+ * @param {boolean} isSynced - Whether the active player is synced (non-guest).
+ * @param {boolean} [allEquipmentMaxed=false] - Whether all released equipment have reached max level.
+ * @returns {'readonly' | 'button' | 'input'} Effective equipment level interaction mode.
+ */
+export function resolveEquipmentLevelMode(uiSettings, isSynced, allEquipmentMaxed = false) {
+    const rawMode = uiSettings?.equipmentLevelMode;
+    /** @type {'readonly' | 'button' | 'input'} */
+    let mode;
+    if (rawMode === 'readonly' || rawMode === 'button' || rawMode === 'input') {
+        mode = rawMode;
+    } else if (uiSettings?.enableLevelInput === true) {
+        mode = 'input';
+    } else {
+        mode = 'readonly';
+    }
+    if (!isSynced && mode === 'readonly') {
+        return 'button';
+    }
+    if (isSynced && allEquipmentMaxed && mode === 'button') {
+        return 'readonly';
+    }
+    return mode;
+}
+
+/**
  * Rounds an ore investment percentage while reserving 100% strictly for completed totals.
  *
  * @param {number} spent - Amount spent so far.

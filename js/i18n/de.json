@@ -1055,6 +1055,15 @@
             "heroEquipment": "Heldenausrüstung",
             "heroJourneyPreLevelInfo": "Wird auf der Heldenreise bei Rathaus {th} (Knoten {node}) freigeschaltet, bereits auf Level {level} aufgewertet.",
             "legendary": "Legendär",
+            "levelMode": {
+                "button": "+1-Button",
+                "descButton": "Tippe +1, um Ausrüstungslevel zu erhöhen.",
+                "descInput": "Ausrüstungslevel manuell eingeben.",
+                "descReadonly": "Level folgen deinem synchronisierten Profil.",
+                "input": "Eingabe",
+                "label": "Level-Steuerung",
+                "readonly": "Nur Lesen"
+            },
             "lvl": "Lvl",
             "maxLevel": "Max. Level",
             "modernCostHelp": "Diese Ausrüstung folgt dem modernen Erz-Upgrade-Kostenplan. Weitere Details findest du im Hinweis zu den Erz-Wirtschaftsänderungen im Ausrüstungs-Tab.",
@@ -1561,7 +1570,6 @@
                 "title": "Tagesübersicht"
             },
             "editPriorityList": "Prioritätenliste bearbeiten",
-            "enableLevelInput": "Level-Eingabe aktivieren",
             "equipmentHiddenCount": "{count} maxierte Ausrüstungen ausgeblendet",
             "heroCarouselHelp": "Deaktiviere Ausrüstungen oder Helden, die du nicht verbessern möchtest. Wische nach links oder rechts, um zwischen den Helden zu wechseln.",
             "hideLockedEquipment": "Gesperrte Ausrüstung ausblenden",

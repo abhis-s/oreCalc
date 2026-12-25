@@ -64,7 +64,7 @@ export function getDefaultState() {
             theme: 'dark',
             accentColor: 'blue',
             language: 'auto',
-            enableLevelInput: false,
+            equipmentLevelMode: 'readonly',
             hideMaxedEquipment: false,
             hideLockedEquipment: false,
             cloudSync: true,
@@ -396,6 +396,14 @@ export function initializeState(savedState) {
         }
 
         state.uiSettings = { ...defaultState.uiSettings, ...stripDeviceLocalUiSettings(savedState.uiSettings) };
+
+        const rawEquipmentLevelMode = savedState.uiSettings?.equipmentLevelMode;
+        if (rawEquipmentLevelMode === 'readonly' || rawEquipmentLevelMode === 'button' || rawEquipmentLevelMode === 'input') {
+            state.uiSettings.equipmentLevelMode = rawEquipmentLevelMode;
+        } else {
+            state.uiSettings.equipmentLevelMode = savedState.uiSettings?.enableLevelInput === true ? 'input' : 'readonly';
+        }
+        delete state.uiSettings.enableLevelInput;
 
         // Ensure currency is always an object, not a string (legacy/migration fix)
         if (typeof state.uiSettings.currency === 'string') {

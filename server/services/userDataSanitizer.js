@@ -544,6 +544,9 @@ function sanitizePreferences(prefs) {
     if (typeof prefs.leagueModifier === 'string' && VALID_LEAGUE_MODIFIERS.includes(prefs.leagueModifier)) {
         sanitized.leagueModifier = prefs.leagueModifier;
     }
+    if (typeof prefs.equipmentLevelMode === 'string' && ['readonly', 'button', 'input'].includes(prefs.equipmentLevelMode)) {
+        sanitized.equipmentLevelMode = prefs.equipmentLevelMode;
+    }
     if (typeof prefs.startupRoute === 'string' && /^\/[a-zA-Z0-9_\/-]{0,64}$/.test(prefs.startupRoute)) {
         sanitized.startupRoute = prefs.startupRoute;
     }
@@ -604,6 +607,7 @@ const PRESERVED_IF_OMITTED_UI_KEYS = [
     'startupRoute',
     'summaryTimeframe',
     'leagueModifier',
+    'equipmentLevelMode',
     'enableLevelInput',
     'hideMaxedEquipment',
     'hideLockedEquipment',

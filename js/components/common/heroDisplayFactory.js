@@ -1,5 +1,6 @@
 import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { getHeroEquipmentList } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { resolveEquipmentLevelMode } from '../../domain/equipment/equipmentProgressDomain.js';
 import { translate } from '../../i18n/translator.js';
 
 import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
@@ -35,7 +36,7 @@ export function createHeroIcon(hero, { sizeClass = '', action = '' } = {}) {
  * @param {any} params - Equipment configuration parameters.
  * @returns {HTMLElement} Created equipment item element.
  */
-export function createEquipmentItem({ equip, equipState, plannerState, idPrefix = 'planner', mode = 'planner', uiSettings = {} }) {
+export function createEquipmentItem({ equip, equipState, plannerState, idPrefix = 'planner', mode = 'planner', uiSettings = {}, isSynced = false, allEquipmentMaxed = false }) {
     const container = document.createElement('div');
     container.className = mode === 'planner' ? 'equipment-item-planner' : 'equipment-item';
     const equipKey = equip.key || toCamelCase(equip.name);
@@ -123,7 +124,9 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
         container.appendChild(img);
         container.appendChild(nameLabel);
 
-        const isLevelInputEnabled = (/** @type {any} */ (uiSettings)).enableLevelInput === true;
+        const levelMode = resolveEquipmentLevelMode(uiSettings, isSynced, allEquipmentMaxed);
+        const isInputMode = levelMode === 'input';
+        const isReadonlyMode = levelMode === 'readonly';
         const levelDisplayId = `${inputId}-display`;
 
         const levelControls = document.createElement('div');
@@ -141,16 +144,15 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
         const displayContainer = document.createElement('div');
         displayContainer.className = 'level-display-container';
         displayContainer.dataset.mode = 'input-disabled';
-        displayContainer.style.display = (isLevelInputEnabled && !equip.isCustom) ? 'none' : 'flex';
+        displayContainer.style.display = (isInputMode && !equip.isCustom) ? 'none' : 'flex';
 
         const levelSpan = document.createElement('span');
         levelSpan.className = 'level-display';
         levelSpan.id = levelDisplayId;
         levelSpan.textContent = currentLevel;
-        if (equip.isCustom && isLevelInputEnabled) {
+        if (equip.isCustom && isInputMode) {
             levelSpan.style.display = 'none';
         }
-        displayContainer.appendChild(levelSpan);
 
         if (equip.isCustom) {
             const deleteBtn = document.createElement('button');
@@ -169,7 +171,7 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
             upgradeBtn.className = 'upgrade-btn';
             upgradeBtn.dataset.action = 'increment-level';
             upgradeBtn.dataset.maxLevel = String(maxLevel);
-            upgradeBtn.style.visibility = isMaxLevel ? 'hidden' : 'visible';
+            upgradeBtn.hidden = isReadonlyMode || isMaxLevel || Boolean(equip.isUnreleased);
             upgradeBtn.setAttribute('aria-label', translate('actions.upgradeToLevel', {
                 name: equipDisplayName || equip.name,
                 level: currentLevel + 1
@@ -185,13 +187,14 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
 
             displayContainer.appendChild(upgradeBtn);
         }
+        displayContainer.appendChild(levelSpan);
         levelControls.appendChild(displayContainer);
 
         if (!equip.isCustom) {
             const inputContainer = document.createElement('div');
             inputContainer.className = 'level-input-container';
             inputContainer.dataset.mode = 'input-enabled';
-            inputContainer.style.display = isLevelInputEnabled ? 'block' : 'none';
+            inputContainer.style.display = isInputMode ? 'block' : 'none';
 
             const levelInput = document.createElement('input');
             levelInput.type = 'number';
@@ -222,7 +225,7 @@ export function createEquipmentItem({ equip, equipState, plannerState, idPrefix 
  * @param {any} params - Hero card configuration parameters.
  * @returns {HTMLElement} Created hero card element.
  */
-export function createHeroCard({ hero, heroState, heroKey, mode = 'interactive', plannerState, uiSettings = {} }) {
+export function createHeroCard({ hero, heroState, heroKey, mode = 'interactive', plannerState, uiSettings = {}, isSynced = false, allEquipmentMaxed = false }) {
     const card = document.createElement('div');
     const heroDisabledClass = (heroState.enabled === false) ? 'hero-disabled' : '';
     card.className = `hero-card card ${heroDisabledClass}`;
@@ -266,7 +269,9 @@ export function createHeroCard({ hero, heroState, heroKey, mode = 'interactive',
             plannerState,
             idPrefix: heroKey,
             mode: mode,
-            uiSettings
+            uiSettings,
+            isSynced,
+            allEquipmentMaxed
         });
 
         if (equip.isCustom) {

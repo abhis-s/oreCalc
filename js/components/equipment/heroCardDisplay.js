@@ -6,20 +6,69 @@ import {
     hasAnyCustomComingSoonEquipment,
     isOfficialComingSoonDefined
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { areAllReleasedEquipmentMaxed, resolveEquipmentLevelMode } from '../../domain/equipment/equipmentProgressDomain.js';
 import { heroData } from '../../data/heroData.js';
-import { translate } from '../../i18n/translator.js';
+import { setTranslatedText, translate } from '../../i18n/translator.js';
 
 import { state } from '../../core/state.js';
 
+import { isDefaultOrGuestPlayer } from '../../domain/income/heroJourneyLevels.js';
 import { getDefaultEquipmentUnlockLevel, shouldApplyHeroJourneyAutoLevel, resolveHeroJourneyTrack, getAssignedEquipmentTrackNode, isEquipmentServerUnowned } from '../../domain/income/heroJourneyResolution.js';
 import { getNodeTownHallLevel } from '../../domain/income/heroJourneyLevels.js';
 import { isEligibleForCraftPassPrelevel } from '../../domain/equipment/craftPassPrelevelDomain.js';
 import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
+import { syncSegmentedControlPill } from '../common/storageControlsHelper.js';
 import { dom } from '../../dom/domElements.js';
 import { initializeHeroCards, isEquipmentTemporarilyVisible, clearEquipmentTemporarilyVisible } from './heroCard.js';
 import { updateEquipmentEconomyNoticeDisplay } from './equipmentEconomyNotice.js';
+
+const LEVEL_MODE_DESC_KEYS = Object.freeze({
+    readonly: 'views.equipment.levelMode.descReadonly',
+    button: 'views.equipment.levelMode.descButton',
+    input: 'views.equipment.levelMode.descInput'
+});
+
+/**
+ * Synchronizes the Equipment tab level-mode segmented control, description, and sliding pill indicator.
+ *
+ * @param {Object} [uiSettings=state.uiSettings]
+ * @param {Record<string, any>} [heroesState=state.heroes]
+ * @returns {{ isSynced: boolean, allEquipmentMaxed: boolean, levelMode: 'readonly' | 'button' | 'input' }}
+ */
+export function syncLevelModeControlDisplay(uiSettings = state.uiSettings, heroesState = state.heroes) {
+    const isSynced = !isDefaultOrGuestPlayer(state);
+    const allEquipmentMaxed = areAllReleasedEquipmentMaxed(heroesState);
+    const levelMode = resolveEquipmentLevelMode(uiSettings, isSynced, allEquipmentMaxed);
+    const control = /** @type {HTMLElement | null} */ (dom.equipment?.levelModeControl);
+    const descEl = /** @type {HTMLElement | null} */ (dom.equipment?.levelModeDesc);
+
+    if (control) {
+        const buttons = control.querySelectorAll('.segmented-btn[data-level-mode]');
+        buttons.forEach(btn => {
+            const buttonEl = /** @type {HTMLButtonElement} */ (btn);
+            const btnMode = buttonEl.dataset.levelMode;
+            if (btnMode === 'readonly') {
+                buttonEl.hidden = !isSynced;
+            } else if (btnMode === 'button') {
+                buttonEl.hidden = isSynced && allEquipmentMaxed;
+            }
+            const isActive = btnMode === levelMode;
+            buttonEl.classList.toggle('is-active', isActive);
+            buttonEl.setAttribute('aria-checked', String(isActive));
+            buttonEl.tabIndex = isActive ? 0 : -1;
+        });
+        syncSegmentedControlPill(control);
+    }
+
+    if (descEl) {
+        const descKey = LEVEL_MODE_DESC_KEYS[levelMode] || LEVEL_MODE_DESC_KEYS.readonly;
+        setTranslatedText(descEl, descKey);
+    }
+
+    return { isSynced, allEquipmentMaxed, levelMode };
+}
 
 /**
  * Renders Hero Cards display updates, hide maxed / locked filters, level badges, and glow classes.
@@ -40,11 +89,9 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
         initializeHeroCards(heroesState, uiSettings, plannerState);
     }
 
-    const isLevelInputEnabled = uiSettings.enableLevelInput === true;
-    const enableLevelInputToggle = dom.equipment?.enableLevelInputToggle;
-    if (enableLevelInputToggle && enableLevelInputToggle.checked !== isLevelInputEnabled) {
-        enableLevelInputToggle.checked = isLevelInputEnabled;
-    }
+    const { levelMode } = syncLevelModeControlDisplay(uiSettings, heroesState);
+    const isInputMode = levelMode === 'input';
+    const isReadonlyMode = levelMode === 'readonly';
 
     let isHideMaxedEnabled = uiSettings.hideMaxedEquipment === true;
     let isHideLockedEnabled = uiSettings.hideLockedEquipment === true;
@@ -245,7 +292,8 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             }
 
             if (upgradeButton) {
-                upgradeButton.style.visibility = isMaxLevel ? 'hidden' : 'visible';
+                upgradeButton.hidden = isReadonlyMode || isMaxLevel || Boolean(equip.isUnreleased);
+                upgradeButton.style.visibility = '';
                 upgradeButton.setAttribute('aria-label', translate('actions.upgradeToLevel', {
                     name: getEquipmentDisplayName(equipKey) || equipName,
                     level: currentLevel + 1
@@ -279,11 +327,11 @@ export function renderHeroCards(heroesState, uiSettings, plannerState) {
             if (label) label.classList.toggle('over-leveled-glow', isOverLeveled);
             if (equipmentImage) equipmentImage.classList.toggle('over-leveled-glow', isOverLeveled);
 
-            if (upgradeBtnDisplay) upgradeBtnDisplay.style.display = (isLevelInputEnabled && !equip.isCustom) ? 'none' : 'flex';
-            if (inputContainerDisplay) inputContainerDisplay.style.display = (isLevelInputEnabled && !equip.isCustom) ? 'block' : 'none';
+            if (upgradeBtnDisplay) upgradeBtnDisplay.style.display = (isInputMode && !equip.isCustom) ? 'none' : 'flex';
+            if (inputContainerDisplay) inputContainerDisplay.style.display = (isInputMode && !equip.isCustom) ? 'block' : 'none';
             if (levelDisplay) {
                 if (equip.isCustom) {
-                    levelDisplay.style.display = isLevelInputEnabled ? 'none' : 'flex';
+                    levelDisplay.style.display = isInputMode ? 'none' : 'flex';
                 } else if (levelDisplay.style.display) {
                     levelDisplay.style.display = '';
                 }
