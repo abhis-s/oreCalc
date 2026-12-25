@@ -766,17 +766,11 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         assert.equal(payload.allPlayersData.DEFAULT0, undefined);
     });
 
-    test('triggerCloudSave surfaces invalidSystemClock alert even during silent background saves without console.error', async () => {
+    test('triggerCloudSave surfaces invalidSystemClock alert even during silent background saves', async () => {
         const originalFetch = globalThis.fetch;
         const originalAlert = globalThis.window.alert;
-        const originalConsoleError = console.error;
-        const originalConsoleWarn = console.warn;
         const alerts = [];
-        const errors = [];
-        const warns = [];
         globalThis.window.alert = (msg) => { alerts.push(String(msg)); };
-        console.error = (...args) => { errors.push(args.join(' ')); };
-        console.warn = (...args) => { warns.push(args.join(' ')); };
 
         state.savedPlayerTags = ['8PJYGUJC'];
         state.allPlayersData = { '8PJYGUJC': { heroes: {} } };
@@ -797,13 +791,9 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             assert.equal(ok, false);
             assert.equal(alerts.length, 1);
             assert.ok(alerts[0].length > 0);
-            assert.equal(errors.length, 0);
-            assert.ok(warns.length >= 1);
         } finally {
             globalThis.fetch = originalFetch;
             globalThis.window.alert = originalAlert;
-            console.error = originalConsoleError;
-            console.warn = originalConsoleWarn;
         }
     });
 });

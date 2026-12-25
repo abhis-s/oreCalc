@@ -1,104 +1,146 @@
-import { test, describe, beforeEach, afterEach } from 'node:test';
+import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-const store = new Map();
-if (typeof globalThis.localStorage === 'undefined') {
-    globalThis.localStorage = {
-        getItem: (key) => store.get(key) ?? null,
-        setItem: (key, val) => store.set(key, String(val)),
-        removeItem: (key) => store.delete(key),
-        clear: () => store.clear(),
-        key: (index) => Array.from(store.keys())[index] ?? null,
-        get length() { return store.size; }
-    };
-}
-
-const sessionStore = new Map();
-if (typeof globalThis.sessionStorage === 'undefined') {
-    globalThis.sessionStorage = {
-        getItem: (key) => sessionStore.get(key) ?? null,
-        setItem: (key, val) => sessionStore.set(key, String(val)),
-        removeItem: (key) => sessionStore.delete(key),
-        clear: () => sessionStore.clear(),
-        key: (index) => Array.from(sessionStore.keys())[index] ?? null,
-        get length() { return sessionStore.size; }
-    };
-}
-
-if (typeof globalThis.window === 'undefined') {
-    globalThis.window = {
-        location: {
-            hostname: 'localhost',
-            origin: 'http://localhost:8080',
-            pathname: '/account/',
-            search: '',
-            hash: '',
-            href: 'http://localhost:8080/account/'
-        },
-        __ENV__: { APP_VERSION: '3.3.0', PUBLIC_API_BASE_URL: 'http://localhost:3000' }
-    };
-}
-
-if (typeof globalThis.document === 'undefined') {
-    const listeners = new Map();
-    globalThis.document = {
-        addEventListener: (event, cb) => {
-            if (!listeners.has(event)) listeners.set(event, []);
-            listeners.get(event).push(cb);
-        },
-        removeEventListener: (event, cb) => {
-            const arr = listeners.get(event) || [];
-            const idx = arr.indexOf(cb);
-            if (idx >= 0) arr.splice(idx, 1);
-        },
-        dispatchEvent: (event) => {
-            const arr = listeners.get(event.type) || [];
-            arr.forEach(cb => cb(event));
-            return true;
+function mockGlobal(prop, value) {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, prop);
+    Object.defineProperty(globalThis, prop, {
+        value,
+        configurable: true,
+        writable: true
+    });
+    return () => {
+        if (originalDescriptor) {
+            Object.defineProperty(globalThis, prop, originalDescriptor);
+        } else {
+            delete /** @type {any} */ (globalThis)[prop];
         }
     };
 }
-
-if (typeof globalThis.CustomEvent === 'undefined') {
-    globalThis.CustomEvent = class CustomEvent {
-        constructor(type, eventInitDict = {}) {
-            this.type = type;
-            this.detail = eventInitDict.detail || null;
-        }
-    };
-}
-
-import {
-    applyAuthSession,
-    clearAuthCredentialsOnly,
-    clearReauthGraceWindow,
-    consumePendingPairReauthToken,
-    deleteAccount,
-    fetchAccountDetails,
-    getCachedPasskeysCount,
-    hasActiveReauthGrace,
-    loginWithPassword,
-    logout,
-    registerWithPassword,
-    removePassword,
-    setCachedPasskeysCount,
-    setPassword,
-    setReauthGraceWindow
-} from '../../js/services/authClientService.js';
-import { deletePasskey, fetchPasskeys } from '../../js/services/authPasskeyClientService.js';
-import { createPairingToken } from '../../js/services/authSessionClientService.js';
-import {
-    buildReauthHeader,
-    deleteUserData,
-    REAUTH_GRACE_ACTIVE_TOKEN,
-    saveUserData
-} from '../../js/services/apiService.js';
-import { verifyReauthWithPassword } from '../../js/services/authReauthClientService.js';
-import { setResettingState } from '../../js/core/localStorageManager.js';
 
 describe('Step-Up Re-Authentication Client Services Suite', () => {
+    const store = new Map();
+    const sessionStore = new Map();
+    /** @type {Array<() => void>} */
+    let globalCleanups = [];
     /** @type {typeof globalThis.fetch} */
     let originalFetch;
+
+    /** @type {any} */ let applyAuthSession;
+    /** @type {any} */ let clearAuthCredentialsOnly;
+    /** @type {any} */ let clearReauthGraceWindow;
+    /** @type {any} */ let consumePendingPairReauthToken;
+    /** @type {any} */ let deleteAccount;
+    /** @type {any} */ let fetchAccountDetails;
+    /** @type {any} */ let getCachedPasskeysCount;
+    /** @type {any} */ let hasActiveReauthGrace;
+    /** @type {any} */ let loginWithPassword;
+    /** @type {any} */ let logout;
+    /** @type {any} */ let registerWithPassword;
+    /** @type {any} */ let removePassword;
+    /** @type {any} */ let setCachedPasskeysCount;
+    /** @type {any} */ let setPassword;
+    /** @type {any} */ let setReauthGraceWindow;
+    /** @type {any} */ let deletePasskey;
+    /** @type {any} */ let fetchPasskeys;
+    /** @type {any} */ let createPairingToken;
+    /** @type {any} */ let buildReauthHeader;
+    /** @type {any} */ let deleteUserData;
+    /** @type {any} */ let REAUTH_GRACE_ACTIVE_TOKEN;
+    /** @type {any} */ let saveUserData;
+    /** @type {any} */ let verifyReauthWithPassword;
+    /** @type {any} */ let setResettingState;
+
+    before(async () => {
+        globalCleanups.push(mockGlobal('localStorage', {
+            getItem: (key) => store.get(key) ?? null,
+            setItem: (key, val) => store.set(key, String(val)),
+            removeItem: (key) => store.delete(key),
+            clear: () => store.clear(),
+            key: (index) => Array.from(store.keys())[index] ?? null,
+            get length() { return store.size; }
+        }));
+
+        globalCleanups.push(mockGlobal('sessionStorage', {
+            getItem: (key) => sessionStore.get(key) ?? null,
+            setItem: (key, val) => sessionStore.set(key, String(val)),
+            removeItem: (key) => sessionStore.delete(key),
+            clear: () => sessionStore.clear(),
+            key: (index) => Array.from(sessionStore.keys())[index] ?? null,
+            get length() { return sessionStore.size; }
+        }));
+
+        globalCleanups.push(mockGlobal('window', {
+            location: {
+                hostname: 'localhost',
+                origin: 'http://localhost:8080',
+                pathname: '/account/',
+                search: '',
+                hash: '',
+                href: 'http://localhost:8080/account/'
+            },
+            __ENV__: { APP_VERSION: '3.3.0', PUBLIC_API_BASE_URL: 'http://localhost:3000' }
+        }));
+
+        const listeners = new Map();
+        globalCleanups.push(mockGlobal('document', {
+            addEventListener: (event, cb) => {
+                if (!listeners.has(event)) listeners.set(event, []);
+                listeners.get(event).push(cb);
+            },
+            removeEventListener: (event, cb) => {
+                const arr = listeners.get(event) || [];
+                const idx = arr.indexOf(cb);
+                if (idx >= 0) arr.splice(idx, 1);
+            },
+            dispatchEvent: (event) => {
+                const arr = listeners.get(event.type) || [];
+                arr.forEach(cb => cb(event));
+                return true;
+            }
+        }));
+
+        globalCleanups.push(mockGlobal('CustomEvent', class CustomEvent {
+            constructor(type, eventInitDict = {}) {
+                this.type = type;
+                this.detail = eventInitDict.detail || null;
+            }
+        }));
+
+        ({
+            applyAuthSession,
+            clearAuthCredentialsOnly,
+            clearReauthGraceWindow,
+            consumePendingPairReauthToken,
+            deleteAccount,
+            fetchAccountDetails,
+            getCachedPasskeysCount,
+            hasActiveReauthGrace,
+            loginWithPassword,
+            logout,
+            registerWithPassword,
+            removePassword,
+            setCachedPasskeysCount,
+            setPassword,
+            setReauthGraceWindow
+        } = await import('../../js/services/authClientService.js'));
+        ({ deletePasskey, fetchPasskeys } = await import('../../js/services/authPasskeyClientService.js'));
+        ({ createPairingToken } = await import('../../js/services/authSessionClientService.js'));
+        ({
+            buildReauthHeader,
+            deleteUserData,
+            REAUTH_GRACE_ACTIVE_TOKEN,
+            saveUserData
+        } = await import('../../js/services/apiService.js'));
+        ({ verifyReauthWithPassword } = await import('../../js/services/authReauthClientService.js'));
+        ({ setResettingState } = await import('../../js/core/localStorageManager.js'));
+    });
+
+    after(() => {
+        while (globalCleanups.length > 0) {
+            const restore = globalCleanups.pop();
+            restore?.();
+        }
+    });
 
     beforeEach(() => {
         originalFetch = globalThis.fetch;

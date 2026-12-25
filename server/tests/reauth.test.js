@@ -1,113 +1,130 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
+const express = require('express');
 
-const { AUTH_CONSTANTS } = require('../constants.js');
+const { AUTH_CONSTANTS, SERVER_CONSTANTS } = require('../constants.js');
 const {
     generateToken,
-    generateReauthPasskeyOptions,
     generateReauthToken,
     verifyAndConsumeReauthToken,
     maybeIssuePairReauthToken,
     setEphemeralChallenge,
     consumeEphemeralChallenge
 } = require('../services/authService.js');
-const {
-    verifyReauthProof,
-    requireReauth
-} = require('../middleware/authMiddleware.js');
+const { requireReauth } = require('../middleware/authMiddleware.js');
 const { createSessionRecord } = require('../services/sessionService.js');
 const { db } = require('../services/firebase.js');
 const authRoutes = require('../routes/authRoutes.js');
-const authReauthRoutes = require('../routes/authReauthRoutes.js');
-const authPasswordRoutes = require('../routes/authPasswordRoutes.js');
-const authPasskeyRoutes = require('../routes/authPasskeyRoutes.js');
-const authSessionRoutes = require('../routes/authSessionRoutes.js');
 const userDataRoutes = require('../routes/userDataRoutes.js');
 
-/**
- * Finds the middleware/handler stack for a route on an Express router.
- *
- * @param {any} router
- * @param {'get'|'post'|'patch'|'delete'} method
- * @param {string} routePath
- * @returns {Function[]}
- */
-function getRouteStack(router, method, routePath) {
-    const layer = router.stack.find((entry) => {
-        const route = entry.route;
-        return route && route.path === routePath && route.methods?.[method];
-    });
-    assert.ok(layer, `Expected ${method.toUpperCase()} ${routePath} to be registered`);
-    return layer.route.stack.map(item => item.handle);
-}
+const TEST_APP = express();
+TEST_APP.set('trust proxy', true);
+TEST_APP.use('/api/auth', authRoutes);
+TEST_APP.use('/api/user-data', userDataRoutes);
 
-let stackCallSeq = 0;
+let dispatchSeq = 0;
 
 /**
- * Executes a route stack sequentially with a mock Express req/res pair.
+ * Dispatches an in-memory HTTP request through the Express test app without opening network sockets.
  *
- * @param {Function[]} handlers
- * @param {Record<string, any>} req
- * @returns {Promise<{ statusCode: number | null, body: any, nextReached: boolean }>}
+ * @param {{
+ *   method: string,
+ *   path: string,
+ *   authUser?: { username: string, userId: string, sid?: string } | null,
+ *   headers?: Record<string, string>,
+ *   body?: Record<string, any>
+ * }} opts
+ * @returns {Promise<{ statusCode: number, body: any, headers: Map<string, any> }>}
  */
-async function runStack(handlers, req) {
-    const state = { statusCode: null, body: null, nextReached: false };
-    const responseHeaders = new Map();
-    const requestObj = {
-        ...req,
-        headers: req.headers || {},
-        ip: req.ip || `198.51.100.${(stackCallSeq++ % 250) + 1}`,
-        app: req.app || { get: () => false }
-    };
-    const res = {
-        headersSent: false,
-        setHeader(name, value) {
-            responseHeaders.set(String(name).toLowerCase(), value);
-            return this;
-        },
-        getHeader(name) {
-            return responseHeaders.get(String(name).toLowerCase());
-        },
-        set(name, value) {
-            return this.setHeader(name, value);
-        },
-        header(name, value) {
-            return this.setHeader(name, value);
-        },
-        status(code) {
-            state.statusCode = code;
-            return this;
-        },
-        json(payload) {
-            this.headersSent = true;
-            state.body = payload;
-            return this;
+function dispatchApp({ method, path, authUser = null, headers = {}, body = {} }) {
+    return new Promise((resolve, reject) => {
+        const seqIp = `198.51.100.${(dispatchSeq++ % 250) + 1}`;
+        const normalizedHeaders = {};
+        for (const [k, v] of Object.entries(headers)) {
+            normalizedHeaders[k.toLowerCase()] = v;
         }
-    };
+        if (authUser && !normalizedHeaders.authorization) {
+            const token = generateToken({ username: authUser.username, userId: authUser.userId }, authUser.sid);
+            normalizedHeaders.authorization = `Bearer ${token}`;
+        }
+        if (!normalizedHeaders['x-forwarded-for']) {
+            normalizedHeaders['x-forwarded-for'] = seqIp;
+        }
 
-    let idx = 0;
-    async function step() {
-        if (idx >= handlers.length) {
-            state.nextReached = true;
-            return;
-        }
-        const fn = handlers[idx++];
-        let nextPromise = null;
-        await fn(requestObj, res, () => {
-            nextPromise = step();
-            return nextPromise;
+        const req = {
+            method: method.toUpperCase(),
+            url: path,
+            originalUrl: path,
+            headers: normalizedHeaders,
+            body,
+            socket: { remoteAddress: '127.0.0.1' },
+            unpipe: () => {},
+            on: () => {},
+            resume: () => {}
+        };
+
+        const responseHeaders = new Map();
+        const res = {
+            statusCode: 200,
+            headersSent: false,
+            locals: {},
+            setHeader(name, value) {
+                responseHeaders.set(String(name).toLowerCase(), value);
+                return this;
+            },
+            getHeader(name) {
+                return responseHeaders.get(String(name).toLowerCase());
+            },
+            removeHeader(name) {
+                responseHeaders.delete(String(name).toLowerCase());
+            },
+            get(name) {
+                return this.getHeader(name);
+            },
+            set(name, value) {
+                if (typeof name === 'object' && name !== null) {
+                    for (const [k, v] of Object.entries(name)) {
+                        this.setHeader(k, v);
+                    }
+                } else {
+                    this.setHeader(name, value);
+                }
+                return this;
+            },
+            header(name, value) {
+                return this.set(name, value);
+            },
+            status(code) {
+                this.statusCode = code;
+                return this;
+            },
+            json(payload) {
+                this.headersSent = true;
+                resolve({ statusCode: this.statusCode, body: payload, headers: responseHeaders });
+                return this;
+            },
+            send(payload) {
+                this.headersSent = true;
+                resolve({ statusCode: this.statusCode, body: payload, headers: responseHeaders });
+                return this;
+            },
+            end(payload) {
+                this.headersSent = true;
+                resolve({ statusCode: this.statusCode, body: payload ?? null, headers: responseHeaders });
+            }
+        };
+
+        /** @type {any} */ (TEST_APP).handle(/** @type {any} */ (req), /** @type {any} */ (res), (err) => {
+            if (err) {
+                reject(err);
+                return;
+            }
+            if (!res.headersSent) {
+                resolve({ statusCode: 404, body: null, headers: responseHeaders });
+            }
         });
-        if (nextPromise) {
-            await nextPromise;
-        }
-        if (!nextPromise && state.statusCode === null && idx < handlers.length) {
-            state.nextReached = false;
-        }
-    }
-
-    await step();
-    return state;
+    });
 }
 
 /**
@@ -228,8 +245,10 @@ async function withStubDb(stubDb, fn) {
     const origTx = db.runTransaction;
     const prevSmtpUser = process.env.SMTP_USER;
     const prevSmtpHost = process.env.SMTP_HOST;
+    const prevTurnstile = process.env.TURNSTILE_SECRET_KEY;
     delete process.env.SMTP_USER;
     delete process.env.SMTP_HOST;
+    delete process.env.TURNSTILE_SECRET_KEY;
     db.collection = stubDb.collection;
     db.batch = stubDb.batch;
     db.runTransaction = stubDb.runTransaction;
@@ -243,6 +262,8 @@ async function withStubDb(stubDb, fn) {
         else process.env.SMTP_USER = prevSmtpUser;
         if (prevSmtpHost === undefined) delete process.env.SMTP_HOST;
         else process.env.SMTP_HOST = prevSmtpHost;
+        if (prevTurnstile === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+        else process.env.TURNSTILE_SECRET_KEY = prevTurnstile;
     }
 }
 
@@ -319,45 +340,7 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
         assert.equal(replayResult, null);
     });
 
-    test('generateReauthPasskeyOptions requires userVerification and non-empty registered credentials', async () => {
-        await assert.rejects(
-            () => generateReauthPasskeyOptions([]),
-            /At least one registered passkey is required/
-        );
-
-        const options = await generateReauthPasskeyOptions([
-            { credentialID: 'cred_abc_123', transports: ['internal'] }
-        ], 'https://clashcalc.com');
-
-        assert.equal(options.userVerification, 'required');
-        assert.equal(options.rpId, 'clashcalc.com');
-        assert.equal(options.allowCredentials.length, 1);
-        assert.equal(options.allowCredentials[0].id, 'cred_abc_123');
-    });
-
-    test('verifyReauthProof and requireReauth reject missing/invalid tokens with 403 reauthRequired', async () => {
-        const authUser = { username: 'alice', userId: 'uid_alice_1', sid: 'sess_a' };
-        const middleware = requireReauth('setPassword');
-
-        const missingRes = await runStack([middleware], { authUser, headers: {} });
-        assert.equal(missingRes.statusCode, 403);
-        assert.equal(missingRes.body.reason, 'reauthRequired');
-        assert.equal(missingRes.body.scope, 'setPassword');
-
-        const { reauthToken } = await generateReauthToken({
-            ...authUser,
-            method: 'passkey',
-            scope: 'setPassword'
-        }, null);
-
-        const directReq = /** @type {any} */ ({ authUser, headers: { 'x-reauth-token': reauthToken } });
-        const directRes = /** @type {any} */ ({ status: () => directRes, json: () => directRes });
-        const verified = await verifyReauthProof(directReq, directRes, 'setPassword', null);
-        assert.equal(verified, true);
-        assert.equal(directReq.reauthMethod, 'passkey');
-    });
-
-    test('authReauthRoutes verifies password and enforces passkey/scope invariants', async () => {
+    test('auth reauth routes verify password and enforce passkey/scope invariants', async () => {
         const now = Date.now();
         const passwordHash = await bcrypt.hash('CorrectHorseBattery1!', 4);
         const stubDb = createStubFirestore({
@@ -379,20 +362,20 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             }
         });
 
-        const passkeyOptsHandler = getRouteStack(authReauthRoutes, 'post', '/reauth/passkey-options').at(-1);
-        const passkeyVerifyHandler = getRouteStack(authReauthRoutes, 'post', '/reauth/passkey-verify').at(-1);
-        const passwordReauthHandler = getRouteStack(authReauthRoutes, 'post', '/reauth/password').at(-1);
-
         await withStubDb(stubDb, async () => {
             // Invalid scope rejected
-            const badScope = await runStack([passkeyOptsHandler], {
+            const badScope = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/passkey-options',
                 authUser: { username: 'PassOnly', userId: 'uid_passonly', sid: 'sess_p' },
                 body: { scope: 'restoreBackup' }
             });
             assert.equal(badScope.statusCode, 400);
 
             // Account without passkeys gets reauthNoPasskey
-            const noPasskey = await runStack([passkeyOptsHandler], {
+            const noPasskey = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/passkey-options',
                 authUser: { username: 'PwOnly', userId: 'uid_pwonly', sid: 'sess_w' },
                 body: { scope: 'deleteAccount' }
             });
@@ -400,24 +383,32 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(noPasskey.body.reason, 'reauthNoPasskey');
 
             // Account with passkey receives userVerification='required' options
-            const pkOpts = await runStack([passkeyOptsHandler], {
+            const pkOpts = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/passkey-options',
                 authUser: { username: 'PassOnly', userId: 'uid_passonly', sid: 'sess_p' },
                 headers: { origin: 'https://clashcalc.com' },
                 body: { scope: 'setPassword' }
             });
             assert.equal(pkOpts.statusCode, 200);
             assert.equal(pkOpts.body.options.userVerification, 'required');
+            assert.equal(pkOpts.body.options.rpId, 'clashcalc.com');
+            assert.equal(pkOpts.body.options.allowCredentials[0].id, 'cred_1');
             assert.ok(pkOpts.body.challengeId.startsWith('reauth_'));
 
             // Cross-flow challengeId rejected on passkey-verify
-            const crossChallenge = await runStack([passkeyVerifyHandler], {
+            const crossChallenge = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/passkey-verify',
                 authUser: { username: 'PassOnly', userId: 'uid_passonly', sid: 'sess_p' },
                 body: { challengeId: 'login_fake', scope: 'setPassword', assertionResponse: { id: 'cred_1' } }
             });
             assert.equal(crossChallenge.statusCode, 400);
 
             // Password reauth: passkey-only account returns noPasswordSet
-            const noPwRes = await runStack([passwordReauthHandler], {
+            const noPwRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/password',
                 authUser: { username: 'PassOnly', userId: 'uid_passonly', sid: 'sess_p' },
                 body: { scope: 'addPasskey', password: 'CorrectHorseBattery1!' }
             });
@@ -425,7 +416,9 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(noPwRes.body.reason, 'noPasswordSet');
 
             // Password reauth: wrong password returns 401 invalidCurrentPassword
-            const wrongPwRes = await runStack([passwordReauthHandler], {
+            const wrongPwRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/password',
                 authUser: { username: 'PwOnly', userId: 'uid_pwonly', sid: 'sess_w' },
                 body: { scope: 'addPasskey', password: 'WrongPassword!' }
             });
@@ -433,7 +426,9 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(wrongPwRes.body.reason, 'invalidCurrentPassword');
 
             // Password reauth: correct password returns single-use reauthToken
-            const validPwRes = await runStack([passwordReauthHandler], {
+            const validPwRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/password',
                 authUser: { username: 'PwOnly', userId: 'uid_pwonly', sid: 'sess_w' },
                 body: { scope: 'addPasskey', password: 'CorrectHorseBattery1!' }
             });
@@ -451,7 +446,7 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
         });
     });
 
-    test('sensitive route stacks block requests missing valid X-Reauth-Token with 403 reauthRequired', async () => {
+    test('sensitive auth routes block requests missing valid X-Reauth-Token with 403 reauthRequired', async () => {
         const now = Date.now();
         const passwordHash = await bcrypt.hash('ValidPass123!', 4);
         const stubDb = createStubFirestore({
@@ -468,24 +463,23 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
         const authUser = { username: 'Tester', userId: 'uid_tester_1', sid: 'sess_t1' };
 
         const guardedRoutes = [
-            { router: authRoutes, method: /** @type {const} */ ('delete'), path: '/account', body: {} },
-            { router: authPasswordRoutes, method: /** @type {const} */ ('post'), path: '/password/set', body: { newPassword: 'NewPassword123!' } },
-            { router: authPasswordRoutes, method: /** @type {const} */ ('post'), path: '/password/remove', body: {} },
-            { router: authPasskeyRoutes, method: /** @type {const} */ ('post'), path: '/passkey/add-options', body: {} },
-            { router: authPasskeyRoutes, method: /** @type {const} */ ('delete'), path: '/passkeys/:credentialId', body: {}, params: { credentialId: 'cred_t1' } },
-            { router: authSessionRoutes, method: /** @type {const} */ ('post'), path: '/pairing/token', body: {} }
+            { method: 'DELETE', path: '/api/auth/account', body: {} },
+            { method: 'POST', path: '/api/auth/password/set', body: { newPassword: 'NewPassword123!' } },
+            { method: 'POST', path: '/api/auth/password/remove', body: {} },
+            { method: 'POST', path: '/api/auth/passkey/add-options', body: {} },
+            { method: 'DELETE', path: '/api/auth/passkeys/cred_t1', body: {} },
+            { method: 'POST', path: '/api/auth/pairing/token', body: {} }
         ];
 
         await withStubDb(stubDb, async () => {
             for (const entry of guardedRoutes) {
-                const stack = getRouteStack(entry.router, entry.method, entry.path);
-                const res = await runStack(stack, {
+                const res = await dispatchApp({
+                    method: entry.method,
+                    path: entry.path,
                     authUser,
-                    headers: {},
-                    body: entry.body,
-                    params: entry.params || {}
+                    body: entry.body
                 });
-                assert.equal(res.statusCode, 403, `${entry.method.toUpperCase()} ${entry.path} should enforce step-up`);
+                assert.equal(res.statusCode, 403, `${entry.method} ${entry.path} should enforce step-up`);
                 assert.equal(res.body.reason, 'reauthRequired');
             }
 
@@ -497,10 +491,10 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
                 expiresAt: Date.now() + 60_000
             }, stubDb);
 
-            const addVerifyHandler = getRouteStack(authPasskeyRoutes, 'post', '/passkey/add-verify').at(-1);
-            const unverifiedAdd = await runStack([addVerifyHandler], {
+            const unverifiedAdd = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/passkey/add-verify',
                 authUser,
-                headers: {},
                 body: { attestationResponse: {} }
             });
             assert.equal(unverifiedAdd.statusCode, 403);
@@ -531,8 +525,9 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
                 scope: 'removePassword'
             }, stubDb);
 
-            const removeHandler = getRouteStack(authPasswordRoutes, 'post', '/password/remove').at(-1);
-            const res = await runStack([removeHandler], {
+            const res = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/password/remove',
                 authUser,
                 headers: { 'x-reauth-token': reauthToken },
                 body: {}
@@ -548,6 +543,7 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
     test('userDataRoutes enforces step-up on authenticated resets and deletes while allowing normal saves and guest resets', async () => {
         const now = Date.now();
         const validIso = new Date(now).toISOString();
+        const minVer = SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
         const authedUserId = '11111111-1111-4111-8111-111111111111';
         const guestUserId = '22222222-2222-4222-8222-222222222222';
         const stubDb = createStubFirestore({
@@ -560,13 +556,13 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             },
             userStates: {
                 [authedUserId]: {
-                    appVersion: '3.3.0',
+                    appVersion: minVer,
                     authRequired: true,
                     ownerAccount: 'authed',
                     stateResetEpoch: 100
                 },
                 [guestUserId]: {
-                    appVersion: '3.3.0',
+                    appVersion: minVer,
                     authRequired: false,
                     stateResetEpoch: 100
                 }
@@ -574,18 +570,18 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
         });
 
         const authUser = { username: 'AuthedChief', userId: authedUserId, sid: 'sess_u1' };
-        const saveHandler = getRouteStack(userDataRoutes, 'post', '/save').at(-1);
-        const deleteHandler = getRouteStack(userDataRoutes, 'delete', '/delete/:userId').at(-1);
 
         await withStubDb(stubDb, async () => {
             // 1. Authenticated normal save (no stateResetEpoch bump) works without X-Reauth-Token
-            const normalSaveRes = await runStack([saveHandler], {
+            const normalSaveRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/user-data/save',
                 authUser,
-                headers: { 'x-app-version': '3.3.0', host: 'clashcalc.com' },
+                headers: { 'x-app-version': minVer, host: 'clashcalc.com' },
                 body: {
                     userId: authedUserId,
                     data: {
-                        appVersion: '3.3.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['8PJYGUJC'],
                         allPlayersData: {},
                         uiSettings: {},
@@ -596,13 +592,15 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(normalSaveRes.statusCode, 200);
 
             // 2. Authenticated village reset (stateResetEpoch bump) without X-Reauth-Token -> 403 reauthRequired
-            const blockedResetRes = await runStack([saveHandler], {
+            const blockedResetRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/user-data/save',
                 authUser,
-                headers: { 'x-app-version': '3.3.0', host: 'clashcalc.com' },
+                headers: { 'x-app-version': minVer, host: 'clashcalc.com' },
                 body: {
                     userId: authedUserId,
                     data: {
-                        appVersion: '3.3.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['DEFAULT0'],
                         allPlayersData: {},
                         stateResetEpoch: 500,
@@ -621,17 +619,19 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
                 method: 'passkey',
                 scope: 'resetVillageData'
             }, stubDb);
-            const allowedResetRes = await runStack([saveHandler], {
+            const allowedResetRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/user-data/save',
                 authUser,
                 headers: {
-                    'x-app-version': '3.3.0',
+                    'x-app-version': minVer,
                     host: 'clashcalc.com',
                     'x-reauth-token': resetToken
                 },
                 body: {
                     userId: authedUserId,
                     data: {
-                        appVersion: '3.3.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['DEFAULT0'],
                         allPlayersData: {},
                         stateResetEpoch: 500,
@@ -643,13 +643,14 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(allowedResetRes.statusCode, 200);
 
             // 4. Guest village reset works without X-Reauth-Token
-            const guestResetRes = await runStack([saveHandler], {
-                authUser: null,
-                headers: { 'x-app-version': '3.3.0', host: 'clashcalc.com' },
+            const guestResetRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/user-data/save',
+                headers: { 'x-app-version': minVer, host: 'clashcalc.com' },
                 body: {
                     userId: guestUserId,
                     data: {
-                        appVersion: '3.3.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['8PJYGUJC'],
                         allPlayersData: {},
                         stateResetEpoch: 500,
@@ -661,10 +662,11 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             assert.equal(guestResetRes.statusCode, 200);
 
             // 5. Authenticated DELETE /delete/:userId without X-Reauth-Token -> 403 reauthRequired
-            const blockedDeleteRes = await runStack([deleteHandler], {
+            const blockedDeleteRes = await dispatchApp({
+                method: 'DELETE',
+                path: `/api/user-data/delete/${authedUserId}`,
                 authUser,
-                headers: { host: 'clashcalc.com' },
-                params: { userId: authedUserId }
+                headers: { host: 'clashcalc.com' }
             });
             assert.equal(blockedDeleteRes.statusCode, 403);
             assert.equal(blockedDeleteRes.body.reason, 'reauthRequired');
@@ -676,18 +678,19 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
                 method: 'password',
                 scope: 'deleteUserData'
             }, stubDb);
-            const allowedDeleteRes = await runStack([deleteHandler], {
+            const allowedDeleteRes = await dispatchApp({
+                method: 'DELETE',
+                path: `/api/user-data/delete/${authedUserId}`,
                 authUser,
-                headers: { host: 'clashcalc.com', 'x-reauth-token': deleteDataToken },
-                params: { userId: authedUserId }
+                headers: { host: 'clashcalc.com', 'x-reauth-token': deleteDataToken }
             });
             assert.equal(allowedDeleteRes.statusCode, 200);
 
             // 7. Guest DELETE /delete/:userId works without X-Reauth-Token
-            const guestDeleteRes = await runStack([deleteHandler], {
-                authUser: null,
-                headers: { host: 'clashcalc.com' },
-                params: { userId: guestUserId }
+            const guestDeleteRes = await dispatchApp({
+                method: 'DELETE',
+                path: `/api/user-data/delete/${guestUserId}`,
+                headers: { host: 'clashcalc.com' }
             });
             assert.equal(guestDeleteRes.statusCode, 200);
         });
@@ -710,10 +713,43 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
         assert.equal(replayed.valid, false);
     });
 
-    test('5-minute session grace window authorizes non-deletion actions after explicit step-up while Delete Account always ignores timer', async () => {
+    test('web login stamps 5-minute grace window whereas QR pairing claims omit it', async () => {
         assert.equal(AUTH_CONSTANTS.REAUTH_WINDOW_MS, 5 * 60 * 1000);
 
+        const claimedSession = createSessionRecord({ headers: {}, ip: '127.0.0.1' }, 'sess_claim_only');
+        assert.equal(claimedSession.lastReauthAt, undefined);
+        const webLoginSession = createSessionRecord({ headers: {}, ip: '127.0.0.1' }, 'sess_web_login', { withReauthGrace: true });
+        assert.equal(typeof webLoginSession.lastReauthAt, 'number');
+
         const now = Date.now();
+        const passwordHash = await bcrypt.hash('GracePass123!', 4);
+        const stubDb = createStubFirestore({
+            accounts: {
+                gracechief: {
+                    username: 'GraceChief',
+                    userId: '33333333-3333-4333-8333-333333333333',
+                    avatar: 'archer',
+                    passwordHash,
+                    passkeys: [],
+                    sessions: [{ sessionId: 'sess_g1', createdAt: now - 10_000, lastActiveAt: now - 10_000 }]
+                }
+            }
+        });
+
+        await withStubDb(stubDb, async () => {
+            const loginRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/login-password',
+                body: { username: 'GraceChief', password: 'GracePass123!' }
+            });
+            assert.equal(loginRes.statusCode, 200);
+            assert.equal(loginRes.body.reauthGraceRemainingMs, AUTH_CONSTANTS.REAUTH_WINDOW_MS);
+        });
+    });
+
+    test('explicit step-up activates grace across non-deletion routes while rejecting forged X-Reauth-Token headers', async () => {
+        const now = Date.now();
+        const minVer = SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
         const passwordHash = await bcrypt.hash('GracePass123!', 4);
         const authedUserId = '33333333-3333-4333-8333-333333333333';
         const stubDb = createStubFirestore({
@@ -729,73 +765,47 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             },
             userStates: {
                 [authedUserId]: {
-                    appVersion: '3.3.0',
+                    appVersion: minVer,
                     authRequired: true,
                     ownerAccount: 'gracechief',
                     stateResetEpoch: 10
                 }
             }
         });
-
         const authUser = { username: 'GraceChief', userId: authedUserId, sid: 'sess_g1' };
-        const getAccountHandler = getRouteStack(authRoutes, 'get', '/account').at(-1);
-        const passwordReauthHandler = getRouteStack(authReauthRoutes, 'post', '/reauth/password').at(-1);
-        const addOptsMiddleware = getRouteStack(authPasskeyRoutes, 'post', '/passkey/add-options');
-        const removePwHandler = getRouteStack(authPasswordRoutes, 'post', '/password/remove').at(-1);
-        const saveHandler = getRouteStack(userDataRoutes, 'post', '/save').at(-1);
-        const deleteAccountStack = getRouteStack(authRoutes, 'delete', '/account');
-        const deleteUserDataHandler = getRouteStack(userDataRoutes, 'delete', '/delete/:userId').at(-1);
 
         await withStubDb(stubDb, async () => {
-            // 1. Sessions without lastReauthAt (e.g. QR-claimed session) report 0 grace remaining, while
-            // regular credentialed web sign-in/registration stamps lastReauthAt via createSessionRecord(..., { withReauthGrace: true })
-            const claimedSession = createSessionRecord({ headers: {}, ip: '127.0.0.1' }, 'sess_claim_only');
-            assert.equal(claimedSession.lastReauthAt, undefined);
-            const webLoginSession = createSessionRecord({ headers: {}, ip: '127.0.0.1' }, 'sess_web_login', { withReauthGrace: true });
-            assert.equal(typeof webLoginSession.lastReauthAt, 'number');
-
-            const loginHandler = getRouteStack(authRoutes, 'post', '/login-password').at(-1);
-            const loginRes = await runStack([loginHandler], {
-                headers: {},
-                ip: '127.0.0.1',
-                body: { username: 'GraceChief', password: 'GracePass123!' }
-            });
-            assert.equal(loginRes.statusCode, 200);
-            assert.equal(loginRes.body.reauthGraceRemainingMs, AUTH_CONSTANTS.REAUTH_WINDOW_MS);
-
-            // Reset sessions back to clean un-verified sess_g1 before explicit reauth check
-            await stubDb.collection('accounts').doc('gracechief').update({
-                sessions: [{ sessionId: 'sess_g1', createdAt: now - 10_000, lastActiveAt: now - 10_000 }]
-            });
-            const beforeAccount = await runStack([getAccountHandler], { authUser, headers: {} });
+            const beforeAccount = await dispatchApp({ method: 'GET', path: '/api/auth/account', authUser });
             assert.equal(beforeAccount.statusCode, 200);
             assert.equal(beforeAccount.body.reauthGraceRemainingMs, 0);
 
-            // 2. Explicit password step-up verification stamps lastReauthAt on the active session
-            const reauthRes = await runStack([passwordReauthHandler], {
+            const reauthRes = await dispatchApp({
+                method: 'POST',
+                path: '/api/auth/reauth/password',
                 authUser,
-                headers: {},
                 body: { scope: 'pairDevice', password: 'GracePass123!' }
             });
             assert.equal(reauthRes.statusCode, 200);
             assert.equal(reauthRes.body.reauthGraceRemainingMs, AUTH_CONSTANTS.REAUTH_WINDOW_MS);
 
-            const midAccount = await runStack([getAccountHandler], { authUser, headers: {} });
+            const midAccount = await dispatchApp({ method: 'GET', path: '/api/auth/account', authUser });
             assert.equal(midAccount.statusCode, 200);
             assert.ok(midAccount.body.reauthGraceRemainingMs > 0);
             assert.ok(midAccount.body.reauthGraceRemainingMs <= AUTH_CONSTANTS.REAUTH_WINDOW_MS);
 
-            // 3. Consecutive non-deletion actions succeed without an X-Reauth-Token header within 5 min
-            const addPasskeyOk = await runStack(addOptsMiddleware, { authUser, headers: {}, body: {} });
+            // Consecutive non-deletion actions succeed without an X-Reauth-Token header within 5 min
+            const addPasskeyOk = await dispatchApp({ method: 'POST', path: '/api/auth/passkey/add-options', authUser });
             assert.equal(addPasskeyOk.statusCode, 200);
 
-            const resetOk = await runStack([saveHandler], {
+            const resetOk = await dispatchApp({
+                method: 'POST',
+                path: '/api/user-data/save',
                 authUser,
-                headers: { 'x-app-version': '3.3.0', host: 'clashcalc.com' },
+                headers: { 'x-app-version': minVer, host: 'clashcalc.com' },
                 body: {
                     userId: authedUserId,
                     data: {
-                        appVersion: '3.3.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['DEFAULT0'],
                         allPlayersData: {},
                         stateResetEpoch: 25,
@@ -806,43 +816,84 @@ describe('Step-Up Re-Authentication Service & Enforcement Suite', () => {
             });
             assert.equal(resetOk.statusCode, 200);
 
-            const removePwOk = await runStack([removePwHandler], { authUser, headers: {}, body: {} });
+            const removePwOk = await dispatchApp({ method: 'POST', path: '/api/auth/password/remove', authUser });
             assert.equal(removePwOk.statusCode, 200);
 
-            // 4. An explicitly supplied invalid X-Reauth-Token must STILL be rejected even during an active grace window
-            const forgedHeaderRes = await runStack(
-                [requireReauth('pairDevice', { allowGraceWindow: true })],
-                { authUser, headers: { 'x-reauth-token': 'forged.invalid.jwt' }, body: {} }
-            );
-            assert.equal(forgedHeaderRes.statusCode, 403);
-            assert.equal(forgedHeaderRes.body.reason, 'reauthRequired');
+            // Explicitly supplied invalid X-Reauth-Token must still fail even during active grace window
+            let nextCalled = false;
+            const forgedMiddleware = requireReauth('pairDevice', { allowGraceWindow: true });
+            const forgedRes = await new Promise((resolve) => {
+                const resMock = {
+                    statusCode: 200,
+                    status(code) { this.statusCode = code; return this; },
+                    json(body) { resolve({ statusCode: this.statusCode, body }); }
+                };
+                forgedMiddleware(
+                    /** @type {any} */ ({ authUser, headers: { 'x-reauth-token': 'forged.invalid.jwt' } }),
+                    /** @type {any} */ (resMock),
+                    () => { nextCalled = true; }
+                );
+            });
+            assert.equal(nextCalled, false);
+            assert.equal(forgedRes.statusCode, 403);
+            assert.equal(forgedRes.body.reason, 'reauthRequired');
+        });
+    });
 
-            // 5. Delete Account & Delete Cloud User Data ALWAYS ignore the grace window and reject 403 without a fresh token
-            const deleteBlocked = await runStack(deleteAccountStack, { authUser, headers: {}, body: {} });
+    test('account deletion and cloud erasure ignore active grace window and expired grace rejects non-deletion routes', async () => {
+        const now = Date.now();
+        const authedUserId = '33333333-3333-4333-8333-333333333333';
+        const stubDb = createStubFirestore({
+            accounts: {
+                gracechief: {
+                    username: 'GraceChief',
+                    userId: authedUserId,
+                    avatar: 'archer',
+                    passkeys: [{ credentialID: 'cred_grace_1', publicKey: 'AQID', counter: 0, transports: ['internal'] }],
+                    sessions: [{ sessionId: 'sess_g1', createdAt: now - 10_000, lastActiveAt: now - 10_000, lastReauthAt: now }]
+                }
+            },
+            userStates: {
+                [authedUserId]: {
+                    appVersion: SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION,
+                    authRequired: true,
+                    ownerAccount: 'gracechief',
+                    stateResetEpoch: 10
+                }
+            }
+        });
+        const authUser = { username: 'GraceChief', userId: authedUserId, sid: 'sess_g1' };
+
+        await withStubDb(stubDb, async () => {
+            // Active grace window still blocks destructive deletion endpoints
+            const deleteBlocked = await dispatchApp({ method: 'DELETE', path: '/api/auth/account', authUser });
             assert.equal(deleteBlocked.statusCode, 403);
             assert.equal(deleteBlocked.body.reason, 'reauthRequired');
             assert.equal(deleteBlocked.body.scope, 'deleteAccount');
 
-            const deleteDataBlocked = await runStack([deleteUserDataHandler], {
+            const deleteDataBlocked = await dispatchApp({
+                method: 'DELETE',
+                path: `/api/user-data/delete/${authedUserId}`,
                 authUser,
-                headers: { host: 'clashcalc.com' },
-                params: { userId: authedUserId }
+                headers: { host: 'clashcalc.com' }
             });
             assert.equal(deleteDataBlocked.statusCode, 403);
             assert.equal(deleteDataBlocked.body.scope, 'deleteUserData');
 
-            // 6. Expired grace window (> 5 min) rejects non-deletion action again and reports 0 on GET /account
-            const accDoc = await stubDb.collection('accounts').doc('gracechief').get();
-            const expiredSessions = accDoc.data().sessions.map(s => ({
-                ...s,
-                lastReauthAt: Date.now() - AUTH_CONSTANTS.REAUTH_WINDOW_MS - 1000
-            }));
-            await stubDb.collection('accounts').doc('gracechief').update({ sessions: expiredSessions });
+            // Expired grace window (> REAUTH_WINDOW_MS) resets grace to 0 and rejects non-deletion action
+            await stubDb.collection('accounts').doc('gracechief').update({
+                sessions: [{
+                    sessionId: 'sess_g1',
+                    createdAt: now - 10_000,
+                    lastActiveAt: now - 10_000,
+                    lastReauthAt: Date.now() - AUTH_CONSTANTS.REAUTH_WINDOW_MS - 1000
+                }]
+            });
 
-            const expiredAccount = await runStack([getAccountHandler], { authUser, headers: {} });
+            const expiredAccount = await dispatchApp({ method: 'GET', path: '/api/auth/account', authUser });
             assert.equal(expiredAccount.body.reauthGraceRemainingMs, 0);
 
-            const expiredAdd = await runStack(addOptsMiddleware, { authUser, headers: {}, body: {} });
+            const expiredAdd = await dispatchApp({ method: 'POST', path: '/api/auth/passkey/add-options', authUser });
             assert.equal(expiredAdd.statusCode, 403);
             assert.equal(expiredAdd.body.reason, 'reauthRequired');
         });

@@ -1,6 +1,7 @@
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { safeJsonParse } = require('../utils/jsonUtils.js');
+const { SERVER_CONSTANTS } = require('../constants.js');
 const { generateToken } = require('../services/authService.js');
 
 /** @type {Map<string, any>} */
@@ -658,11 +659,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
     test('write routes reject skewed client timestamps with 400 invalidSystemClock and self-heal stored future docs', async () => {
         const testUserId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee9';
+        const minVer = SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
         const futureIso = new Date(Date.now() + 4 * 86400_000).toISOString();
         const futureMs = Date.now() + 4 * 86400_000;
 
         mockUserStore.set(testUserId, {
-            appVersion: '3.3.0',
+            appVersion: minVer,
             savedPlayerTags: ['8PJYGUJC'],
             timestamp: futureIso,
             ownerAccount: null,
@@ -674,7 +676,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
             dispatchRoute({
                 method,
                 url,
-                headers: { 'content-type': 'application/json', 'x-app-version': '3.3.0' },
+                headers: { 'content-type': 'application/json', 'x-app-version': minVer },
                 body
             }, {
                 statusCode: 200,
@@ -685,7 +687,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
         const skewedSave = await sendReq('POST', '/save', {
             userId: testUserId,
-            data: { appVersion: '3.3.0', savedPlayerTags: ['8PJYGUJC'], timestamp: futureIso }
+            data: { appVersion: minVer, savedPlayerTags: ['8PJYGUJC'], timestamp: futureIso }
         });
         assert.equal(skewedSave.status, 400);
         assert.equal(skewedSave.body.reason, 'invalidSystemClock');
@@ -693,7 +695,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         const stalePastSave = await sendReq('POST', '/save', {
             userId: testUserId,
             data: {
-                appVersion: '3.3.0',
+                appVersion: minVer,
                 savedPlayerTags: ['8PJYGUJC'],
                 timestamp: new Date(Date.now() - 31 * 86400_000).toISOString()
             }

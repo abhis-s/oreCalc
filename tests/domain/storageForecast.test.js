@@ -34,12 +34,20 @@ describe('Storage Forecast Domain Engine (storageForecastDomain.js)', () => {
         const today = new Date(Date.UTC(2026, 5, 1));
         const end = new Date(Date.UTC(2026, 5, 10));
 
-        // Start glowy below cap so daily income starting on Today (Day 0) crosses storage limit
-        const appState = {
-            storedOres: { shiny: 10000, glowy: STORAGE_LIMITS.glowy - 20, starry: 200 },
+        // Derive initial Glowy deficit from Day 0 income so daily accrual on Today crosses STORAGE_LIMITS.glowy
+        const baseTemplate = {
+            storedOres: { shiny: 10000, glowy: 0, starry: 200 },
             playerProfile: { townHallLevel: 16 },
             income: {},
             planner: { calendar: { dates: {} } }
+        };
+        const day0Income = calculateDailyCalendarIncome(today, baseTemplate);
+        assert.ok(day0Income.glowy >= 2, 'Expected positive daily Glowy income at TH16');
+        const deficit = Math.max(1, Math.floor(day0Income.glowy / 2));
+
+        const appState = {
+            ...baseTemplate,
+            storedOres: { shiny: 10000, glowy: STORAGE_LIMITS.glowy - deficit, starry: 200 }
         };
 
         const forecast = calculateStorageForecast(appState, today, end);
