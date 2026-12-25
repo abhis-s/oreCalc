@@ -19,6 +19,7 @@ import {
     enforceMaxEquipmentEnabled,
     migrateComingSoonEquipment,
     migrateHeroesToKeys,
+    normalizeHeroUpgradePlans,
     normalizeHeroesState
 } from './stateCleanup.js';
 import { createDefaultSliceTimestamps, normalizeSliceTimestamps, stripDeviceLocalUiSettings } from './stateSliceSync.js';
@@ -499,6 +500,7 @@ function ensureStateDefaults(s) {
                     }
                 }
                 enforceMaxEquipmentEnabled(ps.heroes);
+                normalizeHeroUpgradePlans(ps.heroes);
             }
 
             if (!ps.storedOres) {
@@ -743,6 +745,7 @@ function ensureStateDefaults(s) {
 
         if (s.heroes && typeof s.heroes === 'object') {
             migrateComingSoonEquipment(s.heroes);
+            normalizeHeroUpgradePlans(s.heroes);
         }
     }
 }

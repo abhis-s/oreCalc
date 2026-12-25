@@ -4,8 +4,10 @@
  */
 
 import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
+import { state } from '../../core/state.js';
 import { setTranslatedText, translate } from '../../i18n/translator.js';
-import { calculateStepBounds } from '../../domain/planner/stepRecommendationDomain.js';
+import { calculateStepBounds, resolveCustomMaxLevel } from '../../domain/planner/stepRecommendationDomain.js';
+import { formatDate } from '../../utils/dateUtils.js';
 import { getEquipmentDisplayName, getEquipmentNameI18nKey } from '../../utils/equipmentMetadata.js';
 import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
@@ -22,14 +24,17 @@ function createLevelSelectModalHtml() {
                 <div class="modal-header">
                     <h2 id="level-select-modal-title" data-i18n="views.planner.setTargetFor">${escapeHTML(translate('views.planner.setTargetFor', { equipment: '' }).trim())}</h2>
                     <div class="modal-header-actions">
-                        <button id="level-select-modal-info-btn" class="info-btn" data-info="views.planner.levelSelectModalHelp" data-i18n-aria-label="actions.showInfo" aria-label="Show Information">
+                        <button type="button" id="level-select-modal-info-btn" class="info-btn" data-info="views.planner.levelSelectModalHelp" data-i18n-aria-label="actions.showInfo" aria-label="Show Information">
                             <clashcalc-assets-svg name="info" height="22" width="22"></clashcalc-assets-svg>
                         </button>
-                        <button id="close-level-select-modal-btn" class="modal__close-btn" aria-label="${translate('actions.close')}" data-i18n-aria-label="actions.close"><clashcalc-assets-svg name="close"></clashcalc-assets-svg></button>
+                        <button type="button" id="close-level-select-modal-btn" class="modal__close-btn" aria-label="${translate('actions.close')}" data-i18n-aria-label="actions.close"><clashcalc-assets-svg name="close"></clashcalc-assets-svg></button>
                     </div>
                 </div>
                 <div class="modal-body">
-                    <p><span data-i18n="views.planner.currentLevel">${translate('views.planner.currentLevel')}</span> <span id="current-equipment-level"></span></p>
+                    <div class="level-select-meta">
+                        <p class="level-select-current"><span data-i18n="views.planner.currentLevel">${translate('views.planner.currentLevel')}</span> <span id="current-equipment-level"></span></p>
+                        <p id="level-select-release-note" class="level-select-release-note" hidden></p>
+                    </div>
                     <table id="level-select-table">
                         <thead>
                             <tr>
@@ -109,15 +114,17 @@ export function populateTableRows(tbody) {
 }
 
 /**
- * Updates modal header titles and current equipment level display.
+ * Updates modal header titles, current equipment level display, and optional release note.
  *
  * @param {string} equipmentName - Equipment identifier.
  * @param {number} currentLevel - Current base level.
+ * @param {Date | null} [releaseDate=null] - Optional pending release date for unreleased/coming soon equipment.
  */
-export function updateModalHeaderDisplay(equipmentName, currentLevel) {
+export function updateModalHeaderDisplay(equipmentName, currentLevel, releaseDate = null) {
     const modal = document.getElementById('level-select-modal');
     const titleEl = document.getElementById('level-select-modal-title');
     const currentLevelSpan = document.getElementById('current-equipment-level');
+    const releaseNoteEl = document.getElementById('level-select-release-note');
 
     const camel = toCamelCase(equipmentName || '');
     const i18nKey = camel ? getEquipmentNameI18nKey(camel) : '';
@@ -136,6 +143,17 @@ export function updateModalHeaderDisplay(equipmentName, currentLevel) {
     if (currentLevelSpan) {
         currentLevelSpan.textContent = String(currentLevel);
     }
+    if (releaseNoteEl) {
+        if (releaseDate instanceof Date && !Number.isNaN(releaseDate.getTime())) {
+            const currentLang = state.uiSettings?.language || 'en';
+            const formattedDate = formatDate(releaseDate, { month: 'short', day: 'numeric', year: 'numeric' }, currentLang);
+            releaseNoteEl.hidden = false;
+            releaseNoteEl.innerHTML = `<clashcalc-assets-svg name="experiment" class="release-note-icon" width="12" height="12"></clashcalc-assets-svg><span>${escapeHTML(translate('views.equipment.estimatedRelease', { date: formattedDate }))}</span>`;
+        } else {
+            releaseNoteEl.hidden = true;
+            releaseNoteEl.replaceChildren();
+        }
+    }
 }
 
 /**
@@ -146,12 +164,14 @@ export function updateModalHeaderDisplay(equipmentName, currentLevel) {
  * @param {Object | null} currentHero - Active hero definition.
  * @param {any} heroState - Current hero state partition.
  * @param {(stepIndex: number) => number} getRecommendedLevelFn - Recommendation resolver callback.
+ * @param {any} [plannerState=state.planner] - Optional planner state for custom max caps.
  */
-export function syncTableRecommendationsAndBounds(currentEquipment, currentHero, heroState, getRecommendedLevelFn) {
+export function syncTableRecommendationsAndBounds(currentEquipment, currentHero, heroState, getRecommendedLevelFn, plannerState = state.planner) {
     const rows = Array.from(document.querySelectorAll('#level-select-table tbody tr'));
     if (rows.length === 0 || !currentEquipment || !currentHero) return;
 
     const maxLevel = getEquipmentMaxLevel(currentEquipment.type);
+    const customMaxLevel = resolveCustomMaxLevel(currentEquipment.type, plannerState);
     const equipKey = currentEquipment.key || currentEquipment.name;
     const currentLevel = (heroState?.equipment?.[equipKey] || heroState?.equipment?.[currentEquipment.name])?.level || 1;
     const basePlaceholderText = translate('views.planner.placeholderLevel');
@@ -165,7 +185,7 @@ export function syncTableRecommendationsAndBounds(currentEquipment, currentHero,
 
         const prevInput = index > 0 ? /** @type {HTMLInputElement | null} */ (rows[index - 1]?.querySelector('.level-input')) : null;
         const prevVal = parseInt(prevInput?.value || '', 10);
-        const { minVal, isPrecedingMaxed } = calculateStepBounds(stepNum, prevVal, currentLevel, maxLevel);
+        const { minVal, isPrecedingMaxed } = calculateStepBounds(stepNum, prevVal, currentLevel, maxLevel, customMaxLevel);
 
         levelInput.setAttribute('min', String(minVal));
         levelInput.setAttribute('max', String(maxLevel));

@@ -105,7 +105,7 @@
     "tests/domain/recurringEngineAnchorShift.test.js": "c6abbcb80ae7032e334c6ac1bd847505baba9229a7e0e85e71f8396c54da18a4",
     "tests/domain/shopOffersIncome.test.js": "83fd2e627eb7379803d85781632609a729f235cca99e8d619c0ff7fe891cbe53",
     "tests/domain/starBonusIncome.test.js": "edc692bc9bcad558696f17c3d717f62d1de242dd22330285d9b5b496d16cca4b",
-    "tests/domain/stepRecommendationDomain.test.js": "4046cec52d6d3d8200b93ad6e21cf4fa35f7d2f9d189601d891a609d8680e30c",
+    "tests/domain/stepRecommendationDomain.test.js": "bbfae3b7303e9874f95e031682cc8554b07850889ab8bba26ee54f54316910d3",
     "tests/domain/storageForecast.test.js": "bdf922f65a926ff4a995310e96ba4bc3857c698957058299aad1a4c0ccc516dd",
     "tests/domain/storageGoalDomain.test.js": "05afd2744528677e0673c329928eb2d7fd87f2e1100536f360fef314c11ed786",
     "tests/domain/supercellEventsIncome.test.js": "b8aa0e253c6c95900426691ad0cb6f86a44cdc40d87a4ee883bf8d3259406f7d",

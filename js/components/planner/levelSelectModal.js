@@ -7,13 +7,16 @@ import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
 import { translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
+import { resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
 import { addValidation } from '../../utils/inputValidator.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { reindexGlobalPriority } from '../../utils/plannerUtils.js';
 import {
     calculateStepRecommendation,
     getDefaultLevels,
-    calculateUpgradePlanPriorities
+    calculateUpgradePlanPriorities,
+    resolveCustomMaxLevel
 } from '../../domain/planner/stepRecommendationDomain.js';
 import {
     ensureLevelSelectModalInDOM,
@@ -25,6 +28,22 @@ import {
 let currentEquipment = null;
 let currentHero = null;
 const boundLevelSelectModals = new WeakSet();
+
+/**
+ * Resolves active equipment level, true cap, custom cap, and state references.
+ * @returns {{ trueMaxLevel: number, customMaxLevel: number, heroKey: string, equipKey: string, heroState: any, equipState: any, currentLevel: number } | null}
+ */
+function resolveCurrentEquipmentContext() {
+    if (!currentEquipment || !currentHero) return null;
+    const trueMaxLevel = getEquipmentMaxLevel(currentEquipment.type);
+    const customMaxLevel = resolveCustomMaxLevel(currentEquipment.type, state.planner);
+    const heroKey = currentHero.key || currentHero.name;
+    const equipKey = currentEquipment.key || currentEquipment.name;
+    const heroState = state.heroes?.[heroKey] || state.heroes?.[currentHero.name];
+    const equipState = heroState?.equipment?.[equipKey] || heroState?.equipment?.[currentEquipment.name];
+    const currentLevel = Number(equipState?.level) || 1;
+    return { trueMaxLevel, customMaxLevel, heroKey, equipKey, heroState, equipState, currentLevel };
+}
 
 /**
  * Resolves the effective preceding level lower bound for a given step index from DOM rows.
@@ -63,22 +82,21 @@ function getPrecedingLevelLowerBound(stepIndex, currentLevel) {
 }
 
 /**
- * Resolves the dynamically calculated recommended upgrade level for a given step.
+ * Resolves the dynamically calculated recommended upgrade level for a given step,
+ * respecting active custom max targets when lower bounds remain below them.
  *
  * @param {number} stepIndex - 1-based step index (1, 2, or 3).
  * @returns {number} The recommended level, or 0 if options are exhausted.
  */
 function getEquipmentRecommendedLevel(stepIndex) {
-    if (!currentEquipment || !currentHero) return 0;
+    const ctx = resolveCurrentEquipmentContext();
+    if (!ctx) return 0;
 
-    const maxLevel = getEquipmentMaxLevel(currentEquipment.type);
-    const heroKey = currentHero.key || currentHero.name;
-    const equipKey = currentEquipment.key || currentEquipment.name;
-    const heroState = state.heroes[heroKey] || state.heroes[currentHero.name];
-    const currentLevel = (heroState?.equipment?.[equipKey] || heroState?.equipment?.[currentEquipment.name])?.level || 1;
+    const { trueMaxLevel, customMaxLevel, currentLevel } = ctx;
     const lowerBound = getPrecedingLevelLowerBound(stepIndex, currentLevel);
+    const targetMax = lowerBound < customMaxLevel ? customMaxLevel : trueMaxLevel;
 
-    return calculateStepRecommendation(stepIndex, lowerBound, currentLevel, maxLevel, currentEquipment.type);
+    return calculateStepRecommendation(stepIndex, lowerBound, currentLevel, targetMax, currentEquipment.type);
 }
 
 /**
@@ -88,8 +106,9 @@ function syncRows() {
     syncTableRecommendationsAndBounds(
         currentEquipment,
         currentHero,
-        currentHero ? (state.heroes[currentHero.key] || state.heroes[currentHero.name]) : null,
-        getEquipmentRecommendedLevel
+        currentHero ? (state.heroes?.[currentHero.key] || state.heroes?.[currentHero.name]) : null,
+        getEquipmentRecommendedLevel,
+        state.planner
     );
 }
 
@@ -128,82 +147,92 @@ function trashStep(stepId) {
  * Saves priority step configuration to global application state.
  */
 function savePrioritySteps() {
-    const rows = document.querySelectorAll('#level-select-table tbody tr');
+    if (!currentEquipment || !currentHero) {
+        closeLevelSelectModal();
+        return;
+    }
 
-    let heroNameForCurrentEquipment = null;
+    const rows = document.querySelectorAll('#level-select-table tbody tr');
+    const trueMaxLevel = getEquipmentMaxLevel(currentEquipment.type);
+    const heroKeyCandidate = currentHero.key || currentHero.name;
     const targetEquipKey = currentEquipment.key || currentEquipment.name;
-    for (const heroKey in state.heroes) {
-        const heroState = state.heroes[heroKey];
-        if (heroState?.equipment && (targetEquipKey in heroState.equipment || currentEquipment.name in heroState.equipment)) {
-            heroNameForCurrentEquipment = heroKey;
-            break;
+
+    let heroKeyForSave = null;
+    if (state.heroes?.[heroKeyCandidate]) {
+        heroKeyForSave = heroKeyCandidate;
+    } else if (currentHero.name && state.heroes?.[currentHero.name]) {
+        heroKeyForSave = currentHero.name;
+    } else {
+        for (const heroKey in state.heroes) {
+            const heroState = state.heroes[heroKey];
+            if (heroState?.equipment && (targetEquipKey in heroState.equipment || currentEquipment.name in heroState.equipment)) {
+                heroKeyForSave = heroKey;
+                break;
+            }
+        }
+        if (!heroKeyForSave) {
+            heroKeyForSave = heroKeyCandidate;
         }
     }
 
-    if (heroNameForCurrentEquipment) {
-        handleStateUpdate(() => {
-            const heroObj = state.heroes[heroNameForCurrentEquipment];
-            const equipmentInState = heroObj.equipment[targetEquipKey] || heroObj.equipment[currentEquipment.name];
-            const oldUpgradePlan = equipmentInState.upgradePlan || {};
+    handleStateUpdate(() => {
+        if (!state.heroes[heroKeyForSave]) {
+            state.heroes[heroKeyForSave] = { enabled: true, equipment: {} };
+        }
+        if (!state.heroes[heroKeyForSave].equipment) {
+            state.heroes[heroKeyForSave].equipment = {};
+        }
 
-            let maxPriority = 0;
-            for (const hKey in state.heroes) {
-                for (const eName in state.heroes[hKey].equipment) {
-                    const eq = state.heroes[hKey].equipment[eName];
-                    if (eq.upgradePlan) {
-                        for (const sNum in eq.upgradePlan) {
-                            if (eq.upgradePlan[sNum].priorityIndex > maxPriority) {
-                                maxPriority = eq.upgradePlan[sNum].priorityIndex;
-                            }
+        let equipmentInState = state.heroes[heroKeyForSave].equipment[targetEquipKey]
+            || state.heroes[heroKeyForSave].equipment[currentEquipment.name];
+        if (!equipmentInState) {
+            equipmentInState = {
+                level: 1,
+                checked: !currentEquipment.isUnreleased
+            };
+            state.heroes[heroKeyForSave].equipment[targetEquipKey] = equipmentInState;
+        }
+
+        const currentLevel = Number(equipmentInState.level) || 1;
+        const oldUpgradePlan = equipmentInState.upgradePlan || {};
+
+        let maxPriority = 0;
+        for (const hKey in state.heroes) {
+            for (const eName in state.heroes[hKey]?.equipment) {
+                const eq = state.heroes[hKey].equipment[eName];
+                if (eq?.upgradePlan) {
+                    for (const sNum in eq.upgradePlan) {
+                        if (eq.upgradePlan[sNum].priorityIndex > maxPriority) {
+                            maxPriority = eq.upgradePlan[sNum].priorityIndex;
                         }
                     }
                 }
             }
+        }
 
-            const rawUiSteps = Array.from(rows).map(row => {
-                const enableSwitch = /** @type {HTMLInputElement} */ (row.querySelector('.enable-switch'));
-                const levelInput = /** @type {HTMLInputElement} */ (row.querySelector('.level-input'));
-                const level = parseInt(levelInput.value, 10);
-                return {
-                    stepKey: row.getAttribute('data-step-id') || '',
-                    level,
-                    enabled: enableSwitch.checked
-                };
-            });
-
-            const newPlan = calculateUpgradePlanPriorities(oldUpgradePlan, rawUiSteps, maxPriority);
-            if (newPlan === null) {
-                delete equipmentInState.upgradePlan;
-            } else {
-                equipmentInState.upgradePlan = newPlan;
-            }
-
-            // Re-normalize global priorities sequentially 1..N
-            const globalPriorityList = [];
-            for (const heroKey in state.heroes) {
-                for (const equipName in state.heroes[heroKey].equipment) {
-                    const equipment = state.heroes[heroKey].equipment[equipName];
-                    if (equipment.upgradePlan) {
-                        for (const stepNum in equipment.upgradePlan) {
-                            const stepData = equipment.upgradePlan[stepNum];
-                            if (stepData.enabled && stepData.priorityIndex > 0) {
-                                globalPriorityList.push({
-                                    heroName: heroKey,
-                                    equipName,
-                                    step: stepNum,
-                                    priorityIndex: stepData.priorityIndex
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-            globalPriorityList.sort((a, b) => a.priorityIndex - b.priorityIndex);
-            globalPriorityList.forEach((item, index) => {
-                state.heroes[item.heroName].equipment[item.equipName].upgradePlan[item.step].priorityIndex = index + 1;
-            });
+        const rawUiSteps = Array.from(rows).map(row => {
+            const enableSwitch = /** @type {HTMLInputElement} */ (row.querySelector('.enable-switch'));
+            const levelInput = /** @type {HTMLInputElement} */ (row.querySelector('.level-input'));
+            const parsedLevel = parseInt(levelInput.value, 10);
+            const clampedLevel = (!isNaN(parsedLevel) && parsedLevel > currentLevel)
+                ? Math.min(trueMaxLevel, parsedLevel)
+                : NaN;
+            return {
+                stepKey: row.getAttribute('data-step-id') || '',
+                level: clampedLevel,
+                enabled: Boolean(enableSwitch.checked && !isNaN(clampedLevel))
+            };
         });
-    }
+
+        const newPlan = calculateUpgradePlanPriorities(oldUpgradePlan, rawUiSteps, maxPriority);
+        if (newPlan === null) {
+            delete equipmentInState.upgradePlan;
+        } else {
+            equipmentInState.upgradePlan = newPlan;
+        }
+
+        reindexGlobalPriority();
+    });
 
     document.dispatchEvent(new CustomEvent('priorityListUpdated'));
     closeLevelSelectModal();
@@ -356,16 +385,21 @@ export function openLevelSelectModal(hero, equipment) {
     const modal = document.getElementById('level-select-modal');
     const rows = document.querySelectorAll('#level-select-table tbody tr');
     const maxLevel = getEquipmentMaxLevel(equipment.type);
+    const customMaxLevel = resolveCustomMaxLevel(equipment.type, state.planner);
     const heroKey = hero.key || hero.name;
     const equipKey = equipment.key || equipment.name;
-    const heroState = state.heroes[heroKey] || state.heroes[hero.name];
+    const heroState = state.heroes?.[heroKey] || state.heroes?.[hero.name];
     const equipState = heroState?.equipment?.[equipKey] || heroState?.equipment?.[equipment.name];
-    const currentLevel = equipState?.level || 1;
+    const currentLevel = Number(equipState?.level) || 1;
+    const releaseDate = resolvePendingReleaseDate(equipment, equipState);
 
-    updateModalHeaderDisplay(equipment.name, currentLevel);
+    updateModalHeaderDisplay(equipment.name, currentLevel, releaseDate);
 
     const equipmentUpgradePlan = equipState?.upgradePlan || {};
-    const minLevel = Math.max(9, currentLevel + 1);
+    const minLevel = (currentLevel < customMaxLevel && customMaxLevel < 9)
+        ? (currentLevel + 1)
+        : Math.max(9, currentLevel + 1);
+    const initialRecMax = currentLevel < customMaxLevel ? customMaxLevel : maxLevel;
 
     const stepsToFill = [];
     for (const key in equipmentUpgradePlan) {
@@ -395,11 +429,11 @@ export function openLevelSelectModal(hero, equipment) {
         addValidation(levelInput, { inputName: translate('validation.level') });
     });
 
-    if (currentLevel < maxLevel && stepsToFill.length === 0) {
+    if (currentLevel < initialRecMax && stepsToFill.length === 0) {
         const { defaultLevel1, defaultLevel2, defaultLevel3 } = getDefaultLevels(
             currentLevel,
             minLevel,
-            maxLevel,
+            initialRecMax,
             equipment.type
         );
 
@@ -421,7 +455,7 @@ export function openLevelSelectModal(hero, equipment) {
                 currentDefaultLevel = defaultLevel3;
             }
 
-            if (currentDefaultLevel > maxLevel || currentDefaultLevel <= maxAssignedLevel || currentDefaultLevel === 0) {
+            if (currentDefaultLevel > initialRecMax || currentDefaultLevel <= maxAssignedLevel || currentDefaultLevel === 0) {
                 levelInput.value = '';
                 enableSwitch.checked = false;
             } else {
@@ -430,13 +464,13 @@ export function openLevelSelectModal(hero, equipment) {
                 maxAssignedLevel = currentDefaultLevel;
             }
 
-            // If a previous step reached max level or was disabled, disable subsequent ones
+            // If a previous step reached target cap or was disabled, disable subsequent ones
             if (index > 0) {
                 const prevInput = /** @type {HTMLInputElement | null} */ (rows[index - 1]?.querySelector('.level-input'));
                 const prevValStr = prevInput?.value;
                 if (prevValStr) {
                     const prevLevel = Number(prevValStr) || 0;
-                    if (prevLevel >= maxLevel) {
+                    if (prevLevel >= initialRecMax) {
                         levelInput.value = '';
                         enableSwitch.checked = false;
                     }

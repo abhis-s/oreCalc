@@ -161,6 +161,9 @@
     align-items: center;
     gap: $spacing-sm;
     background-color: $bg-surface-tertiary;
+    color: $text-primary;
+    font-family: inherit;
+    font-size: inherit;
     padding: 6px $spacing-md;
     border-radius: $shape-corner-large;
     cursor: pointer;
@@ -190,6 +193,38 @@
     span {
         font-size: 0.9rem;
         font-weight: $font-weight-medium;
+    }
+
+    &__badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: $spacing-2xs;
+        border-radius: $shape-corner-compact;
+        background-color: color-mix(in srgb, $color-rarity-epic 15%, transparent);
+        border: 1px solid color-mix(in srgb, $color-rarity-epic 35%, transparent);
+        color: $color-rarity-epic;
+        line-height: 1;
+        flex-shrink: 0;
+
+        svg,
+        clashcalc-assets-svg,
+        orecalc-assets-svg {
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+    }
+
+    &--unreleased {
+        border-color: color-mix(in srgb, $color-rarity-epic 45%, $border-primary);
+    }
+
+    &--excluded {
+        opacity: 0.72;
+
+        .chip-icon {
+            filter: grayscale(100%);
+        }
     }
 
     &.custom-maxed-in-plan {

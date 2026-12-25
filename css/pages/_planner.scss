@@ -19,6 +19,16 @@
     box-shadow: $elevation-1;
 }
 
+#orecalc-planner-priority-list-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+
+    @media (max-width: $breakpoint-phone) {
+        padding: $spacing-lg + $spacing-xs;
+    }
+}
+
 .full-width-planner-section {
     box-shadow: $elevation-1;
     grid-column: 1 / -1;
@@ -30,7 +40,7 @@
     align-items: center;
     padding: 10px;
     position: relative;
-    min-height: 300px;
+    min-height: 480px;
 }
 
 .carousel-content {
@@ -303,6 +313,223 @@
     margin-bottom: 10px;
 }
 
+.priority-list-title {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs + $spacing-2xs;
+    margin: 0;
+}
+
+.priority-list-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+    gap: $spacing-xs + $spacing-2xs;
+    margin-bottom: $spacing-sm;
+
+    @container (max-width: #{$container-card-compact}) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.priority-summary-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: $spacing-2xs;
+    padding: $spacing-xs + $spacing-2xs $spacing-sm;
+    background-color: $bg-surface-primary;
+    border-radius: $shape-corner-small;
+    min-width: 0;
+
+    &--ores {
+        @container (max-width: #{$container-card-compact}) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    &__label {
+        font-size: $font-size-3xs;
+        font-weight: $font-weight-bold;
+        text-transform: uppercase;
+        letter-spacing: $letter-spacing-caps;
+        color: $text-muted;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    &__value {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: $spacing-2xs $spacing-xs;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-semibold;
+        color: $text-primary;
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+
+        &--accent {
+            color: $accent-primary;
+        }
+
+        &--error {
+            justify-content: flex-start;
+            color: $color-danger;
+        }
+    }
+}
+
+.priority-summary-days {
+    display: inline-flex;
+    align-items: center;
+    padding: $spacing-hairline $spacing-xs;
+    border-radius: $shape-corner-compact;
+    background-color: $bg-surface-secondary;
+    border: 1px solid $border-primary;
+    color: $text-secondary;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-semibold;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.priority-summary-ores {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-2xs $spacing-sm;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    color: $text-secondary;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+}
+
+.priority-summary-ore-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-2xs;
+    white-space: nowrap;
+
+    clashcalc-assets-image,
+    orecalc-assets-image {
+        width: $icon-size-3xs;
+        height: $icon-size-3xs;
+        display: inline-flex;
+        flex-shrink: 0;
+    }
+}
+
+.priority-list-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-2xs;
+    padding: $spacing-hairline $spacing-xs + $spacing-2xs;
+    border-radius: $shape-corner-compact;
+    font-family: inherit;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-semibold;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, transform $duration-instant $ease-smooth;
+
+    svg {
+        fill: currentColor;
+        flex-shrink: 0;
+    }
+
+    &--tip {
+        background-color: $accent-primary-soft;
+        border: 1px solid color-mix(in srgb, $accent-primary 40%, transparent);
+        color: $accent-primary;
+
+        &:hover {
+            border-color: $accent-primary;
+        }
+    }
+
+    &--error {
+        padding: $spacing-2xs $spacing-xs;
+        background-color: $color-danger-soft;
+        border: 1px solid color-mix(in srgb, $color-danger 40%, transparent);
+        color: $color-danger;
+
+        &:hover {
+            border-color: $color-danger;
+        }
+    }
+
+    &:hover {
+        transform: scale(1.02);
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+}
+
+.priority-card-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 100%;
+    box-sizing: border-box;
+    gap: $spacing-sm;
+    padding: $spacing-xl $spacing-md;
+
+    &__desc {
+        margin: 0;
+        font-size: $font-size-sm;
+        color: $text-secondary;
+        max-width: 280px;
+        line-height: 1.4;
+    }
+
+    &__meta {
+        margin: 0;
+        font-size: $font-size-xs;
+        color: $text-muted;
+    }
+}
+
+.priority-card-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-xs;
+    margin-top: $spacing-xs;
+    padding: $spacing-xs $spacing-md;
+    border-radius: $shape-corner-compact;
+    background-color: $accent-primary-soft;
+    border: 1px solid color-mix(in srgb, $accent-primary 40%, transparent);
+    color: $accent-primary;
+    font-family: inherit;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+    transition: background-color $duration-fast $ease-smooth, border-color $duration-fast $ease-smooth, transform $duration-instant $ease-smooth;
+
+    svg {
+        fill: currentColor;
+        flex-shrink: 0;
+    }
+
+    &:hover {
+        border-color: $accent-primary;
+        transform: scale(1.02);
+    }
+
+    &:active {
+        transform: scale(0.98);
+    }
+}
+
 .edit-priority-list-btn {
     align-items: center;
     background-color: $accent-primary-soft;
@@ -335,6 +562,7 @@
 }
 
 .priority-list-content {
+    container-type: inline-size;
     flex-grow: 1;
     overflow-y: auto;
     padding-right: 5px;
@@ -378,15 +606,26 @@
     background-color: $bg-surface-primary;
     border-radius: $shape-corner-small;
 
+    @container (max-width: #{$container-card-compact}) {
+        padding: $spacing-sm;
+    }
+
     .equipment-info {
         display: flex;
         align-items: center;
         gap: $spacing-md;
+        width: 100%;
+        min-width: 0;
+
+        @container (max-width: #{$container-card-compact}) {
+            gap: $spacing-sm;
+        }
 
         .equipment-image-container {
             position: relative;
             width: 40px;
             height: 40px;
+            flex-shrink: 0;
 
             .equipment-image {
                 width: 100%;
@@ -412,17 +651,98 @@
         .item-text-content {
             display: flex;
             flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            gap: $spacing-2xs;
+
+            @container (max-width: #{$container-card-compact}) {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: $spacing-2xs $spacing-xs;
+            }
         }
 
-        span {
+        .priority-item-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: $spacing-2xs $spacing-xs;
+
+            @container (max-width: #{$container-card-compact}) {
+                display: contents;
+            }
+        }
+
+        .priority-item-name {
             font-size: 0.9em;
             color: $text-primary;
+
+            @container (max-width: #{$container-card-compact}) {
+                flex: 1 0 100%;
+                order: 1;
+                min-width: 0;
+                overflow-wrap: break-word;
+            }
+        }
+
+        .priority-item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: $spacing-2xs $spacing-xs;
+
+            @container (max-width: #{$container-card-compact}) {
+                order: 3;
+                display: inline-flex;
+                flex-wrap: nowrap;
+                gap: $spacing-xs;
+                flex: 0 1 auto;
+                min-width: 0;
+                max-width: 100%;
+            }
+        }
+
+        .priority-item-levels {
+            display: inline-flex;
+            align-items: center;
+            gap: $spacing-2xs;
+            font-size: $font-size-2xs;
+            font-weight: $font-weight-semibold;
+            color: $text-secondary;
+            background-color: $bg-surface-secondary;
+            border: 1px solid $border-primary;
+            border-radius: $shape-corner-xs;
+            padding: $spacing-hairline $spacing-xs;
+            white-space: nowrap;
+
+            @container (max-width: #{$container-card-compact}) {
+                order: 2;
+            }
+
+            .priority-item-arrow {
+                fill: currentColor;
+                flex-shrink: 0;
+            }
+        }
+
+        .priority-item-bottleneck-icon {
+            width: $icon-size-2xs;
+            height: $icon-size-2xs;
+            object-fit: contain;
+            flex-shrink: 0;
         }
 
         .priority-item-date {
             font-size: 0.8em;
             color: $text-secondary;
             white-space: nowrap;
+
+            @container (max-width: #{$container-card-compact}) {
+                white-space: normal;
+                overflow-wrap: anywhere;
+                min-width: 0;
+            }
 
             &.error {
                 color: $color-danger;

@@ -14,13 +14,14 @@ import { normalizePlayerTag } from './storageKeys.js';
 /**
  * Cleans up and sorts upgrade plan steps against the equipment current level.
  * @param {Record<string, any>} equipment - Target equipment state object.
+ * @returns {boolean} True if upgradePlan was modified or removed.
  */
 function cleanupEquipmentUpgradePlan(equipment) {
-    if (!equipment?.upgradePlan) return;
+    if (!equipment?.upgradePlan) return false;
     const currentLevel = equipment.level || 1;
+    const existingEntries = Object.entries(equipment.upgradePlan);
     const remainingSteps = [];
-    for (const stepKey in equipment.upgradePlan) {
-        const step = equipment.upgradePlan[stepKey];
+    for (const [, step] of existingEntries) {
         if (step?.enabled && (step.targetLevel || step.target) > currentLevel) {
             remainingSteps.push({
                 targetLevel: Number(step.targetLevel || step.target),
@@ -31,14 +32,50 @@ function cleanupEquipmentUpgradePlan(equipment) {
     }
     if (remainingSteps.length === 0) {
         delete equipment.upgradePlan;
-    } else {
-        remainingSteps.sort((a, b) => a.targetLevel - b.targetLevel);
-        const newUpgradePlan = {};
-        remainingSteps.forEach((step, index) => {
-            newUpgradePlan[String(index + 1)] = step;
-        });
-        equipment.upgradePlan = newUpgradePlan;
+        return true;
     }
+    remainingSteps.sort((a, b) => a.targetLevel - b.targetLevel);
+    const isAlreadyNormalized = existingEntries.length === remainingSteps.length &&
+        remainingSteps.every((step, index) => {
+            const cur = equipment.upgradePlan[String(index + 1)];
+            return Boolean(
+                cur &&
+                cur.enabled === true &&
+                Number(cur.targetLevel) === step.targetLevel &&
+                (Number(cur.priorityIndex) || 0) === step.priorityIndex
+            );
+        });
+    if (isAlreadyNormalized) {
+        return false;
+    }
+    const newUpgradePlan = {};
+    remainingSteps.forEach((step, index) => {
+        newUpgradePlan[String(index + 1)] = step;
+    });
+    equipment.upgradePlan = newUpgradePlan;
+    return true;
+}
+
+/**
+ * Normalizes sparse or stale equipment upgrade plan step keys across all heroes in-place.
+ *
+ * @param {Record<string, any> | null | undefined} heroes - Heroes state slice to normalize in-place.
+ * @returns {boolean} True if any upgrade plan was normalized or removed.
+ */
+export function normalizeHeroUpgradePlans(heroes) {
+    if (!heroes || typeof heroes !== 'object') return false;
+    let modified = false;
+    for (const heroKey of Object.keys(heroes)) {
+        const eqMap = heroes[heroKey]?.equipment;
+        if (!eqMap || typeof eqMap !== 'object') continue;
+        for (const equipKey of Object.keys(eqMap)) {
+            const eqState = eqMap[equipKey];
+            if (eqState?.upgradePlan && cleanupEquipmentUpgradePlan(eqState)) {
+                modified = true;
+            }
+        }
+    }
+    return modified;
 }
 
 /**
@@ -323,6 +360,7 @@ export function normalizeHeroesState(heroes) {
     migrateHeroesToKeys(heroes);
     attachHeroStateAliases(heroes);
     enforceMaxEquipmentEnabled(heroes);
+    normalizeHeroUpgradePlans(heroes);
     return heroes;
 }
 
@@ -420,6 +458,7 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                                     }
                                     if (parsed.heroes && typeof parsed.heroes === 'object') {
                                         migrateComingSoonEquipment(parsed.heroes);
+                                        normalizeHeroUpgradePlans(parsed.heroes);
                                     }
                                     localStorage.setItem(canonicalKey, JSON.stringify(parsed));
                                 } else {
@@ -454,6 +493,9 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                                 if (migrateComingSoonEquipment(parsed.heroes)) {
                                     shouldWrite = true;
                                 }
+                                if (normalizeHeroUpgradePlans(parsed.heroes)) {
+                                    shouldWrite = true;
+                                }
                             }
                             if (shouldWrite) {
                                 localStorage.setItem(canonicalKey, JSON.stringify(parsed));
@@ -469,11 +511,13 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
         if (stateObj) {
             if (stateObj.heroes && typeof stateObj.heroes === 'object') {
                 migrateComingSoonEquipment(stateObj.heroes);
+                normalizeHeroUpgradePlans(stateObj.heroes);
             }
             if (stateObj.allPlayersData && typeof stateObj.allPlayersData === 'object') {
                 for (const t in stateObj.allPlayersData) {
                     if (stateObj.allPlayersData[t]?.heroes) {
                         migrateComingSoonEquipment(stateObj.allPlayersData[t].heroes);
+                        normalizeHeroUpgradePlans(stateObj.allPlayersData[t].heroes);
                     }
                 }
             }

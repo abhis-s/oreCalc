@@ -1,15 +1,14 @@
-import { getEquipmentMaxLevel, usesStarryOre } from '../../data/equipmentCommonData.js';
+import { usesStarryOre } from '../../data/equipmentCommonData.js';
 import { translate } from '../../i18n/translator.js';
 
-import { selectIsEquipmentMaxed } from '../../core/selectors.js';
 import { state } from '../../core/state.js';
-import { getActiveCustomComingSoon, isOfficialComingSoonDefined } from '../../domain/equipment/comingSoonEquipmentDomain.js';
+import { resolvePriorityListEquipmentStatus } from '../../domain/planner/stepRecommendationDomain.js';
 
 import { hideCardHelpPopover, isCardHelpPopoverPinned, showCardHelpPopover } from '../../utils/cardHelpPopover.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
 import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
-import { toCamelCase } from '../../utils/stringUtils.js';
+import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
 import {
@@ -106,6 +105,72 @@ function attachPriorityOresPopover(oresEl, item, startLevel, heroName, equipName
 }
 
 /**
+ * Renders the empty state card inside the priority list modal editor based on equipment status.
+ * @param {HTMLElement} editor
+ * @param {ReturnType<typeof resolvePriorityListEquipmentStatus>} eqStatus
+ */
+function renderPriorityModalEmptyState(editor, eqStatus) {
+    const actionBtnHtml = eqStatus.canAddCustomComingSoon ? `
+        <div class="empty-state-actions">
+            <button type="button" id="priority-modal-add-coming-soon-btn" class="animated-btn btn-accent btn--sm">
+                <span class="animated-btn-icon-wrapper">
+                    <clashcalc-assets-svg name="plus"></clashcalc-assets-svg>
+                </span>
+                <span class="animated-btn-text" data-i18n="views.equipment.addComingSoonTitle">${escapeHTML(translate('views.equipment.addComingSoonTitle'))}</span>
+            </button>
+        </div>
+    ` : '';
+
+    if (eqStatus.status === 'trueMaxed') {
+        editor.innerHTML = `
+            <div class="maxed-empty-state planner-maxed-empty-state">
+                <clashcalc-assets-svg name="trophy" class="empty-state-icon" height="40" width="40"></clashcalc-assets-svg>
+                <h4 class="empty-state-title" data-i18n="views.equipment.emptyState.maxedTitle">${escapeHTML(translate('views.equipment.emptyState.maxedTitle'))}</h4>
+                <p class="empty-state-desc" data-i18n="views.planner.priorityModalMaxedDesc">${escapeHTML(translate('views.planner.priorityModalMaxedDesc'))}</p>
+                ${actionBtnHtml}
+            </div>
+        `;
+        return;
+    }
+
+    if (eqStatus.status === 'releasedMaxedUnreleasedAvailable') {
+        editor.innerHTML = `
+            <div class="maxed-empty-state planner-maxed-empty-state">
+                <clashcalc-assets-svg name="trophy" class="empty-state-icon" height="40" width="40"></clashcalc-assets-svg>
+                <h4 class="empty-state-title" data-i18n="views.planner.releasedMaxedTitle">${escapeHTML(translate('views.planner.releasedMaxedTitle'))}</h4>
+                <p class="empty-state-desc" data-i18n="views.planner.priorityModalUnreleasedDesc">${escapeHTML(translate('views.planner.priorityModalUnreleasedDesc'))}</p>
+                ${actionBtnHtml}
+            </div>
+        `;
+        return;
+    }
+
+    if (eqStatus.status === 'customMaxReached') {
+        editor.innerHTML = `
+            <div class="maxed-empty-state planner-maxed-empty-state">
+                <clashcalc-assets-svg name="sliders" class="empty-state-icon empty-state-icon--accent" height="40" width="40"></clashcalc-assets-svg>
+                <h4 class="empty-state-title" data-i18n="views.planner.customMaxReachedTitle">${escapeHTML(translate('views.planner.customMaxReachedTitle'))}</h4>
+                <p class="empty-state-desc" data-i18n="views.planner.priorityModalCustomMaxDesc">${escapeHTML(translate('views.planner.priorityModalCustomMaxDesc'))}</p>
+            </div>
+        `;
+        return;
+    }
+
+    if (eqStatus.status === 'trackedMaxedWithExcluded') {
+        editor.innerHTML = `
+            <div class="maxed-empty-state planner-maxed-empty-state">
+                <clashcalc-assets-svg name="check-circle-filled" class="empty-state-icon empty-state-icon--accent" height="40" width="40"></clashcalc-assets-svg>
+                <h4 class="empty-state-title" data-i18n="views.planner.trackedMaxedTitle">${escapeHTML(translate('views.planner.trackedMaxedTitle'))}</h4>
+                <p class="empty-state-desc" data-i18n="views.planner.priorityModalTrackedMaxedDesc">${escapeHTML(translate('views.planner.priorityModalTrackedMaxedDesc'))}</p>
+            </div>
+        `;
+        return;
+    }
+
+    editor.innerHTML = `<p class="placeholder-text" data-i18n="views.planner.priorityPlaceholder">${escapeHTML(translate('views.planner.priorityPlaceholder'))}</p>`;
+}
+
+/**
  * Renders draggable priority cards into the editor container.
  * @param {Array<any>} [globalPriorityList]
  * @param {Array<any>|null} [suggestions]
@@ -151,38 +216,16 @@ export function renderDraggableList(globalPriorityList, suggestions) {
         infoButton.hidden = globalPriorityList.length !== 0;
     }
 
+    const eqStatus = resolvePriorityListEquipmentStatus(state.heroes, state.planner);
+    const chipContainer = /** @type {HTMLElement|null} */ (document.querySelector('.equipment-chip-container'));
+    const gridContainer = chipContainer?.querySelector('.hero-equipment-grid');
+    const hasGridChips = gridContainer ? gridContainer.children.length > 0 : eqStatus.totalPlannableCount > 0;
+    if (chipContainer) {
+        chipContainer.hidden = !hasGridChips;
+    }
+
     if (globalPriorityList.length === 0) {
-        const chipContainer = /** @type {HTMLElement|null} */ (document.querySelector('.equipment-chip-container'));
-        const activeSoon = getActiveCustomComingSoon(state.heroes);
-        const hasUnmaxedComingSoon = Boolean(activeSoon && (activeSoon.item.level || 1) < getEquipmentMaxLevel(activeSoon.item.type));
-
-        if (selectIsEquipmentMaxed(state) && !hasUnmaxedComingSoon) {
-            if (chipContainer) chipContainer.hidden = true;
-            const canAddComingSoon = !isOfficialComingSoonDefined() && !activeSoon;
-            const actionBtnHtml = canAddComingSoon ? `
-                <div class="empty-state-actions">
-                    <button type="button" id="priority-modal-add-coming-soon-btn" class="animated-btn btn-accent btn--sm">
-                        <span class="animated-btn-icon-wrapper">
-                            <clashcalc-assets-svg name="plus"></clashcalc-assets-svg>
-                        </span>
-                        <span class="animated-btn-text" data-i18n="views.equipment.addComingSoonTitle">${translate('views.equipment.addComingSoonTitle')}</span>
-                    </button>
-                </div>
-            ` : '';
-            editor.innerHTML = `
-                <div class="maxed-empty-state planner-maxed-empty-state">
-                    <clashcalc-assets-svg name="trophy" class="empty-state-icon" height="40" width="40"></clashcalc-assets-svg>
-                    <h4 class="empty-state-title" data-i18n="views.equipment.emptyState.maxedTitle">${translate('views.equipment.emptyState.maxedTitle')}</h4>
-                    <p class="empty-state-desc" data-i18n="views.planner.priorityModalMaxedDesc">${translate('views.planner.priorityModalMaxedDesc')}</p>
-                    ${actionBtnHtml}
-                </div>
-            `;
-            renderSuggestionsAndErrors([], []);
-            return;
-        }
-
-        if (chipContainer) chipContainer.hidden = false;
-        editor.innerHTML = `<p class="placeholder-text" data-i18n="views.planner.priorityPlaceholder">${translate('views.planner.priorityPlaceholder')}</p>`;
+        renderPriorityModalEmptyState(editor, eqStatus);
         renderSuggestionsAndErrors([], []);
         return;
     }
@@ -199,15 +242,16 @@ export function renderDraggableList(globalPriorityList, suggestions) {
     globalPriorityList.forEach((item, index) => {
         const heroName = item.heroName;
         const equipName = item.name;
+        const levelTrackingKey = `${heroName}|${item.key || equipName}`;
 
         let startLevel;
         if (equipmentsWithErrors.has(equipName)) {
             startLevel = 'XX';
-        } else if (!effectiveLevels[equipName]) {
+        } else if (!effectiveLevels[levelTrackingKey]) {
             const heroEq = state.heroes[heroName]?.equipment;
             startLevel = (heroEq?.[item.key] || heroEq?.[equipName])?.level || 1;
         } else {
-            startLevel = effectiveLevels[equipName];
+            startLevel = effectiveLevels[levelTrackingKey];
         }
 
         let completionDateText;
@@ -247,7 +291,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
 
         listItem.dataset.heroKey = toCamelCase(heroName);
         listItem.dataset.heroName = heroName;
-        listItem.dataset.equipKey = toCamelCase(equipName);
+        listItem.dataset.equipKey = item.key || toCamelCase(equipName);
         listItem.dataset.equipName = equipName;
         listItem.dataset.step = item.step;
         listItem.dataset.startLevel = String(startLevel);
@@ -281,7 +325,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
                 <span class="item-name">${translate('views.planner.stepLevelRange', { n: item.step, x: startLevel, y: item.targetLevel })}</span>
                 <div class="priority-item-date">${completionDateText}</div>
             </div>
-            <button class="delete-item-btn">${getSVG('close', '', 24, 24, 'currentColor')}</button>
+            <button type="button" class="delete-item-btn" aria-label="${escapeHTML(translate('actions.delete'))}">${getSVG('close', '', 24, 24, 'currentColor')}</button>
         `;
 
         if (oresEl) {
@@ -311,7 +355,7 @@ export function renderDraggableList(globalPriorityList, suggestions) {
             updateCalculatedValue(starryEl, ores.starry || 0);
         }
 
-        effectiveLevels[equipName] = item.targetLevel;
+        effectiveLevels[levelTrackingKey] = item.targetLevel;
     });
 
     renderSuggestionsAndErrors(globalPriorityList, suggestions);
@@ -341,15 +385,16 @@ export function updateDraggableListValues() {
 
         const heroName = item.heroName;
         const equipName = item.name;
+        const levelTrackingKey = `${heroName}|${item.key || equipName}`;
 
         let startLevel;
         if (equipmentsWithErrors.has(equipName)) {
             startLevel = 'XX';
-        } else if (!effectiveLevels[equipName]) {
+        } else if (!effectiveLevels[levelTrackingKey]) {
             const heroEq = state.heroes[heroName]?.equipment;
             startLevel = (heroEq?.[item.key] || heroEq?.[equipName])?.level || 1;
         } else {
-            startLevel = effectiveLevels[equipName];
+            startLevel = effectiveLevels[levelTrackingKey];
         }
 
         let completionDateText;
@@ -388,7 +433,7 @@ export function updateDraggableListValues() {
             updateCalculatedValue(starryEl, item.oresPreCompletion.starry || 0);
         }
 
-        effectiveLevels[equipName] = item.targetLevel;
+        effectiveLevels[levelTrackingKey] = item.targetLevel;
     });
 
     renderSuggestionsAndErrors(globalPriorityList, suggestions);

@@ -13,7 +13,6 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
 import {
-    renderDraggableList,
     renderPriorityEditor
 } from './priorityListModalDisplay.js';
 import {
@@ -31,6 +30,7 @@ import { openLevelSelectModal } from './levelSelectModal.js';
 import { openAddComingSoonModal } from '../equipment/addComingSoonModal.js';
 import { initializeHeroCards } from '../equipment/heroCard.js';
 import { showConfirm } from '../../ui/noticeModal.js';
+import { cleanupUpgradePlan, reindexGlobalPriority } from '../../utils/plannerUtils.js';
 import { initPriorityDragAndDrop } from './priorityListDragDropController.js';
 
 const boundPriorityModals = new WeakSet();
@@ -39,35 +39,24 @@ let hasAttachedPriorityUpdatedListener = false;
 /**
  * Handles deleting a specific upgrade step from the priority queue.
  * @param {string} heroName
+ * @param {string} equipKey
  * @param {string} equipName
  * @param {number|string} stepNum
  */
-function deletePriorityStep(heroName, equipName, stepNum) {
+function deletePriorityStep(heroName, equipKey, equipName, stepNum) {
     handleStateUpdate(() => {
         const heroEq = state.heroes[heroName]?.equipment;
-        const equipmentInState = heroEq?.[equipName] || (equipName === 'Coming Soon' ? heroEq?.[COMING_SOON_KEY] : null);
+        const equipmentInState = heroEq?.[equipKey]
+            || heroEq?.[equipName]
+            || (equipName === 'Coming Soon' ? heroEq?.[COMING_SOON_KEY] : null);
         if (!equipmentInState || !equipmentInState.upgradePlan) return;
 
-        const deletedPriorityIndex = equipmentInState.upgradePlan[stepNum]?.priorityIndex;
         delete equipmentInState.upgradePlan[stepNum];
-
-        if (deletedPriorityIndex !== undefined) {
-            for (const h in state.heroes) {
-                const hero = state.heroes[h];
-                for (const eq in hero.equipment) {
-                    const eqObj = hero.equipment[eq];
-                    for (const step in eqObj.upgradePlan) {
-                        const plan = eqObj.upgradePlan[step];
-                        if (plan.priorityIndex > deletedPriorityIndex) {
-                            plan.priorityIndex -= 1;
-                        }
-                    }
-                }
-            }
-        }
+        cleanupUpgradePlan(equipmentInState);
+        reindexGlobalPriority();
     });
 
-    renderPriorityEditor();
+    setPreviousValidPriorityOrder(null);
     document.dispatchEvent(new CustomEvent('priorityListUpdated'));
 }
 
@@ -78,7 +67,11 @@ export function initializePriorityListModal() {
     if (!hasAttachedPriorityUpdatedListener && typeof document !== 'undefined') {
         hasAttachedPriorityUpdatedListener = true;
         document.addEventListener('priorityListUpdated', () => {
-            renderDraggableList();
+            if (window.__IS_REORDERING__) return;
+            const modal = /** @type {HTMLDialogElement | null} */ (document.getElementById('priority-list-modal'));
+            if (modal && (modal.classList.contains('show') || modal.open)) {
+                renderPriorityEditor();
+            }
         });
     }
 
@@ -145,10 +138,11 @@ export function initializePriorityListModal() {
                 for (const heroKey in state.heroes) {
                     const hero = state.heroes[heroKey];
                     for (const equipName in hero.equipment) {
-                        hero.equipment[equipName].upgradePlan = {};
+                        delete hero.equipment[equipName].upgradePlan;
                     }
                 }
             });
+            setPreviousValidPriorityOrder(null);
             renderPriorityEditor();
             document.dispatchEvent(new CustomEvent('priorityListUpdated'));
         });
@@ -196,7 +190,7 @@ export function initializePriorityListModal() {
                     const equipName = /** @type {HTMLElement} */ (item).dataset.equipName;
                     const step = /** @type {HTMLElement} */ (item).dataset.step;
                     if (heroName && (equipKey || equipName) && step) {
-                        deletePriorityStep(heroName, equipKey || equipName, step);
+                        deletePriorityStep(heroName, equipKey || equipName, equipName || equipKey, step);
                     }
                 }
                 return;
@@ -251,7 +245,7 @@ export function initializePriorityListModal() {
                     });
                     setPreviousValidPriorityOrder(null);
                 }
-                renderDraggableList();
+                renderPriorityEditor();
                 document.dispatchEvent(new CustomEvent('priorityListUpdated'));
                 return;
             }
@@ -287,7 +281,7 @@ export function initializePriorityListModal() {
             if (e.key === 'Enter' || e.key === ' ') {
                 const target = /** @type {HTMLElement | null} */ (e.target);
                 const chip = target?.closest('.equipment-chip, .hero-equipment-chip');
-                if (chip && modalBody.contains(chip)) {
+                if (chip && chip.tagName !== 'BUTTON' && modalBody.contains(chip)) {
                     e.preventDefault();
                     handleChipSelect(/** @type {HTMLElement} */ (chip));
                 }

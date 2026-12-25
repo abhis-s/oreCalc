@@ -6,7 +6,7 @@ import { autoPlaceIncomeChipsForRange } from '../../utils/autoPlaceChips.js';
 import { getMaxDate, getMinDate } from '../../utils/dateUtils.js';
 import { logger } from '../../utils/logger.js';
 import { calculateCompletionDates } from '../../utils/predictionCalculator.js';
-import { migrateComingSoonEquipment } from '../../core/stateCleanup.js';
+import { migrateComingSoonEquipment, normalizeHeroUpgradePlans } from '../../core/stateCleanup.js';
 import { findHeroEquipment, resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 
 /**
@@ -29,19 +29,29 @@ let cachedPriorityList = null;
 let cachedSuggestions = null;
 let cachedTimestamp = null;
 let cachedIsHydrated = null;
+let cachedLang = null;
+let cachedHeroesRef = null;
 
 /**
  * Returns the aggregated global priority list along with optimization suggestions.
- * Result is memoized using state timestamp and calendar hydration caching.
+ * Result is memoized using state timestamp, language, heroes reference, and calendar hydration caching.
  * @returns {{ globalPriorityList: Array<any>, suggestions: Array<any>|null }}
  */
 export function getGlobalPriorityList() {
     if (state.heroes && typeof state.heroes === 'object') {
         migrateComingSoonEquipment(state.heroes);
+        normalizeHeroUpgradePlans(state.heroes);
     }
 
     const isHydrated = state.planner?.calendar?.isHydrated === true;
-    if (cachedPriorityList && cachedTimestamp === state.timestamp && cachedIsHydrated === isHydrated) {
+    const currentLang = state.uiSettings?.language || 'en';
+    if (
+        cachedPriorityList &&
+        cachedTimestamp === state.timestamp &&
+        cachedIsHydrated === isHydrated &&
+        cachedLang === currentLang &&
+        cachedHeroesRef === state.heroes
+    ) {
         return { globalPriorityList: cachedPriorityList, suggestions: cachedSuggestions };
     }
 
@@ -106,6 +116,8 @@ export function getGlobalPriorityList() {
     cachedSuggestions = suggestions;
     cachedTimestamp = state.timestamp;
     cachedIsHydrated = isHydrated;
+    cachedLang = currentLang;
+    cachedHeroesRef = state.heroes;
 
     return { globalPriorityList, suggestions };
 }
@@ -116,7 +128,7 @@ export function getGlobalPriorityList() {
  * @returns {{ hasError: boolean, errorItems: Set<string> }}
  */
 export function getStepOrderErrors(globalPriorityList) {
-    const equipmentGroups = Object.groupBy(globalPriorityList, item => item.name);
+    const equipmentGroups = Object.groupBy(globalPriorityList, item => `${item.heroName}|${item.name}`);
 
     let hasError = false;
     const errorItems = new Set();

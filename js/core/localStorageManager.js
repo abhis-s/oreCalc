@@ -1,5 +1,5 @@
 import { getDefaultPlayerState as initializeDefaultPlayerState, state } from './state.js';
-import { cleanupOrphanedPlayerPartitions, enforceMaxEquipmentEnabled, migrateHeroesToKeys } from './stateCleanup.js';
+import { cleanupOrphanedPlayerPartitions, enforceMaxEquipmentEnabled, migrateHeroesToKeys, normalizeHeroUpgradePlans } from './stateCleanup.js';
 import { extractDeviceLocalUiSettings, stripDeviceLocalUiSettings } from './stateSliceSync.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import { getRunningAppVersion, stripVersionBuildMetadata } from '../utils/versionUtils.js';
@@ -401,6 +401,7 @@ export function loadState() {
                 }
                 if (playerObj.heroes) {
                     enforceMaxEquipmentEnabled(playerObj.heroes);
+                    normalizeHeroUpgradePlans(playerObj.heroes);
                 }
                 if (playerObj.planner?.calendar?.dates) {
                     playerObj.planner.calendar.dates = stripAutoPlacedCalendarChips(playerObj.planner.calendar.dates);

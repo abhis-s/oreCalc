@@ -150,8 +150,15 @@
     .empty-state-icon {
         width: $icon-size-3xl;
         height: $icon-size-3xl;
+        color: $color-gold-glow;
         fill: $color-gold-glow;
         filter: $filter-glow-gold-sm;
+
+        &--accent {
+            color: $accent-primary;
+            fill: $accent-primary;
+            filter: drop-shadow(0 0 6px $accent-primary-soft);
+        }
     }
 
     .empty-state-title {

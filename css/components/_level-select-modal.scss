@@ -17,15 +17,53 @@
     }
 
     .modal-body {
-        p {
+        .level-select-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: $spacing-xs;
+            margin-bottom: $spacing-xs;
+
+            p {
+                margin: 0;
+            }
+        }
+
+        .level-select-current {
             font-size: 0.9rem;
             color: $text-secondary;
-            margin-bottom: $spacing-lg;
             text-align: center;
 
             #current-equipment-level {
                 font-weight: $font-weight-semibold;
                 color: $text-primary;
+            }
+        }
+
+        .level-select-release-note {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: $spacing-xs;
+            width: fit-content;
+            max-width: 100%;
+            padding: $spacing-2xs $spacing-sm;
+            border-radius: $shape-corner-compact;
+            background-color: color-mix(in srgb, $color-rarity-epic 15%, transparent);
+            border: 1px solid color-mix(in srgb, $color-rarity-epic 35%, transparent);
+            color: $color-rarity-epic;
+            text-shadow: 0 0 8px color-mix(in srgb, $color-rarity-epic 40%, transparent);
+            font-size: $font-size-2xs;
+            font-weight: $font-weight-medium;
+            line-height: 1.2;
+
+            &[hidden] {
+                display: none !important;
+            }
+
+            .release-note-icon {
+                flex-shrink: 0;
+                fill: currentColor;
             }
         }
 
@@ -120,8 +158,8 @@
         }
 
         .modal-body {
-            p {
-                margin-bottom: $spacing-md;
+            .level-select-meta {
+                margin-bottom: 0;
             }
 
             #level-select-table {

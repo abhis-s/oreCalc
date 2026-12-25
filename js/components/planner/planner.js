@@ -196,8 +196,8 @@ function syncPriorityListHeight() {
             // Write Phase: Reset for mobile/stacked layout
             priorityCard.style.removeProperty('height');
             priorityCard.style.removeProperty('max-height');
-            priorityContent.style.setProperty('height', '300px', 'important');
-            priorityContent.style.setProperty('max-height', '300px', 'important');
+            priorityContent.style.setProperty('height', '400px', 'important');
+            priorityContent.style.setProperty('max-height', '400px', 'important');
         }
     });
 }

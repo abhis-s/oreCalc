@@ -1,7 +1,210 @@
 /**
- * Step Recommendation & Priority Index Calculation Engine.
+ * Step Recommendation, Equipment Status & Priority Index Calculation Engine.
  * Tier 2: Pure Domain Math (0 DOM references, 0 state mutations).
  */
+
+import { isComingSoonEquipment } from '../../core/constants.js';
+import { getEquipmentMaxLevel } from '../../data/equipmentCommonData.js';
+import { heroData } from '../../data/heroData.js';
+import {
+    canAddComingSoonEquipment,
+    getHeroEquipmentList,
+    hasAnyCustomComingSoonEquipment
+} from '../equipment/comingSoonEquipmentDomain.js';
+import { areAllReleasedEquipmentMaxed } from '../equipment/equipmentProgressDomain.js';
+import { isTrackedEquipmentMaxed } from '../equipment/storageGoalDomain.js';
+
+/**
+ * Resolves and clamps the custom max level for a rarity to [1, trueMaxLevel].
+ *
+ * @param {string | null | undefined} rarity - Equipment rarity ('common', 'epic', or 'legendary').
+ * @param {import('../../core/types.js').PlannerState | Record<string, any> | null | undefined} [plannerState=null] - Planner state.
+ * @returns {number} Clamped custom max level (defaults to true max level).
+ */
+export function resolveCustomMaxLevel(rarity, plannerState = null) {
+    const trueMax = getEquipmentMaxLevel(rarity || 'common');
+    const normalizedRarity = (rarity || 'common').toLowerCase();
+    const rawCustom = plannerState?.customMaxLevel?.[normalizedRarity] ?? plannerState?.customMaxLevel?.[rarity || ''];
+    const parsed = Number(rawCustom);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+        return trueMax;
+    }
+    return Math.min(trueMax, Math.floor(parsed));
+}
+
+/**
+ * Evaluates tracked and released maxed flags against an arbitrary hero registry (used when testing custom registries).
+ *
+ * @param {Record<string, any> | null | undefined} heroesState
+ * @param {import('../../core/types.js').PlannerState | Record<string, any> | null | undefined} plannerState
+ * @param {Record<string, any>} heroRegistry
+ * @returns {{ isTrackedMaxed: boolean, allReleasedTrueMaxed: boolean }}
+ */
+function evaluateRegistryMaxFlags(heroesState, plannerState, heroRegistry) {
+    if (!heroesState || typeof heroesState !== 'object') {
+        return { isTrackedMaxed: false, allReleasedTrueMaxed: false };
+    }
+    const registryList = Object.values(heroRegistry || {});
+    let releasedCount = 0;
+    let releasedMaxedCount = 0;
+
+    for (const heroKey in heroRegistry) {
+        const heroDef = heroRegistry[heroKey];
+        const heroState = heroesState[heroDef.name] || heroesState[heroKey];
+        const eqMap = heroState?.equipment;
+        for (const equip of heroDef.equipment || []) {
+            if (equip.isUnreleased) continue;
+            releasedCount++;
+            const equipState = eqMap?.[equip.key] || eqMap?.[equip.name];
+            const currentLevel = Number(equipState?.level) || 1;
+            if (currentLevel >= getEquipmentMaxLevel(equip.type)) {
+                releasedMaxedCount++;
+            }
+        }
+    }
+
+    let checkedCount = 0;
+    let levelsRemaining = 0;
+    for (const heroName in heroesState) {
+        const hero = heroesState[heroName];
+        if (!hero || hero.enabled === false) continue;
+        const heroObj = registryList.find(h => h.name === heroName || h.key === heroName);
+        if (!heroObj?.equipment) continue;
+        for (const equipName in hero.equipment) {
+            const equip = hero.equipment[equipName];
+            if (!equip) continue;
+            const eqObj = heroObj.equipment.find(e => e.name === equipName || e.key === equipName);
+            if (!eqObj) continue;
+            const maxLevel = resolveCustomMaxLevel(eqObj.type, plannerState);
+            const currentLevel = equip.level || 1;
+            const isAtTrueMax = currentLevel >= getEquipmentMaxLevel(eqObj.type);
+            if (equip.checked === false && !isAtTrueMax) continue;
+            checkedCount++;
+            if (currentLevel < maxLevel) {
+                levelsRemaining += (maxLevel - currentLevel);
+            }
+        }
+    }
+
+    return {
+        isTrackedMaxed: checkedCount > 0 && levelsRemaining === 0,
+        allReleasedTrueMaxed: releasedCount > 0 && releasedMaxedCount === releasedCount
+    };
+}
+
+/**
+ * Classifies overall equipment progression for the Priority List Card & Modal,
+ * cleanly separating true max, unreleased/custom planning, custom max caps, and excluded items.
+ *
+ * @param {Record<string, any> | null | undefined} heroesState - Heroes state map.
+ * @param {import('../../core/types.js').PlannerState | Record<string, any> | null | undefined} [plannerState=null] - Planner state.
+ * @param {Record<string, any>} [heroRegistry=heroData] - Hero definition registry.
+ * @returns {{
+ *   status: 'trueMaxed' | 'releasedMaxedUnreleasedAvailable' | 'customMaxReached' | 'trackedMaxedWithExcluded' | 'unmaxed',
+ *   isTrackedMaxed: boolean,
+ *   allReleasedTrueMaxed: boolean,
+ *   totalPlannableCount: number,
+ *   plannableReleasedCount: number,
+ *   plannableUnreleasedCount: number,
+ *   plannableCustomSoonCount: number,
+ *   customMaxReachedCount: number,
+ *   excludedUnmaxedCount: number,
+ *   remainingTrackedUpgradesCount: number,
+ *   canAddCustomComingSoon: boolean
+ * }} Resolved priority list equipment status summary.
+ */
+export function resolvePriorityListEquipmentStatus(heroesState, plannerState = null, heroRegistry = heroData) {
+    const isDefaultRegistry = heroRegistry === heroData;
+    const { isTrackedMaxed, allReleasedTrueMaxed } = isDefaultRegistry
+        ? {
+            isTrackedMaxed: isTrackedEquipmentMaxed(heroesState, plannerState),
+            allReleasedTrueMaxed: areAllReleasedEquipmentMaxed(heroesState)
+        }
+        : evaluateRegistryMaxFlags(heroesState, plannerState, heroRegistry);
+
+    let plannableReleasedCount = 0;
+    let plannableUnreleasedCount = 0;
+    let plannableCustomSoonCount = 0;
+    let customMaxReachedCount = 0;
+    let excludedUnmaxedCount = 0;
+    let remainingTrackedUpgradesCount = 0;
+
+    for (const heroKey in heroRegistry) {
+        const hero = heroRegistry[heroKey];
+        if (!hero) continue;
+        const heroState = heroesState?.[heroKey] || heroesState?.[hero.name];
+        const isHeroEnabled = heroState?.enabled !== false;
+        const equipmentList = getHeroEquipmentList(hero, heroState);
+
+        for (const equip of equipmentList) {
+            const equipState = heroState?.equipment?.[equip.key] || heroState?.equipment?.[equip.name];
+            const currentLevel = Number(equipState?.level) || 1;
+            const trueMax = getEquipmentMaxLevel(equip.type);
+            const customMax = resolveCustomMaxLevel(equip.type, plannerState);
+            const isAtTrueMax = currentLevel >= trueMax;
+            const isChecked = isAtTrueMax ? true : (equipState?.checked !== false);
+
+            if (currentLevel < trueMax) {
+                if (equip.isCustom) {
+                    plannableCustomSoonCount++;
+                } else if (equip.isUnreleased) {
+                    plannableUnreleasedCount++;
+                } else {
+                    plannableReleasedCount++;
+                    if (!isHeroEnabled || !isChecked) {
+                        excludedUnmaxedCount++;
+                    }
+                }
+            }
+
+            if (!equip.isCustom && isHeroEnabled && isChecked) {
+                if (currentLevel < customMax) {
+                    remainingTrackedUpgradesCount++;
+                } else if (currentLevel < trueMax) {
+                    customMaxReachedCount++;
+                }
+            }
+        }
+    }
+
+    const totalPlannableCount = plannableReleasedCount + plannableUnreleasedCount + plannableCustomSoonCount;
+    const hasOfficialComingSoon = Object.values(heroRegistry || {}).some(h =>
+        h.equipment?.some(e => isComingSoonEquipment(e.key || e.name))
+    );
+    const canAddCustomComingSoon = isDefaultRegistry
+        ? canAddComingSoonEquipment(heroesState)
+        : (!hasOfficialComingSoon && Boolean(heroesState && typeof heroesState === 'object') && !hasAnyCustomComingSoonEquipment(heroesState));
+
+    /** @type {'trueMaxed' | 'releasedMaxedUnreleasedAvailable' | 'customMaxReached' | 'trackedMaxedWithExcluded' | 'unmaxed'} */
+    let status;
+    if (totalPlannableCount === 0) {
+        status = 'trueMaxed';
+    } else if (!isTrackedMaxed) {
+        status = 'unmaxed';
+    } else if (allReleasedTrueMaxed) {
+        status = (plannableUnreleasedCount > 0 || plannableCustomSoonCount > 0)
+            ? 'releasedMaxedUnreleasedAvailable'
+            : 'trueMaxed';
+    } else if (customMaxReachedCount > 0) {
+        status = 'customMaxReached';
+    } else {
+        status = 'trackedMaxedWithExcluded';
+    }
+
+    return {
+        status,
+        isTrackedMaxed,
+        allReleasedTrueMaxed,
+        totalPlannableCount,
+        plannableReleasedCount,
+        plannableUnreleasedCount,
+        plannableCustomSoonCount,
+        customMaxReachedCount,
+        excludedUnmaxedCount,
+        remainingTrackedUpgradesCount,
+        canAddCustomComingSoon
+    };
+}
 
 /**
  * Calculates candidate recommended level milestones for a given step based on lower bound and rarity.
@@ -9,18 +212,21 @@
  * @param {number} stepIndex - 1-based step index (1, 2, or 3).
  * @param {number} lowerBound - Strict minimum level the step must exceed.
  * @param {number} currentLevel - The hero equipment's base level in state.
- * @param {number} maxLevel - Maximum equipment level (18 for common, 27 for epic, 33 for legendary).
+ * @param {number} maxLevel - Maximum equipment level (18 for common, 27 for epic, 33 for legendary, or custom max).
  * @param {string} [type='common'] - Equipment rarity type ('common', 'epic', or 'legendary').
  * @returns {number} The recommended level, or 0 if options are exhausted.
  */
 export function calculateStepRecommendation(stepIndex, lowerBound, currentLevel, maxLevel, type = 'common') {
-    if (lowerBound >= maxLevel) {
+    if (lowerBound >= maxLevel || maxLevel < 1) {
         return 0;
     }
 
     const milestones = [];
     for (let lvl = 9; lvl <= maxLevel; lvl += 3) {
         milestones.push(lvl);
+    }
+    if (!milestones.includes(maxLevel)) {
+        milestones.push(maxLevel);
     }
     const available = milestones.filter(m => m > lowerBound);
 
@@ -46,7 +252,7 @@ export function calculateStepRecommendation(stepIndex, lowerBound, currentLevel,
  * @param {number} currentLevel - Current equipment level.
  * @param {number} minLevel - Minimum allowed upgrade level.
  * @param {number} maxLevel - Maximum equipment level.
- * @param {string} type - Equipment rarity type ('common' or 'epic').
+ * @param {string} type - Equipment rarity type ('common', 'epic', or 'legendary').
  * @returns {{ defaultLevel1: number, defaultLevel2: number, defaultLevel3: number }} Initial milestone levels.
  */
 export function getDefaultLevels(currentLevel, minLevel, maxLevel, type) {
@@ -68,10 +274,12 @@ export function getDefaultLevels(currentLevel, minLevel, maxLevel, type) {
  * @param {number} prevVal - Value of the preceding step (or 0 if none/invalid).
  * @param {number} currentLevel - Current equipment level.
  * @param {number} maxLevel - Maximum equipment level.
+ * @param {number} [customMaxLevel=maxLevel] - Optional custom max level cap.
  * @returns {{ minVal: number, maxVal: number, isPrecedingMaxed: boolean }} Calculated bounds.
  */
-export function calculateStepBounds(stepIndex, prevVal, currentLevel, maxLevel) {
-    const defaultMinLevel = Math.max(9, currentLevel + 1);
+export function calculateStepBounds(stepIndex, prevVal, currentLevel, maxLevel, customMaxLevel = maxLevel) {
+    const targetCap = currentLevel < customMaxLevel ? Math.min(maxLevel, customMaxLevel) : maxLevel;
+    const defaultMinLevel = targetCap < 9 ? (currentLevel + 1) : Math.max(9, currentLevel + 1);
     let minVal = defaultMinLevel;
     let isPrecedingMaxed = false;
 
