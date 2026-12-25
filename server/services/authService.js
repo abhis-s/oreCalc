@@ -234,13 +234,14 @@ async function verifyPasskeyRegister(response, expectedChallenge, reqOrOrigin = 
 }
 
 /**
- * Generates WebAuthn authentication options for passkey sign-in.
+ * Generates WebAuthn authentication options for passkey assertions.
  *
- * @param {Array<any>} [allowedPasskeys] - Allowed credentials for user.
- * @param {import('express').Request|string|null} [reqOrOrigin] - Optional request context for dynamic RP resolution.
+ * @param {Array<any>|null} [allowedPasskeys=null] - Allowed credentials for user.
+ * @param {import('express').Request|string|null} [reqOrOrigin=null] - Optional request context for dynamic RP resolution.
+ * @param {'required'|'preferred'|'discouraged'} [userVerification='preferred'] - Authenticator user verification policy.
  * @returns {Promise<any>} Authentication options.
  */
-async function generatePasskeyLoginOptions(allowedPasskeys = null, reqOrOrigin = null) {
+async function generatePasskeyAssertionOptions(allowedPasskeys = null, reqOrOrigin = null, userVerification = 'preferred') {
     const { rpID } = getWebAuthnConfig(reqOrOrigin);
     const allowCredentials = allowedPasskeys && Array.isArray(allowedPasskeys)
         ? allowedPasskeys.map(pk => ({
@@ -252,8 +253,33 @@ async function generatePasskeyLoginOptions(allowedPasskeys = null, reqOrOrigin =
     return generateAuthenticationOptions({
         rpID,
         allowCredentials,
-        userVerification: 'preferred'
+        userVerification
     });
+}
+
+/**
+ * Generates WebAuthn authentication options for passkey sign-in.
+ *
+ * @param {Array<any>} [allowedPasskeys] - Allowed credentials for user.
+ * @param {import('express').Request|string|null} [reqOrOrigin] - Optional request context for dynamic RP resolution.
+ * @returns {Promise<any>} Authentication options.
+ */
+async function generatePasskeyLoginOptions(allowedPasskeys = null, reqOrOrigin = null) {
+    return generatePasskeyAssertionOptions(allowedPasskeys, reqOrOrigin, 'preferred');
+}
+
+/**
+ * Generates WebAuthn authentication options for step-up verification with user verification required.
+ *
+ * @param {Array<any>} allowedPasskeys - Non-empty registered credentials for the active user.
+ * @param {import('express').Request|string|null} [reqOrOrigin=null] - Optional request context for dynamic RP resolution.
+ * @returns {Promise<any>} Authentication options.
+ */
+async function generateReauthPasskeyOptions(allowedPasskeys, reqOrOrigin = null) {
+    if (!Array.isArray(allowedPasskeys) || allowedPasskeys.length === 0) {
+        throw new Error('At least one registered passkey is required for step-up verification');
+    }
+    return generatePasskeyAssertionOptions(allowedPasskeys, reqOrOrigin, 'required');
 }
 
 /**
@@ -262,10 +288,11 @@ async function generatePasskeyLoginOptions(allowedPasskeys = null, reqOrOrigin =
  * @param {any} response - Client authentication response.
  * @param {string} expectedChallenge - Challenge that was issued.
  * @param {any} storedPasskey - Existing stored passkey document.
- * @param {import('express').Request|string|null} [reqOrOrigin] - Optional request context for dynamic RP resolution.
+ * @param {import('express').Request|string|null} [reqOrOrigin=null] - Optional request context for dynamic RP resolution.
+ * @param {boolean} [requireUserVerification=false] - Whether UV flag is strictly required.
  * @returns {Promise<number>} New counter value.
  */
-async function verifyPasskeyLogin(response, expectedChallenge, storedPasskey, reqOrOrigin = null) {
+async function verifyPasskeyAssertion(response, expectedChallenge, storedPasskey, reqOrOrigin = null, requireUserVerification = false) {
     const { rpID, origin, allowedOrigins } = getWebAuthnConfig(reqOrOrigin);
     const publicKeyBuffer = isoBase64URL.toBuffer(storedPasskey.publicKey);
 
@@ -280,7 +307,7 @@ async function verifyPasskeyLogin(response, expectedChallenge, storedPasskey, re
             counter: storedPasskey.counter,
             transports: storedPasskey.transports
         },
-        requireUserVerification: false
+        requireUserVerification
     });
 
     if (!verification.verified || !verification.authenticationInfo) {
@@ -288,6 +315,121 @@ async function verifyPasskeyLogin(response, expectedChallenge, storedPasskey, re
     }
 
     return verification.authenticationInfo.newCounter;
+}
+
+/**
+ * Verifies a WebAuthn authentication assertion response for passkey sign-in.
+ *
+ * @param {any} response - Client authentication response.
+ * @param {string} expectedChallenge - Challenge that was issued.
+ * @param {any} storedPasskey - Existing stored passkey document.
+ * @param {import('express').Request|string|null} [reqOrOrigin] - Optional request context for dynamic RP resolution.
+ * @returns {Promise<number>} New counter value.
+ */
+async function verifyPasskeyLogin(response, expectedChallenge, storedPasskey, reqOrOrigin = null) {
+    return verifyPasskeyAssertion(response, expectedChallenge, storedPasskey, reqOrOrigin, false);
+}
+
+/**
+ * Verifies a WebAuthn authentication assertion response for step-up re-authentication (UV enforced).
+ *
+ * @param {any} response - Client authentication response.
+ * @param {string} expectedChallenge - Challenge that was issued.
+ * @param {any} storedPasskey - Existing stored passkey document.
+ * @param {import('express').Request|string|null} [reqOrOrigin=null] - Optional request context for dynamic RP resolution.
+ * @returns {Promise<number>} New counter value.
+ */
+async function verifyReauthPasskey(response, expectedChallenge, storedPasskey, reqOrOrigin = null) {
+    return verifyPasskeyAssertion(response, expectedChallenge, storedPasskey, reqOrOrigin, true);
+}
+
+/**
+ * Mints a short-lived, single-use, scope-bound step-up re-authentication token.
+ *
+ * @param {{ username: string, userId: string, sid?: string|null, method: 'passkey'|'password', scope: string }} params
+ * @param {any} [firestoreInstance=db] - Optional Firestore database instance.
+ * @returns {Promise<{ reauthToken: string, expiresIn: number }>}
+ */
+async function generateReauthToken({ username, userId, sid = null, method, scope }, firestoreInstance = db) {
+    if (!username || !userId || !AUTH_CONSTANTS.REAUTH_SCOPES.includes(scope)) {
+        throw new Error('Invalid reauth token parameters');
+    }
+    const secret = getJwtSecret();
+    const jti = `rjt_${crypto.randomUUID()}`;
+    const ttlMs = AUTH_CONSTANTS.REAUTH_TTL_MS;
+    const expiresIn = Math.floor(ttlMs / 1000);
+    /** @type {Record<string, any>} */
+    const payload = {
+        typ: 'reauth',
+        sub: username,
+        userId,
+        sid: sid || null,
+        method,
+        scope,
+        jti
+    };
+
+    await setEphemeralChallenge(`reauth_jti_${jti}`, {
+        challenge: jti,
+        userId,
+        username: String(username).toLowerCase(),
+        expiresAt: Date.now() + ttlMs
+    }, firestoreInstance);
+
+    const reauthToken = jwt.sign(payload, secret, /** @type {any} */ ({ expiresIn }));
+    return { reauthToken, expiresIn };
+}
+
+/**
+ * Verifies and atomically consumes a single-use step-up re-authentication token.
+ *
+ * @param {string|null|undefined} token - Candidate X-Reauth-Token JWT.
+ * @param {{ username?: string, userId?: string, sid?: string|null }|null|undefined} authUser - Authenticated caller context.
+ * @param {string} expectedScope - Required operation scope.
+ * @param {any} [firestoreInstance=db] - Optional Firestore database instance.
+ * @returns {Promise<{ valid: boolean, method?: string, scope?: string, reason?: string }>}
+ */
+async function verifyAndConsumeReauthToken(token, authUser, expectedScope, firestoreInstance = db) {
+    if (
+        typeof token !== 'string' ||
+        !token.trim() ||
+        !authUser?.username ||
+        !authUser?.userId ||
+        !AUTH_CONSTANTS.REAUTH_SCOPES.includes(expectedScope)
+    ) {
+        return { valid: false, reason: 'reauthRequired' };
+    }
+
+    let decoded;
+    try {
+        decoded = /** @type {any} */ (verifyToken(token.trim()));
+    } catch (_) {
+        return { valid: false, reason: 'reauthRequired' };
+    }
+
+    if (
+        !decoded ||
+        decoded.typ !== 'reauth' ||
+        typeof decoded.jti !== 'string' ||
+        !decoded.jti ||
+        decoded.scope !== expectedScope ||
+        decoded.userId !== authUser.userId ||
+        String(decoded.sub || '').toLowerCase() !== String(authUser.username || '').toLowerCase() ||
+        (decoded.sid || null) !== (authUser.sid || null)
+    ) {
+        return { valid: false, reason: 'reauthRequired' };
+    }
+
+    const consumed = await consumeEphemeralChallenge(`reauth_jti_${decoded.jti}`, firestoreInstance);
+    if (!consumed) {
+        return { valid: false, reason: 'reauthRequired' };
+    }
+
+    return {
+        valid: true,
+        method: decoded.method || 'unknown',
+        scope: decoded.scope
+    };
 }
 
 /**
@@ -332,24 +474,49 @@ async function resolveCleanRegistrationUserId(candidateUserId, cleanUsername) {
     return candidateUserId;
 }
 
-/** @type {Map<string, { challenge: string, userId?: string, username?: string, expiresAt: number }>} */
+/**
+ * Issues a short-lived single-use `pairDevice` reauth token when explicitly requested
+ * right after a fresh primary sign-in or registration (e.g., Native App SSO handoff).
+ *
+ * @param {any} req - Express request object.
+ * @param {{ username: string, userId: string, sid: string, method: 'passkey'|'password' }} accountContext
+ * @param {any} [firestoreInstance=db] - Optional Firestore database instance.
+ * @returns {Promise<{ pairReauthToken?: string }>}
+ */
+async function maybeIssuePairReauthToken(req, { username, userId, sid, method }, firestoreInstance = db) {
+    if (req?.body?.issuePairReauth !== true) {
+        return {};
+    }
+    const { reauthToken } = await generateReauthToken({
+        username,
+        userId,
+        sid,
+        method,
+        scope: 'pairDevice'
+    }, firestoreInstance);
+    return { pairReauthToken: reauthToken };
+}
+
+/** @type {Map<string, { challenge: string, userId?: string, username?: string, expiresAt: number, _persisted?: boolean }>} */
 const ephemeralChallenges = new Map();
 
 /**
  * Persists an ephemeral authentication challenge with a TTL to Firestore and local memory.
  *
  * @param {string} key - Unique challenge lookup key.
- * @param {{ challenge: string, userId?: string, username?: string, expiresAt: number }} data - Challenge payload.
+ * @param {{ challenge: string, userId?: string, username?: string, expiresAt: number, [k: string]: any }} data - Challenge payload.
  * @param {any} [firestoreInstance] - Optional Firestore database instance.
  * @returns {Promise<void>}
  */
 async function setEphemeralChallenge(key, data, firestoreInstance = db) {
-    ephemeralChallenges.set(key, data);
+    let persisted = false;
     try {
         if (firestoreInstance) {
             await firestoreInstance.collection('authChallenges').doc(key).set(data);
+            persisted = true;
         }
     } catch (_) {}
+    ephemeralChallenges.set(key, { ...data, _persisted: persisted });
 }
 
 /**
@@ -357,14 +524,17 @@ async function setEphemeralChallenge(key, data, firestoreInstance = db) {
  *
  * @param {string} key - Unique challenge lookup key.
  * @param {any} [firestoreInstance] - Optional Firestore database instance.
- * @returns {Promise<{ challenge: string, userId?: string, username?: string, expiresAt: number }|null>}
+ * @returns {Promise<{ challenge: string, userId?: string, username?: string, expiresAt: number, [k: string]: any }|null>}
  */
 async function consumeEphemeralChallenge(key, firestoreInstance = db) {
-    let result = ephemeralChallenges.get(key) || null;
+    const memEntry = ephemeralChallenges.get(key) || null;
     ephemeralChallenges.delete(key);
 
-    try {
-        if (firestoreInstance) {
+    let result = null;
+    if (!firestoreInstance) {
+        result = memEntry;
+    } else {
+        try {
             const ref = firestoreInstance.collection('authChallenges').doc(key);
             let firestoreData = null;
             if (typeof firestoreInstance.runTransaction === 'function') {
@@ -381,16 +551,24 @@ async function consumeEphemeralChallenge(key, firestoreInstance = db) {
                     await ref.delete().catch(() => {});
                 }
             }
-            if (firestoreData && (!result || firestoreData.expiresAt > (result.expiresAt || 0))) {
+            if (firestoreData) {
                 result = firestoreData;
+            } else if (memEntry && memEntry._persisted === false) {
+                result = memEntry;
+            }
+        } catch (_) {
+            if (memEntry && memEntry._persisted === false) {
+                result = memEntry;
             }
         }
-    } catch (_) {}
+    }
 
-    if (result && result.expiresAt <= Date.now()) {
+    if (!result) return null;
+    if (result.expiresAt <= Date.now()) {
         return null;
     }
-    return result;
+    const { _persisted: _, ...cleanResult } = result;
+    return cleanResult;
 }
 
 /**
@@ -444,6 +622,11 @@ module.exports = {
     verifyPasskeyRegister,
     generatePasskeyLoginOptions,
     verifyPasskeyLogin,
+    generateReauthPasskeyOptions,
+    verifyReauthPasskey,
+    generateReauthToken,
+    verifyAndConsumeReauthToken,
+    maybeIssuePairReauthToken,
     resolveCleanRegistrationUserId,
     setEphemeralChallenge,
     consumeEphemeralChallenge,

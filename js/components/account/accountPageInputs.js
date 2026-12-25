@@ -21,6 +21,7 @@ import { saveUserData } from '../../services/apiService.js';
 import { initializeState, state } from '../../core/state.js';
 import { saveState, setResettingState } from '../../core/localStorageManager.js';
 import { openAuthModal, resolveErrorMessage } from '../auth/authModalInputs.js';
+import { requestReauth } from '../auth/reauthModalInputs.js';
 import { logger } from '../../utils/logger.js';
 import { parseBackupPayload } from '../../utils/jsonUtils.js';
 import { syncPlayerTagToUrl } from '../../core/playerUrlRouter.js';
@@ -193,7 +194,14 @@ async function handleAddPasskeySubmit() {
     isPasskeySubmitting = true;
 
     try {
-        await addPasskey(manualName, cachedPasskeys);
+        const reauthToken = await requestReauth({
+            scope: 'addPasskey',
+            hasPasskeys: cachedPasskeys.length > 0,
+            hasPassword: getAuthenticatedUser()?.hasPassword !== false
+        });
+        if (!reauthToken) return;
+
+        await addPasskey(manualName, cachedPasskeys, { reauthToken });
         if (input) input.value = '';
         await refreshInlinePasskeys();
         showToast(translate('auth.passkeyAddedSuccess'), 'success');
@@ -214,6 +222,12 @@ async function handleAddPasskeySubmit() {
 async function handleDeletePasskey(credentialId) {
     if (!credentialId || isPasskeySubmitting) return;
 
+    const user = getAuthenticatedUser();
+    if (user?.hasPassword === false && cachedPasskeys.length <= 1) {
+        showToast(translate('apiErrors.lastCredentialRequired'), 'error');
+        return;
+    }
+
     const confirmed = await showConfirm(
         translate('auth.confirmDeletePasskey'),
         'actions.confirm',
@@ -225,7 +239,14 @@ async function handleDeletePasskey(credentialId) {
     isPasskeySubmitting = true;
 
     try {
-        await deletePasskey(credentialId);
+        const reauthToken = await requestReauth({
+            scope: 'deletePasskey',
+            hasPasskeys: cachedPasskeys.length > 0,
+            hasPassword: user?.hasPassword !== false
+        });
+        if (!reauthToken) return;
+
+        await deletePasskey(credentialId, { reauthToken });
         await refreshInlinePasskeys();
         showToast(translate('auth.passkeyRemovedSuccess'), 'success');
     } catch (err) {

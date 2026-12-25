@@ -4,7 +4,7 @@
  * Tier 3: Core Domain Service.
  */
 
-import { getApiBaseUrl } from './apiService.js';
+import { buildReauthHeader, getApiBaseUrl } from './apiService.js';
 import {
     getActiveAppSettingsKey,
     getActivePlayerTagsKey,
@@ -29,6 +29,77 @@ const AUTH_AVATAR_KEY = 'clashCalc_avatar';
 const AUTH_HAS_PASSWORD_KEY = CANONICAL_HAS_PASSWORD_KEY;
 const AUTH_IS_SUPPORTER_KEY = CANONICAL_IS_SUPPORTER_KEY;
 const USER_ID_KEY = 'clashCalc_userId';
+
+/** @type {string | null} */
+let pendingNativePairReauthToken = null;
+/** @type {number | null} */
+let cachedPasskeysCount = null;
+/** @type {number} */
+let reauthGraceUntilMs = 0;
+
+/**
+ * Updates the in-memory step-up re-authentication grace window expiry from a
+ * server-reported remaining millisecond duration (subtracting a small clock buffer).
+ *
+ * @param {number | null | undefined} remainingMs
+ * @param {number} [nowMs=Date.now()]
+ */
+export function setReauthGraceWindow(remainingMs, nowMs = Date.now()) {
+    if (typeof remainingMs !== 'number' || !Number.isFinite(remainingMs) || remainingMs <= 0) {
+        reauthGraceUntilMs = 0;
+        return;
+    }
+    const safetyBuffer = Math.min(5000, Math.floor(remainingMs * 0.1));
+    reauthGraceUntilMs = nowMs + Math.max(0, remainingMs - safetyBuffer);
+}
+
+/**
+ * Checks whether the current in-memory re-authentication grace window is active.
+ *
+ * @param {number} [nowMs=Date.now()]
+ * @returns {boolean}
+ */
+export function hasActiveReauthGrace(nowMs = Date.now()) {
+    return reauthGraceUntilMs > nowMs && isAuthenticated();
+}
+
+/**
+ * Clears the in-memory re-authentication grace window immediately.
+ */
+export function clearReauthGraceWindow() {
+    reauthGraceUntilMs = 0;
+}
+
+/**
+ * Updates the in-memory known passkeys count for the active authenticated session.
+ *
+ * @param {number | null | undefined} count
+ */
+export function setCachedPasskeysCount(count) {
+    cachedPasskeysCount = typeof count === 'number' && Number.isFinite(count)
+        ? Math.max(0, Math.trunc(count))
+        : null;
+}
+
+/**
+ * Returns the cached passkeys count for the active session, or null when not yet known.
+ *
+ * @returns {number | null}
+ */
+export function getCachedPasskeysCount() {
+    return cachedPasskeysCount;
+}
+
+/**
+ * Reads and clears any single-use device pairing re-auth token minted during fresh primary auth.
+ *
+ * @returns {string | null}
+ */
+export function consumePendingPairReauthToken() {
+    const token = pendingNativePairReauthToken;
+    pendingNativePairReauthToken = null;
+    return token;
+}
 
 /**
  * Returns a random avatar identifier from the canonical classic avatar keys.
@@ -166,6 +237,9 @@ export async function throwApiError(response) {
         throw err;
     }
     const reason = errorData?.reason || `http_${response.status}`;
+    if (reason === 'reauthRequired') {
+        clearReauthGraceWindow();
+    }
     const err = new Error(reason);
     if (errorData?.message) {
         /** @type {any} */ (err).serverMessage = errorData.message;
@@ -223,12 +297,20 @@ export function isTokenLocallyExpired(token, now = Date.now()) {
  * Applies an authenticated session locally and broadcasts state change.
  * Purges prior local guest/player data on login or new-device pairing claim.
  *
- * @param {{ token?: string, username?: string, userId?: string, avatar?: string, hasPassword?: boolean, isSupporter?: boolean }} data
+ * @param {{ token?: string, username?: string, userId?: string, avatar?: string, hasPassword?: boolean, passkeysCount?: number, isSupporter?: boolean, pairReauthToken?: string, reauthGraceRemainingMs?: number }} data
  * @param {'login' | 'register' | 'pairing-claim' | 'pairing-already-linked' | 'token-refresh'} [action='login']
  */
 export function applyAuthSession(data, action = 'login') {
     if (!data || !data.token || !data.username) return;
     setResettingState(false);
+    if (typeof data.passkeysCount === 'number') {
+        setCachedPasskeysCount(data.passkeysCount);
+    }
+    if (typeof data.pairReauthToken === 'string' && data.pairReauthToken) {
+        pendingNativePairReauthToken = data.pairReauthToken;
+    } else if (action === 'login' || action === 'register') {
+        pendingNativePairReauthToken = null;
+    }
     if (typeof localStorage !== 'undefined') {
         const shouldPreserveLocalData = action === 'register' ||
             action === 'pairing-already-linked' ||
@@ -251,6 +333,11 @@ export function applyAuthSession(data, action = 'login') {
             localStorage.setItem(AUTH_IS_SUPPORTER_KEY, data.isSupporter ? 'true' : 'false');
         }
     }
+    if (typeof data.reauthGraceRemainingMs === 'number') {
+        setReauthGraceWindow(data.reauthGraceRemainingMs);
+    } else if (action === 'login' || action === 'register' || action === 'pairing-claim') {
+        clearReauthGraceWindow();
+    }
     if (typeof sessionStorage !== 'undefined') {
         try {
             sessionStorage.setItem('clashCalc_sessionVerifiedAt', String(Date.now()));
@@ -267,16 +354,24 @@ export function applyAuthSession(data, action = 'login') {
  * @param {string} username - Desired username.
  * @param {string} password - Password (min 6 chars).
  * @param {string} [turnstileToken=''] - Optional Turnstile CAPTCHA response token.
+ * @param {{ issuePairReauth?: boolean }} [options={}] - Optional registration behavior flags.
  * @returns {Promise<{ token: string, username: string, userId: string }>}
  */
-export async function registerWithPassword(username, password, turnstileToken = '') {
+export async function registerWithPassword(username, password, turnstileToken = '', options = {}) {
     const currentUserId = resolveCurrentUserId();
     const url = `${getApiBaseUrl()}/api/auth/register-password`;
 
     const response = await fetch(url, {
         method: 'POST',
         headers: getRequestHeaders(),
-        body: JSON.stringify({ username, password, currentUserId, turnstileToken, clientPlatform: detectOperatingSystem() })
+        body: JSON.stringify({
+            username,
+            password,
+            currentUserId,
+            turnstileToken,
+            clientPlatform: detectOperatingSystem(),
+            ...(options?.issuePairReauth ? { issuePairReauth: true } : {})
+        })
     });
 
     if (!response.ok) {
@@ -294,14 +389,21 @@ export async function registerWithPassword(username, password, turnstileToken = 
  * @param {string} username
  * @param {string} password
  * @param {string} [turnstileToken=''] - Optional Turnstile CAPTCHA response token.
+ * @param {{ issuePairReauth?: boolean }} [options={}] - Optional login behavior flags.
  * @returns {Promise<{ token: string, username: string, userId: string }>}
  */
-export async function loginWithPassword(username, password, turnstileToken = '') {
+export async function loginWithPassword(username, password, turnstileToken = '', options = {}) {
     const url = `${getApiBaseUrl()}/api/auth/login-password`;
     const response = await fetch(url, {
         method: 'POST',
         headers: getRequestHeaders(),
-        body: JSON.stringify({ username, password, turnstileToken, clientPlatform: detectOperatingSystem() })
+        body: JSON.stringify({
+            username,
+            password,
+            turnstileToken,
+            clientPlatform: detectOperatingSystem(),
+            ...(options?.issuePairReauth ? { issuePairReauth: true } : {})
+        })
     });
 
     if (!response.ok) {
@@ -406,6 +508,9 @@ export function purgeLocalDataOnLogin(incomingUserId) {
  */
 export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
     setResettingState(true);
+    pendingNativePairReauthToken = null;
+    cachedPasskeysCount = null;
+    clearReauthGraceWindow();
 
     try {
         if (state) {
@@ -513,6 +618,9 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
  * Used when a UUID is banned so the client does not auto-generate a fresh unbanned ID.
  */
 export function clearAuthCredentialsOnly() {
+    pendingNativePairReauthToken = null;
+    cachedPasskeysCount = null;
+    clearReauthGraceWindow();
     if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(AUTH_TOKEN_KEY);
         localStorage.removeItem(AUTH_USERNAME_KEY);
@@ -600,13 +708,14 @@ export async function updateAvatar(avatar) {
 /**
  * Permanently deletes the authenticated user's account and associated cloud data.
  *
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<boolean>}
  */
-export async function deleteAccount() {
+export async function deleteAccount({ reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/account`;
     const response = await fetch(url, {
         method: 'DELETE',
-        headers: getRequestHeaders()
+        headers: getRequestHeaders(buildReauthHeader(reauthToken))
     });
 
     if (!response.ok) {
@@ -620,7 +729,7 @@ export async function deleteAccount() {
 /**
  * Retrieves the authenticated user's account details and security metadata.
  *
- * @returns {Promise<{ username: string, userId: string, avatar: string, hasPassword: boolean, passkeysCount: number, isSupporter?: boolean, createdAt: number }>}
+ * @returns {Promise<{ username: string, userId: string, avatar: string, hasPassword: boolean, passkeysCount: number, isSupporter?: boolean, createdAt: number, reauthGraceRemainingMs?: number }>}
  */
 export async function fetchAccountDetails() {
     const url = `${getApiBaseUrl()}/api/auth/account`;
@@ -635,6 +744,12 @@ export async function fetchAccountDetails() {
     }
 
     const data = await response.json();
+    if (typeof data.passkeysCount === 'number') {
+        setCachedPasskeysCount(data.passkeysCount);
+    }
+    if (typeof data.reauthGraceRemainingMs === 'number') {
+        setReauthGraceWindow(data.reauthGraceRemainingMs);
+    }
     let supporterChanged = false;
     let avatarChanged = false;
     if (typeof localStorage !== 'undefined') {
@@ -695,13 +810,14 @@ export async function redeemSupporterCode(code) {
  * Configures an initial password for a passkey-only account.
  *
  * @param {string} newPassword
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<{ success: boolean, message: string }>}
  */
-export async function setPassword(newPassword) {
+export async function setPassword(newPassword, { reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/password/set`;
     const response = await fetch(url, {
         method: 'POST',
-        headers: getRequestHeaders(),
+        headers: getRequestHeaders(buildReauthHeader(reauthToken)),
         body: JSON.stringify({ newPassword })
     });
 
@@ -723,13 +839,14 @@ export async function setPassword(newPassword) {
  *
  * @param {string} currentPassword
  * @param {string} newPassword
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<{ success: boolean, message: string }>}
  */
-export async function changePassword(currentPassword, newPassword) {
+export async function changePassword(currentPassword, newPassword, { reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/password/change`;
     const response = await fetch(url, {
         method: 'POST',
-        headers: getRequestHeaders(),
+        headers: getRequestHeaders(buildReauthHeader(reauthToken)),
         body: JSON.stringify({ currentPassword, newPassword })
     });
 
@@ -749,14 +866,15 @@ export async function changePassword(currentPassword, newPassword) {
 /**
  * Removes the configured password transitioning account to passkey-only mode.
  *
- * @param {string} [currentPassword] - Optional current password for confirmation.
+ * @param {string} [currentPassword=''] - Optional current password fallback.
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<{ success: boolean, message: string }>}
  */
-export async function removePassword(currentPassword = '') {
+export async function removePassword(currentPassword = '', { reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/password/remove`;
     const response = await fetch(url, {
         method: 'POST',
-        headers: getRequestHeaders(),
+        headers: getRequestHeaders(buildReauthHeader(reauthToken)),
         body: JSON.stringify({ currentPassword })
     });
 

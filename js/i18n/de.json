@@ -126,6 +126,8 @@
         "passwordMismatch": "Passwörter stimmen nicht überein.",
         "protectedTag": "Dieses Konto ist geschützt. Zur Hinzufügung ist eine Verifizierung erforderlich.",
         "rateLimitedWithTimeMinutes": "Zu viele Anfragen. Bitte versuche es nach {minutes} Minuten noch einmal.",
+        "reauthNoPasskey": "Für dieses Konto sind keine Passkeys registriert.",
+        "reauthRequired": "Für diese Aktion ist eine Passkey- oder Passwort-Verifizierung erforderlich.",
         "samePassword": "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.",
         "serverOffline": "Es konnte keine Verbindung zum API-Server hergestellt werden. Der Server ist möglicherweise offline oder wird gewartet.",
         "timeout": "Zeitüberschreitung. Der Server hat zu lange gebraucht, um zu antworten.",
@@ -261,6 +263,14 @@
         "providerApple": "iCloud-Schlüsselbund",
         "providerGoogle": "Google Passwörter",
         "providerWindows": "Windows Hello",
+        "reauth": {
+            "defaultDesc": "Diese Aktion muss bestätigt werden. Bitte bestätige deine Identität, um fortzufahren.",
+            "deleteAccountDesc": "Bestätige deine Identität, bevor du dein Konto und alle Cloud-Daten dauerhaft löschst.",
+            "pairDeviceDesc": "Bestätige deine Identität, bevor du einen Geräte-Verknüpfungscode erstellst.",
+            "resetVillageDataDesc": "Bestätige deine Identität, bevor du alle synchronisierten Dorfdaten zurücksetzt.",
+            "title": "Identität bestätigen",
+            "verifyWithPasskey": "Mit Passkey bestätigen"
+        },
         "removePassword": "Passwort entfernen",
         "removePasswordDesc": "Wechsle zur sicheren passwortlosen Anmeldung mit deinen Passkeys. Du kannst jederzeit wieder ein Passwort festlegen.",
         "resetVillageData": "Dorfdaten zurücksetzen",

@@ -11,9 +11,10 @@ const {
     verifyPasskeyLogin,
     resolveCleanRegistrationUserId,
     setEphemeralChallenge,
-    consumeEphemeralChallenge
+    consumeEphemeralChallenge,
+    maybeIssuePairReauthToken
 } = require('../services/authService.js');
-const { requireAuth } = require('../middleware/authMiddleware.js');
+const { requireAuth, requireReauth } = require('../middleware/authMiddleware.js');
 const {
     generateSessionId,
     createSessionRecord,
@@ -97,7 +98,7 @@ router.post('/register-passkey-verify', async (req, res) => {
 
         const initialAvatar = getRandomAvatar();
         const sessionId = generateSessionId();
-        const sessionRecord = createSessionRecord(req, sessionId);
+        const sessionRecord = createSessionRecord(req, sessionId, { withReauthGrace: true });
 
         await db.runTransaction(async (transaction) => {
             const accDoc = await transaction.get(accountRef);
@@ -145,13 +146,22 @@ router.post('/register-passkey-verify', async (req, res) => {
         });
 
         const token = generateToken({ username: displayUsername, userId: finalUserId }, sessionId);
+        const pairReauth = await maybeIssuePairReauthToken(req, {
+            username: displayUsername,
+            userId: finalUserId,
+            sid: sessionId,
+            method: 'passkey'
+        });
         res.status(201).json({
             token,
             username: displayUsername,
             userId: finalUserId,
             avatar: initialAvatar,
             hasPassword: false,
-            isSupporter: false
+            passkeysCount: 1,
+            isSupporter: false,
+            reauthGraceRemainingMs: AUTH_CONSTANTS.REAUTH_WINDOW_MS,
+            ...pairReauth
         });
     } catch (err) {
         if (/** @type {any} */ (err).code === 'ALREADY_EXISTS') {
@@ -254,7 +264,7 @@ router.post('/login-passkey-verify', async (req, res) => {
         }
 
         const sessionId = generateSessionId();
-        const sessionRecord = createSessionRecord(req, sessionId);
+        const sessionRecord = createSessionRecord(req, sessionId, { withReauthGrace: true });
         const targetCredentialID = storedPasskey.credentialID;
         const txResult = await db.runTransaction(async (tx) => {
             const freshDoc = /** @type {any} */ (await tx.get(accountDoc.ref));
@@ -281,13 +291,22 @@ router.post('/login-passkey-verify', async (req, res) => {
         }
 
         const token = generateToken({ username: account.username, userId: account.userId }, sessionId);
+        const pairReauth = await maybeIssuePairReauthToken(req, {
+            username: account.username,
+            userId: account.userId,
+            sid: sessionId,
+            method: 'passkey'
+        });
         res.status(200).json({
             token,
             username: account.username,
             userId: account.userId,
             avatar: account.avatar,
             hasPassword: Boolean(account.passwordHash),
-            isSupporter: Boolean(account.isSupporter)
+            passkeysCount: passkeys.length,
+            isSupporter: Boolean(account.isSupporter),
+            reauthGraceRemainingMs: AUTH_CONSTANTS.REAUTH_WINDOW_MS,
+            ...pairReauth
         });
     } catch (err) {
         console.error('[Auth] Passkey login verification failed:', err);
@@ -295,7 +314,7 @@ router.post('/login-passkey-verify', async (req, res) => {
     }
 });
 
-router.post('/passkey/add-options', requireAuth, async (req, res) => {
+router.post('/passkey/add-options', requireAuth, requireReauth('addPasskey', { allowGraceWindow: true }), async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     try {
         const cleanUsername = authUser.username.toLowerCase();
@@ -311,6 +330,7 @@ router.post('/passkey/add-options', requireAuth, async (req, res) => {
             challenge: options.challenge,
             userId: account.userId,
             username: account.username,
+            reauthVerified: true,
             expiresAt: Date.now() + AUTH_CONSTANTS.CHALLENGE_TTL_MS
         });
 
@@ -330,6 +350,13 @@ router.post('/passkey/add-verify', requireAuth, async (req, res) => {
     const stored = await consumeEphemeralChallenge(challengeKey);
     if (!stored) {
         return res.status(400).json({ reason: 'challengeExpired', message: 'Passkey challenge expired.' });
+    }
+    if (stored.reauthVerified !== true) {
+        return res.status(403).json({
+            reason: 'reauthRequired',
+            scope: 'addPasskey',
+            message: 'Passkey or password verification is required for this action.'
+        });
     }
 
     try {
@@ -398,7 +425,7 @@ router.get('/passkeys', requireAuth, async (req, res) => {
     }
 });
 
-router.delete('/passkeys/:credentialId', requireAuth, async (req, res) => {
+router.delete('/passkeys/:credentialId', requireAuth, requireReauth('deletePasskey', { allowGraceWindow: true }), async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const credentialId = req.params.credentialId;
     if (typeof credentialId !== 'string' || !/^[A-Za-z0-9_-]{1,512}$/.test(credentialId)) {

@@ -1,0 +1,161 @@
+@use '../abstracts/variables' as *;
+@use '../abstracts/mixins' as *;
+
+#reauth-modal {
+    .modal-content {
+        max-width: $modal-width-compact;
+
+        .modal-body {
+            padding: $spacing-md $spacing-xl $spacing-lg;
+        }
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-xs;
+
+        label {
+            font-size: $font-size-sm;
+            font-weight: $font-weight-medium;
+            color: $text-secondary;
+            flex-shrink: 0;
+        }
+    }
+
+    input[type="password"] {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 $spacing-md;
+        background-color: $bg-app;
+        border: 1px solid $border-primary;
+        border-radius: $shape-corner-small;
+        color: $text-primary;
+        font-size: $font-size-sm;
+        @include input-focus-ring;
+
+        &.input-error,
+        &.input-error:focus,
+        &.input-error:focus-visible {
+            border-color: $color-danger;
+            box-shadow: 0 0 0 $focus-ring-width color-mix(in srgb, $color-danger 25%, transparent);
+        }
+
+        &::placeholder {
+            color: $text-muted;
+        }
+    }
+
+    .input-with-icon input {
+        padding-left: 36px;
+        padding-right: 38px;
+    }
+
+    .status-message {
+        font-size: $font-size-sm;
+        line-height: 1.4;
+        min-height: 20px;
+        text-align: center;
+        opacity: 1;
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: opacity $transition-fast;
+        }
+
+        &:empty {
+            display: none;
+            min-height: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        &.error {
+            color: $color-danger;
+
+            @media (prefers-reduced-motion: no-preference) {
+                animation: shake $duration-slow $ease-smooth;
+            }
+        }
+
+        &.success {
+            color: $color-success;
+        }
+    }
+
+    @media (max-width: $breakpoint-modal) {
+        .modal-content .modal-body {
+            padding: $spacing-md $spacing-lg calc(#{$spacing-md} + env(safe-area-inset-bottom, 0px));
+        }
+    }
+}
+
+.reauth-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: $spacing-sm;
+    background-color: $color-warning-soft;
+    border: 1px solid color-mix(in srgb, $color-warning 30%, $border-primary);
+    border-radius: $card-radius;
+    padding: $spacing-sm $spacing-md;
+
+    &__icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        margin-top: $spacing-2xs;
+        color: $color-warning;
+        fill: $color-warning;
+    }
+
+    &__text {
+        margin: 0;
+        font-size: $font-size-sm;
+        color: $text-primary;
+        line-height: 1.4;
+    }
+}
+
+.reauth-passkey-section {
+    background-color: $bg-surface-secondary;
+    border: 1px solid $border-primary;
+    border-radius: $card-radius;
+    padding: $spacing-md;
+}
+
+.reauth-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    min-width: 0;
+}
+
+.reauth-field-hint {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    opacity: 0;
+    transform: translateX($motion-offset-xs);
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: opacity $duration-fast $ease-smooth, transform $duration-fast $ease-smooth, color $duration-fast $ease-smooth;
+    }
+
+    &.is-error {
+        color: $color-danger;
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+#reauth-modal .modal-content .reauth-form-actions,
+#reauth-modal .modal-content .reauth-passkey-only-actions {
+    padding: $spacing-xs 0 0;
+    background-color: transparent;
+}

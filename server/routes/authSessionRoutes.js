@@ -1,7 +1,7 @@
 const express = require('express');
 const { db, isUserDeleted } = require('../services/firebase.js');
 const { generateToken } = require('../services/authService.js');
-const { requireAuth } = require('../middleware/authMiddleware.js');
+const { requireAuth, requireReauth } = require('../middleware/authMiddleware.js');
 const {
     SESSION_ACTIVITY_THROTTLE_MS,
     parseUserAgent,
@@ -131,6 +131,7 @@ router.post('/session/refresh', requireAuth, async (req, res) => {
                         userId: account.userId,
                         avatar: account.avatar,
                         hasPassword: Boolean(account.passwordHash),
+                        passkeysCount: Array.isArray(account.passkeys) ? account.passkeys.length : 0,
                         isSupporter: Boolean(account.isSupporter)
                     }
                 };
@@ -251,7 +252,7 @@ router.post('/sessions/revoke-others', requireAuth, async (req, res) => {
     }
 });
 
-router.post('/pairing/token', requireAuth, async (req, res) => {
+router.post('/pairing/token', requireAuth, requireReauth('pairDevice', { allowGraceWindow: true }), async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     try {
         const pairing = createPairingToken(authUser.username, authUser.userId);
@@ -394,6 +395,7 @@ router.post('/pairing/claim', async (req, res) => {
             userId: account.userId,
             avatar: account.avatar,
             hasPassword: Boolean(account.passwordHash),
+            passkeysCount: Array.isArray(account.passkeys) ? account.passkeys.length : 0,
             isSupporter: Boolean(account.isSupporter),
             alreadyLinked
         });

@@ -9,15 +9,17 @@ const {
     verifyPassword,
     generateToken,
     resolveCleanRegistrationUserId,
-    pruneExpiredAuthChallenges
+    pruneExpiredAuthChallenges,
+    maybeIssuePairReauthToken
 } = require('../services/authService.js');
-const { extractAuthUser, requireAuth } = require('../middleware/authMiddleware.js');
+const { extractAuthUser, requireAuth, requireReauth } = require('../middleware/authMiddleware.js');
 const {
     SESSION_ACTIVITY_THROTTLE_MS,
     generateSessionId,
     createSessionRecord,
     appendSession,
-    pruneExpiredSessions
+    pruneExpiredSessions,
+    getSessionReauthGraceRemainingMs
 } = require('../services/sessionService.js');
 const {
     isTurnstileEnabled,
@@ -51,7 +53,9 @@ function isAuthManageRoute(req) {
         routePath === '/session/refresh' ||
         routePath === '/sessions/revoke-others' ||
         routePath === '/pairing/token' ||
-        routePath === '/pairing/cancel'
+        routePath === '/pairing/cancel' ||
+        routePath === '/reauth/passkey-options' ||
+        routePath === '/reauth/passkey-verify'
     )) return true;
     if (method === 'DELETE' && routePath.startsWith('/sessions/')) return true;
     return false;
@@ -166,7 +170,7 @@ router.post('/register-password', async (req, res) => {
 
         const initialAvatar = getRandomAvatar();
         const sessionId = generateSessionId();
-        const sessionRecord = createSessionRecord(req, sessionId);
+        const sessionRecord = createSessionRecord(req, sessionId, { withReauthGrace: true });
 
         await db.runTransaction(async (transaction) => {
             const accDoc = await transaction.get(accountRef);
@@ -203,13 +207,22 @@ router.post('/register-password', async (req, res) => {
         });
 
         const token = generateToken({ username: displayUsername, userId: finalUserId }, sessionId);
+        const pairReauth = await maybeIssuePairReauthToken(req, {
+            username: displayUsername,
+            userId: finalUserId,
+            sid: sessionId,
+            method: 'password'
+        });
         res.status(201).json({
             token,
             username: displayUsername,
             userId: finalUserId,
             avatar: initialAvatar,
             hasPassword: true,
-            isSupporter: false
+            passkeysCount: 0,
+            isSupporter: false,
+            reauthGraceRemainingMs: AUTH_CONSTANTS.REAUTH_WINDOW_MS,
+            ...pairReauth
         });
     } catch (err) {
         if (/** @type {any} */ (err).code === 'ALREADY_EXISTS') {
@@ -270,7 +283,7 @@ router.post('/login-password', async (req, res) => {
         }
 
         const sessionId = generateSessionId();
-        const sessionRecord = createSessionRecord(req, sessionId);
+        const sessionRecord = createSessionRecord(req, sessionId, { withReauthGrace: true });
         await db.runTransaction(async (tx) => {
             const freshDoc = await tx.get(doc.ref);
             if (!freshDoc.exists) return;
@@ -279,13 +292,22 @@ router.post('/login-password', async (req, res) => {
         });
 
         const token = generateToken({ username: account.username, userId: account.userId }, sessionId);
+        const pairReauth = await maybeIssuePairReauthToken(req, {
+            username: account.username,
+            userId: account.userId,
+            sid: sessionId,
+            method: 'password'
+        });
         res.status(200).json({
             token,
             username: account.username,
             userId: account.userId,
             avatar: account.avatar,
             hasPassword: true,
-            isSupporter: Boolean(account.isSupporter)
+            passkeysCount: Array.isArray(account.passkeys) ? account.passkeys.length : 0,
+            isSupporter: Boolean(account.isSupporter),
+            reauthGraceRemainingMs: AUTH_CONSTANTS.REAUTH_WINDOW_MS,
+            ...pairReauth
         });
     } catch (err) {
         console.error('[Auth] Password login error:', err);
@@ -296,6 +318,7 @@ router.post('/login-password', async (req, res) => {
 router.use('/', require('./authPasskeyRoutes.js'));
 router.use('/', require('./authPasswordRoutes.js'));
 router.use('/', require('./authSessionRoutes.js'));
+router.use('/', require('./authReauthRoutes.js'));
 
 router.get('/account', requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
@@ -363,7 +386,10 @@ router.get('/account', requireAuth, async (req, res) => {
             hasPassword: Boolean(account.passwordHash),
             passkeysCount: (account.passkeys || []).length,
             isSupporter: Boolean(account.isSupporter),
-            createdAt: account.createdAt
+            createdAt: account.createdAt,
+            reauthGraceRemainingMs: authUser.sid
+                ? getSessionReauthGraceRemainingMs(account.sessions, authUser.sid, AUTH_CONSTANTS.REAUTH_WINDOW_MS)
+                : 0
         });
     } catch (err) {
         console.error('[Auth] Get account error:', err);
@@ -454,7 +480,7 @@ router.post('/redeem-supporter', requireAuth, supporterRedeemLimiter, async (req
 // @ts-ignore
 const deleteAccountLimiter = rateLimit(RATE_LIMIT_DEFAULTS.sensitive);
 
-router.delete('/account', deleteAccountLimiter, requireAuth, async (req, res) => {
+router.delete('/account', deleteAccountLimiter, requireAuth, requireReauth('deleteAccount'), async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     try {
         const cleanUsername = authUser.username.toLowerCase();

@@ -46,6 +46,7 @@ import {
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 let isSubmitting = false;
+let pendingAuthModalOptions = { issuePairReauth: false };
 
 /**
  * Adopts synced account state, synchronizes active URL parameters, and notifies
@@ -76,7 +77,9 @@ async function applySyncedAccountState(syncedState) {
  */
 async function initConditionalAutofill() {
     try {
-        const user = await authenticateWithPasskeyAutofill();
+        const user = await authenticateWithPasskeyAutofill({
+            issuePairReauth: pendingAuthModalOptions.issuePairReauth
+        });
         if (user) {
             cancelCloudSaveTimer();
             const modal = document.getElementById('auth-modal');
@@ -94,7 +97,7 @@ async function initConditionalAutofill() {
  *
  * @param {any} err
  */
-function notifyIfAccountBanned(err) {
+export function notifyIfAccountBanned(err) {
     if (err?.message === 'accountBanned' || err?.message === 'apiErrors.accountBanned') {
         document.dispatchEvent(new CustomEvent('auth:account-banned', {
             detail: {
@@ -132,8 +135,12 @@ export function resolveErrorMessage(err) {
  * Opens the Authentication Modal in the requested mode.
  *
  * @param {'signin'|'register'} [defaultMode='signin']
+ * @param {{ issuePairReauth?: boolean }} [options={}]
  */
-export function openAuthModal(defaultMode = 'signin') {
+export function openAuthModal(defaultMode = 'signin', options = {}) {
+    pendingAuthModalOptions = {
+        issuePairReauth: Boolean(options?.issuePairReauth)
+    };
     cleanupTurnstileWidgets();
     resetAuthModalState();
     setAuthMode(defaultMode);
@@ -187,7 +194,9 @@ async function handleSignInSubmit(e) {
 
     try {
         cancelCloudSaveTimer();
-        await loginWithPassword(username, password, token);
+        await loginWithPassword(username, password, token, {
+            issuePairReauth: pendingAuthModalOptions.issuePairReauth
+        });
         cleanupTurnstileWidgets();
         const modal = document.getElementById('auth-modal');
         if (modal) closeModalAnimated(modal);
@@ -216,7 +225,9 @@ async function handlePasskeyLoginClick() {
 
     try {
         cancelCloudSaveTimer();
-        await loginWithPasskey(username);
+        await loginWithPasskey(username, {
+            issuePairReauth: pendingAuthModalOptions.issuePairReauth
+        });
         const modal = document.getElementById('auth-modal');
         if (modal) closeModalAnimated(modal);
         const syncedState = await initializeAppData();
@@ -275,7 +286,9 @@ async function handlePasskeyRegisterClick() {
 
     try {
         const hadRealTags = hasSavedPlayerTags();
-        await registerWithPasskey(username, '', token);
+        await registerWithPasskey(username, '', token, {
+            issuePairReauth: pendingAuthModalOptions.issuePairReauth
+        });
         cleanupTurnstileWidgets();
         const modal = document.getElementById('auth-modal');
         if (modal) closeModalAnimated(modal);
@@ -340,7 +353,9 @@ async function handlePasswordRegisterSubmit(e) {
 
     try {
         const hadRealTags = hasSavedPlayerTags();
-        await registerWithPassword(username, password, token);
+        await registerWithPassword(username, password, token, {
+            issuePairReauth: pendingAuthModalOptions.issuePairReauth
+        });
         cleanupTurnstileWidgets();
         const modal = document.getElementById('auth-modal');
         if (modal) closeModalAnimated(modal);
@@ -378,6 +393,7 @@ export function initializeAuthModal() {
         closeModalAnimated(modal);
     });
     modal.addEventListener('close', () => {
+        pendingAuthModalOptions = { issuePairReauth: false };
         cancelWebAuthnCeremony();
         cleanupTurnstileWidgets();
         clearAuthFieldStates();

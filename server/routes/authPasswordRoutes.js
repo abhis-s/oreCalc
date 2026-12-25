@@ -2,11 +2,11 @@ const express = require('express');
 const { AUTH_CONSTANTS } = require('../constants.js');
 const { db } = require('../services/firebase.js');
 const { hashPassword, verifyPassword } = require('../services/authService.js');
-const { requireAuth } = require('../middleware/authMiddleware.js');
+const { requireAuth, requireReauth, verifyReauthProof } = require('../middleware/authMiddleware.js');
 
 const router = express.Router();
 
-router.post('/password/set', requireAuth, async (req, res) => {
+router.post('/password/set', requireAuth, requireReauth('setPassword', { allowGraceWindow: true }), async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const { newPassword } = req.body || {};
 
@@ -42,8 +42,14 @@ router.post('/password/set', requireAuth, async (req, res) => {
 router.post('/password/change', requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const { currentPassword, newPassword } = req.body || {};
+    const hasReauthHeader = typeof req.headers?.['x-reauth-token'] === 'string' && req.headers['x-reauth-token'].trim().length > 0;
+    const hasCurrentPassword = typeof currentPassword === 'string' && currentPassword.length > 0;
 
-    if (!currentPassword || typeof currentPassword !== 'string' || !newPassword || typeof newPassword !== 'string') {
+    if (!newPassword || typeof newPassword !== 'string') {
+        return res.status(400).json({ reason: 'badRequest', message: 'New password is required.' });
+    }
+
+    if (!hasCurrentPassword && !hasReauthHeader) {
         return res.status(400).json({ reason: 'badRequest', message: 'Current password and new password are required.' });
     }
 
@@ -51,7 +57,7 @@ router.post('/password/change', requireAuth, async (req, res) => {
         return res.status(400).json({ reason: 'invalidPassword', message: 'Password must be between 6 and 72 characters.' });
     }
 
-    if (currentPassword === newPassword) {
+    if (hasCurrentPassword && currentPassword === newPassword) {
         return res.status(400).json({ reason: 'samePassword', message: 'New password must be different from current password.' });
     }
 
@@ -71,12 +77,16 @@ router.post('/password/change', requireAuth, async (req, res) => {
             });
         }
 
-        const isMatch = await verifyPassword(currentPassword, account.passwordHash);
-        if (!isMatch) {
-            return res.status(401).json({
-                reason: 'invalidCurrentPassword',
-                message: 'Current password is incorrect.'
-            });
+        if (hasCurrentPassword) {
+            const isMatch = await verifyPassword(currentPassword, account.passwordHash);
+            if (!isMatch) {
+                return res.status(401).json({
+                    reason: 'invalidCurrentPassword',
+                    message: 'Current password is incorrect.'
+                });
+            }
+        } else if (!(await verifyReauthProof(req, res, 'changePassword'))) {
+            return;
         }
 
         const passwordHash = await hashPassword(newPassword);
@@ -91,6 +101,12 @@ router.post('/password/change', requireAuth, async (req, res) => {
 router.post('/password/remove', requireAuth, async (req, res) => {
     const authUser = /** @type {any} */ (req).authUser;
     const { currentPassword } = req.body || {};
+    const hasReauthHeader = typeof req.headers?.['x-reauth-token'] === 'string' && req.headers['x-reauth-token'].trim().length > 0;
+    const hasCurrentPassword = typeof currentPassword === 'string' && currentPassword.length > 0;
+
+    if ((hasReauthHeader || !hasCurrentPassword) && !(await verifyReauthProof(req, res, 'removePassword', { allowGraceWindow: true }))) {
+        return;
+    }
 
     try {
         const cleanUsername = authUser.username.toLowerCase();
@@ -105,21 +121,19 @@ router.post('/password/remove', requireAuth, async (req, res) => {
             return res.status(400).json({ reason: 'noPasswordSet', message: 'Account does not have a password configured.' });
         }
 
+        if (!/** @type {any} */ (req).reauthMethod) {
+            const isMatch = await verifyPassword(currentPassword, account.passwordHash);
+            if (!isMatch) {
+                return res.status(401).json({ reason: 'invalidCurrentPassword', message: 'Current password is incorrect.' });
+            }
+        }
+
         const passkeys = account.passkeys || [];
         if (passkeys.length === 0) {
             return res.status(400).json({
                 reason: 'passkeyRequired',
                 message: 'You must have at least one registered passkey before removing your password.'
             });
-        }
-
-        if (!currentPassword || typeof currentPassword !== 'string') {
-            return res.status(400).json({ reason: 'badRequest', message: 'Current password is required to remove password login.' });
-        }
-
-        const isMatch = await verifyPassword(currentPassword, account.passwordHash);
-        if (!isMatch) {
-            return res.status(401).json({ reason: 'invalidCurrentPassword', message: 'Current password is incorrect.' });
         }
 
         await accountRef.update({ passwordHash: null });

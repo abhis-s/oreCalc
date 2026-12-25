@@ -1,6 +1,7 @@
-const { verifyToken } = require('../services/authService.js');
+const { AUTH_CONSTANTS } = require('../constants.js');
+const { verifyToken, verifyAndConsumeReauthToken } = require('../services/authService.js');
 const { db, isUserDeleted } = require('../services/firebase.js');
-const { pruneExpiredSessions } = require('../services/sessionService.js');
+const { pruneExpiredSessions, getSessionReauthGraceRemainingMs } = require('../services/sessionService.js');
 const { getUuidBan, buildBannedResponse, normalizeBanReason } = require('../services/banService.js');
 
 /**
@@ -232,10 +233,92 @@ async function isAuthorizedForUser(targetUserId, authUser, existingData = null, 
     return true;
 }
 
+/**
+ * Verifies a single-use X-Reauth-Token header or, when permitted, an active session re-auth grace window.
+ * Writes HTTP 403 { reason: 'reauthRequired', scope } when verification fails.
+ *
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {string} expectedScope
+ * @param {{ allowGraceWindow?: boolean, firestoreInstance?: any } | any} [optionsOrFirestore={}]
+ * @returns {Promise<boolean>} True when step-up proof or valid grace window was verified.
+ */
+async function verifyReauthProof(req, res, expectedScope, optionsOrFirestore = {}) {
+    const authUser = /** @type {any} */ (req).authUser;
+    const isOptionsObj = optionsOrFirestore !== null &&
+        typeof optionsOrFirestore === 'object' &&
+        typeof optionsOrFirestore.collection !== 'function';
+    const allowGraceWindow = isOptionsObj ? Boolean(optionsOrFirestore.allowGraceWindow) : false;
+    const firestoreInstance = isOptionsObj
+        ? (optionsOrFirestore.firestoreInstance === undefined ? db : optionsOrFirestore.firestoreInstance)
+        : optionsOrFirestore;
+
+    const rawHeader = req.headers?.['x-reauth-token'];
+    const token = typeof rawHeader === 'string' ? rawHeader.trim() : '';
+
+    if (token) {
+        const check = await verifyAndConsumeReauthToken(token, authUser, expectedScope, firestoreInstance);
+        if (!check.valid) {
+            res.status(403).json({
+                reason: 'reauthRequired',
+                scope: expectedScope,
+                message: 'Passkey or password verification is required for this action.'
+            });
+            return false;
+        }
+        /** @type {any} */ (req).reauthMethod = check.method;
+        return true;
+    }
+
+    if (allowGraceWindow && firestoreInstance && authUser?.username && authUser?.sid) {
+        try {
+            const cleanUsername = String(authUser.username).toLowerCase();
+            const doc = await firestoreInstance.collection('accounts').doc(cleanUsername).get();
+            if (doc.exists) {
+                const account = doc.data() || {};
+                const remainingMs = getSessionReauthGraceRemainingMs(
+                    account.sessions,
+                    authUser.sid,
+                    AUTH_CONSTANTS.REAUTH_WINDOW_MS
+                );
+                if (remainingMs > 0) {
+                    /** @type {any} */ (req).reauthMethod = 'graceWindow';
+                    return true;
+                }
+            }
+        } catch (_) {}
+    }
+
+    res.status(403).json({
+        reason: 'reauthRequired',
+        scope: expectedScope,
+        message: 'Passkey or password verification is required for this action.'
+    });
+    return false;
+}
+
+/**
+ * Middleware enforcing step-up re-authentication for the given sensitive scope.
+ * Must be placed after `requireAuth`.
+ *
+ * @param {string} expectedScope
+ * @param {{ allowGraceWindow?: boolean }} [options={}]
+ * @returns {(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => Promise<void>}
+ */
+function requireReauth(expectedScope, options = {}) {
+    return async (req, res, next) => {
+        if (await verifyReauthProof(req, res, expectedScope, options)) {
+            next();
+        }
+    };
+}
+
 module.exports = {
     extractAuthUser,
     validateAuthSession,
     requireAuth,
     rejectRevokedSession,
-    isAuthorizedForUser
+    isAuthorizedForUser,
+    verifyReauthProof,
+    requireReauth
 };

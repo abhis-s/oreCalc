@@ -70,9 +70,10 @@ function generateSessionId() {
  *
  * @param {import('express').Request | Record<string, any>} req - Express request.
  * @param {string} sessionId - Unique session ID.
- * @returns {{ sessionId: string, platform: string, browser: string, ip: string, createdAt: number, lastActiveAt: number }}
+ * @param {{ withReauthGrace?: boolean }} [options={}] - Optional session initialization flags.
+ * @returns {{ sessionId: string, platform: string, browser: string, ip: string, createdAt: number, lastActiveAt: number, lastReauthAt?: number }}
  */
-function createSessionRecord(req, sessionId) {
+function createSessionRecord(req, sessionId, { withReauthGrace = false } = {}) {
     const ua = req.headers ? req.headers['user-agent'] : '';
     const { platform: parsedPlatform, browser } = parseUserAgent(typeof ua === 'string' ? ua : '');
     let platform = parsedPlatform;
@@ -95,7 +96,8 @@ function createSessionRecord(req, sessionId) {
         browser,
         ip,
         createdAt: now,
-        lastActiveAt: now
+        lastActiveAt: now,
+        ...(withReauthGrace ? { lastReauthAt: now } : {})
     };
 }
 
@@ -426,6 +428,55 @@ async function touchSessionActivity(username, sid, dbInstance) {
 }
 
 /**
+ * Stamps `lastReauthAt` onto the active session entry matching `sessionId`.
+ *
+ * @param {Array<any>} existingSessions - Stored sessions array on account.
+ * @param {string|null|undefined} sessionId - Target session identifier.
+ * @param {number} [now=Date.now()] - Reference timestamp in ms.
+ * @returns {{ sessions: Array<any>, found: boolean }}
+ */
+function stampSessionReauth(existingSessions, sessionId, now = Date.now()) {
+    const pruned = pruneExpiredSessions(existingSessions, now);
+    if (!sessionId) {
+        return { sessions: pruned, found: false };
+    }
+    const idx = pruned.findIndex(s => s.sessionId === sessionId);
+    if (idx === -1) {
+        return { sessions: pruned, found: false };
+    }
+    const updated = [...pruned];
+    updated[idx] = {
+        ...updated[idx],
+        lastReauthAt: now,
+        lastActiveAt: now
+    };
+    return { sessions: updated, found: true };
+}
+
+/**
+ * Returns remaining ms in the session's re-authentication grace window, or 0 if expired/unset.
+ *
+ * @param {Array<any>} existingSessions - Stored sessions array on account.
+ * @param {string|null|undefined} sessionId - Active session identifier.
+ * @param {number} windowMs - Maximum grace window duration in ms.
+ * @param {number} [now=Date.now()] - Reference timestamp in ms.
+ * @returns {number} Remaining grace duration in ms.
+ */
+function getSessionReauthGraceRemainingMs(existingSessions, sessionId, windowMs, now = Date.now()) {
+    if (!sessionId || !Array.isArray(existingSessions) || !Number.isFinite(windowMs) || windowMs <= 0) {
+        return 0;
+    }
+    const active = pruneExpiredSessions(existingSessions, now);
+    const session = active.find(s => s.sessionId === sessionId);
+    const lastReauthAt = Number(session?.lastReauthAt) || 0;
+    if (!lastReauthAt || lastReauthAt > now) {
+        return 0;
+    }
+    const elapsed = now - lastReauthAt;
+    return elapsed < windowMs ? windowMs - elapsed : 0;
+}
+
+/**
  * Formats sessions for client response, marking the active session and sorting.
  *
  * @param {Array<any>} sessions - Stored session records.
@@ -467,6 +518,8 @@ module.exports = {
     resolveClaimSession,
     validateAndRefreshSession,
     removeSession,
+    stampSessionReauth,
+    getSessionReauthGraceRemainingMs,
     touchSessionActivity,
     formatSessionsForClient
 };

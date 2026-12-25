@@ -1,0 +1,56 @@
+<dialog id="reauth-modal" class="modal" aria-labelledby="reauth-modal-title">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="reauth-modal-title" data-i18n="auth.reauth.title">Verify Your Identity</h2>
+            <button type="button" id="close-reauth-modal-btn" class="modal__close-btn" data-i18n-aria-label="actions.close">
+                <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="reauth-banner">
+                <clashcalc-assets-svg name="shield-filled" class="reauth-banner__icon" aria-hidden="true"></clashcalc-assets-svg>
+                <p id="reauth-modal-desc" class="reauth-banner__text"></p>
+            </div>
+
+            <div id="reauth-passkey-section" class="reauth-passkey-section" hidden>
+                <button type="button" id="reauth-passkey-btn" class="auth-passkey-btn btn-accent btn--full-width">
+                    <clashcalc-assets-svg name="passkey" class="auth-btn-icon" aria-hidden="true"></clashcalc-assets-svg>
+                    <span data-i18n="auth.reauth.verifyWithPasskey">Verify with Passkey</span>
+                </button>
+            </div>
+
+            <div id="reauth-divider" class="auth-divider" hidden>
+                <span data-i18n="auth.dividerOr">OR</span>
+            </div>
+
+            <form id="reauth-password-form" class="auth-form" novalidate hidden>
+                <input type="text" id="reauth-username-hidden" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" hidden readonly>
+                <div class="form-group">
+                    <div class="reauth-label-row">
+                        <label for="reauth-password-input" data-i18n="auth.password">Password</label>
+                        <span id="reauth-password-hint" class="reauth-field-hint" role="alert" aria-live="polite"></span>
+                    </div>
+                    <div class="input-with-icon">
+                        <span class="input-icon"><clashcalc-assets-svg name="password"></clashcalc-assets-svg></span>
+                        <input type="password" id="reauth-password-input" autocomplete="current-password" maxlength="72" aria-describedby="reauth-password-hint" data-i18n-placeholder="auth.currentPasswordPlaceholder" required>
+                        <button type="button" id="reauth-password-toggle-btn" class="password-toggle-btn" aria-label="Toggle password visibility" data-i18n-aria-label="auth.togglePasswordVisibility">
+                            <clashcalc-assets-svg name="visibility-on" class="icon-vis-on"></clashcalc-assets-svg>
+                            <clashcalc-assets-svg name="visibility-off" class="icon-vis-off is-hidden"></clashcalc-assets-svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-actions reauth-form-actions">
+                    <button type="button" id="cancel-reauth-modal-btn" class="btn btn--secondary" data-i18n="actions.cancel">Cancel</button>
+                    <button type="submit" id="reauth-password-submit-btn" class="btn btn--primary" data-i18n="actions.verify">Verify</button>
+                </div>
+            </form>
+
+            <div id="reauth-passkey-only-actions" class="modal-actions reauth-passkey-only-actions" hidden>
+                <button type="button" id="cancel-reauth-passkey-btn" class="btn btn--secondary" data-i18n="actions.cancel">Cancel</button>
+            </div>
+
+            <div id="reauth-status" class="status-message" role="status" aria-live="polite"></div>
+        </div>
+    </div>
+</dialog>

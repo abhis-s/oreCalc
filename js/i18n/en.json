@@ -126,6 +126,8 @@
         "passwordMismatch": "Passwords do not match.",
         "protectedTag": "This account is protected. Verification is required to add it.",
         "rateLimitedWithTimeMinutes": "Too many requests. Please try again after {minutes} minutes.",
+        "reauthNoPasskey": "No passkeys are registered for this account.",
+        "reauthRequired": "Passkey or password verification is required for this action.",
         "samePassword": "New password must be different from current password.",
         "serverOffline": "Cannot connect to the API server. The server may be offline or under maintenance.",
         "timeout": "Request timed out. The server took too long to respond.",
@@ -261,6 +263,14 @@
         "providerApple": "iCloud Keychain",
         "providerGoogle": "Google Passwords",
         "providerWindows": "Windows Hello",
+        "reauth": {
+            "defaultDesc": "This action must be verified. Confirm your identity to continue.",
+            "deleteAccountDesc": "Verify your identity before permanently deleting your account and cloud data.",
+            "pairDeviceDesc": "Verify your identity before generating a device pairing link.",
+            "resetVillageDataDesc": "Verify your identity before resetting all synced village progress.",
+            "title": "Verify Your Identity",
+            "verifyWithPasskey": "Verify with Passkey"
+        },
         "removePassword": "Remove Password",
         "removePasswordDesc": "Switch to secure passwordless sign-in with your passkeys. You can configure a new password anytime.",
         "resetVillageData": "Reset Village Data",

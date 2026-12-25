@@ -17,6 +17,19 @@ const NEW_SESSION_AGE_LIMIT_MS = 10 * 60 * 1000;
 const DEFAULT_VISIBLE_SESSIONS = 5;
 
 /**
+ * Updates a custom SVG icon element only when its target symbol name changes
+ * to avoid unnecessary sprite re-mounts on periodic ticks.
+ *
+ * @param {Element | null | undefined} iconEl
+ * @param {string} iconName
+ */
+function syncSvgIconName(iconEl, iconName) {
+    if (iconEl && iconEl.getAttribute('name') !== iconName) {
+        iconEl.setAttribute('name', iconName);
+    }
+}
+
+/**
  * Toggles the cross-device pairing drawer.
  *
  * @param {boolean} [forceState] - Explicit open/closed state.
@@ -186,9 +199,7 @@ export function setPairingQROverlay({ type, title = '', desc = '' }) {
     overlay.classList.toggle('account-pairing-qr-overlay--expired', type === 'expired');
     overlay.classList.toggle('account-pairing-qr-overlay--success', type === 'success');
 
-    if (iconEl) {
-        iconEl.setAttribute('name', type === 'success' ? 'check-circle-filled' : 'timer');
-    }
+    syncSvgIconName(iconEl, type === 'success' ? 'check-circle-filled' : 'timer');
 
     if (titleEl) {
         titleEl.textContent = title;
@@ -238,40 +249,30 @@ export function updatePairingTimer(remainingSeconds, state = 'normal') {
 
     if (state === 'loading') {
         timerEl.textContent = translate('auth.generatingPairingCode') || 'Generating QR code...';
-        if (iconEl) {
-            iconEl.setAttribute('name', 'timer');
-        }
+        syncSvgIconName(iconEl, 'timer');
         return;
     }
 
     if (state === 'alreadyLinked') {
         timerEl.textContent = translate('auth.deviceAlreadyLinked') || 'This device is already linked to your account.';
-        if (iconEl) {
-            iconEl.setAttribute('name', 'check');
-        }
+        syncSvgIconName(iconEl, 'check');
         return;
     }
 
     if (state === 'claimed') {
         timerEl.textContent = translate('auth.deviceLinkedSuccess') || 'Device linked successfully';
-        if (iconEl) {
-            iconEl.setAttribute('name', 'check');
-        }
+        syncSvgIconName(iconEl, 'check');
         return;
     }
 
     if (state === 'expired' || remainingSeconds <= 0) {
         const timeFormatted = '0:00';
         timerEl.textContent = translate('auth.pairingCodeExpires', { time: timeFormatted }) || `Pairing code expires in ${timeFormatted}`;
-        if (iconEl) {
-            iconEl.setAttribute('name', 'timer');
-        }
+        syncSvgIconName(iconEl, 'timer');
         return;
     }
 
-    if (iconEl) {
-        iconEl.setAttribute('name', 'timer');
-    }
+    syncSvgIconName(iconEl, 'timer');
 
     const mins = Math.floor(remainingSeconds / 60);
     const secs = remainingSeconds % 60;

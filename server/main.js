@@ -79,7 +79,7 @@ app.use(cors({
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version', 'x-app-attest-key-id', 'x-app-attest-assertion', 'x-app-attest-challenge'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-verify-token', 'x-user-id', 'x-app-version', 'x-reauth-token', 'x-app-attest-key-id', 'x-app-attest-assertion', 'x-app-attest-challenge'],
     exposedHeaders: ['Date', 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'X-Clash-Api-Status']
 }));
 

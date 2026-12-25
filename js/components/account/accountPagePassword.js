@@ -9,6 +9,7 @@ import { showConfirm } from '../../ui/noticeModal.js';
 import { showToast } from '../../ui/toast.js';
 import { logger } from '../../utils/logger.js';
 import { togglePasswordVisibility } from '../auth/authModalDisplay.js';
+import { requestReauth } from '../auth/reauthModalInputs.js';
 import {
     renderPasswordSection,
     togglePasswordDrawer,
@@ -129,6 +130,22 @@ async function handlePasswordFormSubmit(e) {
         return;
     }
 
+    let setPasswordReauthToken = '';
+    if (!hasPassword) {
+        isSubmitting = true;
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            setPasswordReauthToken = (await requestReauth({
+                scope: 'setPassword',
+                hasPassword: false
+            })) || '';
+        } finally {
+            isSubmitting = false;
+            handlePasswordInputValidation();
+        }
+        if (!setPasswordReauthToken) return;
+    }
+
     isSubmitting = true;
     if (submitBtn) submitBtn.disabled = true;
 
@@ -136,7 +153,7 @@ async function handlePasswordFormSubmit(e) {
         if (hasPassword) {
             await changePassword(currentVal, newVal);
         } else {
-            await setPassword(newVal);
+            await setPassword(newVal, { reauthToken: setPasswordReauthToken });
             renderPasswordSection(true);
         }
 
@@ -170,23 +187,32 @@ async function handleRemovePassword() {
     const removeBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-btn-remove-password'));
     const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('account-btn-submit-password'));
     const currentPassword = currentInput?.value || '';
-    if (!currentPassword) {
-        const requiredMsg = translate('auth.currentPasswordPlaceholder') || 'Enter current password';
-        setCurrentPasswordFieldError(requiredMsg);
-        currentInput?.focus();
-        showToast(requiredMsg, 'error');
-        return;
-    }
 
     const confirmed = await showConfirm(translate('auth.confirmRemovePassword'));
     if (!confirmed || isSubmitting) return;
+
+    let reauthToken = '';
+    if (!currentPassword) {
+        isSubmitting = true;
+        if (removeBtn) removeBtn.disabled = true;
+        try {
+            reauthToken = (await requestReauth({
+                scope: 'removePassword',
+                hasPassword: true
+            })) || '';
+        } finally {
+            isSubmitting = false;
+            if (removeBtn) removeBtn.disabled = false;
+        }
+        if (!reauthToken) return;
+    }
 
     isSubmitting = true;
     if (removeBtn) removeBtn.disabled = true;
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-        await removePassword(currentPassword);
+        await removePassword(currentPassword, { reauthToken });
         resetPasswordForm();
         togglePasswordDrawer(false, false);
         renderPasswordSection(false);

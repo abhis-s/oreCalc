@@ -18,14 +18,23 @@ import {
 } from './core/shellBootstrapper.js';
 import { translate } from './i18n/translator.js';
 import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
-import { fetchAccountDetails, getAuthenticatedUser, isAuthenticated, initCrossTabAuthSync, logout } from './services/authClientService.js';
+import {
+    consumePendingPairReauthToken,
+    fetchAccountDetails,
+    getAuthenticatedUser,
+    isAuthenticated,
+    initCrossTabAuthSync,
+    logout
+} from './services/authClientService.js';
 import { createPairingToken, revokeCurrentSession } from './services/authSessionClientService.js';
 import { getAvatarSrc } from './utils/avatarUtils.js';
 import { initializeAppData } from './services/cloudSaveService.js';
 import { renderAccountPageShell } from './components/account/accountPageDisplay.js';
 import { initAccountPageInputs, refreshInlinePasskeys } from './components/account/accountPageInputs.js';
+import { renderPasswordSection } from './components/account/accountPagePasswordDisplay.js';
 import { loadAndRenderSessions } from './components/account/accountPageSessions.js';
 import { openAuthModal } from './components/auth/authModalInputs.js';
+import { requestReauth } from './components/auth/reauthModalInputs.js';
 import { showAddPlayerModal } from './components/player/playerModalInputs.js';
 import './utils/imageManager.js';
 import './utils/svgManager.js';
@@ -104,6 +113,7 @@ async function initAccountApp(scope) {
         if (!ssoView || !guestView || !authView) return;
 
         if (!isNativeAuth || !isAuthedUser || !currentUser?.username) {
+            isHandingOffNativeAuth = false;
             ssoView.setAttribute('hidden', '');
             setNativeSsoError('');
             return;
@@ -153,7 +163,22 @@ async function initAccountApp(scope) {
             authorizeBtn.textContent = translate('auth.nativeSso.authorizing');
         }
         try {
-            const { pairingToken } = await createPairingToken();
+            let reauthToken = consumePendingPairReauthToken();
+            if (!reauthToken) {
+                reauthToken = await requestReauth({
+                    scope: 'pairDevice',
+                    descriptionKey: 'auth.reauth.pairDeviceDesc'
+                });
+                if (!reauthToken || !isMounted) {
+                    isHandingOffNativeAuth = false;
+                    if (authorizeBtn) {
+                        authorizeBtn.disabled = false;
+                        authorizeBtn.textContent = translate('auth.nativeSso.authorize');
+                    }
+                    return false;
+                }
+            }
+            const { pairingToken } = await createPairingToken({ reauthToken });
             if (pairingToken && isMounted) {
                 window.location.replace(`clashcalc://auth?pair=${encodeURIComponent(pairingToken)}`);
                 return true;
@@ -179,12 +204,13 @@ async function initAccountApp(scope) {
     if (ssoSwitchBtn) {
         scope.listen(ssoSwitchBtn, 'click', async () => {
             /** @type {HTMLButtonElement} */ (ssoSwitchBtn).disabled = true;
+            isHandingOffNativeAuth = false;
             setNativeSsoError('');
             try {
                 await revokeCurrentSession();
             } catch (_) {}
             logout({ keepResetLock: false });
-            openAuthModal('signin');
+            openAuthModal('signin', { issuePairReauth: isNativeAuth });
             /** @type {HTMLButtonElement} */ (ssoSwitchBtn).disabled = false;
         });
     }
@@ -203,7 +229,7 @@ async function initAccountApp(scope) {
     syncNativeSsoConsentView(isAuth, user);
 
     if (isNativeAuth && !isAuth) {
-        openAuthModal(nativeAuthMode);
+        openAuthModal(nativeAuthMode, { issuePairReauth: true });
     }
 
     if (typeof window !== 'undefined' && window.location.hash) {
@@ -238,6 +264,10 @@ async function initAccountApp(scope) {
             if (details) {
                 const updatedUser = getAuthenticatedUser();
                 renderAccountPageShell(true, updatedUser);
+                renderPasswordSection(
+                    details.hasPassword !== false,
+                    typeof details.passkeysCount === 'number' ? details.passkeysCount : undefined
+                );
                 syncNativeSsoConsentView(true, updatedUser);
             }
         }).catch(() => {});

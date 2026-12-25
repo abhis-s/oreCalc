@@ -304,14 +304,31 @@ export async function fetchPlayerData(playerTag, token = null, timeoutMs = null)
     }
 }
 
+export const REAUTH_GRACE_ACTIVE_TOKEN = '__reauth_grace_active__';
+
+/**
+ * Resolves the optional X-Reauth-Token header for protected requests,
+ * omitting it when the caller relies on an active server grace window.
+ *
+ * @param {string | null | undefined} [reauthToken='']
+ * @returns {Record<string, string>}
+ */
+export function buildReauthHeader(reauthToken = '') {
+    if (typeof reauthToken === 'string' && reauthToken && reauthToken !== REAUTH_GRACE_ACTIVE_TOKEN) {
+        return { 'X-Reauth-Token': reauthToken };
+    }
+    return {};
+}
+
 /**
  * Saves/persists the user's progress or application data (like levels, calculations) to the server.
  *
  * @param {string} userId - The unique identifier of the user.
  * @param {Object} data - The data object to be saved/persisted.
+ * @param {{ reauthToken?: string }} [options={}] - Optional request options.
  * @returns {Promise<Object|undefined>} The API response payload on success, or undefined on failure.
  */
-export async function saveUserData(userId, data) {
+export async function saveUserData(userId, data, { reauthToken = '' } = {}) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/save`;
@@ -319,7 +336,8 @@ export async function saveUserData(userId, data) {
         method: 'POST',
         headers: getAuthHeaders({
             'Content-Type': 'application/json',
-            'x-app-version': getRunningAppVersion('3.3.0')
+            'x-app-version': getRunningAppVersion('3.3.0'),
+            ...buildReauthHeader(reauthToken)
         }),
         body: JSON.stringify({ userId, data })
     });
@@ -454,10 +472,11 @@ export async function loadUserData(userId) {
  * Deletes a user's cloud data from Firestore.
  *
  * @param {string} userId - The unique identifier of the user to delete.
+ * @param {{ reauthToken?: string }} [options={}] - Optional request options.
  * @returns {Promise<Object>} The server response.
  * @throws {Error} If the API request fails.
  */
-export async function deleteUserData(userId) {
+export async function deleteUserData(userId, { reauthToken = '' } = {}) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/delete/${encodeURIComponent(userId)}`;
@@ -465,7 +484,8 @@ export async function deleteUserData(userId) {
         const response = await fetch(url, {
             method: 'DELETE',
             headers: getAuthHeaders({
-                'x-user-id': userId
+                'x-user-id': userId,
+                ...buildReauthHeader(reauthToken)
             })
         });
 

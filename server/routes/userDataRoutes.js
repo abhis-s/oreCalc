@@ -3,7 +3,7 @@ const rateLimit = require('express-rate-limit');
 const { RATE_LIMIT_DEFAULTS, SERVER_CONSTANTS } = require('../constants.js');
 const { isValidUserId, isValidTag, normalizeTag, compareVersions } = require('../utils/validation.js');
 const { db, FieldValue, isUserDeleted } = require('../services/firebase.js');
-const { extractAuthUser, rejectRevokedSession, isAuthorizedForUser } = require('../middleware/authMiddleware.js');
+const { extractAuthUser, rejectRevokedSession, isAuthorizedForUser, verifyReauthProof } = require('../middleware/authMiddleware.js');
 const { touchSessionActivity } = require('../services/sessionService.js');
 const {
     validateClientClock,
@@ -167,6 +167,12 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
             ? existingData.stateResetEpoch
             : (typeof existingData?.uiSettings?.stateResetEpoch === 'number' ? existingData.uiSettings.stateResetEpoch : 0);
         const isResetTransition = incomingResetEpoch > existingResetEpoch;
+
+        if ((existingData?.authRequired === true || Boolean(/** @type {any} */ (req).authUser)) && isResetTransition) {
+            if (!(await verifyReauthProof(req, res, 'resetVillageData', { allowGraceWindow: true }))) {
+                return;
+            }
+        }
 
         const incomingTagsTs = Number(data.savedPlayerTagsUpdatedAt) || 0;
         const existingTagsTs = Number(existingData?.savedPlayerTagsUpdatedAt) || 0;
@@ -585,6 +591,11 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
                 reason: 'unauthorizedAccess',
                 message: 'Authentication required to delete this account.'
             });
+        }
+        if (/** @type {any} */ (req).authUser || (userDoc.exists && userDoc.data()?.authRequired === true)) {
+            if (!(await verifyReauthProof(req, res, 'deleteUserData'))) {
+                return;
+            }
         }
         const playersSnapshot = await userRef.collection('players').get();
         const playerDocs = Array.isArray(playersSnapshot.docs) ? playersSnapshot.docs : [];

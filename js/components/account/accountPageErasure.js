@@ -6,7 +6,7 @@
 import { translate } from '../../i18n/translator.js';
 import { showAlert, showConfirm } from '../../ui/noticeModal.js';
 import { showToast } from '../../ui/toast.js';
-import { deleteAccount, getAuthenticatedUser } from '../../services/authClientService.js';
+import { clearReauthGraceWindow, deleteAccount, getAuthenticatedUser } from '../../services/authClientService.js';
 import { deleteUserData, saveUserData } from '../../services/apiService.js';
 import { initializeState, state } from '../../core/state.js';
 import { setResettingState } from '../../core/localStorageManager.js';
@@ -14,6 +14,7 @@ import { logger } from '../../utils/logger.js';
 import { safeJsonParse } from '../../utils/jsonUtils.js';
 import { isClashCalcHost, rotateActiveUserId } from '../../core/storageKeys.js';
 import { resolveErrorMessage } from '../auth/authModalInputs.js';
+import { requestReauth } from '../auth/reauthModalInputs.js';
 import { getResetVillageDataCopy, hasRealPlayerProfile, renderAccountErasureCard, toggleDeleteStepUp } from './accountPageDisplay.js';
 
 /**
@@ -30,6 +31,12 @@ async function handleResetVillageData() {
         const nowEpoch = Date.now();
 
         if (user) {
+            const reauthToken = await requestReauth({
+                scope: 'resetVillageData',
+                descriptionKey: 'auth.reauth.resetVillageDataDesc'
+            });
+            if (!reauthToken) return;
+
             if (currentUserId && hasRealPlayer) {
                 try {
                     const emptyData = {
@@ -43,9 +50,14 @@ async function handleResetVillageData() {
                         stateResetEpoch: nowEpoch,
                         timestamp: new Date().toISOString()
                     };
-                    await saveUserData(currentUserId, emptyData);
+                    await saveUserData(currentUserId, emptyData, { reauthToken });
                 } catch (error) {
                     logger.error('[Account] Failed to reset cloud village data:', error);
+                    if (error?.message === 'reauthRequired' || error?.message === 'apiErrors.reauthRequired') {
+                        clearReauthGraceWindow();
+                        showToast(resolveErrorMessage(error), 'error');
+                        return;
+                    }
                     await showAlert(translate('alerts.saveFailed', { error: error.message || error }));
                 }
             }
@@ -123,10 +135,17 @@ async function handleExecuteDeleteAccount() {
 
     if (!user || !input || input.value.trim() !== user.username) return;
 
+    const reauthToken = await requestReauth({
+        scope: 'deleteAccount',
+        descriptionKey: 'auth.reauth.deleteAccountDesc',
+        skipGraceWindow: true
+    });
+    if (!reauthToken) return;
+
     if (executeBtn) executeBtn.disabled = true;
 
     try {
-        await deleteAccount();
+        await deleteAccount({ reauthToken });
         toggleDeleteStepUp(false);
         if (typeof window.resetApplication === 'function') {
             window.resetApplication();
@@ -137,7 +156,7 @@ async function handleExecuteDeleteAccount() {
     } catch (err) {
         logger.error('[Account] Failed to delete account:', err);
         showToast(err?.message ? resolveErrorMessage(err) : translate('alerts.deleteAccountFailed'), 'error');
-        if (executeBtn) executeBtn.disabled = false;
+        if (executeBtn) executeBtn.disabled = input.value.trim() !== user.username;
     }
 }
 

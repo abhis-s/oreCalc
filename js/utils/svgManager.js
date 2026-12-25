@@ -87,6 +87,9 @@ export function symbolExists(id) {
 
 if (typeof HTMLElement !== 'undefined') {
     class OrecalcAssetsSvg extends HTMLElement {
+        /** @type {string} */
+        _renderedSvgKey = '';
+
         static get observedAttributes() {
             return ['name', 'height', 'width', 'fill'];
         }
@@ -95,7 +98,15 @@ if (typeof HTMLElement !== 'undefined') {
             this.render();
         }
 
-        attributeChangedCallback() {
+        /**
+         * Re-renders only when an observed SVG attribute actually changes value.
+         *
+         * @param {string} _name
+         * @param {string | null} oldValue
+         * @param {string | null} newValue
+         */
+        attributeChangedCallback(_name, oldValue, newValue) {
+            if (oldValue === newValue) return;
             this.render();
         }
 
@@ -106,10 +117,17 @@ if (typeof HTMLElement !== 'undefined') {
             const fill = this.getAttribute('fill') || 'currentColor';
 
             if (!name) {
+                this._renderedSvgKey = '';
                 this.replaceChildren();
                 return;
             }
 
+            const renderKey = `${name}|${height}|${width}|${fill}|${resolveSpriteUrl()}`;
+            if (this._renderedSvgKey === renderKey && this.firstElementChild) {
+                return;
+            }
+
+            this._renderedSvgKey = renderKey;
             this.innerHTML = getSVG(name, '', height, width, fill);
         }
     }

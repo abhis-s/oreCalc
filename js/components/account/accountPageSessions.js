@@ -20,6 +20,7 @@ import { showToast } from '../../ui/toast.js';
 import { logger } from '../../utils/logger.js';
 import { renderPairingQRCode } from '../../utils/qrCodeHelper.js';
 import { resolveErrorMessage } from '../auth/authModalInputs.js';
+import { requestReauth } from '../auth/reauthModalInputs.js';
 import {
     renderActiveSessionsList,
     setPairingQRLoading,
@@ -222,8 +223,10 @@ function handlePairingExpired() {
 
 /**
  * Initiates the QR pairing flow, generating a new token, starting the countdown and status polling.
+ *
+ * @param {string} [reauthToken=''] - Single-use pairDevice step-up token.
  */
-async function startPairingFlow() {
+async function startPairingFlow(reauthToken = '') {
     const flowId = ++pairingFlowGeneration;
     stopPairingTimers();
     if (currentActivePairingToken) {
@@ -251,7 +254,7 @@ async function startPairingFlow() {
     }
 
     try {
-        const data = await createPairingToken();
+        const data = await createPairingToken({ reauthToken });
         const activeToken = data.pairingToken;
         if (flowId !== pairingFlowGeneration) {
             cancelPairingToken(activeToken).catch(() => {});
@@ -342,7 +345,7 @@ async function startPairingFlow() {
             qrContainer.removeAttribute('data-token');
         }
         updatePairingTimer(0, 'expired');
-        showToast(translate('apiErrors.default'), 'error');
+        showToast(resolveErrorMessage(err), 'error');
     }
 }
 
@@ -406,17 +409,32 @@ export function initAccountSessionsModule(scope = null) {
     });
 
     const togglePairingBtn = document.getElementById('account-btn-toggle-pairing');
-    togglePairingBtn?.addEventListener('click', () => {
-        const isOpen = togglePairingDrawer();
-        if (isOpen) {
-            startPairingFlow();
-        } else {
+    togglePairingBtn?.addEventListener('click', async () => {
+        const drawer = document.getElementById('account-pairing-drawer');
+        const isCurrentlyOpen = Boolean(drawer && !drawer.hasAttribute('hidden'));
+        if (isCurrentlyOpen) {
+            togglePairingDrawer(false);
             stopAndCancelPairing();
+            return;
         }
+        const reauthToken = await requestReauth({
+            scope: 'pairDevice',
+            descriptionKey: 'auth.reauth.pairDeviceDesc'
+        });
+        if (!reauthToken) return;
+        togglePairingDrawer(true);
+        void startPairingFlow(reauthToken);
     });
 
     const refreshPairingBtn = document.getElementById('account-btn-refresh-pairing');
-    refreshPairingBtn?.addEventListener('click', startPairingFlow);
+    refreshPairingBtn?.addEventListener('click', async () => {
+        const reauthToken = await requestReauth({
+            scope: 'pairDevice',
+            descriptionKey: 'auth.reauth.pairDeviceDesc'
+        });
+        if (!reauthToken) return;
+        void startPairingFlow(reauthToken);
+    });
 
     const closePairingBtn = document.getElementById('account-btn-close-pairing');
     closePairingBtn?.addEventListener('click', () => {

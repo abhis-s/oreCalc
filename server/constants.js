@@ -156,6 +156,18 @@ const BONUS_AVATARS = [
     'bk_ranked_bonus', 'aq_ranked_bonus', 'dd_ranked_bonus'
 ];
 
+const REAUTH_SCOPES = Object.freeze([
+    'deleteAccount',
+    'setPassword',
+    'changePassword',
+    'removePassword',
+    'addPasskey',
+    'deletePasskey',
+    'pairDevice',
+    'deleteUserData',
+    'resetVillageData'
+]);
+
 const AUTH_CONSTANTS = deepFreeze({
     SALT_ROUNDS: 12,
     TOKEN_EXPIRY: '90d',
@@ -163,6 +175,9 @@ const AUTH_CONSTANTS = deepFreeze({
     MIN_PASSWORD_LENGTH: 6,
     MAX_PASSWORD_LENGTH: 72,
     CHALLENGE_TTL_MS: 120 * 1000,
+    REAUTH_TTL_MS: 120 * 1000,
+    REAUTH_WINDOW_MS: 5 * 60 * 1000,
+    REAUTH_SCOPES,
     VALID_CLASSIC_AVATARS,
     VALID_EMOTE_AVATARS,
     BONUS_AVATARS,

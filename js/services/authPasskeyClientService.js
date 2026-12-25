@@ -14,12 +14,13 @@ import {
 import { translate } from '../i18n/translator.js';
 import { detectOperatingSystem } from '../utils/devicePlatform.js';
 import { logger } from '../utils/logger.js';
-import { getApiBaseUrl } from './apiService.js';
+import { buildReauthHeader, getApiBaseUrl } from './apiService.js';
 import {
     applyAuthSession,
     getAuthenticatedUser,
     getRequestHeaders,
     resolveCurrentUserId,
+    setCachedPasskeysCount,
     throwApiError
 } from './authClientService.js';
 
@@ -156,9 +157,10 @@ export function normalizeWebAuthnError(err) {
  * @param {string} username - Desired username.
  * @param {string} [deviceName] - Optional label for the passkey authenticator.
  * @param {string} [turnstileToken=''] - Optional Turnstile CAPTCHA response token.
+ * @param {{ issuePairReauth?: boolean }} [regOptions={}] - Optional registration behavior flags.
  * @returns {Promise<{ token: string, username: string, userId: string, avatarColor?: string }>}
  */
-export async function registerWithPasskey(username, deviceName = '', turnstileToken = '') {
+export async function registerWithPasskey(username, deviceName = '', turnstileToken = '', regOptions = {}) {
     if (!browserSupportsWebAuthn()) {
         throw new Error('passkeyNotSupported');
     }
@@ -203,7 +205,8 @@ export async function registerWithPasskey(username, deviceName = '', turnstileTo
             attestationResponse,
             passkeyName: finalPasskeyName,
             deviceName: finalPasskeyName,
-            clientPlatform: detectOperatingSystem()
+            clientPlatform: detectOperatingSystem(),
+            ...(regOptions?.issuePairReauth ? { issuePairReauth: true } : {})
         })
     });
 
@@ -220,9 +223,10 @@ export async function registerWithPasskey(username, deviceName = '', turnstileTo
  * Logs in using a WebAuthn Passkey.
  *
  * @param {string} [username] - Optional username.
+ * @param {{ issuePairReauth?: boolean }} [loginOptions={}] - Optional login behavior flags.
  * @returns {Promise<{ token: string, username: string, userId: string, avatarColor?: string }>}
  */
-export async function loginWithPasskey(username = '') {
+export async function loginWithPasskey(username = '', loginOptions = {}) {
     if (!browserSupportsWebAuthn()) {
         throw new Error('passkeyNotSupported');
     }
@@ -256,7 +260,8 @@ export async function loginWithPasskey(username = '') {
             challengeId,
             assertionResponse,
             username,
-            clientPlatform: detectOperatingSystem()
+            clientPlatform: detectOperatingSystem(),
+            ...(loginOptions?.issuePairReauth ? { issuePairReauth: true } : {})
         })
     });
 
@@ -287,7 +292,9 @@ export async function fetchPasskeys() {
     }
 
     const data = await response.json();
-    return data.passkeys || [];
+    const passkeys = Array.isArray(data.passkeys) ? data.passkeys : [];
+    setCachedPasskeysCount(passkeys.length);
+    return passkeys;
 }
 
 /**
@@ -295,9 +302,10 @@ export async function fetchPasskeys() {
  *
  * @param {string} [passkeyName] - Optional passkey name.
  * @param {Array<{ deviceName?: string }>} [existingPasskeys] - Existing passkeys for collision resolution.
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<void>}
  */
-export async function addPasskey(passkeyName = '', existingPasskeys = []) {
+export async function addPasskey(passkeyName = '', existingPasskeys = [], { reauthToken = '' } = {}) {
     if (!browserSupportsWebAuthn()) {
         throw new Error('passkeyNotSupported');
     }
@@ -305,7 +313,7 @@ export async function addPasskey(passkeyName = '', existingPasskeys = []) {
     const baseUrl = getApiBaseUrl();
     const optionsRes = await fetch(`${baseUrl}/api/auth/passkey/add-options`, {
         method: 'POST',
-        headers: getRequestHeaders()
+        headers: getRequestHeaders(buildReauthHeader(reauthToken))
     });
 
     if (!optionsRes.ok) {
@@ -348,9 +356,10 @@ export async function addPasskey(passkeyName = '', existingPasskeys = []) {
 /**
  * Initiates WebAuthn conditional mediation (passkey autofill) on supported inputs.
  *
+ * @param {{ issuePairReauth?: boolean }} [autofillOptions={}]
  * @returns {Promise<{ token: string, username: string, userId: string, avatarColor?: string }|null>}
  */
-export async function authenticateWithPasskeyAutofill() {
+export async function authenticateWithPasskeyAutofill(autofillOptions = {}) {
     if (!browserSupportsWebAuthn()) return null;
     const canAutofill = await isPasskeyAutofillSupported();
     if (!canAutofill) return null;
@@ -398,7 +407,8 @@ export async function authenticateWithPasskeyAutofill() {
                 challengeId,
                 assertionResponse,
                 username: '',
-                clientPlatform: detectOperatingSystem()
+                clientPlatform: detectOperatingSystem(),
+                ...(autofillOptions?.issuePairReauth ? { issuePairReauth: true } : {})
             })
         });
     } catch {
@@ -421,13 +431,14 @@ export async function authenticateWithPasskeyAutofill() {
  * Deletes a registered passkey.
  *
  * @param {string} credentialId
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<void>}
  */
-export async function deletePasskey(credentialId) {
+export async function deletePasskey(credentialId, { reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/passkeys/${encodeURIComponent(credentialId)}`;
     const response = await fetch(url, {
         method: 'DELETE',
-        headers: getRequestHeaders()
+        headers: getRequestHeaders(buildReauthHeader(reauthToken))
     });
 
     if (!response.ok) {

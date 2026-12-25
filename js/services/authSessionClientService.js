@@ -6,7 +6,7 @@
 
 import { detectOperatingSystem } from '../utils/devicePlatform.js';
 import { getActiveUserId, saveStoredBanStatus } from '../core/storageKeys.js';
-import { getApiBaseUrl } from './apiService.js';
+import { buildReauthHeader, getApiBaseUrl } from './apiService.js';
 import {
     applyAuthSession,
     clearAuthCredentialsOnly,
@@ -277,13 +277,14 @@ export async function revokeOtherSessions() {
 /**
  * Generates an ephemeral pairing token to display as a QR code for mobile pairing.
  *
+ * @param {{ reauthToken?: string }} [options={}]
  * @returns {Promise<{ pairingToken: string, expiresIn: number }>}
  */
-export async function createPairingToken() {
+export async function createPairingToken({ reauthToken = '' } = {}) {
     const url = `${getApiBaseUrl()}/api/auth/pairing/token`;
     const response = await fetch(url, {
         method: 'POST',
-        headers: getRequestHeaders()
+        headers: getRequestHeaders(buildReauthHeader(reauthToken))
     });
 
     if (!response.ok) {
