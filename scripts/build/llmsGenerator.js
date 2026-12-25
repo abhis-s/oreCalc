@@ -282,8 +282,10 @@ function formatLocaleBullet(lang, { bold = false } = {}) {
     let statusText;
     if (lang.code === 'en') {
         statusText = bold ? 'Default reference locale, 100% complete' : 'Reference locale, 100% complete';
-    } else if (lang.pct >= 100) {
-        statusText = 'Maintained production locale, 100% complete';
+    } else if (lang.code === 'de') {
+        statusText = lang.pct >= 100
+            ? 'Maintained production locale, 100% complete'
+            : 'Maintained production locale';
     } else {
         statusText = 'Community-translated production locale via Crowdin';
     }

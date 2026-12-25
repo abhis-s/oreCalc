@@ -131,7 +131,6 @@
         "samePassword": "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.",
         "serverOffline": "Es konnte keine Verbindung zum API-Server hergestellt werden. Der Server ist möglicherweise offline oder wird gewartet.",
         "timeout": "Zeitüberschreitung. Der Server hat zu lange gebraucht, um zu antworten.",
-        "tooManyRequests": "Zu viele Anfragen. Bitte versuche es später noch einmal.",
         "unauthorizedAccess": "Authentifizierung erforderlich, um auf dieses Konto zuzugreifen oder es zu ändern.",
         "unknown": "Unbekannter Fehler",
         "updateRequired": "Anwendungsaktualisierung erforderlich. Bitte lade die App neu.",
@@ -579,7 +578,7 @@
             "numberOfTargets": "Anzahl der Ziele",
             "portalRadius": "Portal-Radius",
             "projectileDamage": "Projektilschaden",
-            "recallHealPercent": "Rückruf-Heilung",
+            "recallHealPercent": "Rückruf-Heilung (Prozent)",
             "recallHousing": "Rückruf-Wohnraum",
             "recallSpeedBoostDuration": "Rückruf-Temposchubdauer",
             "redeploymentSpeedIncrease": "Wiedereinsatz-Tempoerhöhung",
@@ -1280,7 +1279,7 @@
                 "warsPerMonth": "Kriege pro Monat"
             },
             "craftPass": {
-                "activeNote": "Jetzt aktiv. In der Maximalzeit enthalten, nicht in Durchschnitten.",
+                "activeNote": "Jetzt aktiv. In der Maximalzeit enthalten, nicht in wiederkehrenden Durchschnitten.",
                 "chestsAlt": "Erz-Truhe",
                 "chestsAvgLabel": "Kombinierter Truhen-Durchschnitt (RH {th})",
                 "chestsInfo": "Enthält {shiny} Glanz-, {glowy} Glimmer- und {starry} Sternenerz-Truhen (skaliert mit RH {th}).",
@@ -1296,7 +1295,7 @@
                 "prelevelPopoverBody": "Beim Kauf des Fertigungspasses wird die neue legendäre Ausrüstung auf Level {level} freigeschaltet und spart die unten aufgeführten Upgrade-Erze. Falls du sie bereits aufgewertet hast, werden alle bis Level {level} ausgegebenen Erze erstattet – auch über das Lagerlimit hinaus.",
                 "prelevelPopoverTitle": "Legendäres Vorab-Level",
                 "title": "Fertigungspass",
-                "upcomingNote": "Nächstes: {range}. In der Maximalzeit enthalten, nicht in Durchschnitten."
+                "upcomingNote": "Nächstes: {range}. In der Maximalzeit enthalten, nicht in wiederkehrenden Durchschnitten."
             },
             "cwl": {
                 "currentCwlHits": "Aktuelle CKL | {count} Angriffe",
@@ -1804,7 +1803,7 @@
                 "keyboardCtrl": "Strg",
                 "keyboardDown": "Ab",
                 "keyboardEnter": "Eingabe",
-                "keyboardEsc": "ESC",
+                "keyboardEsc": "Esc",
                 "keyboardLeft": "Links",
                 "keyboardRight": "Rechts",
                 "keyboardShift": "Umschalt",
@@ -1831,7 +1830,7 @@
             "eqDetailsCardTitle": "Ausrüstungsdetails & Werte",
             "eqDetailsModalDesc": "Erforsche den levelweisen Wertverlauf. Verstehe die Änderungen durch verschiedene Modifikatoren und sieh dir die kompletten Erzkosten-Aufschlüsselungen an.",
             "eqDetailsModalTitle": "Interaktive Details & Modifikatoren",
-            "eqSettingsDesc": "Konfiguriere die Ansicht des Ausrüstungs-Reiters.",
+            "eqSettingsDesc": "Konfiguriere das Layout des Ausrüstungs-Reiters.",
             "eqSettingsTitle": "Konfiguration der Ausrüstung",
             "finish": "Verstanden!",
             "heroJourneyDesc": "Verfolge deinen Fortschritt auf der Heldenreise, während du deine Helden levelst und Meilenstein-Belohnungen wie Erz-Truhen, Ausrüstung und Helden-Skins freischaltest.",
