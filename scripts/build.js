@@ -230,42 +230,26 @@ async function resolveBuildMetadata(packageJson) {
 
     if (!gitSuccess) {
         try {
-            const commitsEndpoint = 'https://api.github.com/repos/abhis-s/oreCalc/commits';
-            const headers = { 'User-Agent': 'oreCalc-build-script' };
+            const candidateRepos = ['abhis-s/oreCalc', 'abhis-s/clashCalc'];
+            const headers = { 'User-Agent': 'clashcalc-build-script' };
+            const targetRef = explicitCommitSha || 'main';
 
             let ghCommits = null;
-            if (explicitCommitSha) {
-                const shaResponse = await fetch(`${commitsEndpoint}?sha=${encodeURIComponent(explicitCommitSha)}&per_page=30`, { headers });
-                if (shaResponse.ok) {
-                    const data = await shaResponse.json().catch(() => null);
+            let resolvedRepo = candidateRepos[0];
+
+            for (const repo of candidateRepos) {
+                const commitsEndpoint = `https://api.github.com/repos/${repo}/commits`;
+                const response = await fetch(`${commitsEndpoint}?sha=${encodeURIComponent(targetRef)}&per_page=30`, { headers });
+                if (response.ok) {
+                    const data = await response.json().catch(() => null);
                     if (Array.isArray(data) && data.length > 0) {
                         ghCommits = data;
+                        resolvedRepo = repo;
+                        break;
                     }
                 } else {
-                    console.warn(`[WARN] GitHub API request for COMMIT_SHA '${explicitCommitSha}' failed with status: ${shaResponse.status}`);
-                }
-            }
-
-            if (!explicitCommitSha && !ghCommits) {
-                const primaryResponse = await fetch(`${commitsEndpoint}?sha=main&per_page=30`, { headers });
-                if (primaryResponse.ok) {
-                    const data = await primaryResponse.json().catch(() => null);
-                    if (Array.isArray(data) && data.length > 0) {
-                        ghCommits = data;
-                    }
-                }
-
-                if (!ghCommits) {
-                    console.log(`[INFO] Branch 'main' not found on remote (status: ${primaryResponse.status}), falling back to 'orecalc-legacy'...`);
-                    const fallbackResponse = await fetch(`${commitsEndpoint}?sha=orecalc-legacy&per_page=30`, { headers });
-                    if (fallbackResponse.ok) {
-                        const data = await fallbackResponse.json().catch(() => null);
-                        if (Array.isArray(data) && data.length > 0) {
-                            ghCommits = data;
-                        }
-                    } else {
-                        console.warn(`[WARN] GitHub API fallback request for 'orecalc-legacy' failed with status: ${fallbackResponse.status}`);
-                    }
+                    const refLabel = explicitCommitSha ? `COMMIT_SHA '${explicitCommitSha}'` : "branch 'main'";
+                    console.warn(`[WARN] GitHub API request for ${repo} (${refLabel}) failed with status: ${response.status}`);
                 }
             }
 
@@ -284,7 +268,7 @@ async function resolveBuildMetadata(packageJson) {
                 let latestTagSha = '';
                 let prevTagSha = '';
                 try {
-                    const tagsResponse = await fetch('https://api.github.com/repos/abhis-s/oreCalc/tags?per_page=100', { headers });
+                    const tagsResponse = await fetch(`https://api.github.com/repos/${resolvedRepo}/tags?per_page=100`, { headers });
                     if (tagsResponse.ok) {
                         const tags = await tagsResponse.json();
                         if (Array.isArray(tags) && tags.length > 0) {

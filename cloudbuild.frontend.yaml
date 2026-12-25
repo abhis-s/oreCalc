@@ -1,6 +1,6 @@
 # REFERENCE ONLY: Auto-deploys run via inline GCP Cloud Build trigger `clashcalc-webapp-deploy` on push to `main`.
 # Cloud Build does not execute this file directly; it is a 1:1 copy of the live trigger configuration.
-# Trigger SA: clashcalc-cloudbuild-sa@orecalc.iam.gserviceaccount.com
+# Trigger SA: YOUR_CLOUD_BUILD_SA@YOUR_PROJECT_ID.iam.gserviceaccount.com
 
 steps:
 - id: Build
@@ -40,11 +40,11 @@ images:
 - '$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA'
 
 substitutions:
-  REPO_NAME: orecalc
-  _AR_HOSTNAME: europe-west1-docker.pkg.dev
-  _AR_PROJECT_ID: orecalc
-  _AR_REPOSITORY: cloud-run-source-deploy
-  _DEPLOY_REGION: europe-west1
+  REPO_NAME: YOUR_REPO_NAME
+  _AR_HOSTNAME: YOUR_REGION-docker.pkg.dev
+  _AR_PROJECT_ID: YOUR_PROJECT_ID
+  _AR_REPOSITORY: YOUR_AR_REPOSITORY
+  _DEPLOY_REGION: YOUR_REGION
   _PLATFORM: managed
   _SERVICE_NAME: clashcalc-webapp
   _TRIGGER_ID: $TRIGGER_ID

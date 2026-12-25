@@ -61,8 +61,8 @@ describe('Build Metadata Resolution Feature Suite', () => {
             assert.equal(result.appVersion, '3.0.0+a178054');
             assert.equal(result.commitsSinceTag.length, 1);
             assert.equal(result.commitsSinceTag[0].hash, 'a178054');
-            assert.ok(requestedUrls.some(u => u.includes('sha=main')));
-            assert.ok(!requestedUrls.some(u => u.includes('sha=orecalc-legacy')));
+            assert.ok(requestedUrls.some(u => u.includes('abhis-s/oreCalc') && u.includes('sha=main')));
+            assert.ok(!requestedUrls.some(u => u.includes('abhis-s/clashCalc')));
         } finally {
             globalThis.fetch = originalFetch;
             if (previousEnv === undefined) {
@@ -73,7 +73,7 @@ describe('Build Metadata Resolution Feature Suite', () => {
         }
     });
 
-    test('resolveBuildMetadata falls back to orecalc-legacy branch when main branch returns 404', async () => {
+    test('resolveBuildMetadata falls back to abhis-s/clashCalc repository when abhis-s/oreCalc returns 404', async () => {
         const originalFetch = globalThis.fetch;
         const previousEnv = process.env.SIMULATE_NO_GIT;
         process.env.SIMULATE_NO_GIT = 'true';
@@ -85,7 +85,7 @@ describe('Build Metadata Resolution Feature Suite', () => {
                 const urlStr = String(url);
                 requestedUrls.push(urlStr);
 
-                if (urlStr.includes('sha=main')) {
+                if (urlStr.includes('repos/abhis-s/oreCalc/commits')) {
                     return {
                         ok: false,
                         status: 404,
@@ -93,7 +93,7 @@ describe('Build Metadata Resolution Feature Suite', () => {
                     };
                 }
 
-                if (urlStr.includes('sha=orecalc-legacy')) {
+                if (urlStr.includes('repos/abhis-s/clashCalc/commits') && urlStr.includes('sha=main')) {
                     return {
                         ok: true,
                         status: 200,
@@ -109,7 +109,7 @@ describe('Build Metadata Resolution Feature Suite', () => {
                     };
                 }
 
-                if (urlStr.includes('/tags')) {
+                if (urlStr.includes('repos/abhis-s/clashCalc/tags')) {
                     return {
                         ok: true,
                         status: 200,
@@ -126,8 +126,9 @@ describe('Build Metadata Resolution Feature Suite', () => {
             assert.equal(result.appVersion, '3.0.0+8d8e7de');
             assert.equal(result.commitsSinceTag.length, 1);
             assert.equal(result.commitsSinceTag[0].hash, '8d8e7de');
-            assert.ok(requestedUrls.some(u => u.includes('sha=main')));
-            assert.ok(requestedUrls.some(u => u.includes('sha=orecalc-legacy')));
+            assert.ok(requestedUrls.some(u => u.includes('abhis-s/oreCalc') && u.includes('sha=main')));
+            assert.ok(requestedUrls.some(u => u.includes('abhis-s/clashCalc') && u.includes('sha=main')));
+            assert.ok(requestedUrls.some(u => u.includes('abhis-s/clashCalc') && u.includes('/tags')));
         } finally {
             globalThis.fetch = originalFetch;
             if (previousEnv === undefined) {

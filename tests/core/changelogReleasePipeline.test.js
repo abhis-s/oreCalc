@@ -246,7 +246,7 @@ describe('Changelog Parsing, Build Pinning & Startup Notification Pipeline', () 
             assert.ok(requestedUrls.some(u => u.includes('/tags?per_page=100')));
             assert.ok(!requestedUrls.some(u => u.includes('sha=main')));
 
-            // Failed explicit COMMIT_SHA must not fall back to main/orecalc-legacy
+            // Failed explicit COMMIT_SHA must not fall back to main
             requestedUrls.length = 0;
             process.env.COMMIT_SHA = 'deadbeefcafebabe';
             globalThis.fetch = async (url) => {
@@ -255,7 +255,7 @@ describe('Changelog Parsing, Build Pinning & Startup Notification Pipeline', () 
             };
             const failedPin = await resolveBuildMetadata({ version: '9.4.0' });
             assert.deepEqual(failedPin.commitsSinceTag, []);
-            assert.ok(!requestedUrls.some(u => u.includes('sha=main') || u.includes('sha=orecalc-legacy')));
+            assert.ok(!requestedUrls.some(u => u.includes('sha=main')));
 
             // Tagged HEAD slices commits up to previous tag rather than overflowing into fallback branches
             delete process.env.COMMIT_SHA;
