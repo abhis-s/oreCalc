@@ -786,7 +786,7 @@ function runValidatorCli() {
     }
 
     const strictDe = resolveStrictDeMode();
-    console.log('--- OreCalc Canonical i18n & Translation Linter ---\n');
+    console.log('--- ClashCalc Canonical i18n & Translation Linter ---\n');
 
     if (!fs.existsSync(enFilePath)) {
         console.error('[ERROR] Reference translation file en.json missing!');

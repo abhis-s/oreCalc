@@ -29,10 +29,10 @@ function handleDynamicImportError(err) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             return false;
         }
-        const lastReload = Number(sessionStorage.getItem('orecalc_module_reload_triggered') || 0);
+        const lastReload = Number(sessionStorage.getItem('clashCalc_moduleReloadTriggered') || 0);
         const now = Date.now();
         if (!lastReload || (now - lastReload > 15000)) {
-            sessionStorage.setItem('orecalc_module_reload_triggered', String(now));
+            sessionStorage.setItem('clashCalc_moduleReloadTriggered', String(now));
             window.location.reload();
             return true;
         }

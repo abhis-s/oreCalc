@@ -1,5 +1,5 @@
 /**
- * @file Type definitions and JSDoc contracts for OreCalc domain models.
+ * @file Type definitions and JSDoc contracts for ClashCalc domain models.
  */
 
 /**

@@ -538,7 +538,7 @@ let hjDrawerInstance = null;
 let activeHjDrawerView = 'track';
 
 /**
- * Updates modular Option 2 Navigation Drawer content on the Hero Journey page.
+ * Updates modular Navigation Drawer content on the Hero Journey page.
  * @param {string} [activeView]
  */
 function updateHeroJourneyDrawer(activeView = activeHjDrawerView) {

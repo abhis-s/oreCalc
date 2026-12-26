@@ -26,7 +26,7 @@ function applyTimerColor(element, timeLeft) {
  */
 export function updateNavigationBadges() {
     const pwaState = getPwaUpdateState();
-    const detectedAtRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('oreCalcUpdateDetectedAt') : null;
+    const detectedAtRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('clashCalc_updateDetectedAt') : null;
     const isInProgress = pwaState === 'downloading' || pwaState === 'installing';
     const hasPending = !isInProgress && (pwaState === 'waiting' || Boolean(detectedAtRaw));
     const showPopoverRow = hasPending || isInProgress;
@@ -117,10 +117,10 @@ export function showUpdateModal(wb) {
     if (!modal) return;
 
     // Check or set the update detected timestamp
-    let detectedAtStr = sessionStorage.getItem('oreCalcUpdateDetectedAt');
+    let detectedAtStr = sessionStorage.getItem('clashCalc_updateDetectedAt');
     if (!detectedAtStr) {
         detectedAtStr = Date.now().toString();
-        sessionStorage.setItem('oreCalcUpdateDetectedAt', detectedAtStr);
+        sessionStorage.setItem('clashCalc_updateDetectedAt', detectedAtStr);
     }
 
     // Apply badge immediate update
@@ -138,7 +138,7 @@ export function showUpdateModal(wb) {
         }
 
         hasShownDownloadingToast = false;
-        sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+        sessionStorage.removeItem('clashCalc_updateDetectedAt');
         updateNavigationBadges();
 
         if (activeWb && typeof activeWb.addEventListener === 'function' && typeof activeWb.messageSkipWaiting === 'function') {
@@ -159,7 +159,7 @@ export function showUpdateModal(wb) {
     };
 
     const updateCountdown = () => {
-        const currentDetectedAtStr = sessionStorage.getItem('oreCalcUpdateDetectedAt');
+        const currentDetectedAtStr = sessionStorage.getItem('clashCalc_updateDetectedAt');
 
         if (!currentDetectedAtStr) {
             if (countdownInterval) {
@@ -176,7 +176,7 @@ export function showUpdateModal(wb) {
         // Handle negative, NaN, or future offsets
         if (isNaN(currentDetectedAt) || currentDetectedAt <= 0 || currentDetectedAt > Date.now()) {
             currentDetectedAt = Date.now();
-            sessionStorage.setItem('oreCalcUpdateDetectedAt', currentDetectedAt.toString());
+            sessionStorage.setItem('clashCalc_updateDetectedAt', currentDetectedAt.toString());
         }
 
         const elapsed = Date.now() - currentDetectedAt;
@@ -197,7 +197,7 @@ export function showUpdateModal(wb) {
                     newDetectedAt = Date.now() - limitMs + oneHourMs; // Cap at 1 hour max
                 }
                 currentDetectedAt = newDetectedAt;
-                sessionStorage.setItem('oreCalcUpdateDetectedAt', currentDetectedAt.toString());
+                sessionStorage.setItem('clashCalc_updateDetectedAt', currentDetectedAt.toString());
                 hasAddedGrace = true;
 
                 timeLeft = limitMs - (Date.now() - currentDetectedAt);

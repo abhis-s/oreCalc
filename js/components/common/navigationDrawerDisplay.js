@@ -267,8 +267,8 @@ function buildDrawerMetricsHtml(statsList, profileSummary) {
 }
 
 /**
- * Renders the modular Option 2 Navigation Drawer content:
- * 1. 4-Segment Tool Dock (Hub, OreCalc, Journey, Damage Calculator [Soon])
+ * Renders the modular Navigation Drawer content:
+ * 1. 4-Segment Tool Dock (Hub, OreCalc, Journey, Damage Calculator)
  * 2. Active Tool Context Card (village summary & progression status)
  * 3. Contextual Sub-Navigation Views
  * 4. Secondary Action Links (Changelog, GitHub, Support)

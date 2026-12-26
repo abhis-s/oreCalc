@@ -208,8 +208,8 @@ async function handleResponseError(response, { isClashProxy = false } = {}) {
     }
 
     if (response.status === 426) {
-        if (!sessionStorage.getItem('oreCalcUpdateDetectedAt')) {
-            sessionStorage.setItem('oreCalcUpdateDetectedAt', Date.now().toString());
+        if (!sessionStorage.getItem('clashCalc_updateDetectedAt')) {
+            sessionStorage.setItem('clashCalc_updateDetectedAt', Date.now().toString());
         }
         document.dispatchEvent(new CustomEvent('app:api-version-force-update'));
         return new Error('apiErrors.updateRequired');

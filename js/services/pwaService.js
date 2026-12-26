@@ -190,7 +190,7 @@ export function getPwaUpdateState() {
     if (currentPwaUpdateState !== 'idle') {
         return currentPwaUpdateState;
     }
-    return safeSessionGet('oreCalcUpdateDetectedAt') ? 'waiting' : 'idle';
+    return safeSessionGet('clashCalc_updateDetectedAt') ? 'waiting' : 'idle';
 }
 
 /**
@@ -309,7 +309,7 @@ async function forceHardCacheBypassReload() {
     }
 
     safeSessionRemove('clashCalc_lastSwReload');
-    safeSessionRemove('oreCalcUpdateDetectedAt');
+    safeSessionRemove('clashCalc_updateDetectedAt');
     setPwaUpdateState('idle');
 
     if (typeof window !== 'undefined' && window.location && typeof fetch === 'function') {
@@ -376,7 +376,7 @@ export function applyPendingUpdateOrHardReload() {
 
     activeReloadPromise = (async () => {
         const pwaState = getPwaUpdateState();
-        const hasDetectedUpdate = Boolean(safeSessionGet('oreCalcUpdateDetectedAt'));
+        const hasDetectedUpdate = Boolean(safeSessionGet('clashCalc_updateDetectedAt'));
 
         if (pwaState === 'waiting' || hasDetectedUpdate) {
             let reg = null;
@@ -404,7 +404,7 @@ export function applyPendingUpdateOrHardReload() {
                 } catch (err) {
                     logger.error('Failed to notify waiting service worker:', err);
                 }
-                safeSessionRemove('oreCalcUpdateDetectedAt');
+                safeSessionRemove('clashCalc_updateDetectedAt');
                 setPwaUpdateState('idle');
                 if (!(didControllerChange && typeof window !== 'undefined' && window.__WB__)) {
                     if (typeof window !== 'undefined' && window.location?.reload) {
@@ -463,9 +463,9 @@ export function initializePwaService() {
             waitingWorkers.add(reg);
         }
 
-        logger.log('A new version of OreCalc is available and waiting.');
-        if (!safeSessionGet('oreCalcUpdateDetectedAt')) {
-            safeSessionSet('oreCalcUpdateDetectedAt', Date.now().toString());
+        logger.log('A new version of ClashCalc is available and waiting.');
+        if (!safeSessionGet('clashCalc_updateDetectedAt')) {
+            safeSessionSet('clashCalc_updateDetectedAt', Date.now().toString());
         }
         setPwaUpdateState('waiting', { wb, registration: reg });
         if (typeof document !== 'undefined') {
@@ -524,7 +524,7 @@ export function initializePwaService() {
                 logger.warn('Forced update reload loop detected. Aborting automatic reload.');
                 return;
             }
-            safeSessionRemove('oreCalcUpdateDetectedAt');
+            safeSessionRemove('clashCalc_updateDetectedAt');
             setPwaUpdateState('idle');
 
             wb.register().then(reg => {
@@ -551,7 +551,7 @@ export function initializePwaService() {
             } else if (reg.installing) {
                 trackInstallingWorker(reg.installing);
             } else {
-                safeSessionRemove('oreCalcUpdateDetectedAt');
+                safeSessionRemove('clashCalc_updateDetectedAt');
                 setPwaUpdateState('idle');
                 if (typeof document !== 'undefined') {
                     document.dispatchEvent(new CustomEvent('app:pwa-update-cleared'));

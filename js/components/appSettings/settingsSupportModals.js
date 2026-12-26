@@ -133,7 +133,7 @@ function syncTroubleshootUpdateState(modal = (typeof document !== 'undefined' ? 
     if (!modal || typeof document === 'undefined') return;
     const pwaState = getPwaUpdateState();
     const isInProgress = pwaState === 'downloading' || pwaState === 'installing';
-    const hasPending = !isInProgress && (pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('oreCalcUpdateDetectedAt'))));
+    const hasPending = !isInProgress && (pwaState === 'waiting' || (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('clashCalc_updateDetectedAt'))));
     const reloadingNow = isPwaReloadInProgress();
     const box = document.getElementById('support-sw-troubleshoot-box');
     const titleEl = document.getElementById('support-sw-troubleshoot-title');
