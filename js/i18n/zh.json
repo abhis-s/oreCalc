@@ -93,7 +93,6 @@
         "525": "SSL 连接失败，无法连接《部落冲突》API。",
         "accessDenied": "访问被拒绝，API 令牌缺失或无效。",
         "accountBanned": "该账号或设备 ID 已被封禁。如果你认为这是误判，请联系我们的支持团队。",
-        "accountMigratedToClashCalc": "该账号已迁移至 ClashCalc，无法再通过 OreCalc 访问。",
         "avatarLocked": "完成对应里程碑后才能使用此头像。",
         "badRequest": "请求参数错误。",
         "captchaFailed": "安全验证失败，请重试。",
@@ -1389,7 +1388,6 @@
             "remaining": "剩余",
             "resource": "资源",
             "shopOffers": {
-                "costOptional": "价格（可选）",
                 "custom": "自定义",
                 "help": "商店中可能会出现矿石礼包，可使用现金购买。选择你计划购买的礼包后，系统会将其中的矿石计入收益预测。",
                 "monthEndLabel": "月末商店礼包",
@@ -1751,9 +1749,7 @@
                 "accentColor": "主题颜色",
                 "bugDescPlaceholder": "请详细描述你遇到的问题……",
                 "bugDescription": "问题描述",
-                "bugDescriptionOptional": "问题描述（可选）",
                 "cardLayout": "卡片布局",
-                "contactEmail": "联系邮箱（可选）",
                 "currency": "货币",
                 "emailPlaceholder": "your-email@example.com",
                 "globalPricing": "全球定价",
@@ -1762,7 +1758,6 @@
                 "theme": "浅色/深色模式",
                 "themeDark": "深色主题",
                 "themeLight": "浅色主题",
-                "userDataAttachment": "附加用户数据（可选）",
                 "uuidAttachmentInfo": "系统会始终附带你的唯一用户 ID（UUID），以帮助我们识别你的会话。"
             },
             "projectCosts": {

@@ -190,18 +190,15 @@ function isBotTraffic(userAgent = '', message = '', _url = '') {
  * @param {string} [environment='']
  * @param {string} [host='']
  * @param {string} [url='']
- * @returns {string} Standard domain label (e.g. 'clashcalc.com', 'orecalc.tech', 'beta.clashcalc.com', 'localhost')
+ * @returns {string} Standard domain label (e.g. 'clashcalc.com', 'beta.clashcalc.com', 'localhost')
  */
 function resolveEmailDomain(environment = '', host = '', url = '') {
     const combined = `${environment} ${host} ${url}`.toLowerCase();
     if (combined.includes('localhost') || combined.includes('127.0.0.1')) {
         return 'localhost';
     }
-    if (combined.includes('beta.clashcalc.com') || combined.includes('beta.orecalc.tech') || combined.includes('beta.')) {
+    if (combined.includes('beta.')) {
         return 'beta.clashcalc.com';
-    }
-    if (combined.includes('orecalc.tech')) {
-        return 'orecalc.tech';
     }
     return 'clashcalc.com';
 }

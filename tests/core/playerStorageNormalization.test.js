@@ -5,6 +5,7 @@ import {
     normalizePlayerTag,
     formatDisplayTag,
     getPlayerStorageKey,
+    CANONICAL_PLAYER_TAGS_KEY,
     PLAYER_TAGS_KEY
 } from '../../js/core/storageKeys.js';
 import {
@@ -25,6 +26,7 @@ import { cleanupOrphanedPlayerPartitions } from '../../js/core/stateCleanup.js';
 import { state, getDefaultPlayerState } from '../../js/core/state.js';
 import { syncPlayerToStorage } from '../../js/components/heroJourney/heroJourneyState.js';
 import { processPlayerDataResponse, loadAndProcessPlayerData } from '../../js/services/serverResponseHandler.js';
+import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 
 describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     /** @type {Map<string, string>} */
@@ -78,12 +80,12 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     });
 
     describe('2. getPlayerStorageKey', () => {
-        it('always produces canonical oreCalc_player_CLEANTAG with zero hashes', () => {
-            assert.equal(getPlayerStorageKey('#8PJYGUJC'), 'oreCalc_player_8PJYGUJC');
-            assert.equal(getPlayerStorageKey('8PJYGUJC'), 'oreCalc_player_8PJYGUJC');
-            assert.equal(getPlayerStorageKey('#####TESTTAG2'), 'oreCalc_player_TESTTAG2');
-            assert.equal(getPlayerStorageKey('DEFAULT0'), 'oreCalc_player_DEFAULT0');
-            assert.equal(getPlayerStorageKey(null), 'oreCalc_player_DEFAULT0');
+        it('always produces canonical clashCalc_player_CLEANTAG with zero hashes', () => {
+            assert.equal(getPlayerStorageKey('#8PJYGUJC'), 'clashCalc_player_8PJYGUJC');
+            assert.equal(getPlayerStorageKey('8PJYGUJC'), 'clashCalc_player_8PJYGUJC');
+            assert.equal(getPlayerStorageKey('#####TESTTAG2'), 'clashCalc_player_TESTTAG2');
+            assert.equal(getPlayerStorageKey('DEFAULT0'), 'clashCalc_player_DEFAULT0');
+            assert.equal(getPlayerStorageKey(null), 'clashCalc_player_DEFAULT0');
             assert.ok(!getPlayerStorageKey('#####8PJYGUJC').includes('#'));
         });
     });
@@ -103,24 +105,26 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             state.planner = state.allPlayersData['8PJYGUJC'].planner;
             state.playerProfile = state.allPlayersData['8PJYGUJC'].playerProfile;
 
-            // Seed a legacy hashed key to verify purge
+            // Seed hashed keys to verify purge
+            localStorage.setItem('clashCalc_player_#8PJYGUJC', '{"legacy":true}');
             localStorage.setItem('oreCalc_player_#8PJYGUJC', '{"legacy":true}');
 
             saveState(state, true);
 
             // Canonical key must exist
-            assert.ok(localStorage.getItem('oreCalc_player_8PJYGUJC') !== null);
-            // Legacy hashed key must be purged
+            assert.ok(localStorage.getItem('clashCalc_player_8PJYGUJC') !== null);
+            // Hashed keys must be purged
+            assert.equal(localStorage.getItem('clashCalc_player_#8PJYGUJC'), null);
             assert.equal(localStorage.getItem('oreCalc_player_#8PJYGUJC'), null);
 
             // Stored playerTags array must contain clean tags without '#'
-            const savedTags = JSON.parse(localStorage.getItem(PLAYER_TAGS_KEY));
+            const savedTags = safeJsonParse(localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY), null);
             assert.deepEqual(savedTags, ['8PJYGUJC', 'TESTTAG3']);
         });
     });
 
     describe('4. loadState automatic legacy migration', () => {
-        it('migrates legacy oreCalc_player_#TAG disk keys to canonical format on load', () => {
+        it('migrates legacy oreCalc_player_#TAG disk keys to canonical clashCalc_player_TAG format on load', () => {
             localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['#####8PJYGUJC']));
             localStorage.setItem('oreCalc_player_#8PJYGUJC', JSON.stringify({
                 ...getDefaultPlayerState(),
@@ -133,8 +137,9 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             assert.ok(loaded.allPlayersData['8PJYGUJC']);
             assert.equal(loaded.allPlayersData['8PJYGUJC'].playerProfile.name, 'Legacy Hero');
 
-            // Assert disk state was migrated
-            assert.ok(localStorage.getItem('oreCalc_player_8PJYGUJC') !== null);
+            // Assert disk state was migrated into canonical namespace
+            assert.ok(localStorage.getItem('clashCalc_player_8PJYGUJC') !== null);
+            assert.equal(localStorage.getItem('oreCalc_player_8PJYGUJC'), null);
             assert.equal(localStorage.getItem('oreCalc_player_#8PJYGUJC'), null);
         });
     });
@@ -142,7 +147,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
     describe('5. loadPlayerData & removePlayerTag with multi-hashes', () => {
         it('loadPlayerData migrates and returns profile when queried with 5 hashes', () => {
             state.allPlayersData = {};
-            localStorage.setItem('oreCalc_player_#TAG_MIGRATE', JSON.stringify({
+            localStorage.setItem('clashCalc_player_#TAG_MIGRATE', JSON.stringify({
                 ...getDefaultPlayerState(),
                 playerProfile: { name: 'Migrated', tag: '#TAG_MIGRATE', townHallLevel: 15 }
             }));
@@ -150,8 +155,8 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             const data = loadPlayerData('#####TAG_MIGRATE');
             assert.ok(data);
             assert.equal(data.playerProfile.name, 'Migrated');
-            assert.ok(localStorage.getItem('oreCalc_player_TAG_MIGRATE') !== null);
-            assert.equal(localStorage.getItem('oreCalc_player_#TAG_MIGRATE'), null);
+            assert.ok(localStorage.getItem('clashCalc_player_TAG_MIGRATE') !== null);
+            assert.equal(localStorage.getItem('clashCalc_player_#TAG_MIGRATE'), null);
         });
 
         it('removePlayerTag removes canonical, legacy hashed keys, sub-partitions, and sanitizes damageCalcState', () => {
@@ -160,7 +165,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
                 'TAG1': getDefaultPlayerState(),
                 'TAG2': getDefaultPlayerState()
             };
-            localStorage.setItem('oreCalc_player_TAG1', JSON.stringify(getDefaultPlayerState()));
+            localStorage.setItem('clashCalc_player_TAG1', JSON.stringify(getDefaultPlayerState()));
             localStorage.setItem('oreCalc_player_#TAG1', JSON.stringify(getDefaultPlayerState()));
             localStorage.setItem('clashCalc_planner_TAG1', JSON.stringify({ chips: [] }));
             localStorage.setItem('clashCalc_history_TAG1', JSON.stringify({ logs: [] }));
@@ -168,13 +173,13 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             removePlayerTag('#####TAG1');
 
-            assert.equal(localStorage.getItem('oreCalc_player_TAG1'), null);
+            assert.equal(localStorage.getItem('clashCalc_player_TAG1'), null);
             assert.equal(localStorage.getItem('oreCalc_player_#TAG1'), null);
             assert.equal(localStorage.getItem('clashCalc_planner_TAG1'), null);
             assert.equal(localStorage.getItem('clashCalc_history_TAG1'), null);
             assert.ok(!state.savedPlayerTags.includes('TAG1'));
 
-            const dmg = JSON.parse(localStorage.getItem('clashCalc_damageCalcState'));
+            const dmg = safeJsonParse(localStorage.getItem('clashCalc_damageCalcState'), null);
             assert.equal(dmg.activeTag, 'TAG2');
         });
     });
@@ -196,13 +201,13 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             assert.ok(!state.savedPlayerTags.includes('#8PJYGUJC'));
             assert.ok(state.allPlayersData['8PJYGUJC']);
             assert.equal(state.allPlayersData['8PJYGUJC'].playerProfile.name, 'Server Chief');
-            assert.ok(localStorage.getItem('oreCalc_player_8PJYGUJC') !== null);
+            assert.ok(localStorage.getItem('clashCalc_player_8PJYGUJC') !== null);
             assert.equal(localStorage.getItem('oreCalc_player_#8PJYGUJC'), null);
         });
     });
 
     describe('8. Hero Journey Standalone key normalization & sync', () => {
-        it('syncPlayerToStorage writes strictly to oreCalc_player_CLEANTAG and purges legacy hash', () => {
+        it('syncPlayerToStorage writes strictly to clashCalc_player_CLEANTAG and purges legacy hash', () => {
             localStorage.setItem('oreCalc_player_#TESTTAG1', '{"stale":true}');
 
             syncPlayerToStorage({
@@ -214,13 +219,13 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             });
 
             // Canonical key must be set
-            assert.ok(localStorage.getItem('oreCalc_player_TESTTAG1') !== null);
+            assert.ok(localStorage.getItem('clashCalc_player_TESTTAG1') !== null);
             // Legacy hashed key must be deleted
             assert.equal(localStorage.getItem('oreCalc_player_#TESTTAG1'), null);
         });
 
         it('getSavedProfiles reads and migrates legacy hashed partitions', () => {
-            localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['#####EXISTING_TAG']));
+            localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(['#####EXISTING_TAG']));
             localStorage.setItem('oreCalc_player_#EXISTING_TAG', JSON.stringify({
                 playerProfile: { name: 'Existing Hero', tag: '#EXISTING_TAG', townHallLevel: 16 }
             }));
@@ -231,8 +236,8 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             assert.equal(profiles[0].tag, '#EXISTING_TAG');
             assert.equal(profiles[0].name, 'Existing Hero');
 
-            // Verify disk migration
-            assert.ok(localStorage.getItem('oreCalc_player_EXISTING_TAG') !== null);
+            // Verify migration to canonical partition
+            assert.ok(localStorage.getItem('clashCalc_player_EXISTING_TAG') !== null);
             assert.equal(localStorage.getItem('oreCalc_player_#EXISTING_TAG'), null);
         });
     });
@@ -251,7 +256,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             // Must have migrated to unhashed key
             const migratedStr = localStorage.getItem('oreCalc_player_TESTTAG2');
             assert.ok(migratedStr !== null);
-            const parsed = JSON.parse(migratedStr);
+            const parsed = safeJsonParse(migratedStr, null);
             assert.equal(parsed.heroes.BarbarianKing.level, 95);
             assert.deepEqual(parsed.heroJourney, {
                 acceleratedRewards: true,
@@ -279,7 +284,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             // Unhashed must be preserved intact
             const unhashedStr = localStorage.getItem('oreCalc_player_TESTTAG2');
             assert.ok(unhashedStr !== null);
-            assert.equal(JSON.parse(unhashedStr).heroes.BarbarianKing.level, 95);
+            assert.equal(safeJsonParse(unhashedStr, null).heroes.BarbarianKing.level, 95);
 
             // Hashed key must be directly removed
             assert.equal(localStorage.getItem('oreCalc_player_#TESTTAG2'), null);
@@ -332,9 +337,9 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             saveState(state, true);
 
-            const savedRaw = localStorage.getItem('oreCalc_player_TARGET99');
+            const savedRaw = localStorage.getItem('clashCalc_player_TARGET99');
             assert.ok(savedRaw);
-            const savedData = JSON.parse(savedRaw);
+            const savedData = safeJsonParse(savedRaw, null);
             assert.equal(savedData.playerProfile, null);
         });
 
@@ -354,16 +359,16 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             saveState(state, true);
 
-            const savedRaw = localStorage.getItem('oreCalc_player_DEFAULT0');
+            const savedRaw = localStorage.getItem('clashCalc_player_DEFAULT0');
             if (savedRaw) {
-                const savedData = JSON.parse(savedRaw);
+                const savedData = safeJsonParse(savedRaw, null);
                 assert.equal(savedData.playerProfile, null);
             }
         });
 
         it('loadState purges cross-contaminated playerProfile on startup and cleans disk', () => {
-            localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(['CORRUPT1']));
-            localStorage.setItem('oreCalc_player_CORRUPT1', JSON.stringify({
+            localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(['CORRUPT1']));
+            localStorage.setItem('clashCalc_player_CORRUPT1', JSON.stringify({
                 ...getDefaultPlayerState(),
                 playerProfile: {
                     name: 'Bleed Player',
@@ -376,8 +381,8 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
             assert.ok(loaded);
             assert.equal(loaded.allPlayersData.CORRUPT1.playerProfile, null);
 
-            const diskRaw = localStorage.getItem('oreCalc_player_CORRUPT1');
-            const diskData = JSON.parse(diskRaw);
+            const diskRaw = localStorage.getItem('clashCalc_player_CORRUPT1');
+            const diskData = safeJsonParse(diskRaw, null);
             assert.equal(diskData.playerProfile, null);
         });
 
@@ -543,7 +548,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             const savedSettingsRaw = localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings');
             assert.ok(savedSettingsRaw);
-            const savedSettings = JSON.parse(savedSettingsRaw);
+            const savedSettings = safeJsonParse(savedSettingsRaw, null);
             assert.equal(savedSettings.saveError, undefined);
 
             // Simulate loading settings that previously contained saveError (e.g. from prod Firestore)
@@ -596,7 +601,7 @@ describe('Player Storage Normalization & Anti-Hashed Keys Suite', () => {
 
             const savedRaw = localStorage.getItem('oreCalc_player_BLOAT1') || localStorage.getItem('clashCalc_player_BLOAT1');
             assert.ok(savedRaw);
-            const savedPlayer = JSON.parse(savedRaw);
+            const savedPlayer = safeJsonParse(savedRaw, null);
 
             // Sanitized on save
             assert.equal(savedPlayer.playerProfile.achievements, undefined);

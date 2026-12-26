@@ -38,14 +38,14 @@ To support formatted player notices without exposing users to Cross-Site Scripti
 - **Allowed Elements**: `span`, `strong`, `em`, `code`, `br`, `p`, `b`, `i`, and `a`.
 - **Attribute & URI Filtering**: Dangerous elements (`script`, `style`, `iframe`, `object`, `embed`, `link`, `meta`, `svg`, `img`, `video`, `audio`) and inline event handlers (`onload`, `onerror`, etc.) are stripped; `id` and `class` attributes are filtered against explicit allowlists (`ALLOWED_HTML_IDS`, `ALLOWED_HTML_CLASSES`), and `<a>` links are restricted to `http://`, `https://`, `mailto:`, `/`, or `#` targets with enforced `rel="noopener noreferrer"`.
 
-### 2. HTTP Security Headers (Helmet & Nginx)
+### 2. HTTP Security Headers (Helmet & Cloudflare Static Assets)
 
 - **API Gateway (`Helmet`)**: Configures standard security headers across Express routes, including Content Security Policy (CSP), `X-Frame-Options: SAMEORIGIN`, and `X-Content-Type-Options: nosniff`.
-- **Frontend Origin (`nginx.conf`)**: Enforces `Strict-Transport-Security` (`max-age=31536000; includeSubDomains; preload`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and strict `no-cache, no-store, must-revalidate` directives on standalone legal pages and `/service-worker.js`.
+- **Frontend Edge (`_headers`)**: Enforces `Strict-Transport-Security` (`max-age=31536000; includeSubDomains; preload`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and strict `no-cache, no-store, must-revalidate` directives on standalone legal pages and `/service-worker.js`.
 
 ### 3. Strict CORS Scope & Cloudflare Origin Verification
 
-- **API CORS Allowlist**: Express CORS rules in `server/constants.js` permit trusted production origins (`https://clashcalc.com`, `https://www.clashcalc.com`, `https://orecalc.tech`, `https://www.orecalc.tech`) and local development origins (`localhost` / `127.0.0.1` on ports `8080` and `8081`). WebAuthn Relying Party validation (`server/services/authService.js`) additionally covers `https://beta.clashcalc.com`, `https://beta.orecalc.tech`, and local port `3000`.
+- **API CORS Allowlist**: Express CORS rules in `server/constants.js` permit trusted production origins (`https://clashcalc.com`, `https://www.clashcalc.com`, `https://beta.clashcalc.com`) and local development origins (`localhost` / `127.0.0.1` on ports `8080` and `8081`). WebAuthn Relying Party validation (`server/services/authService.js`) additionally covers local port `3000`.
 - **Fail-Closed Origin Secret**: When `CF_ORIGIN_SECRET` is configured, `server/main.js` rejects any request missing a constant-time matching `x-origin-secret` header with `HTTP 403`, blocking direct origin bypass.
 - **Proxy-Safe IP Resolution**: `CF-Connecting-IP` is honored only when explicitly authorized (`CF_ORIGIN_SECRET` or `TRUST_CF_CONNECTING_IP=true`), and private, loopback, RFC1918, CGNAT, and link-local IP addresses are rejected via `isPrivateOrLoopbackIp`.
 

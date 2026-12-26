@@ -5,10 +5,6 @@ import { safeJsonParse } from '../utils/jsonUtils.js';
 import { getRunningAppVersion, stripVersionBuildMetadata } from '../utils/versionUtils.js';
 
 import {
-    isClashCalcHost,
-    getActivePlayerPrefix,
-    getActivePlayerTagsKey,
-    getActiveAppSettingsKey,
     getStorageItem,
     normalizePlayerTag,
     getPlayerStorageKey,
@@ -63,16 +59,13 @@ export function loadStoredAppSettings() {
 export function persistStoredAppSettings(patch) {
     try {
         if (typeof localStorage === 'undefined') return;
-        const targetKey = isClashCalcHost() ? CANONICAL_APP_SETTINGS_KEY : APP_SETTINGS_KEY;
-        const raw = localStorage.getItem(targetKey);
+        const raw = localStorage.getItem(CANONICAL_APP_SETTINGS_KEY);
         const settings = (raw !== null ? safeJsonParse(raw, {}) : loadStoredAppSettings()) || {};
         delete settings.saveError;
         Object.assign(settings, patch);
         delete settings.saveError;
-        localStorage.setItem(targetKey, JSON.stringify(settings));
-        if (isClashCalcHost()) {
-            localStorage.removeItem(APP_SETTINGS_KEY);
-        }
+        localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(settings));
+        localStorage.removeItem(APP_SETTINGS_KEY);
     } catch {}
 }
 
@@ -179,10 +172,8 @@ export function saveState(state, immediate = false) {
                     };
                 }
 
-                const targetPrefix = getActivePlayerPrefix();
-                const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-                localStorage.setItem(getPlayerStorageKey(cleanPlayerTag, targetPrefix), JSON.stringify(storagePlayerData));
-                localStorage.removeItem(getPlayerStorageKey(cleanPlayerTag, inactivePrefix));
+                localStorage.setItem(getPlayerStorageKey(cleanPlayerTag), JSON.stringify(storagePlayerData));
+                localStorage.removeItem(getPlayerStorageKey(cleanPlayerTag, PLAYER_PREFIX));
                 if (cleanPlayerTag !== 'DEFAULT0') {
                     localStorage.removeItem(`${PLAYER_PREFIX}#${cleanPlayerTag}`);
                     localStorage.removeItem(`${CANONICAL_PLAYER_PREFIX}#${cleanPlayerTag}`);
@@ -198,10 +189,10 @@ export function saveState(state, immediate = false) {
                             migrateHeroesToKeys(otherData.heroes);
                             enforceMaxEquipmentEnabled(otherData.heroes);
                         }
-                        const otherKey = getPlayerStorageKey(cleanOther, targetPrefix);
+                        const otherKey = getPlayerStorageKey(cleanOther);
                         if (immediate || localStorage.getItem(otherKey) === null) {
                             localStorage.setItem(otherKey, JSON.stringify(otherData));
-                            localStorage.removeItem(getPlayerStorageKey(cleanOther, inactivePrefix));
+                            localStorage.removeItem(getPlayerStorageKey(cleanOther, PLAYER_PREFIX));
                         }
                     }
                 }
@@ -228,12 +219,12 @@ export function saveState(state, immediate = false) {
                     ? { savedPlayerTagsUpdatedAt: Math.trunc(Number(state.savedPlayerTagsUpdatedAt)) }
                     : {})
             };
-            localStorage.setItem(getActiveAppSettingsKey(), JSON.stringify(appSettingsToSave));
+            localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(appSettingsToSave));
 
             const tagsToSave = (Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.length > 0)
                 ? state.savedPlayerTags.map(normalizePlayerTag).filter(Boolean)
                 : ['DEFAULT0'];
-            localStorage.setItem(getActivePlayerTagsKey(), JSON.stringify(tagsToSave.length > 0 ? tagsToSave : ['DEFAULT0']));
+            localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(tagsToSave.length > 0 ? tagsToSave : ['DEFAULT0']));
         } catch (error) {
             console.error("Could not save partitioned state to localStorage", error);
         }
@@ -267,8 +258,7 @@ export function loadState() {
         localStorage.removeItem('OreCalculatorState');
 
         const safeTags = extractedTags.length > 0 ? extractedTags : ['DEFAULT0'];
-        const targetTagsKey = isClashCalcHost() ? CANONICAL_PLAYER_TAGS_KEY : PLAYER_TAGS_KEY;
-        localStorage.setItem(targetTagsKey, JSON.stringify(safeTags));
+        localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(safeTags));
 
         // Seed fresh baseline partition for each preserved player tag
         for (const tag of safeTags) {
@@ -286,8 +276,7 @@ export function loadState() {
         const appSettingsStr = getStorageItem(CANONICAL_APP_SETTINGS_KEY, APP_SETTINGS_KEY);
         const appSettings = (appSettingsStr ? safeJsonParse(appSettingsStr, {}) : {}) || {};
         appSettings.appVersion = getRunningAppVersion('3.3.0');
-        const targetSettingsKey = isClashCalcHost() ? CANONICAL_APP_SETTINGS_KEY : APP_SETTINGS_KEY;
-        localStorage.setItem(targetSettingsKey, JSON.stringify(appSettings));
+        localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(appSettings));
     }
 
     consolidateLocalStorageKeys();
@@ -295,8 +284,7 @@ export function loadState() {
     // Migrate legacy user ID if it exists
     const legacyUserId = getStorageItem('clashCalc_userId', 'oreCalc_userId') || localStorage.getItem('oreCalcUserId');
     if (legacyUserId) {
-        const activeUserIdKey = isClashCalcHost() ? 'clashCalc_userId' : 'oreCalc_userId';
-        localStorage.setItem(activeUserIdKey, legacyUserId);
+        localStorage.setItem('clashCalc_userId', legacyUserId);
         if (localStorage.getItem('oreCalcUserId')) {
             localStorage.removeItem('oreCalcUserId');
         }
@@ -304,8 +292,7 @@ export function loadState() {
 
     const legacySwTime = getStorageItem('clashCalc_SWUpdatedTime', 'oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime');
     if (legacySwTime) {
-        const activeSwKey = isClashCalcHost() ? 'clashCalc_SWUpdatedTime' : 'oreCalc_SWUpdatedTime';
-        localStorage.setItem(activeSwKey, legacySwTime);
+        localStorage.setItem('clashCalc_SWUpdatedTime', legacySwTime);
         if (localStorage.getItem('oreCalcSWUpdatedTime')) {
             localStorage.removeItem('oreCalcSWUpdatedTime');
         }
@@ -354,17 +341,14 @@ export function loadState() {
 
         const allPlayersData = {};
 
-        const activePrefix = getActivePlayerPrefix();
-        const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-
         for (const tag of savedPlayerTags) {
             const cleanKey = normalizePlayerTag(tag);
-            const primaryKey = getPlayerStorageKey(cleanKey, activePrefix);
-            const fallbackKey = getPlayerStorageKey(cleanKey, inactivePrefix);
+            const primaryKey = getPlayerStorageKey(cleanKey);
+            const fallbackKey = getPlayerStorageKey(cleanKey, PLAYER_PREFIX);
             let playerStr = localStorage.getItem(primaryKey) || localStorage.getItem(fallbackKey);
             if (!playerStr && cleanKey !== 'DEFAULT0') {
-                const legacyKey1 = `${activePrefix}#${cleanKey}`;
-                const legacyKey2 = `${inactivePrefix}#${cleanKey}`;
+                const legacyKey1 = `${CANONICAL_PLAYER_PREFIX}#${cleanKey}`;
+                const legacyKey2 = `${PLAYER_PREFIX}#${cleanKey}`;
                 playerStr = localStorage.getItem(legacyKey1) || localStorage.getItem(legacyKey2);
                 if (playerStr) {
                     try {
@@ -379,13 +363,11 @@ export function loadState() {
                 const parsedPlayer = safeJsonParse(playerStr, null);
                 let playerObj = parsedPlayer || initializeDefaultPlayerState();
                 if (!playerObj.heroes && cleanKey !== 'DEFAULT0') {
-                    if (primaryKey !== fallbackKey) {
-                        const fallbackStr = localStorage.getItem(fallbackKey);
-                        if (fallbackStr) {
-                            const fallbackObj = safeJsonParse(fallbackStr, null);
-                            if (fallbackObj && fallbackObj.heroes) {
-                                playerObj = { ...fallbackObj, ...playerObj };
-                            }
+                    const fallbackStr = localStorage.getItem(fallbackKey);
+                    if (fallbackStr) {
+                        const fallbackObj = safeJsonParse(fallbackStr, null);
+                        if (fallbackObj && fallbackObj.heroes) {
+                            playerObj = { ...fallbackObj, ...playerObj };
                         }
                     }
                     if (!playerObj.heroes) {
@@ -419,8 +401,7 @@ export function loadState() {
                 }
 
                 try {
-                    const activeKey = getPlayerStorageKey(cleanKey, activePrefix);
-                    localStorage.setItem(activeKey, JSON.stringify(playerObj));
+                    localStorage.setItem(primaryKey, JSON.stringify(playerObj));
                     if (localStorage.getItem(fallbackKey) !== null) {
                         localStorage.removeItem(fallbackKey);
                     }

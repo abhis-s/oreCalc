@@ -12,14 +12,8 @@ export function getApiBaseUrl(hostname) {
     const currentHost = hostname || (typeof window !== 'undefined' ? window.location?.hostname : '');
     if (currentHost) {
         if (currentHost === 'clashcalc.com' ||
-            currentHost === 'www.clashcalc.com' ||
             currentHost.endsWith('.clashcalc.com')) {
             return 'https://api.clashcalc.com';
-        }
-        if (currentHost === 'orecalc.tech' ||
-            currentHost === 'www.orecalc.tech' ||
-            currentHost.endsWith('.orecalc.tech')) {
-            return 'https://api.orecalc.tech';
         }
     }
     return (typeof window !== 'undefined' && window.__ENV__?.PUBLIC_API_BASE_URL) || 'https://api.clashcalc.com';
@@ -405,38 +399,6 @@ export async function saveUserPreferences(userId, preferences) {
     }
 
     return await response.json();
-}
-
-/**
- * Explicitly marks a user ID as migrated to ClashCalc in Firestore.
- *
- * @param {string} userId - The unique identifier of the user.
- * @returns {Promise<Object|null>} Server response or null on error.
- */
-export async function markUserMigrated(userId) {
-    if (!userId) return null;
-    checkApiBlock();
-
-    const url = `${BASE_URL}/api/user-data/mark-migrated`;
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: getAuthHeaders({
-                'Content-Type': 'application/json',
-                'x-app-version': getRunningAppVersion('3.3.0')
-            }),
-            body: JSON.stringify({ userId })
-        });
-
-        if (!response.ok) {
-            return null;
-        }
-
-        return await response.json();
-    } catch (error) {
-        logger.warn('Failed to mark user migrated:', error);
-        return null;
-    }
 }
 
 /**

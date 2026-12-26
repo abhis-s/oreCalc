@@ -91,167 +91,20 @@ function dispatchRoute(req, res, next) {
     /** @type {any} */ (userDataRouter).handle(req, res, next);
 }
 
-describe('Cross-Domain Migration Protection & Stamping Suite', () => {
+describe('Cloud State Access Protection & Integrity Suite', () => {
+    const minVer = SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
+
     beforeEach(() => {
         mockUserStore.clear();
         mockAccountStore.clear();
         mockDeletedUuids.clear();
     });
 
-    test('POST /api/user-data/mark-migrated marks existing user doc as migrated', async () => {
-        const testUserId = 'valid-user-id-12345';
-        mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
-            savedPlayerTags: ['#8PJYGUJC'],
-            uiSettings: {}
-        });
-
-        // Simulated in-memory express call
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/mark-migrated',
-                headers: { 'content-type': 'application/json' },
-                body: { userId: testUserId }
-            };
-            const mockRes = {
-                statusCode: 200,
-                headers: {},
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 200);
-        assert.equal(result.body.message, 'Account marked as migrated to ClashCalc.');
-
-        const savedDoc = mockUserStore.get(testUserId);
-        assert.equal(savedDoc.isMigratedToClashCalc, true);
-        assert.ok(typeof savedDoc.migratedAt === 'string');
-    });
-
-    test('POST /api/user-data/mark-migrated does not create stub doc when user does not exist', async () => {
-        const testUserId = 'brand-new-uuid-99999';
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/mark-migrated',
-                headers: { 'content-type': 'application/json' },
-                body: { userId: testUserId }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 200);
-        assert.equal(result.body.migrated, false);
-        assert.equal(mockUserStore.has(testUserId), false);
-    });
-
-    test('POST /api/user-data/save automatically includes isMigratedToClashCalc: true', async () => {
-        const testUserId = 'save-target-uuid-1234';
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'POST',
-                url: '/save',
-                headers: {
-                    'content-type': 'application/json',
-                    'origin': 'https://clashcalc.com',
-                    'x-app-version': '3.0.0'
-                },
-                body: {
-                    userId: testUserId,
-                    data: {
-                        appVersion: '3.0.0',
-                        savedPlayerTags: ['8PJYGUJC'],
-                        uiSettings: { theme: 'dark' }
-                    }
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 200);
-
-        const savedDoc = mockUserStore.get(testUserId);
-        assert.equal(savedDoc.isMigratedToClashCalc, true);
-        assert.ok(typeof savedDoc.migratedAt === 'string');
-    });
-
-    test('GET /api/user-data/load/:userId rejects legacy orecalc.tech origin for migrated account with HTTP 423', async () => {
-        const testUserId = 'migrated-user-uuid-1111';
-        mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
-            savedPlayerTags: ['8PJYGUJC'],
-            isMigratedToClashCalc: true,
-            uiSettings: {}
-        });
-
-        const responsePromise = new Promise((resolve) => {
-            const req = {
-                method: 'GET',
-                url: `/load/${testUserId}`,
-                params: { userId: testUserId },
-                headers: {
-                    'origin': 'https://orecalc.tech',
-                    'x-app-version': '3.0.0'
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, () => {});
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 423);
-        assert.equal(result.body.reason, 'accountMigratedToClashCalc');
-        assert.equal(result.body.isMigratedToClashCalc, true);
-    });
-
-    test('GET /api/user-data/load/:userId allows clashcalc.com origin to load migrated account with HTTP 200', async () => {
+    test('GET /api/user-data/load/:userId allows loading an unauthenticated saved account with HTTP 200', async () => {
         const testUserId = 'clashcalc-user-uuid-3333';
         mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
+            appVersion: minVer,
             savedPlayerTags: ['8PJYGUJC'],
-            isMigratedToClashCalc: true,
             uiSettings: { theme: 'light' }
         });
 
@@ -261,8 +114,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 url: `/load/${testUserId}`,
                 params: { userId: testUserId },
                 headers: {
-                    'origin': 'https://clashcalc.com',
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 }
             };
             const mockRes = {
@@ -280,35 +132,26 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
         const result = await responsePromise;
         assert.equal(result.status, 200);
-        assert.equal(result.body.isMigratedToClashCalc, true);
         assert.equal(result.body.uiSettings.theme, 'light');
     });
 
-    test('POST /api/user-data/save rejects legacy orecalc.tech origin modifying migrated account with HTTP 423', async () => {
-        const testUserId = 'locked-user-uuid-4444';
+    test('GET /api/user-data/load/:userId rejects unauthorized access to authRequired account with HTTP 403', async () => {
+        const testUserId = 'auth-protected-uuid-4444';
         mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
+            appVersion: minVer,
             savedPlayerTags: ['8PJYGUJC'],
-            isMigratedToClashCalc: true,
-            uiSettings: {}
+            ownerAccount: 'protecteduser',
+            authRequired: true,
+            uiSettings: { theme: 'dark' }
         });
 
         const responsePromise = new Promise((resolve) => {
             const req = {
-                method: 'POST',
-                url: '/save',
+                method: 'GET',
+                url: `/load/${testUserId}`,
+                params: { userId: testUserId },
                 headers: {
-                    'content-type': 'application/json',
-                    'origin': 'https://beta.orecalc.tech',
-                    'x-app-version': '3.0.0'
-                },
-                body: {
-                    userId: testUserId,
-                    data: {
-                        appVersion: '3.0.0',
-                        savedPlayerTags: ['8PJYGUJC'],
-                        uiSettings: { theme: 'dark' }
-                    }
+                    'x-app-version': minVer
                 }
             };
             const mockRes = {
@@ -325,50 +168,8 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
         });
 
         const result = await responsePromise;
-        assert.equal(result.status, 423);
-        assert.equal(result.body.reason, 'accountMigratedToClashCalc');
-    });
-
-    test('DELETE /api/user-data/delete/:userId rejects legacy orecalc.tech origin for migrated account with HTTP 423', async () => {
-        const testUserId = 'locked-delete-uuid-5555';
-        mockUserStore.set(testUserId, {
-            appVersion: '3.0.0',
-            savedPlayerTags: ['8PJYGUJC'],
-            isMigratedToClashCalc: true,
-            uiSettings: {}
-        });
-
-        const responsePromise = new Promise((resolve, reject) => {
-            const req = {
-                method: 'DELETE',
-                url: `/delete/${testUserId}`,
-                params: { userId: testUserId },
-                ip: '127.0.0.1',
-                headers: {
-                    'origin': 'https://www.orecalc.tech'
-                }
-            };
-            const mockRes = {
-                statusCode: 200,
-                setHeader() {},
-                getHeader() { return undefined; },
-                status(code) {
-                    this.statusCode = code;
-                    return this;
-                },
-                json(payload) {
-                    resolve({ status: this.statusCode, body: payload });
-                }
-            };
-            dispatchRoute(req, mockRes, (err) => {
-                if (err) reject(err);
-            });
-        });
-
-        const result = await responsePromise;
-        assert.equal(result.status, 423);
-        assert.equal(result.body.reason, 'accountMigratedToClashCalc');
-        assert.equal(result.body.isMigratedToClashCalc, true);
+        assert.equal(result.status, 403);
+        assert.equal(result.body.reason, 'unauthorizedAccess');
     });
 
     test('POST /api/user-data/save rejects unauthenticated requests with empty player tags on new doc with HTTP 400', async () => {
@@ -380,12 +181,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 url: '/save',
                 headers: {
                     'content-type': 'application/json',
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
                     data: {
-                        appVersion: '3.0.0',
+                        appVersion: minVer,
                         savedPlayerTags: [],
                         uiSettings: { theme: 'dark' }
                     }
@@ -426,12 +227,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 headers: {
                     'content-type': 'application/json',
                     'authorization': `Bearer ${token}`,
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
                     data: {
-                        appVersion: '3.0.0',
+                        appVersion: minVer,
                         savedPlayerTags: [],
                         uiSettings: { theme: 'light' }
                     }
@@ -464,7 +265,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 url: '/preferences',
                 headers: {
                     'content-type': 'application/json',
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
@@ -506,7 +307,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 headers: {
                     'content-type': 'application/json',
                     'authorization': `Bearer ${token}`,
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
@@ -550,12 +351,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 headers: {
                     'content-type': 'application/json',
                     'authorization': `Bearer ${revokedToken}`,
-                    'x-app-version': '3.0.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
                     data: {
-                        appVersion: '3.0.0',
+                        appVersion: minVer,
                         savedPlayerTags: [],
                         uiSettings: { theme: 'light' }
                     }
@@ -589,7 +390,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
             sessions: [{ sessionId: 'sess_lww', createdAt: Date.now(), lastActiveAt: Date.now() }]
         });
         mockUserStore.set(testUserId, {
-            appVersion: '3.1.0',
+            appVersion: minVer,
             savedPlayerTags: ['8PJYGUJC', '2QQ'],
             savedPlayerTagsUpdatedAt: 1_795_000_200_000,
             timestamp: baselineTimestamp,
@@ -607,12 +408,12 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 headers: {
                     'content-type': 'application/json',
                     'authorization': `Bearer ${token}`,
-                    'x-app-version': '3.1.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
                     data: {
-                        appVersion: '3.1.0',
+                        appVersion: minVer,
                         savedPlayerTags: ['8PJYGUJC'],
                         savedPlayerTagsUpdatedAt: 1_795_000_100_000,
                         timestamp: recentSaveTimestamp,
@@ -638,7 +439,7 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
                 headers: {
                     'content-type': 'application/json',
                     'authorization': `Bearer ${token}`,
-                    'x-app-version': '3.1.0'
+                    'x-app-version': minVer
                 },
                 body: {
                     userId: testUserId,
@@ -659,7 +460,6 @@ describe('Cross-Domain Migration Protection & Stamping Suite', () => {
 
     test('write routes reject skewed client timestamps with 400 invalidSystemClock and self-heal stored future docs', async () => {
         const testUserId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee9';
-        const minVer = SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
         const futureIso = new Date(Date.now() + 4 * 86400_000).toISOString();
         const futureMs = Date.now() + 4 * 86400_000;
 

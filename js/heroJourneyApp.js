@@ -1,5 +1,5 @@
 import { translate } from './i18n/translator.js';
-import { fetchPlayerData, isMaintenanceFallbackPayload, markUserMigrated } from './services/apiService.js';
+import { fetchPlayerData, isMaintenanceFallbackPayload } from './services/apiService.js';
 import { safeJsonParse } from './utils/jsonUtils.js';
 import { showApiErrorToast, showToast } from './ui/toast.js';
 import { state } from './core/state.js';
@@ -26,11 +26,10 @@ import {
     syncPlayerToStorage
 } from './components/heroJourney/heroJourneyState.js';
 import {
+    CANONICAL_USER_ID_KEY,
     formatDisplayTag,
-    getActiveUserIdKey,
     getPlayerStorageKey,
     getStorageItem,
-    isClashCalcHost,
     normalizePlayerTag,
     PLAYER_PREFIX
 } from './core/storageKeys.js';
@@ -446,14 +445,8 @@ async function init(scope) {
         try {
             const existingId = getStorageItem(STORAGE_KEY_MAP.userId.canonical, STORAGE_KEY_MAP.userId.legacy);
             if (!existingId) {
-                const targetKey = getActiveUserIdKey();
-                localStorage.setItem(targetKey, userIdFromUrl.trim());
-                if (isClashCalcHost()) {
-                    localStorage.removeItem(STORAGE_KEY_MAP.userId.legacy);
-                }
-            }
-            if (isClashCalcHost()) {
-                markUserMigrated(userIdFromUrl.trim()).catch(() => {});
+                localStorage.setItem(CANONICAL_USER_ID_KEY, userIdFromUrl.trim());
+                localStorage.removeItem(STORAGE_KEY_MAP.userId.legacy);
             }
         } catch (_) {}
     }

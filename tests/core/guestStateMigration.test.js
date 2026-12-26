@@ -322,6 +322,7 @@ test('deterministic removal of DEFAULT0 occurs in both updateOrder: true and upd
     stateModule.state.allPlayersData = {
         DEFAULT0: getDefaultPlayerState()
     };
+    localStorage.setItem('clashCalc_player_DEFAULT0', JSON.stringify(getDefaultPlayerState()));
     localStorage.setItem('oreCalc_player_DEFAULT0', JSON.stringify(getDefaultPlayerState()));
 
     const mockProfile1 = {
@@ -336,12 +337,14 @@ test('deterministic removal of DEFAULT0 occurs in both updateOrder: true and upd
 
     assert.equal(stateModule.state.savedPlayerTags.includes('DEFAULT0'), false);
     assert.equal(stateModule.state.allPlayersData['DEFAULT0'], undefined);
+    assert.equal(localStorage.getItem('clashCalc_player_DEFAULT0'), null);
     assert.equal(localStorage.getItem('oreCalc_player_DEFAULT0'), null);
 
     stateModule.state.savedPlayerTags = ['DEFAULT0'];
     stateModule.state.allPlayersData = {
         DEFAULT0: getDefaultPlayerState()
     };
+    localStorage.setItem('clashCalc_player_DEFAULT0', JSON.stringify(getDefaultPlayerState()));
     localStorage.setItem('oreCalc_player_DEFAULT0', JSON.stringify(getDefaultPlayerState()));
 
     const mockProfile2 = {
@@ -356,6 +359,7 @@ test('deterministic removal of DEFAULT0 occurs in both updateOrder: true and upd
 
     assert.equal(stateModule.state.savedPlayerTags.includes('DEFAULT0'), false);
     assert.equal(stateModule.state.allPlayersData['DEFAULT0'], undefined);
+    assert.equal(localStorage.getItem('clashCalc_player_DEFAULT0'), null);
     assert.equal(localStorage.getItem('oreCalc_player_DEFAULT0'), null);
     assert.ok(stateModule.state.savedPlayerTags.includes('PRO2'));
 });

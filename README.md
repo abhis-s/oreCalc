@@ -2,8 +2,6 @@
 
 [**Live Application: https://clashcalc.com**](https://clashcalc.com)
 
-> **Notice**: ClashCalc was previously hosted at `orecalc.tech`. All player profiles, stored data, and configurations migrate seamlessly to `clashcalc.com`.
-
 ![ClashCalc Suite Overview](https://clashcalc.com/assets/screenshot_desktop.png)
 
 A high-performance, privacy-first web application suite engineered for Clash of Clans planning, upgrade forecasting, and tactical attack calculation. Completely ad-free, open-source, and fully functional offline as a Progressive Web App (PWA).
@@ -130,28 +128,32 @@ A high-performance, privacy-first web application suite engineered for Clash of 
    pnpm run build
    ```
 
-   To sync newly added or updated static assets to GCS, run `pnpm run assets:sync`; to pre-populate the local dev cache for offline work, run `pnpm run assets:pull`.
+   To sync newly added or updated static assets to Cloudflare R2, run `pnpm run assets:sync`; to pre-populate the local dev cache for offline work, run `pnpm run assets:pull`.
 
 ---
 
 ## Deployment
 
-### Continuous Deployment (Google Cloud Run)
+### Continuous Deployment (Cloudflare Workers & Google Cloud Run)
 
-ClashCalc is deployed to Google Cloud Run using automated commit-based triggers via Google Cloud Build:
+ClashCalc's frontend and static media run on **Cloudflare Workers + Static Assets** and **Cloudflare R2**, while the Express API backend runs on Google Cloud Run:
 
-- **Frontend Service (`clashcalc-webapp`)**: Triggered on commits affecting frontend code (ignoring `server/`, tests, and docs), runs on `E2_STANDARD_2` compute instances (aligned with the reference trigger snapshot in `cloudbuild.frontend.yaml`), and deploys to Cloud Run. Mapped to `clashcalc.com`.
-- **Static Assets (`/assets/*`)**: Routed on the Global Load Balancer to a GCS Backend Bucket (`gs://clashcalc-assets`) with Cloud CDN enabled and automatic `?v=<hash>` versioning (`asset-manifest.json`), so production `dist/` intentionally omits `dist/assets/`.
+- **Frontend Worker (`clashcalc-prod` / `clashcalc-beta`)**: Deployed via GitHub Actions (`.github/workflows/deploy-frontend.yml`) using `pnpm exec wrangler deploy` (`wrangler.jsonc`). Pulls optimized assets from R2 (`pnpm run assets:stage`, cached by `asset-manifest.json` hash) into `dist/assets/` at deploy time so `pnpm run build` keeps `dist/` asset-free by default.
+- **Static Assets (`/assets/*`)**: Canonical source masters and pre-generated variants live in Cloudflare R2 (`clashcalc-assets`), indexed and integrity-checked via `asset-manifest.json` with automatic `?v=<hash>` versioning.
 - **Backend Service (`clashcalc-api`)**: Triggered strictly on changes in `server/`, executes on `E2_STANDARD_2` compute instances (aligned with the reference trigger snapshot in `server/cloudbuild.backend.yaml`) to containerize the Express API, inject secrets from Google Cloud Secret Manager, and deploy the Cloud Run service plus hourly/weekly Cloud Run maintenance jobs (`clashcalc-hourly-maintenance`, `clashcalc-weekly-user-prune`). Mapped to `api.clashcalc.com`.
-- **Secret Manager Bindings**: Production deployments bind secrets dynamically (`CLASH_OF_CLANS_API_TOKEN`, `JWT_SECRET`, `TURNSTILE_SECRET_KEY`, `CF_ORIGIN_SECRET`, `BMC_WEBHOOK_SECRET`, `SMTP_PASS`), while Firestore authenticates via Cloud Run IAM Application Default Credentials (with optional `FIRESTORE_SA_KEY` fallback).
+- **Secret Manager Bindings**: Production backend deployments bind secrets dynamically (`CLASH_OF_CLANS_API_TOKEN`, `JWT_SECRET`, `TURNSTILE_SECRET_KEY`, `CF_ORIGIN_SECRET`, `BMC_WEBHOOK_SECRET`, `SMTP_PASS`), while Firestore authenticates via Cloud Run IAM Application Default Credentials (with optional `FIRESTORE_SA_KEY` fallback).
 
-### Staging Deployment (Cloudflare Pages)
+### Staging Deployment (Cloudflare Workers Beta)
 
-The beta staging portal (`beta.clashcalc.com`) is deployed directly via Cloudflare Wrangler:
+The beta staging portal (`beta.clashcalc.com`) runs as the `beta` Wrangler environment (`clashcalc-beta`) and can be deployed from `.github/workflows/deploy-frontend.yml` (`push` to `beta` / `beta/*`, or `workflow_dispatch` -> `beta` with an optional `branch` ref) or manually with R2 credentials configured:
 
 ```bash
-pnpm exec wrangler pages deploy dist --project-name=clashcalc-beta --branch=main
+pnpm run build
+pnpm run assets:stage
+pnpm run deploy:beta
 ```
+
+`pnpm run deploy:beta` applies staging crawl protection (`Disallow: /` in `dist/robots.txt` and `X-Robots-Tag: noindex, nofollow` in `dist/_headers`) via `stage:beta` for the `--env beta` deploy and automatically restores canonical production files in `dist/` afterward via `stage:prod`.
 
 ### Manual CLI Deployment (Self-Hosting)
 
@@ -161,6 +163,7 @@ For standalone environments or manual deployments without automated triggers (bu
 
    ```bash
    pnpm run build
+   pnpm run assets:stage
    ```
 
 2. **Deploy backend service:**
@@ -180,18 +183,15 @@ For standalone environments or manual deployments without automated triggers (bu
      --set-env-vars RP_ID=yourdomain.com,RP_ORIGIN=https://yourdomain.com
    ```
 
-3. **Deploy frontend service:**
+3. **Deploy frontend Worker (Cloudflare):**
 
-   `Dockerfile` runs `pnpm run build` in-container and packages `dist/` into Nginx (expecting `/assets/*` to be served separately via GCS + Cloud CDN or mounted alongside `/usr/share/nginx/html`):
+   Restores canonical `dist/` headers/`robots.txt` and deploys `dist/` (including staged assets and `_redirects`) to the top-level production Worker:
 
    ```bash
-   gcloud run deploy clashcalc-webapp \
-     --source . \
-     --region europe-west1 \
-     --allow-unauthenticated \
-     --platform managed \
-     --port 80
+   pnpm run deploy:prod
    ```
+
+   *(Equivalent to `pnpm run stage:prod && pnpm exec wrangler deploy --env ""`.)*
 
 ---
 
@@ -224,7 +224,7 @@ flowchart TD
 
     subgraph ServiceWorker ["Offline & Edge Caching"]
         SW["Workbox Service Worker\nPrecached Static Shell + Runtime Cache"]
-        AssetCDN["Global LB -> GCS + Cloud CDN\n(/assets/* Same-Origin Static Media)"]
+        AssetCDN["Cloudflare Workers Static Assets\n(Staged from R2 + Edge Cached)"]
     end
 
     subgraph Server ["Backend API Gateway (server/main.js)"]
@@ -251,7 +251,7 @@ flowchart TD
 
 ```text
 OreCalc/
-├── asset-manifest.json  # Canonical GCS/Cloud CDN asset manifest & Workbox precache list
+├── asset-manifest.json  # Canonical R2/Static Assets manifest & Workbox precache list
 ├── css/                 # Sass design system (palette tokens, components, pages)
 ├── icons/               # Declarative icon registry & SVG sources compiled into external sprite
 ├── js/

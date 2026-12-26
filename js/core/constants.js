@@ -100,14 +100,6 @@ export const STORAGE_KEY_MAP = Object.freeze({
     playerPrefix: Object.freeze({
         canonical: CANONICAL_PLAYER_PREFIX,
         legacy: LEGACY_PLAYER_PREFIX
-    }),
-    migratedToClashCalc: Object.freeze({
-        canonical: 'clashCalc_migratedToClashCalc',
-        legacy: 'oreCalc_migratedToClashCalc'
-    }),
-    migratedUserId: Object.freeze({
-        canonical: 'clashCalc_migratedUserId',
-        legacy: 'oreCalc_migratedUserId'
     })
 });
 

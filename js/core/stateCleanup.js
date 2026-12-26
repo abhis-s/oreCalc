@@ -429,9 +429,8 @@ export function cleanupOrphanedPlayerPartitions(stateObj = null) {
                     const isLegacy = key.startsWith(LEGACY_PLAYER_PREFIX);
                     const canonicalCounterpart = `${CANONICAL_PLAYER_PREFIX}${cleanTag}`;
                     const canonicalExists = isLegacy && localStorage.getItem(canonicalCounterpart) !== null;
-                    const isLegacyHost = typeof window !== 'undefined' && Boolean(window.location?.hostname?.toLowerCase().includes('orecalc.tech'));
 
-                    if (isLegacy && canonicalExists && !isLegacyHost) {
+                    if (isLegacy && canonicalExists) {
                         localStorage.removeItem(key);
                         deletedKeys.push(key);
                     } else if (!isAllowed) {

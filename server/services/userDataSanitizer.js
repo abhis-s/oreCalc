@@ -194,64 +194,6 @@ function sanitizeCalendarDates(dates) {
 }
 
 /**
- * Extracts a lowercase hostname from a URL or raw host header value.
- * @param {string} rawValue
- * @returns {string}
- */
-function extractHostname(rawValue) {
-    if (!rawValue || typeof rawValue !== 'string') return '';
-    const trimmed = rawValue.trim();
-    if (!trimmed) return '';
-    try {
-        const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-        return new URL(candidate).hostname.toLowerCase();
-    } catch (_) {
-        return '';
-    }
-}
-
-/**
- * Checks whether a parsed hostname belongs to the legacy OreCalc domain.
- * @param {string} host
- * @returns {boolean}
- */
-function isLegacyOreCalcHostname(host) {
-    return host === 'orecalc.tech' ||
-        host.endsWith('.orecalc.tech') ||
-        host === 'orecalc-beta.pages.dev' ||
-        host.endsWith('.orecalc-beta.pages.dev');
-}
-
-/**
- * Detects whether an incoming request originated from the legacy OreCalc domain.
- * @param {import('express').Request} req
- * @returns {boolean}
- */
-function isLegacyOreCalcOrigin(req) {
-    const originHost = extractHostname(String(req.headers.origin || ''));
-    const refererHost = extractHostname(String(req.headers.referer || ''));
-    const clientHost = extractHostname(String(req.headers['x-client-domain'] || ''));
-
-    return isLegacyOreCalcHostname(originHost) ||
-        isLegacyOreCalcHostname(refererHost) ||
-        isLegacyOreCalcHostname(clientHost);
-}
-
-/**
- * Checks whether an account is restricted from being accessed on the legacy OreCalc domain.
- * @param {Record<string, any>|null|undefined} docData
- * @returns {boolean}
- */
-function isRestrictedFromOreCalc(docData) {
-    if (!docData) return false;
-    return Boolean(
-        docData.isMigratedToClashCalc ||
-        docData.ownerAccount ||
-        docData.authRequired
-    );
-}
-
-/**
  * Sanitizes a player payload for Firestore persistence and retrieval.
  * @param {Record<string, any>} playerData
  * @returns {Record<string, any>}
@@ -737,8 +679,6 @@ module.exports = {
     isTimestampFutureSkewed,
     validateClientClock,
     resolveSafeStoredTimestamp,
-    isLegacyOreCalcOrigin,
-    isRestrictedFromOreCalc,
     sanitizePlayerData,
     preserveExistingPlayerSlices,
     hydratePlayerProfileFromCache,

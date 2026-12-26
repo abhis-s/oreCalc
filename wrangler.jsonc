@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "clashcalc-prod",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Use zone routes during initial cutover for instant rollback; switch to custom_domain: true afterward.
+  "routes": [
+    { "pattern": "clashcalc.com/*", "zone_name": "clashcalc.com" }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true },
+    "traces": { "enabled": true }
+  },
+  "env": {
+    "beta": {
+      "name": "clashcalc-beta",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        { "pattern": "beta.clashcalc.com", "custom_domain": true }
+      ],
+      "observability": {
+        "enabled": true,
+        "logs": { "enabled": true },
+        "traces": { "enabled": true }
+      }
+    }
+  }
+}

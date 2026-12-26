@@ -17,7 +17,8 @@ import {
     savePlayerProfileToStorage
 } from '../../js/core/playerStorage.js';
 import { state } from '../../js/core/state.js';
-import { getPlayerStorageKey, getActivePlayerTagsKey } from '../../js/core/storageKeys.js';
+import { CANONICAL_PLAYER_TAGS_KEY, getPlayerStorageKey } from '../../js/core/storageKeys.js';
+import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 
 describe('Player Refresh Throttling Domain Suite', () => {
     /** @type {Map<string, string>} */
@@ -81,7 +82,7 @@ describe('Player Refresh Throttling Domain Suite', () => {
         setPlayerLastRefreshed(tag, targetTime);
 
         assert.equal(state.allPlayersData['8PJYGUJC'].lastRefreshedAt, targetTime);
-        const stored = JSON.parse(mockStorage.get(key) || '{}');
+        const stored = safeJsonParse(mockStorage.get(key), {});
         assert.equal(stored.lastRefreshedAt, targetTime);
     });
 
@@ -128,8 +129,7 @@ describe('Player Refresh Throttling Domain Suite', () => {
 
     test('getSavedProfiles includes lastRefreshedAt on profile summaries', () => {
         const now = 1720000000000;
-        const tagsKey = getActivePlayerTagsKey();
-        mockStorage.set(tagsKey, JSON.stringify(['#TAG1', '#TAG2']));
+        mockStorage.set(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(['#TAG1', '#TAG2']));
 
         const p1Key = getPlayerStorageKey('TAG1');
         mockStorage.set(p1Key, JSON.stringify({
@@ -168,7 +168,7 @@ describe('Player Refresh Throttling Domain Suite', () => {
         const after = Date.now();
 
         const canonicalKey = getPlayerStorageKey('TESTTAG');
-        const stored = JSON.parse(mockStorage.get(canonicalKey) || '{}');
+        const stored = safeJsonParse(mockStorage.get(canonicalKey), {});
         assert.ok(stored.lastRefreshedAt >= before && stored.lastRefreshedAt <= after);
     });
 });

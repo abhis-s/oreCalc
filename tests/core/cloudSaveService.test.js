@@ -55,6 +55,7 @@ const {
     cancelPreferencesSaveTimer
 } = await import('../../js/services/cloudSaveService.js');
 const { handleStateUpdate, hasPendingCloudSave, cancelCloudSaveTimer } = await import('../../js/core/stateManager.js');
+const { safeJsonParse } = await import('../../js/utils/jsonUtils.js');
 
 describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => {
     beforeEach(() => {
@@ -136,7 +137,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
         let sentPayload = null;
         const originalFetch = globalThis.fetch;
         globalThis.fetch = async (url, options) => {
-            sentPayload = JSON.parse(options.body);
+            sentPayload = safeJsonParse(options.body, null);
             return {
                 ok: true,
                 status: 200,
@@ -266,29 +267,9 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
             assert.equal(globalThis.localStorage.getItem('clashCalc_player_REALTAG'), null);
             assert.equal(globalThis.localStorage.getItem('clashCalc_playerTags'), JSON.stringify(['DEFAULT0']));
 
-            const settings = JSON.parse(globalThis.localStorage.getItem('clashCalc_appSettings'));
+            const settings = safeJsonParse(globalThis.localStorage.getItem('clashCalc_appSettings'), null);
             assert.equal(settings.theme, 'light');
             assert.equal(settings.language, 'de');
-        } finally {
-            globalThis.fetch = originalFetch;
-        }
-    });
-
-    test('initializeAppData does not invoke markUserMigrated for fresh unauthenticated visitor without real player tags', async () => {
-        let migrationPings = 0;
-        const originalFetch = globalThis.fetch;
-        globalThis.fetch = async (url) => {
-            if (String(url).includes('/api/user-data/mark-migrated')) {
-                migrationPings++;
-            }
-            return { ok: true, status: 200, json: async () => ({}) };
-        };
-
-        try {
-            globalThis.localStorage.setItem('clashCalc_playerTags', JSON.stringify(['DEFAULT0']));
-            const result = await initializeAppData();
-            assert.equal(result, null);
-            assert.equal(migrationPings, 0);
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -443,7 +424,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
 
             const rawPartition = globalThis.localStorage.getItem('clashCalc_player_8PJYGUJC') || globalThis.localStorage.getItem('oreCalc_player_8PJYGUJC');
             assert.ok(rawPartition);
-            const storedPartition = JSON.parse(rawPartition);
+            const storedPartition = safeJsonParse(rawPartition, null);
             assert.deepEqual(storedPartition.income.raidMedals.packs, {
                 shiny: 0,
                 glowy: 2,
@@ -584,7 +565,7 @@ describe('cloudSaveService - Defensive State & Guest Profile Invariants', () => 
                 };
             }
             if (String(url).includes('/api/user-data/save')) {
-                pushedConvergedPayload = JSON.parse(options.body);
+                pushedConvergedPayload = safeJsonParse(options.body, null);
                 return {
                     ok: true,
                     status: 200,

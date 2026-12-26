@@ -7,10 +7,8 @@
 import { state } from './state.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import {
-    CANONICAL_PLAYER_PREFIX,
     PLAYER_PREFIX,
     getPlayerStorageKey,
-    isClashCalcHost,
     normalizePlayerTag
 } from './storageKeys.js';
 
@@ -65,9 +63,7 @@ export function getPlayerLastRefreshed(playerTag) {
         const activeKey = getPlayerStorageKey(cleanTag);
         let playerStr = localStorage.getItem(activeKey);
         if (!playerStr) {
-            const fallbackKey = isClashCalcHost()
-                ? getPlayerStorageKey(cleanTag, PLAYER_PREFIX)
-                : getPlayerStorageKey(cleanTag, CANONICAL_PLAYER_PREFIX);
+            const fallbackKey = getPlayerStorageKey(cleanTag, PLAYER_PREFIX);
             playerStr = localStorage.getItem(fallbackKey);
         }
         if (playerStr) {
@@ -100,10 +96,8 @@ export function setPlayerLastRefreshed(playerTag, timestamp = Date.now()) {
     }
 
     try {
-        const activePrefix = isClashCalcHost() ? CANONICAL_PLAYER_PREFIX : PLAYER_PREFIX;
-        const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-        const activeKey = getPlayerStorageKey(cleanTag, activePrefix);
-        const fallbackKey = getPlayerStorageKey(cleanTag, inactivePrefix);
+        const activeKey = getPlayerStorageKey(cleanTag);
+        const fallbackKey = getPlayerStorageKey(cleanTag, PLAYER_PREFIX);
         let playerStr = localStorage.getItem(activeKey);
         let targetKey = activeKey;
         if (!playerStr && localStorage.getItem(fallbackKey)) {

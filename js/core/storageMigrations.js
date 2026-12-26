@@ -6,7 +6,6 @@
 import { MAX_SAVED_PLAYERS } from './constants.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 import {
-    isClashCalcHost,
     normalizePlayerTag,
     CANONICAL_APP_SETTINGS_KEY,
     APP_SETTINGS_KEY,
@@ -20,6 +19,7 @@ import {
 /**
  * Consolidates legacy storage partitions, settings, user IDs, and recent searches into canonical
  * clashCalc_* keys, purging duplicates and obsolete historical artifacts without data loss.
+ * Legacy oreCalc_* migration readers remain active for 90 days post-Jan 3, 2027 cutover (~early April 2027).
  * Safe to call repeatedly (idempotent).
  * @returns {{ migrated: string[], deleted: string[] }} Summary of operations performed.
  */
@@ -27,14 +27,12 @@ export function consolidateLocalStorageKeys() {
     const summary = { migrated: [], deleted: [] };
     if (typeof localStorage === 'undefined') return summary;
 
-    const isCanonicalHost = isClashCalcHost();
-
     try {
         // Consolidate App Settings
         const canonicalSettingsRaw = localStorage.getItem(CANONICAL_APP_SETTINGS_KEY);
         const legacySettingsRaw = localStorage.getItem(APP_SETTINGS_KEY);
 
-        if (legacySettingsRaw !== null && isCanonicalHost) {
+        if (legacySettingsRaw !== null) {
             const legacySettings = safeJsonParse(legacySettingsRaw, {}) || {};
             const canonicalSettings = safeJsonParse(canonicalSettingsRaw, {}) || {};
 
@@ -76,7 +74,7 @@ export function consolidateLocalStorageKeys() {
 
             localStorage.removeItem(APP_SETTINGS_KEY);
             summary.deleted.push(APP_SETTINGS_KEY);
-        } else if (canonicalSettingsRaw !== null && isCanonicalHost) {
+        } else if (canonicalSettingsRaw !== null) {
             let settingsModified = false;
             const canonicalSettings = safeJsonParse(canonicalSettingsRaw, {}) || {};
             if (canonicalSettings.uiTimestamps && (
@@ -101,23 +99,21 @@ export function consolidateLocalStorageKeys() {
             }
         }
 
-        // Clean up obsolete un-namespaced keys on canonical host
-        if (isCanonicalHost) {
-            if (localStorage.getItem('welcomeModalDismissed') !== null) {
-                localStorage.removeItem('welcomeModalDismissed');
-                summary.deleted.push('welcomeModalDismissed');
-            }
-            if (localStorage.getItem('orecalc_lang') !== null) {
-                localStorage.removeItem('orecalc_lang');
-                summary.deleted.push('orecalc_lang');
-            }
+        // Clean up obsolete un-namespaced keys
+        if (localStorage.getItem('welcomeModalDismissed') !== null) {
+            localStorage.removeItem('welcomeModalDismissed');
+            summary.deleted.push('welcomeModalDismissed');
+        }
+        if (localStorage.getItem('orecalc_lang') !== null) {
+            localStorage.removeItem('orecalc_lang');
+            summary.deleted.push('orecalc_lang');
         }
 
         // Consolidate Player Tags
         const canonicalTagsRaw = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY);
         const legacyTagsRaw = localStorage.getItem(PLAYER_TAGS_KEY);
 
-        if (isCanonicalHost && (legacyTagsRaw !== null || canonicalTagsRaw !== null)) {
+        if (legacyTagsRaw !== null || canonicalTagsRaw !== null) {
             const canonicalTags = safeJsonParse(canonicalTagsRaw, []);
             const legacyTags = safeJsonParse(legacyTagsRaw, []);
 
@@ -178,73 +174,71 @@ export function consolidateLocalStorageKeys() {
                     summary.deleted.push(key);
                 }
 
-                if (isCanonicalHost) {
-                    const canonicalKey = `${CANONICAL_PLAYER_PREFIX}${cleanTag}`;
-                    const legacyValRaw = localStorage.getItem(normalizedLegacyKey);
-                    const canonicalValRaw = localStorage.getItem(canonicalKey);
+                const canonicalKey = `${CANONICAL_PLAYER_PREFIX}${cleanTag}`;
+                const legacyValRaw = localStorage.getItem(normalizedLegacyKey);
+                const canonicalValRaw = localStorage.getItem(canonicalKey);
 
-                    if (canonicalValRaw === null) {
-                        if (legacyValRaw !== null) {
-                            localStorage.setItem(canonicalKey, legacyValRaw);
+                if (canonicalValRaw === null) {
+                    if (legacyValRaw !== null) {
+                        localStorage.setItem(canonicalKey, legacyValRaw);
+                        summary.migrated.push(canonicalKey);
+                    }
+                } else if (legacyValRaw !== null) {
+                    const canonicalData = safeJsonParse(canonicalValRaw, null);
+                    const legacyData = safeJsonParse(legacyValRaw, null);
+
+                    if (canonicalData && legacyData && typeof canonicalData === 'object' && typeof legacyData === 'object') {
+                        let merged = false;
+                        if (!canonicalData.playerProfile && legacyData.playerProfile) {
+                            canonicalData.playerProfile = legacyData.playerProfile;
+                            merged = true;
+                        }
+                        if (!canonicalData.heroes && legacyData.heroes) {
+                            canonicalData.heroes = legacyData.heroes;
+                            merged = true;
+                        }
+                        if (!canonicalData.storedOres && legacyData.storedOres) {
+                            canonicalData.storedOres = legacyData.storedOres;
+                            merged = true;
+                        }
+                        if (!canonicalData.income && legacyData.income) {
+                            canonicalData.income = legacyData.income;
+                            merged = true;
+                        }
+                        if (!canonicalData.planner && legacyData.planner) {
+                            canonicalData.planner = legacyData.planner;
+                            merged = true;
+                        }
+                        if (!canonicalData.heroJourney && legacyData.heroJourney) {
+                            canonicalData.heroJourney = legacyData.heroJourney;
+                            merged = true;
+                        }
+                        if (!canonicalData.currency && legacyData.currency) {
+                            canonicalData.currency = legacyData.currency;
+                            merged = true;
+                        }
+                        if (!canonicalData.onboardingTimestamp && legacyData.onboardingTimestamp) {
+                            canonicalData.onboardingTimestamp = legacyData.onboardingTimestamp;
+                            merged = true;
+                        }
+                        if (!canonicalData.lastRefreshedAt && legacyData.lastRefreshedAt) {
+                            canonicalData.lastRefreshedAt = legacyData.lastRefreshedAt;
+                            merged = true;
+                        }
+                        if (merged) {
+                            localStorage.setItem(canonicalKey, JSON.stringify(canonicalData));
                             summary.migrated.push(canonicalKey);
                         }
-                    } else if (legacyValRaw !== null) {
-                        const canonicalData = safeJsonParse(canonicalValRaw, null);
-                        const legacyData = safeJsonParse(legacyValRaw, null);
-
-                        if (canonicalData && legacyData && typeof canonicalData === 'object' && typeof legacyData === 'object') {
-                            let merged = false;
-                            if (!canonicalData.playerProfile && legacyData.playerProfile) {
-                                canonicalData.playerProfile = legacyData.playerProfile;
-                                merged = true;
-                            }
-                            if (!canonicalData.heroes && legacyData.heroes) {
-                                canonicalData.heroes = legacyData.heroes;
-                                merged = true;
-                            }
-                            if (!canonicalData.storedOres && legacyData.storedOres) {
-                                canonicalData.storedOres = legacyData.storedOres;
-                                merged = true;
-                            }
-                            if (!canonicalData.income && legacyData.income) {
-                                canonicalData.income = legacyData.income;
-                                merged = true;
-                            }
-                            if (!canonicalData.planner && legacyData.planner) {
-                                canonicalData.planner = legacyData.planner;
-                                merged = true;
-                            }
-                            if (!canonicalData.heroJourney && legacyData.heroJourney) {
-                                canonicalData.heroJourney = legacyData.heroJourney;
-                                merged = true;
-                            }
-                            if (!canonicalData.currency && legacyData.currency) {
-                                canonicalData.currency = legacyData.currency;
-                                merged = true;
-                            }
-                            if (!canonicalData.onboardingTimestamp && legacyData.onboardingTimestamp) {
-                                canonicalData.onboardingTimestamp = legacyData.onboardingTimestamp;
-                                merged = true;
-                            }
-                            if (!canonicalData.lastRefreshedAt && legacyData.lastRefreshedAt) {
-                                canonicalData.lastRefreshedAt = legacyData.lastRefreshedAt;
-                                merged = true;
-                            }
-                            if (merged) {
-                                localStorage.setItem(canonicalKey, JSON.stringify(canonicalData));
-                                summary.migrated.push(canonicalKey);
-                            }
-                        } else if (canonicalData === null && legacyData !== null) {
-                            localStorage.setItem(canonicalKey, legacyValRaw);
-                            summary.migrated.push(canonicalKey);
-                        }
+                    } else if (canonicalData === null && legacyData !== null) {
+                        localStorage.setItem(canonicalKey, legacyValRaw);
+                        summary.migrated.push(canonicalKey);
                     }
+                }
 
-                    const finalCanonical = localStorage.getItem(canonicalKey);
-                    if (finalCanonical !== null && safeJsonParse(finalCanonical, null) !== null) {
-                        localStorage.removeItem(normalizedLegacyKey);
-                        summary.deleted.push(normalizedLegacyKey);
-                    }
+                const finalCanonical = localStorage.getItem(canonicalKey);
+                if (finalCanonical !== null && safeJsonParse(finalCanonical, null) !== null) {
+                    localStorage.removeItem(normalizedLegacyKey);
+                    summary.deleted.push(normalizedLegacyKey);
                 }
             }
 
@@ -263,22 +257,20 @@ export function consolidateLocalStorageKeys() {
             }
         }
 
-        // Consolidate User ID (only on canonical host)
-        if (isCanonicalHost) {
-            const canonicalUserId = localStorage.getItem('clashCalc_userId');
-            const legacyUserId = localStorage.getItem('oreCalc_userId') || localStorage.getItem('oreCalcUserId');
-            if (!canonicalUserId && legacyUserId) {
-                localStorage.setItem('clashCalc_userId', legacyUserId);
-                summary.migrated.push('clashCalc_userId');
-            }
-            if (localStorage.getItem('oreCalc_userId') !== null) {
-                localStorage.removeItem('oreCalc_userId');
-                summary.deleted.push('oreCalc_userId');
-            }
-            if (localStorage.getItem('oreCalcUserId') !== null) {
-                localStorage.removeItem('oreCalcUserId');
-                summary.deleted.push('oreCalcUserId');
-            }
+        // Consolidate User ID
+        const canonicalUserId = localStorage.getItem('clashCalc_userId');
+        const legacyUserId = localStorage.getItem('oreCalc_userId') || localStorage.getItem('oreCalcUserId');
+        if (!canonicalUserId && legacyUserId) {
+            localStorage.setItem('clashCalc_userId', legacyUserId);
+            summary.migrated.push('clashCalc_userId');
+        }
+        if (localStorage.getItem('oreCalc_userId') !== null) {
+            localStorage.removeItem('oreCalc_userId');
+            summary.deleted.push('oreCalc_userId');
+        }
+        if (localStorage.getItem('oreCalcUserId') !== null) {
+            localStorage.removeItem('oreCalcUserId');
+            summary.deleted.push('oreCalcUserId');
         }
 
         // Clean up deprecated Recent Searches
@@ -297,22 +289,20 @@ export function consolidateLocalStorageKeys() {
             summary.deleted.push('clashCalc_activePasskeyId');
         }
 
-        // Consolidate Service Worker Updated Time (only on canonical host)
-        if (isCanonicalHost) {
-            const canonicalSwTime = localStorage.getItem('clashCalc_SWUpdatedTime');
-            const legacySwTime = localStorage.getItem('oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime');
-            if (!canonicalSwTime && legacySwTime) {
-                localStorage.setItem('clashCalc_SWUpdatedTime', legacySwTime);
-                summary.migrated.push('clashCalc_SWUpdatedTime');
-            }
-            if (localStorage.getItem('oreCalc_SWUpdatedTime') !== null) {
-                localStorage.removeItem('oreCalc_SWUpdatedTime');
-                summary.deleted.push('oreCalc_SWUpdatedTime');
-            }
-            if (localStorage.getItem('oreCalcSWUpdatedTime') !== null) {
-                localStorage.removeItem('oreCalcSWUpdatedTime');
-                summary.deleted.push('oreCalcSWUpdatedTime');
-            }
+        // Consolidate Service Worker Updated Time
+        const canonicalSwTime = localStorage.getItem('clashCalc_SWUpdatedTime');
+        const legacySwTime = localStorage.getItem('oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime');
+        if (!canonicalSwTime && legacySwTime) {
+            localStorage.setItem('clashCalc_SWUpdatedTime', legacySwTime);
+            summary.migrated.push('clashCalc_SWUpdatedTime');
+        }
+        if (localStorage.getItem('oreCalc_SWUpdatedTime') !== null) {
+            localStorage.removeItem('oreCalc_SWUpdatedTime');
+            summary.deleted.push('oreCalc_SWUpdatedTime');
+        }
+        if (localStorage.getItem('oreCalcSWUpdatedTime') !== null) {
+            localStorage.removeItem('oreCalcSWUpdatedTime');
+            summary.deleted.push('oreCalcSWUpdatedTime');
         }
 
         // Surgically Purge Un-Allowlisted Keys and Obsolete Historical Partitions
@@ -411,6 +401,7 @@ export function consolidateLocalStorageKeys() {
 /**
  * Scans localStorage and surgically purges any key not registered in ALLOWED_STATIC_STORAGE_KEYS
  * or matching an active player partition (clashCalc_player_<TAG> / oreCalc_player_<TAG>).
+ * Cleanup sweepers stay active past the 90-day April 2027 migration cutoff so returning clients shed stray legacy keys.
  * @param {string[]} [validPlayerTags=[]] - Array of currently registered player tags.
  * @returns {string[]} List of deleted keys.
  */

@@ -8,8 +8,6 @@ const { touchSessionActivity } = require('../services/sessionService.js');
 const {
     validateClientClock,
     resolveSafeStoredTimestamp,
-    isLegacyOreCalcOrigin,
-    isRestrictedFromOreCalc,
     sanitizePlayerData,
     preserveExistingPlayerSlices,
     hydratePlayerProfileFromCache,
@@ -121,13 +119,6 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
         let existingData = null;
         if (doc.exists) {
             existingData = doc.data();
-            if (isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(existingData)) {
-                return res.status(423).json({
-                    reason: 'accountMigratedToClashCalc',
-                    message: 'This account has been migrated to ClashCalc and cannot be modified from OreCalc.',
-                    isMigratedToClashCalc: true
-                });
-            }
             if (!(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, existingData))) {
                 return res.status(403).json({
                     reason: 'unauthorizedAccess',
@@ -192,9 +183,6 @@ router.post('/save', requireMinAppVersion, async (req, res) => {
             ...(resolvedTagsTs > 0 ? { savedPlayerTagsUpdatedAt: Math.trunc(resolvedTagsTs) } : {}),
             uiSettings,
             timestamp: data.timestamp || new Date(nowMs).toISOString(),
-            isMigrated: true,
-            isMigratedToClashCalc: true,
-            migratedAt: existingData?.migratedAt || new Date().toISOString(),
             allPlayersData: FieldValue.delete(),
             ownerAccount: existingData?.ownerAccount ?? null,
             authRequired: existingData?.authRequired ?? false
@@ -310,13 +298,6 @@ async function handleUpdatePreferences(req, res) {
         let existingData = null;
         if (doc.exists) {
             existingData = doc.data();
-            if (isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(existingData)) {
-                return res.status(423).json({
-                    reason: 'accountMigratedToClashCalc',
-                    message: 'This account has been migrated to ClashCalc and cannot be modified from OreCalc.',
-                    isMigratedToClashCalc: true
-                });
-            }
             if (!(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, existingData))) {
                 return res.status(403).json({
                     reason: 'unauthorizedAccess',
@@ -328,9 +309,7 @@ async function handleUpdatePreferences(req, res) {
         const sanitized = mergeIncomingUiSettings(preferences, existingData?.uiSettings);
         const updateData = {
             uiSettings: sanitized,
-            timestamp: resolveSafeStoredTimestamp(existingData?.timestamp, nowMs),
-            isMigratedToClashCalc: true,
-            migratedAt: existingData?.migratedAt || new Date(nowMs).toISOString()
+            timestamp: resolveSafeStoredTimestamp(existingData?.timestamp, nowMs)
         };
 
         if (!doc.exists) {
@@ -342,7 +321,6 @@ async function handleUpdatePreferences(req, res) {
             }
             updateData.appVersion = req.headers['x-app-version'] || SERVER_CONSTANTS.MIN_SUPPORTED_APP_VERSION;
             updateData.savedPlayerTags = [];
-            updateData.isMigrated = true;
             updateData.ownerAccount = String((/** @type {any} */ (req).authUser).username || '').toLowerCase();
             updateData.authRequired = true;
         }
@@ -397,14 +375,6 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
         const cleanedTag = normalizeTag(tag);
         const userRef = db.collection('userStates').doc(userId);
         const userDoc = await userRef.get();
-        const existingUserData = userDoc.exists ? userDoc.data() : null;
-        if (isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(existingUserData)) {
-            return res.status(423).json({
-                reason: 'accountMigratedToClashCalc',
-                message: 'This account has been migrated to ClashCalc and cannot be modified from OreCalc.',
-                isMigratedToClashCalc: true
-            });
-        }
         if (userDoc.exists && !(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, userDoc.data()))) {
             return res.status(403).json({
                 reason: 'unauthorizedAccess',
@@ -438,10 +408,7 @@ router.post('/save-player', requireMinAppVersion, async (req, res) => {
             // Atomic overwrite without merge: true to prevent trapping deleted or obsolete properties
             tx.set(playerDocRef, mergedPlayer);
             tx.set(userRef, {
-                timestamp: nowIso,
-                isMigrated: true,
-                isMigratedToClashCalc: true,
-                migratedAt: existingUserData?.migratedAt || nowIso
+                timestamp: nowIso
             }, { merge: true });
         });
         const authUser = /** @type {any} */ (req).authUser;
@@ -481,13 +448,6 @@ router.get('/load/:userId', async (req, res) => {
         }
 
         const mainData = doc.data();
-        if (isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(mainData)) {
-            return res.status(423).json({
-                reason: 'accountMigratedToClashCalc',
-                message: 'This account has been migrated to ClashCalc and cannot be accessed from OreCalc.',
-                isMigratedToClashCalc: true
-            });
-        }
         if (mainData?.authRequired && !(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, mainData))) {
             return res.status(403).json({
                 reason: 'unauthorizedAccess',
@@ -579,13 +539,6 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
 
         const userRef = db.collection('userStates').doc(userId);
         const userDoc = await userRef.get();
-        if (userDoc.exists && isLegacyOreCalcOrigin(req) && isRestrictedFromOreCalc(userDoc.data())) {
-            return res.status(423).json({
-                reason: 'accountMigratedToClashCalc',
-                message: 'This account has been migrated to ClashCalc and cannot be deleted from OreCalc.',
-                isMigratedToClashCalc: true
-            });
-        }
         if (userDoc.exists && !(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, userDoc.data()))) {
             return res.status(403).json({
                 reason: 'unauthorizedAccess',
@@ -621,50 +574,6 @@ router.delete('/delete/:userId', sensitiveLimiter, async (req, res) => {
         res.status(200).json({ message: 'Data deleted and user ID locked successfully.', emailSent });
     } catch (error) {
         console.error('Error deleting user data:', error);
-        res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
-    }
-});
-
-router.post('/mark-migrated', async (req, res) => {
-    const { userId } = req.body || {};
-
-    if (!isValidUserId(userId)) {
-        return res.status(400).json({ reason: 'invalidUserId', message: 'Invalid user ID format.' });
-    }
-
-    try {
-        if (await rejectIfDeletedOrBanned(userId, res)) {
-            return;
-        }
-
-        if (/** @type {any} */ (req).authUser && /** @type {any} */ (req).authUser.userId !== userId) {
-            return res.status(403).json({
-                reason: 'unauthorizedAccess',
-                message: 'Authenticated users can only access their own user ID.'
-            });
-        }
-
-        const userRef = db.collection('userStates').doc(userId);
-        const doc = await userRef.get();
-        const nowIso = new Date().toISOString();
-
-        if (doc.exists) {
-            if (!(await isAuthorizedForUser(userId, /** @type {any} */ (req).authUser, doc.data()))) {
-                return res.status(403).json({
-                    reason: 'unauthorizedAccess',
-                    message: 'Authentication required to modify this account.'
-                });
-            }
-            await userRef.set({
-                isMigratedToClashCalc: true,
-                migratedAt: doc.data()?.migratedAt || nowIso
-            }, { merge: true });
-            res.status(200).json({ message: 'Account marked as migrated to ClashCalc.' });
-        } else {
-            res.status(200).json({ message: 'User does not exist in cloud. No migration needed.', migrated: false });
-        }
-    } catch (error) {
-        console.error('Error marking user migrated:', error);
         res.status(500).json({ reason: 'internalError', message: 'Internal Server Error' });
     }
 });

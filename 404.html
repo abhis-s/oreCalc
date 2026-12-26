@@ -22,10 +22,7 @@
             let theme = (queryTheme === 'light' || queryTheme === 'dark') ? queryTheme : '';
             if (!theme) {
                 try {
-                    const isLegacyHost = window.location.hostname.toLowerCase().includes('orecalc.tech');
-                    const raw = isLegacyHost
-                        ? (localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('orecalc_state'))
-                        : (localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state'));
+                    const raw = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state');
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         const stored = parsed && (parsed.theme || (parsed.settings && parsed.settings.theme));

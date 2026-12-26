@@ -447,15 +447,10 @@ export function initializePwaService() {
 
     const markSWUpdated = () => {
         try {
-            const isCanonical = typeof window !== 'undefined' && window.location?.hostname
-                ? !window.location.hostname.toLowerCase().includes('orecalc.tech')
-                : false;
-            const targetKey = isCanonical ? 'clashCalc_SWUpdatedTime' : 'oreCalc_SWUpdatedTime';
-            localStorage.setItem(targetKey, new Date().toISOString());
+            localStorage.setItem('clashCalc_SWUpdatedTime', new Date().toISOString());
+            // Legacy key removal kept beyond the 90-day post-Jan 3, 2027 cutoff (~early April 2027)
             localStorage.removeItem('oreCalcSWUpdatedTime');
-            if (isCanonical) {
-                localStorage.removeItem('oreCalc_SWUpdatedTime');
-            }
+            localStorage.removeItem('oreCalc_SWUpdatedTime');
         } catch (_) {}
     };
 
@@ -546,6 +541,7 @@ export function initializePwaService() {
 
     wb.register().then(reg => {
         if (reg) {
+            // Legacy timestamp fallbacks are retained for 90 days post-Jan 3, 2027 cutover (~early April 2027)
             const swTime = localStorage.getItem('clashCalc_SWUpdatedTime') || localStorage.getItem('oreCalc_SWUpdatedTime') || localStorage.getItem('oreCalcSWUpdatedTime');
             if (!swTime) {
                 markSWUpdated();

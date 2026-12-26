@@ -34,10 +34,7 @@
             let theme = (queryTheme === 'light' || queryTheme === 'dark') ? queryTheme : '';
             if (!theme) {
                 try {
-                    const isLegacyHost = window.location.hostname.toLowerCase().includes('orecalc.tech');
-                    const raw = isLegacyHost
-                        ? (localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('orecalc_state'))
-                        : (localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state'));
+                    const raw = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state');
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         const stored = parsed && (parsed.theme || (parsed.settings && parsed.settings.theme));
@@ -88,7 +85,7 @@
         </div>
 
         <p>
-            Diese Datenschutzerklärung erläutert, wie <strong>ClashCalc</strong> (ehemals <strong>OreCalc</strong>, „wir“, „unser“ oder „der Dienst“), erreichbar unter <code>clashcalc.com</code> und <code>orecalc.tech</code>, mit Ihren Informationen umgeht.
+            Diese Datenschutzerklärung erläutert, wie <strong>ClashCalc</strong> (ehemals <strong>OreCalc</strong>, „wir“, „unser“ oder „der Dienst“), erreichbar unter <code>clashcalc.com</code>, mit Ihren Informationen umgeht.
         </p>
         <p>
             Unser Dienst ist standardmäßig auf Datenschutz ausgelegt („Privacy-First“). <strong>Wir erheben, speichern oder verarbeiten standardmäßig keine Ihrer personenbezogenen Daten auf unseren Servern.</strong>

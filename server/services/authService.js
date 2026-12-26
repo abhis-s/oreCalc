@@ -59,9 +59,6 @@ const CANONICAL_ALLOWED_ORIGINS = Object.freeze([
     'https://clashcalc.com',
     'https://www.clashcalc.com',
     'https://beta.clashcalc.com',
-    'https://orecalc.tech',
-    'https://www.orecalc.tech',
-    'https://beta.orecalc.tech',
     'http://localhost:8080',
     'http://localhost:3000',
     'http://127.0.0.1:8080',
@@ -97,9 +94,6 @@ function getWebAuthnConfig(reqOrOrigin = null) {
                 resolvedOrigin = candidateOrigin;
             } else if (host === 'clashcalc.com' || host.endsWith('.clashcalc.com')) {
                 resolvedRpId = 'clashcalc.com';
-                resolvedOrigin = candidateOrigin;
-            } else if (host === 'orecalc.tech' || host.endsWith('.orecalc.tech')) {
-                resolvedRpId = 'orecalc.tech';
                 resolvedOrigin = candidateOrigin;
             }
         } catch (_) {}

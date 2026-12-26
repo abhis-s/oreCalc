@@ -93,7 +93,6 @@
         "525": "SSL el sıkışması başarısız oldu. Sunucu ile Clash of Clans API'si arasındaki bağlantı kesildi.",
         "accessDenied": "Erişim engellendi. API Jetonu eksik veya hatalı.",
         "accountBanned": "Bu hesap veya cihaz kimliği askıya alındı. Bunun bir hata olduğunu düşünüyorsanız destek ekibimizle iletişime geçin.",
-        "accountMigratedToClashCalc": "Bu hesap ClashCalc'e taşındı ve artık OreCalc üzerinden erişilemez.",
         "avatarLocked": "Bu avatarı kullanmadan önce ilgili dönüm noktasını tamamlamanız gerekir.",
         "badRequest": "Yanlış parametreler girildi.",
         "captchaFailed": "Güvenlik kontrolü başarısız oldu. Lütfen tekrar deneyin.",
@@ -1389,7 +1388,6 @@
             "remaining": "Geriye kalan",
             "resource": "Kaynak",
             "shopOffers": {
-                "costOptional": "Maliyet (İsteğe Bağlı)",
                 "custom": "Özel",
                 "help": "Mağazada gerçek parayla satın alınabilen cevher teklifleri görünebilir. Satın almayı planladığınız paketleri seçerek, bu paketlerdeki cevherleri projeksiyonunuza dahil edebilirsiniz.",
                 "monthEndLabel": "Ay Sonu Mağaza Teklifi",
@@ -1751,9 +1749,7 @@
                 "accentColor": "Vurgu Rengi",
                 "bugDescPlaceholder": "Lütfen sorunu ayrıntılı olarak açıklayın...",
                 "bugDescription": "Açıklama",
-                "bugDescriptionOptional": "Açıklama (İsteğe bağlı)",
                 "cardLayout": "Kart Düzeni",
-                "contactEmail": "İletişim E-postası (İsteğe bağlı)",
                 "currency": "Para Birimi",
                 "emailPlaceholder": "epostaniz@ornek.com",
                 "globalPricing": "Küresel Fiyatlandırma",
@@ -1762,7 +1758,6 @@
                 "theme": "Açık/Koyu Mod",
                 "themeDark": "Koyu Tema",
                 "themeLight": "Açık Tema",
-                "userDataAttachment": "Kullanıcı Verilerini Ekle (İsteğe Bağlı)",
                 "uuidAttachmentInfo": "Benzersiz Kullanıcı Kimliğiniz (UUID), oturumunuzu tanımlamamıza yardımcı olmak için her zaman eklenir."
             },
             "projectCosts": {

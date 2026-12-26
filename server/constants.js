@@ -8,8 +8,6 @@ const USER_ID_REGEX = /^[a-zA-Z0-9_-]{10,64}$/;
 const BILLING_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const ALLOWED_ORIGINS = deepFreeze([
-    'https://orecalc.tech',
-    'https://www.orecalc.tech',
     'https://clashcalc.com',
     'https://www.clashcalc.com',
     'https://beta.clashcalc.com',
