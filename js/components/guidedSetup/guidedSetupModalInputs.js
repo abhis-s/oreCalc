@@ -102,7 +102,7 @@ export function openGuidedSetupModal(options = {}) {
 /**
  * Closes the Guided Setup modal dialog.
  */
-export function closeGuidedSetupModal() {
+function closeGuidedSetupModal() {
     const modal = /** @type {HTMLDialogElement|null} */ (document.getElementById('guided-setup-modal'));
     if (!modal) return;
 

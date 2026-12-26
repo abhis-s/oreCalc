@@ -116,20 +116,6 @@ function releasePairingToken(token) {
 }
 
 /**
- * Consumes a single-use pairing token synchronously if valid and unexpired.
- *
- * @param {string} token - Candidate pairing token.
- * @param {{ deviceName?: string, sessionId?: string, alreadyLinked?: boolean }} [clientContext] - Claiming device context.
- * @returns {{ username: string, userId: string }|null}
- */
-function consumePairingToken(token, clientContext = {}) {
-    const reserved = reservePairingToken(token);
-    if (!reserved) return null;
-    completePairingClaim(token, clientContext);
-    return reserved;
-}
-
-/**
  * Retrieves current status of an ephemeral pairing token.
  *
  * @param {string} token - Candidate pairing token.
@@ -198,7 +184,6 @@ module.exports = {
     isPairingTokenReserved,
     completePairingClaim,
     releasePairingToken,
-    consumePairingToken,
     getPairingTokenStatus,
     cancelPairingToken
 };

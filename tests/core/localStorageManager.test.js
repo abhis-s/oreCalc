@@ -16,7 +16,7 @@ if (typeof globalThis.localStorage === 'undefined') {
 import { state } from '../../js/core/state.js';
 import { MAX_SAVED_PLAYERS } from '../../js/core/constants.js';
 import { saveState, loadState } from '../../js/core/localStorageManager.js';
-import { updateSavedPlayerTags, updateAllPlayersData, getSavedProfiles, getSavedPlayerTagsList, removePlayerTag } from '../../js/core/playerStorage.js';
+import { updateSavedPlayerTags, updateAllPlayersData, getSavedProfiles, removePlayerTag } from '../../js/core/playerStorage.js';
 import { CANONICAL_PLAYER_TAGS_KEY, getPlayerStorageKey } from '../../js/core/storageKeys.js';
 import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 
@@ -101,9 +101,6 @@ test('getSavedProfiles immediately reflects newly added player tags and profiles
 
     updateSavedPlayerTags(tag);
     updateAllPlayersData(tag, mockPlayerState);
-
-    const tagsList = getSavedPlayerTagsList();
-    assert.deepEqual(tagsList, ['SYNCTEST99']);
 
     const profiles = getSavedProfiles();
     assert.equal(profiles.length, 1);

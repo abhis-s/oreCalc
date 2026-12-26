@@ -22,7 +22,7 @@ const safeRaf = typeof requestAnimationFrame === 'function' ? requestAnimationFr
  * @param {string} currencyAlt - Localized or descriptive text for currency.
  * @param {Object<string, string>} [badgeMap={}] - Mapping of ore type to badge icon name.
  */
-export function renderGuidedSetupTraderRows(containerId, offers, idPrefix, currencyImg, currencyAlt, badgeMap = {}) {
+function renderGuidedSetupTraderRows(containerId, offers, idPrefix, currencyImg, currencyAlt, badgeMap = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
     container.replaceChildren();
@@ -108,7 +108,7 @@ export function renderGuidedSetupTraderRows(containerId, offers, idPrefix, curre
 /**
  * Renders all Trader offer rows (Raid Medals, Gems, Event Trader).
  */
-export function renderAllGuidedSetupTraderOffers() {
+function renderAllGuidedSetupTraderOffers() {
     renderGuidedSetupTraderRows(
         'guided-setup-raid-trader-rows-container',
         raidMedalTraderData,

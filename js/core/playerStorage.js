@@ -374,27 +374,6 @@ export function updateAllPlayersData(playerTag, playerState) {
 }
 
 /**
- * Returns clean list of saved player tags from state or localStorage.
- * @returns {string[]} Clean saved player tags.
- */
-export function getSavedPlayerTagsList() {
-    if (state && Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.length > 0) {
-        const realTags = state.savedPlayerTags.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0');
-        if (realTags.length > 0) {
-            return realTags;
-        }
-    }
-    try {
-        const str = getStorageItem(CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY);
-        const list = safeJsonParse(str, []);
-        if (Array.isArray(list)) {
-            return list.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0');
-        }
-    } catch {}
-    return [];
-}
-
-/**
  * @typedef {Object} SavedProfileSummary
  * @property {string} tag
  * @property {string} cleanTag

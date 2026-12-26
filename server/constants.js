@@ -5,7 +5,6 @@ const { deepFreeze } = require('./utils/objectUtils.js');
 
 const COC_TAG_REGEX = /^[0289CGJLOPQRUVY]{3,14}$/i;
 const USER_ID_REGEX = /^[a-zA-Z0-9_-]{10,64}$/;
-const BILLING_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const ALLOWED_ORIGINS = deepFreeze([
     'https://clashcalc.com',
@@ -225,7 +224,6 @@ const SERVER_CONSTANTS = deepFreeze({
 module.exports = {
     COC_TAG_REGEX,
     USER_ID_REGEX,
-    BILLING_MONTH_REGEX,
     ALLOWED_ORIGINS,
     RATE_LIMIT_DEFAULTS,
     SERVER_CONSTANTS,

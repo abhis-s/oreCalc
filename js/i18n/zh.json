@@ -687,7 +687,6 @@
         "apiTokenHint": "提示：你可以在游戏内通过“设置 > 更多设置 > API 令牌”找到你的 API 令牌。",
         "clanBadge": "部落徽章",
         "disclaimer": "加载玩家标签即表示你同意我们的<a href=\"#\" id=\"add-player-terms-link\" class=\"theme-link\">使用条款</a>，并确认已阅读并同意<a href=\"#\" id=\"add-player-privacy-link\" class=\"theme-link\">隐私政策</a>。玩家数据来自《部落冲突》API。",
-        "guest": "游客",
         "label": "玩家",
         "placeholderTag": "输入玩家标签",
         "placeholderToken": "例：a9378kca",

@@ -198,31 +198,6 @@ export function calculateEarthquakeDamage(maxHp, eqLevel, strikeIndex = 1, targe
 }
 
 /**
- * Calculates cumulative damage dealt by K Earthquake strikes.
- * Non-damaging strikes (e.g. L1-5 on heroes) do not advance the diminishing returns series.
- *
- * @param {number} maxHp - Target maximum hit points.
- * @param {number} eqLevel - Earthquake spell level (1 to 8).
- * @param {number} [count=1] - Total number of Earthquake strikes.
- * @param {string|Object} [targetDefOrKey=null] - Optional canonical defense key or target definition.
- * @returns {number} Total hitpoints damaged across all strikes.
- */
-export function calculateCumulativeEarthquakeDamage(maxHp, eqLevel, count = 1, targetDefOrKey = null) {
-    if (maxHp <= 0 || count <= 0) return 0;
-
-    let totalDamage = 0;
-    let damagingStrikeIndex = 1;
-    for (let i = 1; i <= count; i++) {
-        const dmg = calculateEarthquakeDamage(maxHp, eqLevel, damagingStrikeIndex, targetDefOrKey);
-        if (dmg > 0) {
-            totalDamage += dmg;
-            damagingStrikeIndex++;
-        }
-    }
-    return Math.min(maxHp, totalDamage);
-}
-
-/**
  * Resolves regular army spell capacity and donated Clan Castle spell capacity for a Town Hall level.
  *
  * @param {number} [townHallLevel=MAX_TOWN_HALL] - Player Town Hall level.

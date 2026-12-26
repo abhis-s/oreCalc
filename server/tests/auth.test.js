@@ -285,8 +285,13 @@ test('sessionService manages sessions array and client formatting', () => {
     assert.equal(formatted[1].isCurrent, false);
 });
 
-test('pairing challenges generate and consume single-use tokens', () => {
-    const { createPairingToken, consumePairingToken, getPairingTokenStatus } = require('../services/pairingService.js');
+test('pairing challenges generate and reserve/complete single-use tokens', () => {
+    const {
+        createPairingToken,
+        reservePairingToken,
+        completePairingClaim,
+        getPairingTokenStatus
+    } = require('../services/pairingService.js');
 
     const { pairingToken, expiresIn } = createPairingToken('pair_user', 'uid_pair_999');
     assert.ok(pairingToken.startsWith('ptk_'));
@@ -296,10 +301,11 @@ test('pairing challenges generate and consume single-use tokens', () => {
     const statusBefore = getPairingTokenStatus(pairingToken);
     assert.equal(statusBefore.status, 'pending');
 
-    const claimed = consumePairingToken(pairingToken, { deviceName: 'Safari on iOS', sessionId: 'sess_123' });
-    assert.ok(claimed);
-    assert.equal(claimed.username, 'pair_user');
-    assert.equal(claimed.userId, 'uid_pair_999');
+    const reserved = reservePairingToken(pairingToken);
+    assert.ok(reserved);
+    assert.equal(reserved.username, 'pair_user');
+    assert.equal(reserved.userId, 'uid_pair_999');
+    assert.equal(completePairingClaim(pairingToken, { deviceName: 'Safari on iOS', sessionId: 'sess_123' }), true);
 
     // Status after claim is claimed with device info
     const statusAfter = getPairingTokenStatus(pairingToken);
@@ -308,16 +314,15 @@ test('pairing challenges generate and consume single-use tokens', () => {
     assert.equal(statusAfter.sessionId, 'sess_123');
 
     // Second claim must fail (single-use token)
-    const claimedAgain = consumePairingToken(pairingToken);
-    assert.equal(claimedAgain, null);
+    assert.equal(reservePairingToken(pairingToken), null);
 
     // Invalid token must fail
-    assert.equal(consumePairingToken('ptk_invalid'), null);
+    assert.equal(reservePairingToken('ptk_invalid'), null);
     assert.equal(getPairingTokenStatus('ptk_invalid').status, 'notFound');
 });
 
 test('cancelPairingToken invalidates challenge immediately and guards against mismatched issuers', () => {
-    const { createPairingToken, cancelPairingToken, getPairingTokenStatus, consumePairingToken } = require('../services/pairingService.js');
+    const { createPairingToken, cancelPairingToken, getPairingTokenStatus, reservePairingToken } = require('../services/pairingService.js');
 
     const { pairingToken } = createPairingToken('pair_owner', 'uid_pair_777');
     assert.equal(getPairingTokenStatus(pairingToken).status, 'pending');
@@ -334,9 +339,9 @@ test('cancelPairingToken invalidates challenge immediately and guards against mi
     const successCancel = cancelPairingToken(pairingToken, 'pair_owner');
     assert.equal(successCancel, true);
 
-    // Status is now notFound and cannot be claimed
+    // Status is now notFound and cannot be reserved
     assert.equal(getPairingTokenStatus(pairingToken).status, 'notFound');
-    assert.equal(consumePairingToken(pairingToken), null);
+    assert.equal(reservePairingToken(pairingToken), null);
 });
 
 test('authChallenges ephemeral storage and single-use consumption contract', async () => {

@@ -690,7 +690,6 @@
         "apiTokenHint": "Hinweis: Du findest dein API-Token im Spiel unter Einstellungen > Weitere Einstellungen > API-Token.",
         "clanBadge": "Clan-Wappen",
         "disclaimer": "Durch das Laden eines Spielerkürzels stimmst du unseren <a href=\"#\" id=\"add-player-terms-link\" class=\"theme-link\">Nutzungsbedingungen</a> zu und bestätigst, dass du unsere <a href=\"#\" id=\"add-player-privacy-link\" class=\"theme-link\">Datenschutzerklärung</a> gelesen hast. Spielerdaten werden von der Clash of Clans-API abgerufen.",
-        "guest": "Gast",
         "label": "Spieler",
         "placeholderTag": "Spielerkürzel eingeben",
         "placeholderToken": "z. B. a9378kca",

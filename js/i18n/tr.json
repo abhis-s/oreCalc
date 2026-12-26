@@ -687,7 +687,6 @@
         "apiTokenHint": "İpucu: API Jetonunuzu oyun içinde Ayarlar > Daha Fazla Ayar > API Jetonu bölümünde bulabilirsiniz.",
         "clanBadge": "Klan Rozeti",
         "disclaimer": "Oyuncu kodunu yükleyerek, <a href=\"#\" id=\"add-player-terms-link\" class=\"theme-link\">Kullanım Şartlarımızı</a> kabul etmiş ve <a href=\"#\" id=\"add-player-privacy-link\" class=\"theme-link\">Gizlilik Politikamızı</a> onaylamış olursunuz. Oyuncu verileri Clash of Clans API'sinden alınır.",
-        "guest": "Misafir",
         "label": "Oyuncu",
         "placeholderTag": "Oyuncu Kodunu Girin",
         "placeholderToken": "örn: a9378kca",
