@@ -153,7 +153,8 @@
         "none": "无",
         "supercellDisclaimer": "本内容为非官方粉丝作品，未经 Supercell 认可或授权。详情请参阅 Supercell 粉丝内容政策：<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">{displayUrl}</a>。",
         "title": "矿石计算器",
-        "version": "版本"
+        "version": "版本",
+        "withOptional": "{label} ({optional})"
     },
     "auth": {
         "accessSuspendedContact": "联系支持",
@@ -1335,6 +1336,8 @@
             "orePerAttackAriaLabel": "{source}每次进攻获得的{ore}奖励",
             "ores": {
                 "autoPredictDesc": "根据游戏内的升级进度，自动预测已储存矿石数量。",
+                "autoPredictEventPassMedalsDelta": "+{medals} 枚活动奖章",
+                "autoPredictPacksColumn": "礼包数量",
                 "autoPredictTitle": "自动预测",
                 "bottleneckLabel": "瓶颈",
                 "byLabel": "截至",
@@ -1389,7 +1392,6 @@
             "remaining": "剩余",
             "resource": "资源",
             "shopOffers": {
-                "costOptional": "价格（可选）",
                 "custom": "自定义",
                 "help": "商店中可能会出现矿石礼包，可使用现金购买。选择你计划购买的礼包后，系统会将其中的矿石计入收益预测。",
                 "monthEndLabel": "月末商店礼包",
@@ -1751,9 +1753,7 @@
                 "accentColor": "主题颜色",
                 "bugDescPlaceholder": "请详细描述你遇到的问题……",
                 "bugDescription": "问题描述",
-                "bugDescriptionOptional": "问题描述（可选）",
                 "cardLayout": "卡片布局",
-                "contactEmail": "联系邮箱（可选）",
                 "currency": "货币",
                 "emailPlaceholder": "your-email@example.com",
                 "globalPricing": "全球定价",
@@ -1762,7 +1762,6 @@
                 "theme": "浅色/深色模式",
                 "themeDark": "深色主题",
                 "themeLight": "浅色主题",
-                "userDataAttachment": "附加用户数据（可选）",
                 "uuidAttachmentInfo": "系统会始终附带你的唯一用户 ID（UUID），以帮助我们识别你的会话。"
             },
             "projectCosts": {
