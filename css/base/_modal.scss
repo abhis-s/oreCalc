@@ -271,10 +271,8 @@ dialog.modal,
                         transform $duration-fast $ease-smooth;
 
             clashcalc-assets-svg,
-            orecalc-assets-svg,
             svg,
             clashcalc-assets-image,
-            orecalc-assets-image,
             img {
                 width: 22px;
                 height: 22px;
@@ -505,8 +503,7 @@ dialog.modal,
                     transform $duration-moderate $ease-smooth;
 
         svg,
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             fill: currentColor;
             width: 22px;
             height: 22px;
@@ -592,10 +589,8 @@ dialog.modal,
                 border-radius: $card-radius;
 
                 clashcalc-assets-svg,
-                orecalc-assets-svg,
                 svg,
                 clashcalc-assets-image,
-                orecalc-assets-image,
                 img {
                     width: 20px;
                     height: 20px;

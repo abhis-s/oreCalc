@@ -372,7 +372,6 @@
             margin-left: $spacing-2xs;
 
             clashcalc-assets-svg,
-            orecalc-assets-svg,
             svg {
                 display: flex;
                 align-items: center;
@@ -593,7 +592,6 @@
         }
 
         clashcalc-assets-svg,
-        orecalc-assets-svg,
         svg {
             display: block;
             width: 14px;
@@ -809,8 +807,7 @@
         user-select: none;
 
         svg,
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             display: flex;
             align-items: center;
             justify-content: center;

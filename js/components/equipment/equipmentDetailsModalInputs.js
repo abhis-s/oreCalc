@@ -149,7 +149,7 @@ export function initializeEquipmentDetailsModal(scope = null) {
                     if (tableWrapper) tableWrapper.classList.remove('table-expanded');
                     modal.classList.remove('has-expanded-table');
                     if (expandBtn) {
-                        const iconSvg = expandBtn.querySelector('clashcalc-assets-svg, orecalc-assets-svg');
+                        const iconSvg = expandBtn.querySelector('clashcalc-assets-svg');
                         if (iconSvg) iconSvg.setAttribute('name', 'expand');
                         expandBtn.setAttribute('title', translate('actions.expandTable'));
                     }
@@ -585,7 +585,7 @@ export async function openEquipmentDetailsModal(equipmentName, currentLevel = 1)
         const isCurrentlyExpanded = Boolean(getModalSessionState().tableExpanded);
         tableWrapper.classList.toggle('table-expanded', isCurrentlyExpanded);
         modal.classList.toggle('has-expanded-table', isCurrentlyExpanded);
-        const iconSvg = expandBtn.querySelector('clashcalc-assets-svg, orecalc-assets-svg');
+        const iconSvg = expandBtn.querySelector('clashcalc-assets-svg');
         if (iconSvg) iconSvg.setAttribute('name', isCurrentlyExpanded ? 'compress' : 'expand');
         expandBtn.setAttribute(
             'title',

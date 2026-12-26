@@ -116,8 +116,7 @@
     transition: color $transition-fast, background-color $transition-fast;
 
     svg,
-    clashcalc-assets-svg,
-    orecalc-assets-svg {
+    clashcalc-assets-svg {
         display: inline-flex;
         width: 12px;
         height: 12px;
@@ -216,8 +215,7 @@
         transition: background-color $transition-fast, color $transition-fast;
 
         svg,
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             display: inline-flex;
             width: 10px;
             height: 10px;

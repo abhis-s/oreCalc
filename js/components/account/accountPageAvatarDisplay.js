@@ -40,12 +40,12 @@ export function toggleAvatarTray(forceState) {
     const avatarBtn = document.getElementById('account-profile-avatar-btn');
     if (avatarBtn) {
         avatarBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        const overlayIcon = avatarBtn.querySelector('.account-profile-avatar-overlay clashcalc-assets-svg, .account-profile-avatar-overlay orecalc-assets-svg')
-            || avatarBtn.querySelector('clashcalc-assets-svg, orecalc-assets-svg');
+        const overlayIcon = avatarBtn.querySelector('.account-profile-avatar-overlay clashcalc-assets-svg')
+            || avatarBtn.querySelector('clashcalc-assets-svg');
         if (overlayIcon) {
             overlayIcon.setAttribute('name', isOpen ? 'check' : 'edit');
         }
-        const badgeIcon = avatarBtn.querySelector('.account-profile-avatar-badge clashcalc-assets-svg, .account-profile-avatar-badge orecalc-assets-svg');
+        const badgeIcon = avatarBtn.querySelector('.account-profile-avatar-badge clashcalc-assets-svg');
         if (badgeIcon && badgeIcon !== overlayIcon) {
             badgeIcon.setAttribute('name', isOpen ? 'check-simple' : 'edit');
         }
@@ -113,7 +113,7 @@ export function highlightActiveAvatarInTray(avatar, { syncTab = false } = {}) {
         btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
 
         if (btnAvatar && isEmoteAvatar(btnAvatar)) {
-            const imgEl = btn.querySelector('clashcalc-assets-image, orecalc-assets-image, img');
+            const imgEl = btn.querySelector('clashcalc-assets-image, img');
             if (imgEl && !/** @type {any} */ (btn)._avatarAnimTimer && !/** @type {any} */ (btn)._avatarAnimPending) {
                 const targetSrc = getAvatarSrc(btnAvatar, { animated: false, size: '100' });
                 imgEl.setAttribute('src', targetSrc);

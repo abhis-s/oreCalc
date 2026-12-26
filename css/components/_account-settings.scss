@@ -63,7 +63,6 @@
                 }
 
                 > clashcalc-assets-image,
-                > orecalc-assets-image,
                 > img {
                     animation: avatar-in-game-pop 2417ms ease-in-out forwards;
                     will-change: transform;
@@ -71,7 +70,6 @@
 
                 @media (prefers-reduced-motion: reduce) {
                     > clashcalc-assets-image,
-                    > orecalc-assets-image,
                     > img {
                         animation: none;
                     }
@@ -88,8 +86,7 @@
             }
         }
 
-        clashcalc-assets-image,
-        orecalc-assets-image {
+        clashcalc-assets-image {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -270,8 +267,7 @@
         border-radius: $shape-corner-full;
         overflow: hidden;
 
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             width: 18px;
             height: 18px;
         }

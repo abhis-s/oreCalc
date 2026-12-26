@@ -42,7 +42,6 @@
                         transform: none !important;
 
                         clashcalc-assets-svg,
-                        orecalc-assets-svg,
                         svg {
                             transform: none !important;
                         }
@@ -51,7 +50,6 @@
                     &.prev-eq-btn:hover,
                     &.prev-eq-btn:focus-visible {
                         clashcalc-assets-svg,
-                        orecalc-assets-svg,
                         svg {
                             transform: translateX(-3px);
                         }
@@ -60,7 +58,6 @@
                     &.next-eq-btn:hover,
                     &.next-eq-btn:focus-visible {
                         clashcalc-assets-svg,
-                        orecalc-assets-svg,
                         svg {
                             transform: translateX(3px);
                         }
@@ -771,8 +768,7 @@
                 min-width: 0;
                 overflow: hidden;
 
-                clashcalc-assets-svg,
-                orecalc-assets-svg {
+                clashcalc-assets-svg {
                     width: 16px;
                     height: 16px;
                     flex-shrink: 0;
@@ -933,8 +929,7 @@
             transform: scale(1.05);
         }
 
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             width: 18px;
             height: 18px;
             fill: currentColor;
@@ -1225,8 +1220,7 @@
                 gap: $spacing-xs;
                 vertical-align: middle;
 
-                clashcalc-assets-image,
-                orecalc-assets-image {
+                clashcalc-assets-image {
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
@@ -1267,8 +1261,7 @@
                 gap: 6px;
                 vertical-align: middle;
 
-                clashcalc-assets-image,
-                orecalc-assets-image {
+                clashcalc-assets-image {
                     display: inline-flex;
                     align-items: center;
                     justify-content: center;
