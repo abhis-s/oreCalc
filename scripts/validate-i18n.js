@@ -76,6 +76,7 @@ const ALLOWED_ENGLISH_BY_LOCALE = Object.freeze({
     ]),
     de: new Set([
         'actions.ok',
+        'app.optional',
         'app.version',
         'auth.avatarAlt',
         'auth.avatars.golem',

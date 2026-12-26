@@ -5,6 +5,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import { syncLastCommittedPathname } from '../../core/appShellNavigator.js';
 
 import { shouldPromptStoredOresReminder } from '../../domain/equipment/storageGoalDomain.js';
+import { hideOpenInputPopovers } from '../../utils/inputPopoverPositioner.js';
 import { consumeModalHistoryForNavigation } from '../../utils/modalHistoryManager.js';
 import { setAnimateNextRender } from '../planner/calendar.js';
 import { openStoredOresModal } from '../planner/priorityListModal.js';
@@ -115,6 +116,7 @@ export function registerTabHydrator(handler) {
  * @param {string} tabId
  */
 function activateTab(tabId) {
+    hideOpenInputPopovers();
     const prevScrollY = window.scrollY;
     if (state.activeTab) {
         tabScrollPositions[state.activeTab] = prevScrollY;

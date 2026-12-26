@@ -1,5 +1,5 @@
 import { MAX_TOWN_HALL, STAR_BONUS_2X_DEFAULTS } from '../../core/constants.js';
-import { getStarBonusForTownHall } from '../../data/incomeSources/starBonus.js';
+import { TH_UPGRADE_4X_BOOST_DAYS, getStarBonusForTownHall } from '../../data/incomeSources/starBonus.js';
 import { DAYS_IN_MONTH, DAYS_IN_WEEK, MONTHS_IN_BIMONTH } from '../../data/timeConstants.js';
 import { getTownHallIconUrl } from '../townHall/townHallSchedule.js';
 
@@ -20,7 +20,7 @@ export function calculateStarBonusIncome(townHallLevel, starBonusState = {}) {
     const config2x = stateObj["2x"] || {};
     const eventFrequency = config2x.frequency !== undefined ? config2x.frequency : STAR_BONUS_2X_DEFAULTS.frequency;
     const eventDuration = config2x.duration !== undefined ? config2x.duration : STAR_BONUS_2X_DEFAULTS.duration;
-    const duration4x = 6;
+    const duration4x = TH_UPGRADE_4X_BOOST_DAYS;
     const thUpgrades = stateObj.thUpgrades || {};
 
     let extraInstancesPerMonth = 0;

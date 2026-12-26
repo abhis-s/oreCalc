@@ -29,7 +29,7 @@
             <div class="form-group">
                 <div class="support-label-row">
                     <label for="support-email" class="input-label">
-                        <span id="support-email-label" data-i18n="views.settings.options.contactEmail"></span><span id="support-email-required" class="support-modal__required-mark" aria-hidden="true" hidden>*</span>
+                        <span id="support-email-label" data-i18n="app.withOptional" data-i18n-args='{"label":"@views.settings.contact.emailLabel","optional":"@app.optional"}'></span><span id="support-email-required" class="support-modal__required-mark" aria-hidden="true" hidden>*</span>
                     </label>
                     <span id="support-email-error" class="input-error-msg" role="alert" aria-live="polite"></span>
                 </div>
@@ -48,7 +48,7 @@
             <div id="support-attach-group" class="form-group">
                 <label class="checkbox-group">
                     <input type="checkbox" id="support-attach-checkbox" checked>
-                    <span class="checkbox-label" data-i18n="views.settings.options.userDataAttachment"></span>
+                    <span class="checkbox-label" data-i18n="app.withOptional" data-i18n-args='{"label":"@views.settings.options.attachUserData","optional":"@app.optional"}'></span>
                 </label>
             </div>
             <p id="support-uuid-notice" class="form-setting-text" data-i18n="views.settings.options.uuidAttachmentInfo"></p>

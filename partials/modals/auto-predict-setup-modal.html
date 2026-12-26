@@ -1,0 +1,276 @@
+<dialog id="auto-predict-setup-modal" class="modal modal-sheet-mobile" aria-labelledby="auto-predict-setup-modal-title">
+    <div class="modal-content auto-predict-setup-content">
+        <div class="modal-header">
+            <h2 id="auto-predict-setup-modal-title" data-i18n="views.income.ores.autoPredictSetupTitle"></h2>
+            <button type="button" id="close-auto-predict-setup-modal-btn" class="modal__close-btn" data-modal-autofocus data-i18n-aria-label="actions.close">
+                <clashcalc-assets-svg name="close"></clashcalc-assets-svg>
+            </button>
+        </div>
+        <div class="modal-body auto-predict-setup-body">
+            <p class="auto-predict-setup-intro" data-i18n="views.income.ores.autoPredictSetupDesc"></p>
+
+            <div id="auto-predict-setup-error" class="app-message-box app-message-box--error" role="alert" hidden></div>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.ores.storedTitle"></h3>
+                    <span class="auto-predict-section__meta" data-i18n="views.income.ores.autoPredictBlacksmithBadge"></span>
+                </div>
+                <div class="custom-chip-ores-row">
+                    <div class="custom-chip-ore-input-group">
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-stored-shiny" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <label for="ap-setup-stored-shiny"><clashcalc-assets-image src="/assets/shiny_ore.png" alt="Shiny Ore" data-i18n-alt="entities.ores.shiny" class="ore-image"></clashcalc-assets-image></label>
+                    </div>
+                    <div class="custom-chip-ore-input-group">
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-stored-glowy" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <label for="ap-setup-stored-glowy"><clashcalc-assets-image src="/assets/glowy_ore.png" alt="Glowy Ore" data-i18n-alt="entities.ores.glowy" class="ore-image"></clashcalc-assets-image></label>
+                    </div>
+                    <div class="custom-chip-ore-input-group">
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-stored-starry" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                        <label for="ap-setup-stored-starry"><clashcalc-assets-image src="/assets/starry_ore.png" alt="Starry Ore" data-i18n-alt="entities.ores.starry" class="ore-image"></clashcalc-assets-image></label>
+                    </div>
+                </div>
+                <p id="ap-setup-zero-ores-hint" class="form-setting-text auto-predict-inline-hint" data-i18n="views.income.ores.autoPredictZeroOresHint" hidden></p>
+            </section>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.starBonus.title"></h3>
+                    <span class="auto-predict-section__meta" data-i18n="time.daily"></span>
+                </div>
+                <div class="auto-predict-star-summary">
+                    <span class="auto-predict-ore-pill">
+                        <clashcalc-assets-image src="/assets/shiny_ore.png" data-i18n-alt="entities.ores.shiny" class="ore-image"></clashcalc-assets-image>
+                        <span id="ap-setup-sb-shiny">0</span>
+                    </span>
+                    <span class="auto-predict-ore-pill">
+                        <clashcalc-assets-image src="/assets/glowy_ore.png" data-i18n-alt="entities.ores.glowy" class="ore-image"></clashcalc-assets-image>
+                        <span id="ap-setup-sb-glowy">0</span>
+                    </span>
+                    <span class="auto-predict-ore-pill">
+                        <clashcalc-assets-image src="/assets/starry_ore.png" data-i18n-alt="entities.ores.starry" class="ore-image"></clashcalc-assets-image>
+                        <span id="ap-setup-sb-starry">0</span>
+                    </span>
+                    <clashcalc-assets-image id="ap-setup-star-bonus-th-icon" src="/assets/th/th19.png" alt="Town Hall 19" data-i18n-alt="views.equipment.thShort" data-i18n-alt-args='{"level":19}' class="auto-predict-star-summary__th-icon"></clashcalc-assets-image>
+                </div>
+                <p class="auto-predict-section__caption" data-i18n="views.income.starBonus.thRewardInfo"></p>
+            </section>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.clanWar.title"></h3>
+                </div>
+                <div class="auto-predict-rates-row">
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cw-wars" data-i18n="views.income.clanWar.warsPerMonth"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cw-wars" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-rates-row__divider" aria-hidden="true"></div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cw-winrate" data-i18n="views.income.winRatePct"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cw-winrate" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cw-drawrate" data-i18n="views.income.drawRatePct"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cw-drawrate" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cw-lossrate" data-i18n="views.income.lossRatePct"></label>
+                        <input type="number" id="ap-setup-cw-lossrate" class="calculated" value="0" min="0" disabled>
+                    </div>
+                </div>
+                <div class="auto-predict-yield-row">
+                    <div class="auto-predict-yield-header">
+                        <span class="auto-predict-yield-label" data-i18n="views.income.ores.autoPredictOreBonusPerAttack"></span>
+                        <button type="button" id="ap-setup-cw-fill-btn" class="btn-auto-predict-fill" data-i18n="views.damageCalc.offense.setToThMax"></button>
+                    </div>
+                    <div class="auto-predict-ore-inputs">
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/shiny_ore.png" data-i18n-alt="entities.ores.shiny" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cw-shiny" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.clanWar.title","ore":"@entities.ores.shiny"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/glowy_ore.png" data-i18n-alt="entities.ores.glowy" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cw-glowy" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.clanWar.title","ore":"@entities.ores.glowy"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/starry_ore.png" data-i18n-alt="entities.ores.starry" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cw-starry" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.clanWar.title","ore":"@entities.ores.starry"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="ap-setup-cw-summary" class="auto-predict-summary-strip"></div>
+            </section>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.cwl.title"></h3>
+                    <span class="auto-predict-section__meta" data-i18n="app.optional"></span>
+                </div>
+                <div class="auto-predict-rates-row">
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cwl-hits" data-i18n="views.income.cwl.hitsPerSeason"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cwl-hits" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-rates-row__divider" aria-hidden="true"></div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cwl-winrate" data-i18n="views.income.winRatePct"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cwl-winrate" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cwl-drawrate" data-i18n="views.income.drawRatePct"></label>
+                        <div class="popover-wrapper">
+                            <input type="number" id="ap-setup-cwl-drawrate" min="0" value="0" inputmode="numeric" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="auto-predict-field">
+                        <label for="ap-setup-cwl-lossrate" data-i18n="views.income.lossRatePct"></label>
+                        <input type="number" id="ap-setup-cwl-lossrate" class="calculated" value="0" min="0" disabled>
+                    </div>
+                </div>
+                <div class="auto-predict-yield-row">
+                    <div class="auto-predict-yield-header">
+                        <span class="auto-predict-yield-label" data-i18n="views.income.ores.autoPredictOreBonusPerAttack"></span>
+                        <button type="button" id="ap-setup-cwl-fill-btn" class="btn-auto-predict-fill" data-i18n="views.damageCalc.offense.setToThMax"></button>
+                    </div>
+                    <div class="auto-predict-ore-inputs">
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/shiny_ore.png" data-i18n-alt="entities.ores.shiny" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cwl-shiny" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.cwl.title","ore":"@entities.ores.shiny"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/glowy_ore.png" data-i18n-alt="entities.ores.glowy" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cwl-glowy" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.cwl.title","ore":"@entities.ores.glowy"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="auto-predict-ore-input">
+                            <clashcalc-assets-image src="/assets/starry_ore.png" data-i18n-alt="entities.ores.starry" class="ore-image"></clashcalc-assets-image>
+                            <div class="popover-wrapper">
+                                <input type="number" id="ap-setup-cwl-starry" min="0" value="0" data-i18n-aria-label="views.income.orePerAttackAriaLabel" data-i18n-aria-label-args='{"source":"@views.income.cwl.title","ore":"@entities.ores.starry"}' inputmode="numeric" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="ap-setup-cwl-summary" class="auto-predict-summary-strip"></div>
+            </section>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.raidMedalTrader.title"></h3>
+                    <span class="auto-predict-section__meta" data-i18n="views.income.ores.autoPredictWeeklyPacks"></span>
+                </div>
+                <div class="input-group-flex">
+                    <label id="ap-setup-raid-earned-label" for="ap-setup-raid-earned" data-i18n="views.income.earned"></label>
+                    <div class="popover-wrapper">
+                        <input type="number" id="ap-setup-raid-earned" class="auto-predict-raid-earned" min="0" value="0" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+                <div id="ap-setup-raid-rows" class="auto-predict-trader-table"></div>
+                <div id="ap-setup-raid-summary" class="auto-predict-summary-strip"></div>
+            </section>
+
+            <section class="auto-predict-section">
+                <div class="auto-predict-section__header">
+                    <h3 class="auto-predict-section__title" data-i18n="views.income.eventPass.title"></h3>
+                    <span class="auto-predict-section__meta" data-i18n="time.perEvent"></span>
+                </div>
+                <div class="input-group-flex">
+                    <div class="field-descriptor-group">
+                        <label for="ap-setup-event-pass-switch" data-i18n="views.income.ores.autoPredictPaidEventPass"></label>
+                        <p id="ap-setup-event-pass-summary" class="form-setting-text"></p>
+                    </div>
+                    <div class="switch">
+                        <input type="checkbox" id="ap-setup-event-pass-switch">
+                        <span class="slider round"></span>
+                    </div>
+                </div>
+                <div class="input-group-flex">
+                    <div class="field-descriptor-group">
+                        <label for="ap-setup-event-include-equip-switch" data-i18n="views.income.eventPass.includeEquipment"></label>
+                        <p id="ap-setup-event-equip-meta" class="form-setting-text"></p>
+                    </div>
+                    <div class="switch">
+                        <input type="checkbox" id="ap-setup-event-include-equip-switch">
+                        <span class="slider round"></span>
+                    </div>
+                </div>
+                <div class="auto-predict-yield-row">
+                    <div class="auto-predict-yield-header">
+                        <span class="auto-predict-yield-label" data-i18n="views.income.eventTrader.title"></span>
+                        <span id="ap-setup-event-medals-budget" class="auto-predict-summary-strip__budget"></span>
+                    </div>
+                    <div id="ap-setup-event-rows" class="auto-predict-trader-table"></div>
+                </div>
+                <div id="ap-setup-event-summary" class="auto-predict-summary-strip"></div>
+            </section>
+
+            <details id="auto-predict-more-sources" class="auto-predict-details">
+                <summary class="auto-predict-details__summary">
+                    <span data-i18n="views.income.ores.autoPredictMoreSources"></span>
+                    <clashcalc-assets-svg name="chevron-down" height="16" width="16" class="auto-predict-details__chevron"></clashcalc-assets-svg>
+                </summary>
+                <div class="auto-predict-details__content">
+                    <div class="auto-predict-subsection">
+                        <div class="auto-predict-section__header">
+                            <h4 class="auto-predict-section__subtitle" data-i18n="views.income.gemTrader.title"></h4>
+                            <span id="ap-setup-gem-free-glowy" class="auto-predict-section__meta"></span>
+                        </div>
+                        <div id="ap-setup-gem-rows" class="auto-predict-trader-table"></div>
+                        <div id="ap-setup-gem-summary" class="auto-predict-summary-strip"></div>
+                    </div>
+
+                    <div class="auto-predict-subsection">
+                        <div class="input-group-flex">
+                            <div class="field-descriptor-group">
+                                <label for="ap-setup-prospector-assisted-switch"><span data-i18n="views.income.prospector.title"></span> &middot; <span data-i18n="views.income.prospector.assistedConversion"></span></label>
+                                <p class="form-setting-text" data-i18n="views.income.ores.autoPredictAssistedDesc"></p>
+                            </div>
+                            <div class="switch">
+                                <input type="checkbox" id="ap-setup-prospector-assisted-switch">
+                                <span class="slider round"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <div class="app-message-box suggestion-only auto-predict-setup-note">
+                <div class="app-message-box-content">
+                    <div class="app-message-box-item">
+                        <clashcalc-assets-svg name="info" class="banner-icon"></clashcalc-assets-svg>
+                        <span class="banner-text" data-i18n="views.income.ores.autoPredictDisclaimer"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" id="cancel-auto-predict-setup-btn" class="btn btn--secondary" data-i18n="actions.cancel"></button>
+            <button type="button" id="save-auto-predict-setup-btn" class="btn btn--primary" data-i18n="views.income.ores.autoPredictEnableAction"></button>
+        </div>
+    </div>
+</dialog>

@@ -1,5 +1,13 @@
 import { raidMedalTraderData } from '../../data/incomeSources/traders.js';
 import { calculateWeeklyIncome } from '../../utils/incomeUtils.js';
+import { deepFreeze } from '../../utils/objectUtils.js';
+
+export const RAID_MEDAL_DEFAULTS = deepFreeze({
+    DEFAULT_EARNED: 1200,
+    MIN_EARNED: 0,
+    MAX_EARNED: 1970,
+    STEP: 50
+});
 
 /**
  * Calculates weekly and monthly ore income and remaining raid medals from Raid Medal Trader purchases.

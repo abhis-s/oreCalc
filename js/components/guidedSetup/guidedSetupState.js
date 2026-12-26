@@ -2,6 +2,7 @@ import { getWarOreValue } from '../../data/incomeSources/warOres.js';
 
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { isProfileOnboarded, state } from '../../core/state.js';
+import { createInitialAutoPredictState } from '../../domain/equipment/storedOresPredictionDomain.js';
 
 /**
  * Unified reactive state container for the Guided Setup modal and wizard flow.
@@ -151,11 +152,18 @@ export function applyPreferencesToProfile(playerObj) {
     if (!playerObj) return;
 
     if (!playerObj.storedOres) {
-        playerObj.storedOres = { shiny: 0, glowy: 0, starry: 0 };
+        playerObj.storedOres = { shiny: 0, glowy: 0, starry: 0, allowOverflow: false, autoPredict: false };
     }
+    const now = Date.now();
     playerObj.storedOres.shiny = guidedSetupState.tempStoredShiny;
     playerObj.storedOres.glowy = guidedSetupState.tempStoredGlowy;
     playerObj.storedOres.starry = guidedSetupState.tempStoredStarry;
+    if (!playerObj.storedOres.lastUpdated || playerObj.storedOres.lastUpdated <= now) {
+        playerObj.storedOres.lastUpdated = now;
+    }
+    if (playerObj.storedOres.autoPredict && playerObj.playerProfile) {
+        playerObj.storedOres.autoPredictState = createInitialAutoPredictState(playerObj.playerProfile, now);
+    }
 
     if (!playerObj.income) {
         playerObj.income = {};

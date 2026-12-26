@@ -14,6 +14,10 @@ function ensureGlobalScrollResizeListeners() {
         if (!activePopoverInstance) return;
         const active = document.activeElement;
         const input = activePopoverInstance.inputElement;
+        if (!input?.isConnected || input.offsetParent === null) {
+            activePopoverInstance.hide();
+            return;
+        }
         const popover = input._popoverElement;
         if (active === input || (popover && popover.contains(active)) || !active || active === document.body) {
             activePopoverInstance.positionThrottled();

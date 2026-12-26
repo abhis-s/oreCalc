@@ -6,6 +6,7 @@ export const CLAN_WAR_DEFAULTS = deepFreeze({
     MIN_WARS: 0,
     MAX_WARS: 15,
     WIN_RATE: 50,
+    RECOMMENDED_WIN_RATE: 70,
     DRAW_RATE: 0,
     ATTACKS_PER_EVENT: 2
 });

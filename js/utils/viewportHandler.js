@@ -156,6 +156,121 @@ export function calculateVisualRectOcclusion({
     return visibleBottom > (vvHeight - bottomThreshold) || visibleTop < topThreshold;
 }
 
+const NON_TEXT_INPUT_TYPES = new Set([
+    'checkbox',
+    'radio',
+    'range',
+    'button',
+    'submit',
+    'reset',
+    'file',
+    'color',
+    'image',
+    'hidden'
+]);
+
+/**
+ * Returns true when an element accepts text/numeric entry that can invoke a software keyboard.
+ * Excludes checkboxes, toggles, radios, range sliders, action buttons, and native <select> dropdowns.
+ *
+ * @param {Element | HTMLElement | null | undefined} el
+ * @returns {boolean}
+ */
+function isTextEntryControl(el) {
+    if (!el || typeof el.tagName !== 'string') return false;
+    const anyEl = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (el);
+    if (anyEl.disabled || anyEl.readOnly) return false;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'TEXTAREA') return true;
+    if (tag !== 'INPUT') return false;
+    return !NON_TEXT_INPUT_TYPES.has((anyEl.type || 'text').toLowerCase());
+}
+
+/**
+ * Finds the nearest scrollable container within a modal up to the modal root boundary.
+ *
+ * @param {HTMLElement} target
+ * @param {Element | null} modalBoundary
+ * @returns {HTMLElement | null}
+ */
+function findScrollableModalAncestor(target, modalBoundary) {
+    const modalRoot = target.closest('dialog.modal, .modal, [role="dialog"]') || modalBoundary;
+    let cur = target.parentElement;
+    while (cur) {
+        if (cur.scrollHeight > cur.clientHeight + 1) {
+            const overflowY = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+                ? window.getComputedStyle(cur).overflowY
+                : '';
+            if (overflowY === 'auto' || overflowY === 'scroll' || cur.classList?.contains('modal-body')) {
+                return cur;
+            }
+        }
+        if (cur === modalRoot) break;
+        cur = cur.parentElement;
+    }
+    return null;
+}
+
+/**
+ * Scrolls a modal text-entry control into view only when it is occluded by its scroll container
+ * bounds or an active visual viewport reduction (e.g. mobile virtual keyboard).
+ * Never vertically centers controls that are already visible.
+ *
+ * @param {HTMLElement | null} target
+ * @param {Element | null} modalBoundary
+ * @param {{ behavior?: ScrollBehavior }} [options={}]
+ * @returns {boolean}
+ */
+function ensureModalInputVisible(target, modalBoundary, { behavior = 'smooth' } = {}) {
+    if (!target || typeof target.getBoundingClientRect !== 'function') return false;
+
+    const rect = target.getBoundingClientRect();
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const vvTop = vv ? (vv.offsetTop || 0) : 0;
+    const vvHeight = vv ? vv.height : ((typeof window !== 'undefined' ? window.innerHeight : 0) || 800);
+    const vvBottom = vvTop + vvHeight;
+    const comfortPad = 12;
+
+    const scrollContainer = findScrollableModalAncestor(target, modalBoundary);
+    if (scrollContainer && typeof scrollContainer.getBoundingClientRect === 'function') {
+        const cRect = scrollContainer.getBoundingClientRect();
+        const boundsTop = Math.max(cRect.top, vvTop);
+        const boundsBottom = Math.min(cRect.bottom, vvBottom);
+        const pad = Math.min(comfortPad, Math.max(0, Math.floor((boundsBottom - boundsTop - rect.height) / 2)));
+        const visibleTop = boundsTop + pad;
+        const visibleBottom = boundsBottom - pad;
+
+        if (rect.top >= visibleTop && rect.bottom <= visibleBottom) {
+            return false;
+        }
+
+        const delta = rect.top < visibleTop
+            ? rect.top - visibleTop
+            : rect.bottom - visibleBottom;
+        const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+        const nextScrollTop = Math.min(maxScroll, Math.max(0, Math.round(scrollContainer.scrollTop + delta)));
+
+        if (nextScrollTop !== scrollContainer.scrollTop && typeof scrollContainer.scrollTo === 'function') {
+            scrollContainer.scrollTo({ top: nextScrollTop, behavior });
+            return true;
+        }
+        if (Math.abs(delta) > 1 && typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior });
+            return true;
+        }
+        return false;
+    }
+
+    if (rect.top >= vvTop + comfortPad && rect.bottom <= vvBottom - comfortPad) {
+        return false;
+    }
+    if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior });
+        return true;
+    }
+    return false;
+}
+
 /**
  * Ensures an active input element is not occluded by floating chrome (top header, virtual keyboard, or bottom navigation bar).
  * Uses visual viewport offset compensation so already-visible scrolled inputs are not pushed around redundantly.
@@ -265,7 +380,7 @@ export function initializeViewportHandler() {
     const syncViewportChrome = () => {
         const vv = window.visualViewport;
         const activeEl = /** @type {HTMLElement | null} */ (document.activeElement);
-        const isInputFocused = Boolean(activeEl && activeEl.matches('input, select, textarea'));
+        const isInputFocused = isTextEntryControl(activeEl);
         const isModalOpen = Boolean(
             document.querySelector('dialog.modal[open], dialog.navigation-drawer[open], .modal.show, .modal-backdrop.show')
             || activeEl?.closest('.modal, .modal-content, .modal-backdrop')
@@ -371,7 +486,7 @@ export function initializeViewportHandler() {
 
     document.addEventListener('focusin', (event) => {
         const target = /** @type {HTMLElement | null} */ (event.target);
-        if (!target || !target.matches('input, select, textarea')) {
+        if (!isTextEntryControl(target)) {
             syncViewportChrome();
             return;
         }
@@ -379,15 +494,19 @@ export function initializeViewportHandler() {
         cancelPendingInputScrolls();
         syncViewportChrome();
 
+        if (!isTouchDevice()) {
+            return;
+        }
+
         const modalContainer = target.closest('.modal-body, .modal-content, dialog.modal, .modal');
         if (modalContainer) {
             focusScrollTimer = setTimeout(() => {
                 focusScrollTimer = null;
                 if (document.activeElement === target) {
-                    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+                    ensureModalInputVisible(target, modalContainer);
                 }
             }, 120);
-        } else if (isTouchDevice()) {
+        } else {
             focusScrollTimer = setTimeout(() => {
                 focusScrollTimer = null;
                 if (document.activeElement === target) {
@@ -399,7 +518,7 @@ export function initializeViewportHandler() {
 
     document.addEventListener('focusout', (event) => {
         const target = /** @type {HTMLElement | null} */ (event.target);
-        if (!target || !target.matches('input, select, textarea')) return;
+        if (!isTextEntryControl(target)) return;
 
         cancelPendingInputScrolls();
         syncViewportChrome();
@@ -430,12 +549,17 @@ export function initializeViewportHandler() {
             }
 
             const activeEl = /** @type {HTMLElement | null} */ (document.activeElement);
-            if (activeEl && activeEl.matches('input, select, textarea') && !activeEl.closest('.modal-body, .modal-content, dialog.modal, .modal')) {
+            if (isTouchDevice() && isTextEntryControl(activeEl)) {
+                const activeModalContainer = activeEl.closest('.modal-body, .modal-content, dialog.modal, .modal');
                 cancelPendingInputScrolls();
                 vvResizeScrollTimer = setTimeout(() => {
                     vvResizeScrollTimer = null;
                     if (document.activeElement === activeEl) {
-                        ensureInputVisibleAboveChrome(activeEl);
+                        if (activeModalContainer) {
+                            ensureModalInputVisible(activeEl, activeModalContainer);
+                        } else {
+                            ensureInputVisibleAboveChrome(activeEl);
+                        }
                     }
                 }, 100);
             }

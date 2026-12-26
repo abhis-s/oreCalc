@@ -10,6 +10,7 @@ import {
     state
 } from './state.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
+import { calculateAutoPredictUpdate } from '../domain/equipment/storedOresPredictionDomain.js';
 import {
     CANONICAL_PLAYER_PREFIX,
     PLAYER_PREFIX,
@@ -572,6 +573,18 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
         }
         if (!sanitizedProfile.lastCwlFetchTime && existing.playerProfile.lastCwlFetchTime) {
             sanitizedProfile.lastCwlFetchTime = existing.playerProfile.lastCwlFetchTime;
+        }
+    }
+    const prevAutoPredict = existing?.storedOres?.autoPredict === true;
+    const isExistingWithProfile = Boolean(existing?.heroes && existing?.playerProfile?.tag);
+    if (isExistingWithProfile && prevAutoPredict && sanitizedProfile) {
+        const prediction = calculateAutoPredictUpdate(existing, sanitizedProfile, partition.lastRefreshedAt);
+        if (prediction.mutated && prediction.nextStoredOres) {
+            partition.storedOres = prediction.nextStoredOres;
+            partition.sliceTimestamps = {
+                ...(partition.sliceTimestamps && typeof partition.sliceTimestamps === 'object' ? partition.sliceTimestamps : {}),
+                storedOres: partition.lastRefreshedAt
+            };
         }
     }
     partition.playerProfile = sanitizedProfile;

@@ -1,4 +1,5 @@
 import { getSourceById, incomeData } from '../data/incomeSourceRegistry.js';
+import { TH_UPGRADE_4X_BOOST_DAYS } from '../data/incomeSources/starBonus.js';
 
 import { state } from '../core/state.js';
 import { handleStateUpdate } from '../core/stateManager.js';
@@ -360,7 +361,7 @@ function performAutoPlacementForMonth(currentMonthStr, currentYearStr, newCalend
                 }
                 case 'starBonus4x': {
                     const daysInMonth4x = getDaysInMonth(currentYear, currentMonth);
-                    const duration4x = 6;
+                    const duration4x = TH_UPGRADE_4X_BOOST_DAYS;
                     let startDay4x = 15;
                     const placed2xDays = [];
                     if (newCalendarDates[monthYearKey]) {

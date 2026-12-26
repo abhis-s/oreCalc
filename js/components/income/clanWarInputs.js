@@ -16,8 +16,8 @@ import { dom } from '../../dom/domElements.js';
 
 let calculatedStats = {
     clanTag: null,
-    winRate: 70,
-    drawRate: 0,
+    winRate: CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE,
+    drawRate: CLAN_WAR_DEFAULTS.DRAW_RATE,
     warsCount: 0,
     hasCalculated: false,
     isFetching: false
@@ -79,8 +79,8 @@ async function triggerWarLogFetch(clanTag) {
         const wars = data.items || [];
 
         if (wars.length < 5) {
-            calculatedStats.winRate = 70;
-            calculatedStats.drawRate = 0;
+            calculatedStats.winRate = CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE;
+            calculatedStats.drawRate = CLAN_WAR_DEFAULTS.DRAW_RATE;
             calculatedStats.warsCount = 0;
         } else {
             const now = new Date();
@@ -101,8 +101,8 @@ async function triggerWarLogFetch(clanTag) {
             let wins = 0;
             let ties = 0;
             if (warsToUse.length < 5) {
-                calculatedStats.winRate = 70;
-                calculatedStats.drawRate = 0;
+                calculatedStats.winRate = CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE;
+                calculatedStats.drawRate = CLAN_WAR_DEFAULTS.DRAW_RATE;
                 calculatedStats.warsCount = 0;
             } else {
                 wins = warsToUse.filter(w => w.result === 'win').length;
@@ -187,6 +187,66 @@ function updateWarRateState(key, value) {
 }
 
 /**
+ * Returns live Clan War win/draw/count recommendation stats computed from player war logs.
+ * @returns {{ winRate: number, drawRate: number, warsCount: number }}
+ */
+export function getClanWarPopoverStats() {
+    return calculatedStats;
+}
+
+/**
+ * Returns localized recommendation label matching the Income tab Clan War popovers.
+ * @returns {string}
+ */
+export function getClanWarRecommendedLabel() {
+    if (calculatedStats.warsCount >= 5) {
+        return translate('views.income.clanWar.last60DaysNWars', { count: calculatedStats.warsCount });
+    }
+    return translate('validation.recommended');
+}
+
+/**
+ * Synchronizes Clan War recommendation stats from active player profile and triggers API fetch if needed.
+ */
+export function ensureClanWarStatsSynced() {
+    const currentClanTag = state.playerProfile?.clan?.tag || (state.playerProfile?.clanWarStats?.winsCount !== undefined || state.playerProfile?.clanWarStats?.winRate !== undefined ? 'unknown-clan' : undefined);
+
+    if (!currentClanTag) {
+        if (calculatedStats.clanTag !== null) {
+            calculatedStats.clanTag = null;
+            calculatedStats.winRate = CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE;
+            calculatedStats.drawRate = CLAN_WAR_DEFAULTS.DRAW_RATE;
+            calculatedStats.warsCount = 0;
+            calculatedStats.hasCalculated = true;
+        }
+        return;
+    }
+
+    const profileStats = state.playerProfile?.clanWarStats;
+    const isSameClan = currentClanTag === calculatedStats.clanTag;
+    calculatedStats.clanTag = currentClanTag;
+
+    if (profileStats) {
+        const wins = profileStats.winsCount ?? 0;
+        const ties = profileStats.drawsCount ?? 0;
+        const total = profileStats.warsCount ?? 0;
+        calculatedStats.winRate = total > 0 ? Math.round((wins / total) * 100) : (profileStats.winRate ?? CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE);
+        calculatedStats.drawRate = total > 0 ? Math.round((ties / total) * 100) : (profileStats.drawRate ?? CLAN_WAR_DEFAULTS.DRAW_RATE);
+        calculatedStats.warsCount = total;
+        calculatedStats.hasCalculated = true;
+    } else {
+        calculatedStats.winRate = CLAN_WAR_DEFAULTS.RECOMMENDED_WIN_RATE;
+        calculatedStats.drawRate = CLAN_WAR_DEFAULTS.DRAW_RATE;
+        calculatedStats.warsCount = 0;
+        calculatedStats.hasCalculated = false;
+    }
+
+    if ((!isSameClan || !profileStats) && currentClanTag !== 'unknown-clan') {
+        triggerWarLogFetch(currentClanTag);
+    }
+}
+
+/**
  * Initializes Clan War input event bindings, popovers, and validation.
  */
 export function initializeClanWarInputs() {
@@ -223,12 +283,7 @@ export function initializeClanWarInputs() {
             showRange: true,
             showRecommended: true,
             recommended: () => calculatedStats.winRate,
-            recommendedLabel: () => {
-                if (calculatedStats.warsCount >= 5) {
-                    return translate('views.income.clanWar.last60DaysNWars', { count: calculatedStats.warsCount });
-                }
-                return translate('validation.recommended');
-            },
+            recommendedLabel: getClanWarRecommendedLabel,
             clickToFill: {
                 min: true,
                 max: true,
@@ -247,12 +302,7 @@ export function initializeClanWarInputs() {
             showRange: true,
             showRecommended: true,
             recommended: () => calculatedStats.drawRate,
-            recommendedLabel: () => {
-                if (calculatedStats.warsCount >= 5) {
-                    return translate('views.income.clanWar.last60DaysNWars', { count: calculatedStats.warsCount });
-                }
-                return translate('validation.recommended');
-            },
+            recommendedLabel: getClanWarRecommendedLabel,
             clickToFill: {
                 min: true,
                 max: true,
@@ -285,53 +335,11 @@ export function renderClanWarInputs(clanWarState) {
     const safeState = clanWarState || { oresPerAttack: {} };
 
     if (inputs.warsPerMonthInput) inputs.warsPerMonthInput.value = safeState.warsPerMonth || 0;
-    if (inputs.warResults.winRateInput) inputs.warResults.winRateInput.value = safeState.winRate ?? 50;
-    if (inputs.warResults.drawRateInput) inputs.warResults.drawRateInput.value = safeState.drawRate || 0;
+    if (inputs.warResults.winRateInput) inputs.warResults.winRateInput.value = safeState.winRate ?? CLAN_WAR_DEFAULTS.WIN_RATE;
+    if (inputs.warResults.drawRateInput) inputs.warResults.drawRateInput.value = safeState.drawRate || CLAN_WAR_DEFAULTS.DRAW_RATE;
     if (inputs.oresPerAttack.shinyInput) inputs.oresPerAttack.shinyInput.value = safeState.oresPerAttack?.shiny || 0;
     if (inputs.oresPerAttack.glowyInput) inputs.oresPerAttack.glowyInput.value = safeState.oresPerAttack?.glowy || 0;
     if (inputs.oresPerAttack.starryInput) inputs.oresPerAttack.starryInput.value = safeState.oresPerAttack?.starry || 0;
 
-    const currentClanTag = state.playerProfile?.clan?.tag || (state.playerProfile?.clanWarStats?.winsCount !== undefined || state.playerProfile?.clanWarStats?.winRate !== undefined ? "unknown-clan" : undefined);
-
-    if (!currentClanTag) {
-        if (calculatedStats.clanTag !== null) {
-            calculatedStats.clanTag = null;
-            calculatedStats.winRate = 70;
-            calculatedStats.drawRate = 0;
-            calculatedStats.warsCount = 0;
-            calculatedStats.hasCalculated = true;
-        }
-    } else {
-        const profileStats = state.playerProfile?.clanWarStats;
-
-        if (currentClanTag !== calculatedStats.clanTag || !profileStats) {
-            calculatedStats.clanTag = currentClanTag;
-            if (profileStats) {
-                const wins = profileStats.winsCount ?? 0;
-                const ties = profileStats.drawsCount ?? 0;
-                const total = profileStats.warsCount ?? 0;
-                calculatedStats.winRate = total > 0 ? Math.round((wins / total) * 100) : (profileStats.winRate ?? 70);
-                calculatedStats.drawRate = total > 0 ? Math.round((ties / total) * 100) : (profileStats.drawRate ?? 0);
-                calculatedStats.warsCount = total;
-                calculatedStats.hasCalculated = true;
-            } else {
-                calculatedStats.winRate = 70;
-                calculatedStats.drawRate = 0;
-                calculatedStats.warsCount = 0;
-                calculatedStats.hasCalculated = false;
-            }
-            if (currentClanTag !== "unknown-clan") {
-                triggerWarLogFetch(currentClanTag);
-            }
-        } else {
-            calculatedStats.clanTag = currentClanTag;
-            const wins = profileStats.winsCount ?? 0;
-            const ties = profileStats.drawsCount ?? 0;
-            const total = profileStats.warsCount ?? 0;
-            calculatedStats.winRate = total > 0 ? Math.round((wins / total) * 100) : (profileStats.winRate ?? 70);
-            calculatedStats.drawRate = total > 0 ? Math.round((ties / total) * 100) : (profileStats.drawRate ?? 0);
-            calculatedStats.warsCount = total;
-            calculatedStats.hasCalculated = true;
-        }
-    }
+    ensureClanWarStatsSynced();
 }

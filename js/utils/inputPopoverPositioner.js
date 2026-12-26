@@ -159,3 +159,19 @@ export function hideNativePopover(popover) {
         } catch (_) {}
     }
 }
+
+/**
+ * Dismisses any visible floating input popovers globally or scoped within a container.
+ * @param {Element | Document} [scope=document]
+ */
+export function hideOpenInputPopovers(scope = document) {
+    if (!scope || typeof scope.querySelectorAll !== 'function') return;
+    scope.querySelectorAll('.input-feature-popover.show').forEach((pop) => {
+        const el = /** @type {HTMLElement} */ (pop);
+        el.classList.remove('show');
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        el.style.zIndex = '';
+        hideNativePopover(el);
+    });
+}

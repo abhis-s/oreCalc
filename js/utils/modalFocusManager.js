@@ -3,7 +3,7 @@
  * Tier 1: Pure DOM / Accessibility Utility.
  */
 
-const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
 
 /**
  * Traps keyboard Tab / Shift+Tab cycling within an active modal container.

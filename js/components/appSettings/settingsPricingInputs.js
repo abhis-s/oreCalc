@@ -90,7 +90,12 @@ export function initializeSettingsPricing() {
                 globalPricingCurrencySelect.value = state.uiSettings.currency.code;
                 renderGlobalPricingGrid(globalPricingCurrencySelect.value);
             }
-            openModal(globalPricingModal);
+            openModal(globalPricingModal, {
+                beforeClose: () => (
+                    !dirtyPricingModals.has(globalPricingModal)
+                    || showConfirm(translate('views.settings.globalPricing.modal.confirmCancel'))
+                )
+            });
         });
 
         bindControlOnce(globalPricingCurrencySelect, 'change', (e) => {
@@ -102,19 +107,7 @@ export function initializeSettingsPricing() {
             dirtyPricingModals.add(globalPricingModal);
         });
 
-        const closeGlobalPricing = async (isCancel = false) => {
-            if (isCancel && dirtyPricingModals.has(globalPricingModal)) {
-                if (await showConfirm(translate('views.settings.globalPricing.modal.confirmCancel'))) {
-                    closeModalAnimated(globalPricingModal);
-                }
-            } else {
-                closeModalAnimated(globalPricingModal);
-            }
-        };
-
-        const closeBtn = document.getElementById('close-global-pricing-modal-btn');
-        bindControlOnce(closeBtn, 'click', () => closeGlobalPricing(true));
-        bindControlOnce(cancelGlobalPricingBtn, 'click', () => closeGlobalPricing(true));
+        bindControlOnce(cancelGlobalPricingBtn, 'click', () => closeModalAnimated(globalPricingModal));
 
         bindControlOnce(saveGlobalPricingBtn, 'click', () => {
             if (!globalPricingCurrencySelect || !dom.appSettings?.globalPricingGridBody) return;
@@ -191,7 +184,7 @@ export function initializeSettingsPricing() {
             setTimeout(() => {
                 saveGlobalPricingBtn.disabled = false;
                 saveGlobalPricingBtn.textContent = originalText;
-                closeGlobalPricing(false);
+                closeModalAnimated(globalPricingModal, undefined, { force: true });
             }, 500);
         });
     }

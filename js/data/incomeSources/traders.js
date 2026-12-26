@@ -15,5 +15,21 @@ export const gemTraderData = deepFreeze([
 export const eventTraderData = deepFreeze([
     { id: "event_starry", shiny: 0, glowy: 0, starry: 10, cost: 185, currency: "event_medals", maxPacks: 8 },
     { id: "event_glowy", shiny: 0, glowy: 60, starry: 0, cost: 165, currency: "event_medals", maxPacks: 10 },
-    { id: "event_shiny", shiny: 350, glowy: 0, starry: 0, cost: 160, currency: "event_medals", maxPacks: 40 },
+    { id: "event_shiny", shiny: 350, glowy: 0, starry: 0, cost: 160, currency: "event_medals", maxPacks: 40, packStep: 5 },
 ]);
+
+/**
+ * Extracts per-ore maximum pack limits from a trader offer catalog.
+ *
+ * @param {ReadonlyArray<Record<string, any>>} offers
+ * @returns {{ shiny: number, glowy: number, starry: number }}
+ */
+export function getTraderMaxPacksMap(offers = []) {
+    const map = { shiny: 0, glowy: 0, starry: 0 };
+    for (const offer of offers) {
+        if (offer.shiny) map.shiny = Math.max(map.shiny, Number(offer.maxPacks) || 0);
+        else if (offer.glowy) map.glowy = Math.max(map.glowy, Number(offer.maxPacks) || 0);
+        else if (offer.starry) map.starry = Math.max(map.starry, Number(offer.maxPacks) || 0);
+    }
+    return map;
+}
