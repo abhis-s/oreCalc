@@ -191,8 +191,12 @@ async function triggerCwlLogFetch(clanTag) {
     const now = Date.now();
     let lastFetch = cwlCooldowns.get(clanTag) || 0;
     if (lastFetch === 0 && state.playerProfile?.lastCwlFetchTime) {
-        lastFetch = new Date(state.playerProfile.lastCwlFetchTime).getTime();
-        cwlCooldowns.set(clanTag, lastFetch);
+        const rawFetchTime = state.playerProfile.lastCwlFetchTime;
+        const parsedFetchTime = typeof rawFetchTime === 'number' ? rawFetchTime : Date.parse(String(rawFetchTime));
+        if (Number.isFinite(parsedFetchTime) && parsedFetchTime > 0) {
+            lastFetch = parsedFetchTime;
+            cwlCooldowns.set(clanTag, lastFetch);
+        }
     }
     const cachedSeasons = state.playerProfile?.cwlSeasons || [];
     const currentSeason = cachedSeasons[0];

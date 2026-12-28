@@ -6,6 +6,11 @@ const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
 const TOKEN_RENEWAL_WINDOW_MS = 15 * 24 * 60 * 60 * 1000; // 15 days
 const SESSION_ACTIVITY_THROTTLE_MS = 30 * 60 * 1000; // 30 minutes
 const VALID_CLIENT_PLATFORMS = new Set(['iPadOS', 'iOS', 'Android', 'macOS', 'Windows', 'Linux']);
+const NATIVE_APP_PLATFORMS = Object.freeze({
+    ios: 'iOS',
+    ipados: 'iPadOS',
+    macos: 'macOS'
+});
 
 /** @type {Map<string, number>} */
 const sessionActivityCache = new Map();
@@ -21,9 +26,10 @@ function parseUserAgent(ua) {
         return { platform: 'Unknown', browser: 'Browser' };
     }
 
-    const nativeApp = ua.match(/^ClashCalc-(iOS|iPadOS)\//i);
+    const nativeApp = ua.match(/^ClashCalc-(iOS|iPadOS|macOS)\//i);
     if (nativeApp) {
-        return { platform: nativeApp[1].toLowerCase() === 'ipados' ? 'iPadOS' : 'iOS', browser: 'ClashCalc App' };
+        const platform = NATIVE_APP_PLATFORMS[nativeApp[1].toLowerCase()] || 'iOS';
+        return { platform, browser: 'ClashCalc App' };
     }
 
     let platform = 'Other';
@@ -82,8 +88,8 @@ function createSessionRecord(req, sessionId, { withReauthGrace = false } = {}) {
     if (typeof rawClientPlatform === 'string' && VALID_CLIENT_PLATFORMS.has(rawClientPlatform)) {
         if (rawClientPlatform === 'iPadOS' && (platform === 'macOS' || platform === 'Other' || platform === 'Unknown' || platform === 'iPadOS' || platform === 'iOS')) {
             platform = 'iPadOS';
-        } else if (rawClientPlatform === 'iOS' && (platform === 'Other' || platform === 'Unknown')) {
-            platform = 'iOS';
+        } else if (rawClientPlatform !== 'iPadOS' && (platform === 'Other' || platform === 'Unknown')) {
+            platform = rawClientPlatform;
         }
     }
 
@@ -245,8 +251,9 @@ function validateAndRefreshSession(existingSessions, candidateSession, callerAut
         const needsTouch = now - lastActive >= SESSION_ACTIVITY_THROTTLE_MS;
         const shouldRenewToken = typeof callerAuth.exp === 'number' && ((callerAuth.exp * 1000) - now <= TOKEN_RENEWAL_WINDOW_MS);
         const needsPlatformSelfHeal = candidateSession?.platform === 'iPadOS' && existing.platform !== 'iPadOS';
+        const needsBrowserSelfHeal = candidateSession?.browser === 'ClashCalc App' && (!existing.browser || existing.browser === 'Browser');
 
-        if (!needsTouch && !shouldRenewToken && !needsPlatformSelfHeal) {
+        if (!needsTouch && !shouldRenewToken && !needsPlatformSelfHeal && !needsBrowserSelfHeal) {
             return {
                 valid: true,
                 sessionId: existing.sessionId,
@@ -260,7 +267,7 @@ function validateAndRefreshSession(existingSessions, candidateSession, callerAut
         updatedSessions[idx] = {
             ...existing,
             platform: needsPlatformSelfHeal ? 'iPadOS' : (existing.platform || candidateSession.platform),
-            browser: existing.browser || candidateSession.browser,
+            browser: needsBrowserSelfHeal ? 'ClashCalc App' : (existing.browser || candidateSession.browser),
             ip: candidateSession?.ip || existing.ip || '',
             lastActiveAt: now
         };

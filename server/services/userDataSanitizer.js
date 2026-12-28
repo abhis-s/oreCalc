@@ -33,6 +33,23 @@ function parseTimestampMs(val) {
 }
 
 /**
+ * Normalizes a CWL fetch timestamp (epoch ms or ISO-8601 string) into a canonical ISO-8601 string.
+ * Drops malformed or pre-2025 values and clamps future-skewed timestamps.
+ *
+ * @param {any} val - Raw lastCwlFetchTime value.
+ * @param {number} [nowMs=Date.now()] - Reference clock in ms.
+ * @returns {string | null} Canonical ISO-8601 string, or null when invalid/unset.
+ */
+function sanitizeCwlFetchTime(val, nowMs = Date.now()) {
+    const parsedMs = parseTimestampMs(val);
+    if (!Number.isFinite(parsedMs) || parsedMs < MIN_VALID_TIMESTAMP_MS) {
+        return null;
+    }
+    const clampedMs = Math.min(Math.trunc(parsedMs), nowMs + MAX_FUTURE_SKEW_MS);
+    return new Date(clampedMs).toISOString();
+}
+
+/**
  * Returns true if a provided timestamp value is malformed, earlier than `minAllowedMs`,
  * or exceeds `maxAllowedMs`.
  *
@@ -291,7 +308,12 @@ function sanitizePlayerData(playerData) {
         };
         if (p.clanWarStats) clean.playerProfile.clanWarStats = p.clanWarStats;
         if (p.cwlSeasons) clean.playerProfile.cwlSeasons = p.cwlSeasons;
-        if (p.lastCwlFetchTime) clean.playerProfile.lastCwlFetchTime = p.lastCwlFetchTime;
+        if (p.lastCwlFetchTime) {
+            const cleanCwlFetchTime = sanitizeCwlFetchTime(p.lastCwlFetchTime);
+            if (cleanCwlFetchTime) {
+                clean.playerProfile.lastCwlFetchTime = cleanCwlFetchTime;
+            }
+        }
     }
     if (clean.planner?.calendar?.dates) {
         clean.planner = {
@@ -480,7 +502,7 @@ function sanitizePreferences(prefs) {
     if (typeof prefs.cardLayout === 'string' && ['cozy', 'compact0', 'compact1', 'quilt'].includes(prefs.cardLayout)) {
         sanitized.cardLayout = prefs.cardLayout;
     }
-    if (typeof prefs.summaryTimeframe === 'string' && ['monthly', 'weekly'].includes(prefs.summaryTimeframe)) {
+    if (typeof prefs.summaryTimeframe === 'string' && ['daily', 'weekly', 'monthly', 'bimonthly'].includes(prefs.summaryTimeframe)) {
         sanitized.summaryTimeframe = prefs.summaryTimeframe;
     }
     if (typeof prefs.leagueModifier === 'string' && VALID_LEAGUE_MODIFIERS.includes(prefs.leagueModifier)) {

@@ -8,7 +8,7 @@
   "files": {
     "server/tests/alertThrottle.test.js": "d76365c4eccc1f3a60bdae0c9312e039c8b9528d64de50db1c87ff6af9d338ff",
     "server/tests/appAttest.test.js": "602feb5978eb61b77a67b9b680d2e3161064f5e5dddf48ae7942013480ba2459",
-    "server/tests/auth.test.js": "904c249255390bd0c68b11be6e89dfa4fc9887312cc372230bc6a3d011d4235a",
+    "server/tests/auth.test.js": "b7b611af4e7c3809809f0eb96ee41e0df516d48acab4c5ca7cf5a84d38e3f9b9",
     "server/tests/avatarLock.test.js": "a674a53889dda2b3cbf462726ce9c8257bf59aa7244e99ce65dc16ec0eb24d24",
     "server/tests/banService.test.js": "8d1d814f71157514c3a48a417a0e3ce98b08f3a092107463578b72c482b5bbed",
     "server/tests/billingService.test.js": "dc2e042fa9b7d351bd2bc9be42ad6d8dc8cbf8e81db3e63dd211eb4b4ead30b9",
@@ -21,7 +21,7 @@
     "server/tests/reauth.test.js": "8a583d2af90e6d8c00ac0ecb639329100017a7a21dbe39320963e7b7706052a4",
     "server/tests/supportRoutes.test.js": "eb21776f831efc959842499f75f00ccd086c69f73f28f59571b292badb16f684",
     "server/tests/turnstile.test.js": "715d3e0eb7c1cb4da59040d56849f8b89113b3f4fd8f80053989d14a5b04f9a7",
-    "server/tests/userDataSanitizer.test.js": "e0b234438d06e90bad1856e6c1e597e24619592d3f6738c131fe6a52c29ef983",
+    "server/tests/userDataSanitizer.test.js": "4e2aa0fc8509cff1c734a6ebf4d9ea49a4317a551ae6911f61cb4e54fd5cc0de",
     "server/tests/validation.test.js": "cf2b4c8de0b609f9cbe8353e5c039dfde9d8469b4183e37bc9bfffd419825da4",
     "server/tests/warScraperService.test.js": "780a78bc0d5768194d27e0af1ddb092c4f6e3d2699fab80cb60633b9225386d5",
     "tests/core/apiDomainResolution.test.js": "4f10fd250927e9704ae6d43e26dd6f795d8f28fc9e19d214cfed7c9448c56224",

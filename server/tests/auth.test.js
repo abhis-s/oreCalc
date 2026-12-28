@@ -410,7 +410,7 @@ test('sessionService enforces 90-day retention, 15-device LRU cap, and iPadOS/Ed
         { platform: 'iOS', browser: 'Edge' }
     );
 
-    // Native ClashCalc iOS / iPadOS app User-Agent detection
+    // Native ClashCalc iOS / iPadOS / macOS app User-Agent detection
     assert.deepEqual(
         parseUserAgent('ClashCalc-iOS/3.2.0 (iOS)'),
         { platform: 'iOS', browser: 'ClashCalc App' }
@@ -418,6 +418,10 @@ test('sessionService enforces 90-day retention, 15-device LRU cap, and iPadOS/Ed
     assert.deepEqual(
         parseUserAgent('ClashCalc-iPadOS/3.2.0 (iPadOS)'),
         { platform: 'iPadOS', browser: 'ClashCalc App' }
+    );
+    assert.deepEqual(
+        parseUserAgent('ClashCalc-macOS/3.3.0 (Macintosh; macOS)'),
+        { platform: 'macOS', browser: 'ClashCalc App' }
     );
 
     // iPadOS desktop-mode override via validated clientPlatform
@@ -428,6 +432,19 @@ test('sessionService enforces 90-day retention, 15-device LRU cap, and iPadOS/Ed
     }, 'sess_ipad');
     assert.equal(ipadRecord.platform, 'iPadOS');
     assert.equal(ipadRecord.browser, 'Safari');
+
+    // Non-iPadOS clientPlatform fills in unknown/other UAs without overwriting explicit UA platforms
+    const macFallbackRecord = createSessionRecord({
+        headers: { 'user-agent': 'ClashCalc-UnknownClient/1.0' },
+        body: { clientPlatform: 'macOS' }
+    }, 'sess_mac_fallback');
+    assert.equal(macFallbackRecord.platform, 'macOS');
+
+    const macNoCorruptWin = createSessionRecord({
+        headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36' },
+        body: { clientPlatform: 'macOS' }
+    }, 'sess_win_mac');
+    assert.equal(macNoCorruptWin.platform, 'Windows');
 
     // Invalid or non-iPadOS clientPlatform does not corrupt Windows UA
     const winRecord = createSessionRecord({
@@ -580,6 +597,18 @@ test('validateAndRefreshSession enforces revocation, 15-day sliding renewal wind
     const legacyEmpty = validateAndRefreshSession([], candidate, { sid: null, iat: Math.floor(now / 1000), exp: farExpSec }, now);
     assert.equal(legacyEmpty.valid, false);
     assert.equal(legacyEmpty.reason, 'sessionRevoked');
+
+    // 6. Pre-fix native macOS session with browser='Browser' self-heals to 'ClashCalc App' within throttle window
+    const macNativeCandidate = { sessionId: 'sess_mac_cand', platform: 'macOS', browser: 'ClashCalc App', ip: '', createdAt: now, lastActiveAt: now };
+    const preFixMacSessions = [
+        { sessionId: 'sess_mac_active', platform: 'macOS', browser: 'Browser', ip: '', createdAt: now - 1000, lastActiveAt: now - 1000 }
+    ];
+    const macHealRes = validateAndRefreshSession(preFixMacSessions, macNativeCandidate, { sid: 'sess_mac_active', exp: farExpSec }, now);
+    assert.equal(macHealRes.valid, true);
+    assert.equal(macHealRes.changed, true);
+    assert.equal(macHealRes.shouldRenewToken, false);
+    assert.equal(macHealRes.sessions[0].browser, 'ClashCalc App');
+    assert.equal(macHealRes.sessions[0].platform, 'macOS');
 });
 
 test('two-phase pairing reservation blocks concurrent double-claim and propagates alreadyLinked', () => {

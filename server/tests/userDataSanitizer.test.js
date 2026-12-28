@@ -369,3 +369,50 @@ test('validateClientClock rejects future-skewed, pre-2025, >30d root, or malform
     );
     assert.equal(resolveSafeStoredTimestamp('invalid-iso', nowMs), new Date(nowMs).toISOString());
 });
+
+test('sanitizePreferences and mergeIncomingUiSettings preserve all four summaryTimeframe values', () => {
+    const { mergeIncomingUiSettings } = require('../services/userDataSanitizer.js');
+
+    for (const timeframe of ['daily', 'weekly', 'monthly', 'bimonthly']) {
+        const clean = sanitizePreferences({ summaryTimeframe: timeframe });
+        assert.equal(clean.summaryTimeframe, timeframe);
+    }
+
+    assert.equal(sanitizePreferences({ summaryTimeframe: 'yearly' }).summaryTimeframe, undefined);
+
+    const existing = { summaryTimeframe: 'weekly', updatedAt: 1000 };
+    assert.equal(mergeIncomingUiSettings({ summaryTimeframe: 'daily', updatedAt: 2000 }, existing).summaryTimeframe, 'daily');
+    assert.equal(mergeIncomingUiSettings({ summaryTimeframe: 'bimonthly', updatedAt: 3000 }, existing).summaryTimeframe, 'bimonthly');
+});
+
+test('sanitizePlayerData normalizes valid lastCwlFetchTime values, clamps future skew, and strips invalid inputs', () => {
+    const { MAX_FUTURE_SKEW_MS, MIN_VALID_TIMESTAMP_MS } = require('../services/userDataSanitizer.js');
+    const validMs = MIN_VALID_TIMESTAMP_MS + 60_000;
+    const expectedIso = new Date(validMs).toISOString();
+
+    const fromNumber = sanitizePlayerData({
+        playerProfile: { tag: '#8PJYGUJC', lastCwlFetchTime: validMs }
+    });
+    assert.equal(fromNumber.playerProfile.lastCwlFetchTime, expectedIso);
+
+    const fromIso = sanitizePlayerData({
+        playerProfile: { tag: '#8PJYGUJC', lastCwlFetchTime: expectedIso.replace('.000Z', 'Z') }
+    });
+    assert.equal(fromIso.playerProfile.lastCwlFetchTime, expectedIso);
+
+    const beforeMs = Date.now();
+    const fromFuture = sanitizePlayerData({
+        playerProfile: { tag: '#8PJYGUJC', lastCwlFetchTime: beforeMs + 86_400_000 }
+    });
+    const afterMs = Date.now();
+    const clampedMs = Date.parse(fromFuture.playerProfile.lastCwlFetchTime);
+    assert.ok(clampedMs >= beforeMs + MAX_FUTURE_SKEW_MS - 10);
+    assert.ok(clampedMs <= afterMs + MAX_FUTURE_SKEW_MS + 10);
+
+    for (const badVal of [null, undefined, NaN, 0, -1, 1000, 'bad', true, {}]) {
+        const sanitizedBad = sanitizePlayerData({
+            playerProfile: { tag: '#8PJYGUJC', lastCwlFetchTime: badVal }
+        });
+        assert.equal(Object.hasOwn(sanitizedBad.playerProfile, 'lastCwlFetchTime'), false);
+    }
+});
