@@ -169,7 +169,7 @@ export function isNavigableLink(anchor, event) {
         }
 
         const routeObj = findRouteByPath(url.pathname);
-        if (!routeObj || routeObj.requiresStandalone) {
+        if (!routeObj) {
             return { isNavigable: false, route: null, url: null };
         }
 
@@ -194,7 +194,7 @@ async function navigateTo(targetUrl, options = {}) {
 
     const url = new URL(targetUrl, window.location.href);
     const routeObj = findRouteByPath(url.pathname);
-    if (!routeObj || routeObj.requiresStandalone) return false;
+    if (!routeObj) return false;
     const targetRoute = routeObj.id;
 
     // Guard against redundant navigation when already on target URL and route

@@ -37,10 +37,6 @@ import {
     renderNetworkStatus
 } from './appManagementDisplay.js';
 
-let hasAttachedAppManagementListeners = false;
-/** @type {((state: import('./appManagementDisplay.js').UpdateLifecycleState) => void)|null} */
-let activeUpdateStateSetter = null;
-
 /**
  * Maps centralized PWA update lifecycle states to App Management view states.
  * @param {import('../../services/pwaService.js').PwaUpdateState | undefined} pwaState
@@ -78,9 +74,10 @@ function updateInstallButtonVisibility() {
 
 /**
  * Initializes all interactive input bindings on the App Management page.
+ * @param {import('../../core/routeLifecycleScope.js').RouteLifecycleScope} scope
  */
-export function initAppManagementInputs() {
-    if (typeof document === 'undefined') return;
+export function initAppManagementInputs(scope) {
+    if (typeof document === 'undefined' || !scope) return;
 
     // 0. Hero Card Direct Install Action & Reactive Display Mode Refinements
     const installContainer = document.getElementById('app-hero-install-container');
@@ -88,89 +85,6 @@ export function initAppManagementInputs() {
 
     updateInstallButtonVisibility();
     updateDisplayModePresentation();
-
-    if (!hasAttachedAppManagementListeners) {
-        hasAttachedAppManagementListeners = true;
-        if (typeof document !== 'undefined') {
-            document.addEventListener('pwa:installable', updateInstallButtonVisibility);
-            document.addEventListener('pwa:installed', () => {
-                const container = document.getElementById('app-hero-install-container');
-                if (container) container.hidden = true;
-                updateDisplayModePresentation();
-            });
-            document.addEventListener('languageChanged', () => {
-                updateDisplayModePresentation();
-            });
-            document.addEventListener('app:update-pending', (e) => {
-                if (/** @type {CustomEvent} */ (e).detail?.hasPending) {
-                    if (typeof activeUpdateStateSetter === 'function') {
-                        activeUpdateStateSetter('installed');
-                    }
-                }
-            });
-            document.addEventListener('app:pwa-update-state', (e) => {
-                const state = /** @type {CustomEvent} */ (e).detail?.state;
-                activeUpdateStateSetter?.(mapPwaStateToLifecycle(state));
-            });
-        }
-        if (typeof window !== 'undefined') {
-            window.addEventListener('resize', () => {
-                const viewportEl = document.getElementById('app-diag-viewport');
-                renderViewportDimensions(viewportEl, window.innerWidth, window.innerHeight);
-            }, { passive: true });
-
-            const handleNetworkChange = () => {
-                const networkEl = document.getElementById('app-diag-network-status');
-                const isOnline = typeof navigator !== 'undefined' ? (navigator.onLine ?? true) : true;
-                renderNetworkStatus(networkEl, isOnline);
-            };
-            window.addEventListener('online', handleNetworkChange);
-            window.addEventListener('offline', handleNetworkChange);
-        }
-    }
-
-    if (installBtn) {
-        installBtn.addEventListener('click', async () => {
-            installBtn.disabled = true;
-            try {
-                const outcome = await promptPwaInstall();
-                if (outcome === 'accepted' || isRunningStandalone()) {
-                    if (installContainer) installContainer.hidden = true;
-                }
-            } finally {
-                installBtn.disabled = false;
-            }
-        });
-    }
-
-    const startupSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('app-startup-select'));
-    if (startupSelect) {
-        startupSelect.addEventListener('change', () => {
-            setStartupRoutePreference(startupSelect.value);
-        });
-    }
-
-    const clearCacheBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('app-clear-cache-btn'));
-    const storageUsageText = document.getElementById('app-storage-usage-text');
-
-    if (clearCacheBtn) {
-        clearCacheBtn.addEventListener('click', async () => {
-            clearCacheBtn.disabled = true;
-            const originalText = clearCacheBtn.textContent;
-            try {
-                await clearTemporaryAssetCaches();
-                clearCacheBtn.textContent = translate('views.appManagement.storage.cleared');
-                setTimeout(() => {
-                    clearCacheBtn.textContent = originalText;
-                    clearCacheBtn.disabled = false;
-                }, 2500);
-                const updatedSize = await getAppStorageUsage();
-                renderStorageUsage(storageUsageText, updatedSize);
-            } catch (_) {
-                clearCacheBtn.disabled = false;
-            }
-        });
-    }
 
     // Reactive Update & Lifecycle Engine
     const lifecycleRow = document.getElementById('app-lifecycle-row');
@@ -187,12 +101,87 @@ export function initAppManagementInputs() {
             renderUpdateLifecycle(lifecycleRow, currentUpdateState, isRunningStandalone());
         }
     };
-    activeUpdateStateSetter = setUpdateState;
+
+    scope.listen(document, 'pwa:installable', updateInstallButtonVisibility);
+    scope.listen(document, 'pwa:installed', () => {
+        const container = document.getElementById('app-hero-install-container');
+        if (container) container.hidden = true;
+        updateDisplayModePresentation();
+    });
+    scope.listen(document, 'languageChanged', updateDisplayModePresentation);
+    scope.listen(document, 'app:update-pending', (e) => {
+        if (/** @type {CustomEvent} */ (e).detail?.hasPending) {
+            setUpdateState('installed');
+        }
+    });
+    scope.listen(document, 'app:pwa-update-state', (e) => {
+        const state = /** @type {CustomEvent} */ (e).detail?.state;
+        setUpdateState(mapPwaStateToLifecycle(state));
+    });
+    if (typeof window !== 'undefined') {
+        scope.listen(window, 'resize', () => {
+            const viewportEl = document.getElementById('app-diag-viewport');
+            renderViewportDimensions(viewportEl, window.innerWidth, window.innerHeight);
+        }, { passive: true });
+
+        const handleNetworkChange = () => {
+            const networkEl = document.getElementById('app-diag-network-status');
+            const isOnline = typeof navigator !== 'undefined' ? (navigator.onLine ?? true) : true;
+            renderNetworkStatus(networkEl, isOnline);
+        };
+        scope.listen(window, 'online', handleNetworkChange);
+        scope.listen(window, 'offline', handleNetworkChange);
+    }
+
+    if (installBtn) {
+        scope.listen(installBtn, 'click', async () => {
+            installBtn.disabled = true;
+            try {
+                const outcome = await promptPwaInstall();
+                if (outcome === 'accepted' || isRunningStandalone()) {
+                    if (installContainer) installContainer.hidden = true;
+                }
+            } finally {
+                installBtn.disabled = false;
+            }
+        });
+    }
+
+    const startupSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('app-startup-select'));
+    if (startupSelect) {
+        scope.listen(startupSelect, 'change', () => {
+            setStartupRoutePreference(startupSelect.value);
+        });
+    }
+
+    const clearCacheBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('app-clear-cache-btn'));
+    const storageUsageText = document.getElementById('app-storage-usage-text');
+
+    if (clearCacheBtn) {
+        scope.listen(clearCacheBtn, 'click', async () => {
+            clearCacheBtn.disabled = true;
+            const originalText = clearCacheBtn.textContent;
+            try {
+                await clearTemporaryAssetCaches();
+                if (!scope.active) return;
+                clearCacheBtn.textContent = translate('views.appManagement.storage.cleared');
+                scope.setTimeout(() => {
+                    clearCacheBtn.textContent = originalText;
+                    clearCacheBtn.disabled = false;
+                }, 2500);
+                const updatedSize = await getAppStorageUsage();
+                if (!scope.active) return;
+                renderStorageUsage(storageUsageText, updatedSize);
+            } catch (_) {
+                clearCacheBtn.disabled = false;
+            }
+        });
+    }
 
     setUpdateState(mapPwaStateToLifecycle(getPwaUpdateState()));
 
     if (checkUpdateBtn) {
-        checkUpdateBtn.addEventListener('click', async () => {
+        scope.listen(checkUpdateBtn, 'click', async () => {
             if (currentUpdateState === 'installed') {
                 checkUpdateBtn.disabled = true;
                 try {
@@ -232,17 +221,20 @@ export function initAppManagementInputs() {
             setUpdateState('checking');
             try {
                 const nextState = await checkForPwaUpdate();
+                if (!scope.active) return;
                 if (nextState !== 'idle') {
                     setUpdateState(mapPwaStateToLifecycle(nextState));
                     return;
                 }
-                setTimeout(() => {
+                scope.setTimeout(() => {
                     if (currentUpdateState === 'checking') {
                         setUpdateState('up-to-date');
                     }
                 }, 800);
             } catch (_) {
-                setUpdateState('idle');
+                if (scope.active) {
+                    setUpdateState('idle');
+                }
             }
         });
     }
@@ -259,7 +251,7 @@ export function initAppManagementInputs() {
             if (isPreferred) {
                 toggleWakeLock(true).catch(() => {});
             }
-            wakeLockSwitch.addEventListener('change', async () => {
+            scope.listen(wakeLockSwitch, 'change', async () => {
                 await toggleWakeLock(wakeLockSwitch.checked);
             });
         }
@@ -278,7 +270,7 @@ export function initAppManagementInputs() {
             }
         } else {
             hapticSwitch.checked = getHapticsPreference();
-            hapticSwitch.addEventListener('change', () => {
+            scope.listen(hapticSwitch, 'change', () => {
                 setHapticsPreference(hapticSwitch.checked);
                 if (hapticSwitch.checked) {
                     triggerHaptic('toggle');
@@ -291,7 +283,7 @@ export function initAppManagementInputs() {
     const copyDiagBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('app-copy-diagnostics-btn'));
     const copyDiagBtnText = document.getElementById('app-copy-diagnostics-btn-text');
     if (copyDiagBtn) {
-        copyDiagBtn.addEventListener('click', async () => {
+        scope.listen(copyDiagBtn, 'click', async () => {
             const diagnostics = getEnvironmentDiagnostics();
             const versionStr = getAppVersionString();
             const report = formatDiagnosticsReport(diagnostics, versionStr);
@@ -300,11 +292,12 @@ export function initAppManagementInputs() {
                 if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
                     await navigator.clipboard.writeText(report);
                 }
+                if (!scope.active) return;
                 copyDiagBtn.disabled = true;
                 if (copyDiagBtnText) {
                     const originalText = copyDiagBtnText.textContent;
                     copyDiagBtnText.textContent = translate('status.copied');
-                    setTimeout(() => {
+                    scope.setTimeout(() => {
                         copyDiagBtnText.textContent = originalText;
                         copyDiagBtn.disabled = false;
                     }, 2500);

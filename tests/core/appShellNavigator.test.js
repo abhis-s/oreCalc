@@ -154,11 +154,16 @@ describe('Persistent App Shell Navigator Suite', () => {
             assert.equal(isNavigableLink(anchorTerms).isNavigable, false);
         });
 
-        test('rejects standalone-required tool routes from soft navigation', () => {
+        test('allows standalone-required tool routes in soft navigation', () => {
             const anchor = createMockAnchor({ href: '/app-management/' });
-            assert.equal(isNavigableLink(anchor).isNavigable, false);
+            const result = isNavigableLink(anchor);
+            assert.equal(result.isNavigable, true);
+            assert.equal(result.route, 'app-management');
+
             const anchorLocalized = createMockAnchor({ href: '/de/app-management/' });
-            assert.equal(isNavigableLink(anchorLocalized).isNavigable, false);
+            const localizedResult = isNavigableLink(anchorLocalized);
+            assert.equal(localizedResult.isNavigable, true);
+            assert.equal(localizedResult.route, 'app-management');
         });
 
         test('rejects modal target triggers and modal dismissal links', () => {

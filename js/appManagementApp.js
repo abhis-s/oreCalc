@@ -69,6 +69,7 @@ function renderDrawer() {
 async function initAppManagementApp(scope) {
     window.isAppStartingUp = true;
     await bootstrapShellLanguageAndStorage({ hydrateState: true });
+    if (!isMounted) return;
 
     initSharedShellChrome({
         headerOptions: {
@@ -107,7 +108,7 @@ async function initAppManagementApp(scope) {
         renderDiagnostics(diagContainer, getEnvironmentDiagnostics());
     }
 
-    initAppManagementInputs();
+    initAppManagementInputs(scope);
 }
 
 /**
@@ -126,6 +127,7 @@ export async function mount(options = {}) {
         const scope = new RouteLifecycleScope();
         managementLifecycleScope = scope;
         await initAppManagementApp(scope);
+        if (!isMounted) return;
         finalizeRouteMount('app-management', { mount, destroy });
     })();
 
