@@ -32,11 +32,18 @@ export function initializeCommitsModal() {
     }
 
     const closeButton = document.getElementById('close-commits-modal-btn');
+    const footerCloseButton = document.getElementById('close-commits-footer-btn');
+
+    const closeModal = () => {
+        closeModalAnimated(modal);
+    };
 
     if (closeButton && typeof closeButton.addEventListener === 'function') {
-        closeButton.addEventListener('click', () => {
-            closeModalAnimated(modal);
-        });
+        closeButton.addEventListener('click', closeModal);
+    }
+
+    if (footerCloseButton && typeof footerCloseButton.addEventListener === 'function') {
+        footerCloseButton.addEventListener('click', closeModal);
     }
 }
 

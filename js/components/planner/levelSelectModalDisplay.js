@@ -50,6 +50,7 @@ function createLevelSelectModalHtml() {
                     </table>
                 </div>
                 <div class="modal-actions">
+                    <button type="button" id="cancel-level-select-modal-btn" class="btn btn--secondary" data-i18n="actions.cancel">${escapeHTML(translate('actions.cancel'))}</button>
                     <button id="level-select-modal-save-btn" class="btn btn--primary" data-i18n="actions.save">${translate('actions.save')}</button>
                 </div>
             </div>

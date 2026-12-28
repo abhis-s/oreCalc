@@ -355,10 +355,12 @@ function ensureModalInitialized() {
     boundLevelSelectModals.add(modal);
 
     const closeBtn = document.getElementById('close-level-select-modal-btn');
+    const cancelBtn = document.getElementById('cancel-level-select-modal-btn');
     const saveBtn = document.getElementById('level-select-modal-save-btn');
     const tbody = /** @type {HTMLElement | null} */ (document.querySelector('#level-select-table tbody'));
 
     if (closeBtn) closeBtn.addEventListener('click', closeLevelSelectModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeLevelSelectModal);
     if (saveBtn) saveBtn.addEventListener('click', savePrioritySteps);
     modal.addEventListener('click', (event) => {
         if (event.target === modal) {
