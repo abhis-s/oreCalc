@@ -26,7 +26,7 @@
     "server/tests/warScraperService.test.js": "780a78bc0d5768194d27e0af1ddb092c4f6e3d2699fab80cb60633b9225386d5",
     "tests/core/apiDomainResolution.test.js": "12c32bc03816e8dc59439fe6ea48582d93773dadb07dd69f4de8022c0cb5bc3a",
     "tests/core/appSettingsLanguage.test.js": "ece931a0e80bf3c136d463dde82c6989e6c66b82ddef1d75e10de0c99c682333",
-    "tests/core/appShellNavigator.test.js": "dfcad35280a3415818be3fd098f83f204522631e1288c670e48da4ca87287de6",
+    "tests/core/appShellNavigator.test.js": "e44f9e853f5bb872b478fae3928028055c59b17fc3899c0aaa41d8b0134b3d2a",
     "tests/core/authIntegration.test.js": "e69031e57ec73c7358dff467a2c20efa6c9510c24a8a98f52075aa349ad475aa",
     "tests/core/avatarUtils.test.js": "f91a1c4c9b7b553c1acece1b1d04fbe74a4a4c4461ec9773aa01463d3a2b9d92",
     "tests/core/banLegalAccess.test.js": "65d6169c84d413530598916622539de3f78e47504759beda35cae4c794284924",

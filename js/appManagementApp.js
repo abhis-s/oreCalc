@@ -5,6 +5,7 @@
 
 import { renderNavigationDrawerContent } from './components/common/navigationDrawerDisplay.js';
 import { showAddPlayerModal } from './components/player/playerModalInputs.js';
+import { navigateTo } from './core/appShellNavigator.js';
 import { buildLocalizedRouteHref, getLanguageFromPath } from './core/languageRouter.js';
 import { getSavedProfiles, setActivePlayerTag } from './core/playerStorage.js';
 import {
@@ -55,7 +56,7 @@ function renderDrawer() {
         } : null,
         onAccountSwitch: (targetTag) => {
             setActivePlayerTag(targetTag);
-            window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+            void navigateTo(buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' }), { replaceHistory: true });
         },
         onGuestLoad: () => showAddPlayerModal()
     });

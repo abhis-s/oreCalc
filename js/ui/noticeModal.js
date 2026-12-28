@@ -1,4 +1,6 @@
+import { navigateTo } from '../core/appShellNavigator.js';
 import { setTranslatedText } from '../i18n/translator.js';
+import { dismissModalsForNavigation } from '../utils/modalHistoryManager.js';
 import { sanitizeHTML } from '../utils/stringUtils.js';
 
 let modal, titleElem, messageElem, cancelBtn, okBtn, overlay;
@@ -80,7 +82,8 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
                     const pathLang = window.location.pathname.split('/').filter(Boolean)[0];
                     const isSupported = pathLang && ['de', 'tr', 'zh'].includes(pathLang.toLowerCase());
                     const targetPath = isSupported ? `/${pathLang.toLowerCase()}/account/` : '/account/';
-                    window.location.href = targetPath;
+                    const hadModal = dismissModalsForNavigation();
+                    void navigateTo(targetPath, { replaceHistory: hadModal });
                 }
             }
         };

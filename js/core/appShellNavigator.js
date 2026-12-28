@@ -189,7 +189,7 @@ export function isNavigableLink(anchor, event) {
  * @param {boolean} [options.replaceHistory=false]
  * @returns {Promise<boolean>}
  */
-async function navigateTo(targetUrl, options = {}) {
+export async function navigateTo(targetUrl, options = {}) {
     if (typeof window === 'undefined' || typeof document === 'undefined') return false;
 
     const url = new URL(targetUrl, window.location.href);

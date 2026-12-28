@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     resolveAppRoute,
     isNavigableLink,
+    navigateTo,
     registerAppRoute,
     registerNavigatorUiHooks,
     initAppShellNavigator
@@ -675,6 +676,104 @@ describe('Persistent App Shell Navigator Suite', () => {
                 globalThis.window = prevWin;
                 globalThis.document = prevDoc;
                 globalThis.fetch = prevFetch;
+            }
+        });
+    });
+
+    describe('Direct navigateTo Contract', () => {
+        test('rejects non-app routes, skips redundant URLs, and honors replaceHistory option', async () => {
+            const prevWin = globalThis.window;
+            const prevDoc = globalThis.document;
+            const prevFetch = globalThis.fetch;
+            const prevDOMParser = globalThis.DOMParser;
+
+            let fetchCount = 0;
+            const historyCalls = [];
+
+            globalThis.window = /** @type {any} */ ({
+                location: {
+                    href: 'http://localhost/account/',
+                    origin: 'http://localhost',
+                    pathname: '/account/',
+                    search: '',
+                    hash: ''
+                },
+                history: {
+                    state: null,
+                    pushState: (_state, _title, url) => {
+                        historyCalls.push({ type: 'push', url });
+                        const parsed = new URL(url, 'http://localhost');
+                        globalThis.window.location.href = parsed.href;
+                        globalThis.window.location.pathname = parsed.pathname;
+                        globalThis.window.location.search = parsed.search;
+                    },
+                    replaceState: (_state, _title, url) => {
+                        historyCalls.push({ type: 'replace', url });
+                        const parsed = new URL(url, 'http://localhost');
+                        globalThis.window.location.href = parsed.href;
+                        globalThis.window.location.pathname = parsed.pathname;
+                        globalThis.window.location.search = parsed.search;
+                    }
+                },
+                scrollTo: () => {},
+                addEventListener: () => {}
+            });
+            globalThis.document = /** @type {any} */ ({
+                title: 'Account',
+                head: { querySelectorAll: () => [], appendChild: () => {} },
+                body: { className: 'dark-mode account-page', classList: { remove: () => {} }, appendChild: () => {} },
+                documentElement: { dataset: {}, removeAttribute: () => {}, classList: { contains: () => false } },
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener: () => {}
+            });
+            globalThis.fetch = async () => {
+                fetchCount++;
+                return /** @type {any} */ ({
+                    ok: true,
+                    text: async () => '<!DOCTYPE html><html><head><title>Dest</title></head><body><main id="main-content"></main></body></html>'
+                });
+            };
+            globalThis.DOMParser = /** @type {any} */ (class {
+                parseFromString() {
+                    return {
+                        title: 'Dest',
+                        querySelector: () => null,
+                        querySelectorAll: () => [],
+                        getElementById: () => null
+                    };
+                }
+            });
+
+            try {
+                registerAppRoute('hub', { mount: () => {}, destroy: () => {} });
+                registerAppRoute('app-management', { mount: () => {}, destroy: () => {} });
+                initAppShellNavigator();
+
+                assert.equal(await navigateTo('http://localhost/privacy/'), false);
+                assert.equal(fetchCount, 0);
+
+                assert.equal(await navigateTo('http://localhost/account/'), false);
+                assert.equal(fetchCount, 0);
+
+                assert.equal(await navigateTo('http://localhost/', { replaceHistory: true }), true);
+                assert.equal(fetchCount, 1);
+                assert.deepEqual(historyCalls, [{ type: 'replace', url: 'http://localhost/' }]);
+
+                assert.equal(await navigateTo('http://localhost/app-management/'), true);
+                assert.equal(fetchCount, 2);
+                assert.deepEqual(historyCalls, [
+                    { type: 'replace', url: 'http://localhost/' },
+                    { type: 'push', url: 'http://localhost/app-management/' }
+                ]);
+            } finally {
+                registerAppRoute('hub', { mount: () => {}, destroy: () => {} });
+                registerAppRoute('app-management', { mount: () => {}, destroy: () => {} });
+                globalThis.window = prevWin;
+                globalThis.document = prevDoc;
+                globalThis.fetch = prevFetch;
+                globalThis.DOMParser = prevDOMParser;
             }
         });
     });
