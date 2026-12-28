@@ -98,7 +98,7 @@
     "tests/domain/eventPassIncome.test.js": "a6da6f4a52db5d37bdb68f65753d6d1b77763e563c993eac71e940d79fe5716a",
     "tests/domain/eventPassSchedule.test.js": "c395e40674d42675886bae4d91f73a6c3a8dba0b35f11f61a624df021c6ea44f",
     "tests/domain/gemTraderIncome.test.js": "ffa5308107b923324b247b7a8ddd139752d6815b0a2aede60f5d4af0b872f180",
-    "tests/domain/heroJourneyIncome.test.js": "be95648275ca9c970e5e8061d09cd208cc26dddf62993298b4cb8b50eb866658",
+    "tests/domain/heroJourneyIncome.test.js": "497ec73509e9c217e3be9ee3c57a7783af0483e01e8194c4af0de9873c08895b",
     "tests/domain/incomeUtils.test.js": "1fe7bf76ed2d5698f9270626fac408df39a2171c4a40651bd51ba79dacd9f82f",
     "tests/domain/modifierCalculator.test.js": "ab757c072e9dd10e3368794070be704e361e46e026fc7b3cb43c6120b11afe8c",
     "tests/domain/oreCalculator.test.js": "5218a14587b356b4eb799ec49fd5c878eb169b2181748463b9edf0172372cdeb",
