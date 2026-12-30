@@ -34,6 +34,7 @@
     "tests/core/buildingAssetIntegrity.test.js": "de56a2959f8f12a336b33f82f48d0b5f6ee84d1a21e31723d373a0a6f95537a0",
     "tests/core/calendarMilestonesDeduplication.test.js": "53963836e75de7d0c9724eed26c44ae517065a1841bcd2b37003fb8c423faa6e",
     "tests/core/changelogReleasePipeline.test.js": "ab1beae04f3d38b84a1701c8d58573f706f56aa77b2d5c9fb561d841cea4804f",
+    "tests/core/clientClockDrift.test.js": "60e85be81fafbf1c4ceff12bf340fa540ec9119a1e234c2f21126f198fa316ac",
     "tests/core/cloudSaveService.test.js": "f9818f605da7f7b04e6e501369b7b7aa993a2fb50863c6a19210f49172c1059c",
     "tests/core/comingSoonEquipmentMigration.test.js": "5f5110b100d7e990031050f511ba0ce403219ac597aec5261fe36814a9ec036a",
     "tests/core/crossTabSync.test.js": "8ff20e8d71f1eb343bf7ca98a57e3ae2d98c5db6ecce11ab3fe99ec8f77fcf17",
