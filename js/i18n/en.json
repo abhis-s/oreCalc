@@ -738,21 +738,17 @@
         "bimonthly": "Bimonthly",
         "daily": "Daily",
         "dailyAvg": "Daily Avg.",
-        "daysSuffix": "d",
         "done": "Done",
         "monthly": "Monthly",
         "monthlyAvg": "Monthly Avg.",
-        "monthsSuffix": "m",
         "notAvailable": "N/A",
         "perAttack": "Per Attack",
         "perEvent": "Per Event",
         "perWar": "Per War",
         "remainingTitle": "Remaining Time",
-        "secondsSuffix": "s",
         "short": "Time",
         "weekly": "Weekly",
-        "weekOfYear": "Week {week} of {year} ({month})",
-        "yearsSuffix": "y"
+        "weekOfYear": "Week {week} of {year} ({month})"
     },
     "validation": {
         "amount": "Amount",
@@ -1425,7 +1421,7 @@
                     "optimal": "Optimal Balance",
                     "plannerTitle": "Planner Strategy",
                     "preferred": "Preferred",
-                    "readyIn": "Ready in ~<b>{days}d</b>"
+                    "readyInDuration": "Ready in ~<b>{duration}</b>"
                 },
                 "title": "Prospector",
                 "to": "To",
@@ -1490,7 +1486,6 @@
                 "bonusesUnknown": "Resource bonuses during events are currently unknown.",
                 "concluded": "This year's Supercell Events season has concluded. See you next year!",
                 "help": "Official Supercell events and tournaments. You can earn bonus ores by placing predictions and watching live streams on the {link} website.",
-                "inDays": "In {days} days",
                 "lcq": "Last Chance Qualifier",
                 "live": "LIVE",
                 "monthlyFinals": "Monthly Finals",
@@ -1679,7 +1674,7 @@
             "stepLevelRange": "Step #{n} Lvl {x} to Lvl {y}",
             "storageAlreadyFull": "{ore} storage full",
             "storageCountdownStrip": "Storages full",
-            "storageFullInDays": "{ore} full in {days}d",
+            "storageFullWhen": "{ore} full {when}",
             "suggestionInterleave": "Finish {itemNames} while waiting for {itemName} ores. No delay to your plan.",
             "suggestionReleaseInterleave": "Finish {itemNames} before {itemName} releases on {date}. No delay to your plan.",
             "suggestionStarryUp": "Move {futureItemName} up to finish sooner. You have extra Starry Ores.",

@@ -735,21 +735,17 @@
         "bimonthly": "每两月",
         "daily": "每天",
         "dailyAvg": "日均",
-        "daysSuffix": "天",
         "done": "完成",
         "monthly": "每月",
         "monthlyAvg": "月均",
-        "monthsSuffix": "月",
         "notAvailable": "不适用",
         "perAttack": "每次进攻",
         "perEvent": "每次活动",
         "perWar": "每场部落对战",
         "remainingTitle": "剩余时间",
-        "secondsSuffix": "秒",
         "short": "时间",
         "weekly": "每周",
-        "weekOfYear": "{year} 年第 {week} 周（{month}）",
-        "yearsSuffix": "年"
+        "weekOfYear": "{year} 年第 {week} 周（{month}）"
     },
     "validation": {
         "amount": "数量",
@@ -1378,8 +1374,7 @@
                     "noConversionNeeded": "无需转换",
                     "optimal": "最佳配比",
                     "plannerTitle": "规划策略",
-                    "preferred": "首选",
-                    "readyIn": "约 <b>{days} 天</b>后完成"
+                    "preferred": "首选"
                 },
                 "title": "探矿者",
                 "to": "至",
@@ -1444,7 +1439,6 @@
                 "bonusesUnknown": "活动期间的资源奖励目前未知。",
                 "concluded": "今年的 Supercell 活动赛季已经结束，明年再见！",
                 "help": "官方 Supercell 活动与赛事。通过参与赛事预测以及观看 {link} 网站直播，可以获得额外矿石奖励。",
-                "inDays": "{days} 天后",
                 "lcq": "最后机会预选赛",
                 "live": "直播中",
                 "monthlyFinals": "月度决赛",
@@ -1633,7 +1627,6 @@
             "stepLevelRange": "第 #{n} 阶段：等级 {x} 至 {y}",
             "storageAlreadyFull": "{ore} 仓库已满",
             "storageCountdownStrip": "仓库已满",
-            "storageFullInDays": "{ore} 将在 {days} 天后存满",
             "suggestionInterleave": "等待 {itemName} 矿石期间，可完成 {itemNames}，不会影响你的计划。",
             "suggestionReleaseInterleave": "在 {itemName} 于 {date} 推出前，先完成 {itemNames}，不会延迟你的计划。",
             "suggestionStarryUp": "将 {futureItemName} 提前，以更快完成升级。你有多余的星辉矿石。",

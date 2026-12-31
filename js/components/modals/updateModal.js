@@ -2,8 +2,10 @@ import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { getPwaUpdateState } from '../../services/pwaService.js';
 import { showToast } from '../../ui/toast.js';
 import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
+import { formatUnitValue } from '../../utils/numberFormatter.js';
 
 let countdownInterval = null;
+let activeCountdownUpdater = null;
 let hasAddedGrace = false;
 let hasShownDownloadingToast = false;
 const boundUpdateModals = new WeakSet();
@@ -13,6 +15,7 @@ function clearCountdownInterval() {
         clearInterval(countdownInterval);
         countdownInterval = null;
     }
+    activeCountdownUpdater = null;
 }
 
 function applyTimerColor(element, timeLeft) {
@@ -22,6 +25,28 @@ function applyTimerColor(element, timeLeft) {
 
     element.classList.toggle('update-timer--critical', timeLeft < oneHourMs);
     element.classList.toggle('update-timer--warning', timeLeft >= oneHourMs && timeLeft < sixHoursMs);
+}
+
+/**
+ * Formats remaining update countdown using days, hours, and minutes only (clamping < 1 min to 1 min).
+ * @param {number} timeLeftMs - Remaining milliseconds.
+ * @param {'narrow' | 'short'} unitDisplay - Intl unit display width.
+ * @returns {string} Localized countdown string.
+ */
+function formatUpdateTimeLeft(timeLeftMs, unitDisplay) {
+    const safeMs = Math.max(0, timeLeftMs);
+    const days = Math.floor(safeMs / (24 * 60 * 60 * 1000));
+    const hours = Math.floor((safeMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+    const minutes = Math.floor((safeMs % (60 * 60 * 1000)) / (60 * 1000));
+    const parts = [];
+    if (days > 0) parts.push(formatUnitValue(days, 'day', { unitDisplay }));
+    if (hours > 0 || days > 0) parts.push(formatUnitValue(hours, 'hour', { unitDisplay }));
+    if (days === 0 && hours === 0) {
+        parts.push(formatUnitValue(Math.max(1, minutes), 'minute', { unitDisplay }));
+    } else if (minutes > 0 || unitDisplay === 'short') {
+        parts.push(formatUnitValue(minutes, 'minute', { unitDisplay }));
+    }
+    return parts.join(' ');
 }
 
 /**
@@ -88,9 +113,7 @@ export function updateNavigationBadges() {
         }
         const limitMs = 48 * 60 * 60 * 1000;
         const timeLeft = Math.max(0, limitMs - (Date.now() - detectedAt));
-        const hours = Math.floor(timeLeft / (60 * 60 * 1000));
-        const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
-        const timerText = hours > 0 ? `${hours}h` : `${minutes}m`;
+        const timerText = formatUpdateTimeLeft(timeLeft, 'narrow');
 
         const timerEls = [
             document.getElementById('account-popover-update-timer'),
@@ -212,16 +235,7 @@ export function showUpdateModal(wb) {
         }
 
         if (countdownText) {
-            const days = Math.floor(timeLeft / (24 * 60 * 60 * 1000));
-            const hours = Math.floor((timeLeft % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-            const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
-
-            const daysSuffix = translate('time.daysSuffix') || 'd';
-            let timeStr = '';
-            if (days > 0) {
-                timeStr += `${days}${daysSuffix} `;
-            }
-            timeStr += `${hours}h ${minutes}m`;
+            const timeStr = formatUpdateTimeLeft(timeLeft, 'short');
 
             countdownText.textContent = translate('status.updateForcedIn', { time: timeStr });
             applyTimerColor(countdownText, timeLeft);
@@ -243,6 +257,7 @@ export function showUpdateModal(wb) {
         return;
     }
 
+    activeCountdownUpdater = updateCountdown;
     updateCountdown();
     countdownInterval = setInterval(updateCountdown, 60000); // Check every 1 minute (60,000 ms)
 
@@ -258,6 +273,7 @@ export function showUpdateModal(wb) {
 if (typeof document !== 'undefined') {
     document.addEventListener('app:translate', () => {
         updateNavigationBadges();
+        activeCountdownUpdater?.();
     });
 
     document.addEventListener('app:pwa-update-waiting', (e) => {

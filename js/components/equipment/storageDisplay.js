@@ -9,7 +9,7 @@ import { state } from '../../core/state.js';
 import { dom } from '../../dom/domElements.js';
 import { evaluateAutoPredictEligibility } from '../../domain/equipment/storedOresPredictionDomain.js';
 import { translate } from '../../i18n/translator.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatCompactNumber, formatNumber } from '../../utils/numberFormatter.js';
 import { syncStoredOreInputBounds } from '../common/storageControlsHelper.js';
 import { renderAutoPredictStatusNote, syncAutoPredictSwitchDisplay } from '../common/storedOresNoteDisplay.js';
 
@@ -92,10 +92,7 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
             if (m.isOverflowed) {
                 meter.cap.textContent = `${Math.round(m.fillPct)}%`;
             } else {
-                const compactCap = m.cap >= 1000 && m.cap % 1000 === 0
-                    ? `${formatNumber(m.cap / 1000)}k`
-                    : formatNumber(m.cap);
-                meter.cap.textContent = `/ ${compactCap}`;
+                meter.cap.textContent = `/ ${formatCompactNumber(m.cap)}`;
             }
             meter.cap.title = `/ ${formatNumber(m.cap)}`;
         }

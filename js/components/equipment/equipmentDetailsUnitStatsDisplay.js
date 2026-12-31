@@ -12,6 +12,7 @@ import {
     getStatMaxNumber
 } from '../../domain/equipment/modifierCalculator.js';
 import { animateValue } from '../../utils/numberFormatter.js';
+import { getStatUnitOptions } from './equipmentDetailsModalData.js';
 
 /**
  * Resolves effective laboratory troop level using synced profile data or Town Hall fallback.
@@ -144,10 +145,7 @@ export function renderUnitStatsView(unitStatsContent, data, levelsArray, current
     const maxUnitStatValues = spLevelsMap[String(maxSpLevel)] || unitStatValues;
 
     const levelLabelText = translate('validation.level');
-    const unitOptions = {
-        secondsSuffix: translate('time.secondsSuffix') || 's',
-        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-    };
+    const unitOptions = getStatUnitOptions();
 
     const rowsHTML = (sp.statsMeta || []).map((meta, idx) => {
         const numVal = Array.isArray(unitStatValues) ? unitStatValues[idx] : unitStatValues[meta.key];
@@ -305,10 +303,7 @@ export function updateUnitStatsHover(unitStatsContent, data, levelsArray, curren
     const maxUnitStatValues = spLevelsMap[String(maxSpLevel)] || baseUnitStatValues;
 
     const rowElements = unitStatsContent.querySelectorAll('.stat-progress-row');
-    const unitOptions = {
-        secondsSuffix: translate('time.secondsSuffix') || 's',
-        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-    };
+    const unitOptions = getStatUnitOptions();
 
     (sp.statsMeta || []).forEach((meta, idx) => {
         const rowEl = rowElements[idx];

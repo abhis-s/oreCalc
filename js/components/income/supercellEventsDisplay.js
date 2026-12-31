@@ -5,6 +5,7 @@ import { translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 
 import { getSupercellEventsForYear, isEventPlaceholder, isSupercellEventLive } from '../../domain/income/supercellEventsSchedule.js';
+import { formatRelativeUnit } from '../../utils/dateUtils.js';
 import { updateCalculatedValue } from '../../utils/numberFormatter.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
@@ -156,7 +157,7 @@ export function renderSupercellEvents(referenceDate) {
                     labelHtml = `<span class="countdown-text" data-countdown-target="${startDate.getTime()}">${hms}</span> ${event.label}`;
                 } else {
                     const diffDays = Math.ceil(diffTime / oneDayMs);
-                    labelHtml = `<span class="countdown-text">${translate('views.income.supercellEvents.inDays', { days: diffDays })}</span> ${event.label}`;
+                    labelHtml = `<span class="countdown-text">${formatRelativeUnit(diffDays, 'day', { locale: currentLang, capitalize: true })}</span> ${event.label}`;
                 }
             }
         }

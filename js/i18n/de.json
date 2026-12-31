@@ -738,21 +738,17 @@
         "bimonthly": "Zweimonatlich",
         "daily": "Täglich",
         "dailyAvg": "Tägl. Ø",
-        "daysSuffix": "T",
         "done": "Fertig",
         "monthly": "Monatlich",
         "monthlyAvg": "Monatl. Ø",
-        "monthsSuffix": "M",
         "notAvailable": "N/V",
         "perAttack": "Pro Angriff",
         "perEvent": "Pro Event",
         "perWar": "Pro Krieg",
         "remainingTitle": "Verbleibende Zeit",
-        "secondsSuffix": "s",
         "short": "Zeit",
         "weekly": "Wöchentlich",
-        "weekOfYear": "Woche {week} von {year} ({month})",
-        "yearsSuffix": "J"
+        "weekOfYear": "Woche {week} von {year} ({month})"
     },
     "validation": {
         "amount": "Menge",
@@ -1425,7 +1421,7 @@
                     "optimal": "Optimale Balance",
                     "plannerTitle": "Planer-Strategie",
                     "preferred": "Bevorzugt",
-                    "readyIn": "Bereit in ~<b>{days}T</b>"
+                    "readyInDuration": "Bereit in ~<b>{duration}</b>"
                 },
                 "title": "Schürfer",
                 "to": "Zu",
@@ -1490,7 +1486,6 @@
                 "bonusesUnknown": "Ressourcen-Boni während Events sind derzeit unbekannt.",
                 "concluded": "Die Supercell-Events-Saison dieses Jahres ist abgeschlossen. Bis nächstes Jahr!",
                 "help": "Offizielle Supercell-Events und -Turniere. Du kannst zusätzliche Erze verdienen, indem du Vorhersagen abgibst und Live-Streams auf der {link}-Website ansiehst.",
-                "inDays": "In {days} Tagen",
                 "lcq": "Last-Chance-Qualifikation",
                 "live": "LIVE",
                 "monthlyFinals": "Monatliche Finals",
@@ -1679,7 +1674,7 @@
             "stepLevelRange": "Stufe #{n} Lvl {x} bis Lvl {y}",
             "storageAlreadyFull": "{ore}-Lager voll",
             "storageCountdownStrip": "Lager voll",
-            "storageFullInDays": "{ore} voll in {days}T",
+            "storageFullWhen": "{ore} voll {when}",
             "suggestionInterleave": "Beende {itemNames}, während du auf Erze für {itemName} wartest. Dein Plan wird nicht verzögert.",
             "suggestionReleaseInterleave": "Beende {itemNames}, bevor {itemName} am {date} erscheint. Dein Plan wird nicht verzögert.",
             "suggestionStarryUp": "Verschiebe {futureItemName} nach oben, um es früher abzuschließen. Du hast extra Sternenerze.",

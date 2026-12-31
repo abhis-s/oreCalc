@@ -4,6 +4,7 @@ import { translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
+import { getUnitSuffix } from '../../utils/numberFormatter.js';
 import { toCamelCase } from '../../utils/stringUtils.js';
 
 /** @type {Map<string, Object | null>} */
@@ -302,4 +303,16 @@ export function getEquipLevel(equipName, heroName = null, heroKey = null) {
     const camel = toCamelCase(slug);
     const userLevels = (state && state.equipmentLevels) || {};
     return userLevels[camel] || userLevels[slug] || userLevels[equipName] || 1;
+}
+
+/**
+ * Builds localized unit suffix options for equipment stat formatting.
+ *
+ * @returns {{ secondsSuffix: string, tilesSuffix: string }} Localized unit suffix options.
+ */
+export function getStatUnitOptions() {
+    return {
+        secondsSuffix: getUnitSuffix('second', { unitDisplay: 'narrow' }),
+        tilesSuffix: translate('views.equipment.tilesSuffix')
+    };
 }

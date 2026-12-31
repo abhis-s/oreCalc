@@ -735,21 +735,17 @@
         "bimonthly": "İki aylık",
         "daily": "Günlük",
         "dailyAvg": "Günlük Ort.",
-        "daysSuffix": "g",
         "done": "Tamamlandı",
         "monthly": "Aylık",
         "monthlyAvg": "Aylık Ort.",
-        "monthsSuffix": "ay",
         "notAvailable": "Yok",
         "perAttack": "Saldırı Başına",
         "perEvent": "Etkinlik Başına",
         "perWar": "Savaş Başına",
         "remainingTitle": "Kalan Süre",
-        "secondsSuffix": "sn",
         "short": "Zaman",
         "weekly": "Haftalık",
-        "weekOfYear": "{year} yılının {week}. haftası ({month})",
-        "yearsSuffix": "y"
+        "weekOfYear": "{year} yılının {week}. haftası ({month})"
     },
     "validation": {
         "amount": "Miktar",
@@ -1378,8 +1374,7 @@
                     "noConversionNeeded": "Dönüştürmeye gerek yok",
                     "optimal": "Optimal Denge",
                     "plannerTitle": "Planlayıcı Stratejisi",
-                    "preferred": "Tercih edilen",
-                    "readyIn": "Hazır ~<b>{days}g</b>"
+                    "preferred": "Tercih edilen"
                 },
                 "title": "Maden Avcısı",
                 "to": "-e",
@@ -1444,7 +1439,6 @@
                 "bonusesUnknown": "Etkinlikler sırasında verilecek kaynak bonuslarının miktarı şu anda bilinmiyor.",
                 "concluded": "Bu yılki Supercell Etkinlikleri sezonu sona erdi. Gelecek yıl görüşmek üzere!",
                 "help": "Resmi Supercell etkinlikleri ve turnuvaları. {link} web sitesinde tahminlerde bulunarak ve canlı yayınları izleyerek bonus cevherler kazanabilirsiniz.",
-                "inDays": "{days} gün sonra",
                 "lcq": "Son Şans Eleme Turu",
                 "live": "CANLI",
                 "monthlyFinals": "Aylık Finaller",
@@ -1633,7 +1627,6 @@
             "stepLevelRange": "Kademe #{n}: Sv. {x} - {y}",
             "storageAlreadyFull": "{ore} deposu dolu",
             "storageCountdownStrip": "Depolar dolu",
-            "storageFullInDays": "{ore} {days}g içinde dolacak",
             "suggestionInterleave": "{itemName} cevherlerini beklerken {itemNames} yükseltmesini tamamlayın. Planınızda herhangi bir gecikme olmayacak.",
             "suggestionReleaseInterleave": "{itemName} {date} tarihinde yayınlanmadan önce {itemNames} yükseltmelerini tamamlayın. Planınızda gecikme olmaz.",
             "suggestionStarryUp": "Daha hızlı bitirmek için {futureItemName} öğesini öne taşıyın. Elinizde fazladan Yıldız Cevher var.",

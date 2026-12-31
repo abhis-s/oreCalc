@@ -7,7 +7,7 @@ import { state } from '../../core/state.js';
 
 import { convertOres, findOptimalConversionSchedule, getBaseIncome, getStepValue, getUpgradeRequirements } from '../../domain/income/prospectorManager.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
-import { formatNumber, updateCalculatedValue } from '../../utils/numberFormatter.js';
+import { formatNumber, formatUnitValue, updateCalculatedValue } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
@@ -96,14 +96,14 @@ function generateRecommendationHtml(title, req, stored, baseIncome, isActualDays
             }
         }
         const roundedNatural = maxNatural === Infinity ? Infinity : Math.ceil(maxNatural);
-        const daysLabel = translate('time.daysSuffix');
+        const optimalText = formatUnitValue(roundedOptimal, 'day', { unitDisplay: 'narrow' });
 
         if (roundedNatural > roundedOptimal) {
-            const naturalText = roundedNatural === Infinity ? '∞' : `${roundedNatural}${daysLabel}`;
-            const displayVal = `<span class="prospector-days-compare">${naturalText} <clashcalc-assets-svg name="forward" width="12" height="12"></clashcalc-assets-svg> ${roundedOptimal}</span>`;
-            timeText = `${translate('views.income.prospector.tips.readyIn', { days: displayVal })}`.replace('~', '');
+            const naturalText = roundedNatural === Infinity ? '∞' : formatUnitValue(roundedNatural, 'day', { unitDisplay: 'narrow' });
+            const displayVal = `<span class="prospector-days-compare">${naturalText} <clashcalc-assets-svg name="forward" width="12" height="12"></clashcalc-assets-svg> ${optimalText}</span>`;
+            timeText = `${translate('views.income.prospector.tips.readyInDuration', { duration: displayVal })}`.replace('~', '');
         } else {
-            timeText = `${translate('views.income.prospector.tips.readyIn', { days: roundedOptimal })}`.replace('~', '');
+            timeText = `${translate('views.income.prospector.tips.readyInDuration', { duration: optimalText })}`.replace('~', '');
         }
     }
 
@@ -126,7 +126,6 @@ function generateRecommendationHtml(title, req, stored, baseIncome, isActualDays
             const toImg = `assets/${conv.to}_ore.png`;
 
             const flowText = `<span>${formatNumber(fromRate)} <clashcalc-assets-image src="${fromImg}" alt="${fromName}" data-i18n-alt="entities.ores.${conv.from}" size="thumbnail"></clashcalc-assets-image></span> <clashcalc-assets-svg name="forward" width="14" height="14" class="prospector-flow-arrow"></clashcalc-assets-svg> <span>${formatNumber(toRate)} <clashcalc-assets-image src="${toImg}" alt="${toName}" data-i18n-alt="entities.ores.${conv.to}" size="thumbnail"></clashcalc-assets-image></span>`;
-            const daysLabel = translate('time.daysSuffix');
 
             let displayDays = conv.days;
             if (isActualDays && opt.completionDays !== Infinity) {
@@ -135,7 +134,7 @@ function generateRecommendationHtml(title, req, stored, baseIncome, isActualDays
 
             listHtml += `
                 <li class="prospector-rec-item">
-                    <span class="day-count">${displayDays}${daysLabel}</span>
+                    <span class="day-count">${formatUnitValue(displayDays, 'day', { unitDisplay: 'narrow' })}</span>
                     <div class="conversion-flow">${flowText}</div>
                 </li>
             `;

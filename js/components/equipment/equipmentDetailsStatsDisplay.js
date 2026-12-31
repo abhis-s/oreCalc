@@ -14,6 +14,7 @@ import {
     scaleStatValue
 } from '../../domain/equipment/modifierCalculator.js';
 import { animateValue, cancelAnimation } from '../../utils/numberFormatter.js';
+import { getStatUnitOptions } from './equipmentDetailsModalData.js';
 
 /**
  * Extracts raw scalar or { min, max } stat entry for a level snapshot.
@@ -171,10 +172,7 @@ export function renderStatsProgressList(statsProgressList, data, levelsArray, cu
     const activeLevelObj = levelsArray[effective.effectiveLevel - 1] || levelsArray[0];
     const standardLevelObj = levelsArray[currentLevel - 1] || levelsArray[0];
     const trueMaxLevelObj = levelsArray[calculatedMaxLevel - 1] || levelsArray.at(-1);
-    const unitOptions = {
-        secondsSuffix: translate('time.secondsSuffix') || 's',
-        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-    };
+    const unitOptions = getStatUnitOptions();
     /** @type {Array<{ startVal: any, targetVal: any, vUnit: string }>} */
     const animTargets = [];
 
@@ -281,10 +279,7 @@ export function updateStatsProgressHover(statsProgressList, data, levelsArray, c
     }
 
     const rowElements = statsProgressList.querySelectorAll('.stat-progress-row');
-    const unitOptions = {
-        secondsSuffix: translate('time.secondsSuffix') || 's',
-        tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-    };
+    const unitOptions = getStatUnitOptions();
 
     data.statsMeta.forEach((meta, idx) => {
         const rowEl = rowElements[idx];

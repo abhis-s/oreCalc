@@ -1,10 +1,10 @@
 import { translate } from '../../i18n/translator.js';
 import { calculateRemainingTime } from '../../core/timeCalculator.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatNumber, formatUnitValue } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 /**
- * Formats remaining time object into shorthand string (e.g. 1y 2m 3d).
+ * Formats remaining time object into localized shorthand string.
  *
  * @param {any} timeObj - Remaining time calculation object.
  * @returns {string} Formatted duration string.
@@ -17,13 +17,10 @@ function formatRemainingTime(timeObj) {
     if (timeObj.date === 'N/A' || timeObj.years === null) {
         return translate('time.notAvailable');
     }
-    const y = translate('time.yearsSuffix');
-    const mo = translate('time.monthsSuffix');
-    const d = translate('time.daysSuffix');
     const parts = [];
-    if (timeObj.years > 0) parts.push(`${timeObj.years}${y}`);
-    if (timeObj.months > 0) parts.push(`${timeObj.months}${mo}`);
-    if (timeObj.days > 0 || parts.length === 0) parts.push(`${timeObj.days}${d}`);
+    if (timeObj.years > 0) parts.push(formatUnitValue(timeObj.years, 'year', { unitDisplay: 'narrow' }));
+    if (timeObj.months > 0) parts.push(formatUnitValue(timeObj.months, 'month', { unitDisplay: 'narrow' }));
+    if (timeObj.days > 0 || parts.length === 0) parts.push(formatUnitValue(timeObj.days, 'day', { unitDisplay: 'narrow' }));
     return parts.join(' ');
 }
 
