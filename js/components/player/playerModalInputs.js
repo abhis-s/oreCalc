@@ -8,7 +8,7 @@ import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { validatePlayerTagInput } from '../../utils/playerTagValidator.js';
-import { canDismissModalOnEscape } from '../../utils/modalHistoryManager.js';
+import { onModalClose } from '../../utils/modalHistoryManager.js';
 
 import {
     getForcedVerification,
@@ -24,25 +24,12 @@ import { showApiErrorToast } from '../../ui/toast.js';
 import { syncPlayerTagToUrl } from '../../core/playerUrlRouter.js';
 
 const boundPlayerModals = new WeakSet();
-const boundPlayerKeydownScopes = new WeakSet();
-let hasAttachedPlayerModalKeydown = false;
-/** @type {HTMLElement | null} */
-let activeBoundPlayerModal = null;
 
 /**
- * Resets player modal initialization state so event listeners can rebind on newly mounted dialogs.
+ * Resets player modal UI state when route lifecycle hooks swap dialog DOM nodes.
  */
 export function resetPlayerModalState() {
-    activeBoundPlayerModal = null;
-    hasAttachedPlayerModalKeydown = false;
-}
-
-function handlePlayerModalKeydown(event) {
-    if (event.key !== 'Escape') return;
-    const activeModal = document.getElementById('add-player-modal');
-    if (!activeModal || activeModal !== activeBoundPlayerModal) return;
-    if (!canDismissModalOnEscape(activeModal)) return;
-    renderPlayerModal(false, '', '', false);
+    resetModalState();
 }
 
 /**
@@ -87,165 +74,121 @@ async function checkAndPromptCloudSync() {
 
 /**
  * Initializes Add Player modal event listeners, form inputs, and verification bindings.
- * @param {any} [scope=null] - Optional route lifecycle scope for listener cleanup.
  */
-export function initializePlayerModal(scope = null) {
+export function initializePlayerModal() {
     const modal = typeof document !== 'undefined' ? document.getElementById('add-player-modal') : null;
-    const cancelButton = typeof document !== 'undefined'
-        ? (document.getElementById('cancel-add-player-modal-btn') || document.getElementById('cancel-add-player-button'))
-        : null;
     const loadButton = /** @type {HTMLButtonElement | null} */ (typeof document !== 'undefined' ? document.getElementById('load-player-modal-btn') : null);
     const verifyButton = /** @type {HTMLButtonElement | null} */ (typeof document !== 'undefined' ? document.getElementById('verify-player-modal-btn') : null);
     const guidedSetupButton = typeof document !== 'undefined' ? document.getElementById('add-player-guided-setup-btn') : null;
     const playerTagInput = /** @type {HTMLInputElement | null} */ (typeof document !== 'undefined' ? document.getElementById('player-tag-input-modal') : null);
     const tokenInput = /** @type {HTMLInputElement | null} */ (typeof document !== 'undefined' ? document.getElementById('add-player-token-input') : null);
     const errorMessageElement = typeof document !== 'undefined' ? document.getElementById('player-tag-error-message') : null;
-    const closeBtn = typeof document !== 'undefined' ? document.getElementById('close-add-player-modal-btn') : null;
 
-    if (!modal || !cancelButton || !loadButton || !playerTagInput) return;
-
-    activeBoundPlayerModal = modal;
-
-    if (scope && typeof scope.listen === 'function') {
-        if (!boundPlayerKeydownScopes.has(scope)) {
-            boundPlayerKeydownScopes.add(scope);
-            scope.listen(document, 'keydown', handlePlayerModalKeydown);
-            scope.track?.(() => {
-                if (activeBoundPlayerModal === modal) {
-                    activeBoundPlayerModal = null;
-                }
-            });
-        }
-    } else if (!hasAttachedPlayerModalKeydown && typeof document.addEventListener === 'function') {
-        hasAttachedPlayerModalKeydown = true;
-        document.addEventListener('keydown', handlePlayerModalKeydown);
-    }
-
-    if (boundPlayerModals.has(modal)) return;
+    if (!modal || !loadButton || !playerTagInput || boundPlayerModals.has(modal)) return;
     boundPlayerModals.add(modal);
 
-    if (modal && cancelButton && loadButton && playerTagInput) {
-        if (guidedSetupButton && !document.getElementById('guided-setup-modal')) {
-            guidedSetupButton.hidden = true;
-        }
+    if (guidedSetupButton && !document.getElementById('guided-setup-modal')) {
+        guidedSetupButton.hidden = true;
+    }
 
-        updateLoadButtonState(playerTagInput, loadButton);
+    updateLoadButtonState(playerTagInput, loadButton);
 
-        const closeHandler = () => {
-            if (getForcedVerification()) {
-                const tag = playerTagInput.value.trim();
-                if (state.savedPlayerTags.filter(t => t !== 'DEFAULT0').length > 1) {
-                    removePlayerTag(tag);
-                    window.location.reload();
-                } else {
-                    setForcedVerification(false);
-                    renderPlayerModal(false, '', '', false);
-                }
-            } else {
-                renderPlayerModal(false, '', '', false);
-            }
-        };
-
-        cancelButton.addEventListener('click', closeHandler);
-        closeBtn?.addEventListener('click', closeHandler);
-
-        guidedSetupButton?.addEventListener('click', () => {
-            const currentTag = playerTagInput.value.trim();
-            renderPlayerModal(false, '', '', false);
-            import('../guidedSetup/guidedSetupModalInputs.js').then(({ openGuidedSetupModal }) => {
-                openGuidedSetupModal({ initialTag: currentTag });
-            });
-        });
-
-        loadButton.addEventListener('click', async () => {
-            const { cleanedTag, isValid } = validatePlayerTagInput(playerTagInput, errorMessageElement);
-
-            if (isValid && cleanedTag) {
-                const originalText = loadButton.textContent;
-                try {
-                    loadButton.disabled = true;
-                    loadButton.textContent = translate('status.loading');
-
-                    const result = await loadAndProcessPlayerData(cleanedTag);
-
-                    if (result.success) {
-                        syncUrlTagIfSupported(result.cleanTag || cleanedTag);
-                        renderPlayerModal(false, '', '', false);
-                        navigateToOreCalcHomeTab();
-                        document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
-                        if (result.isMaintenanceFallback) {
-                            showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
-                        }
-                        await checkAndPromptCloudSync();
-                    } else {
-                        renderPlayerModal(true, cleanedTag, result.message, true, result.errorType);
-                    }
-                } catch (err) {
-                    const rawErr = err?.message || 'apiErrors.500';
-                    const isKey = typeof rawErr === 'string' && (rawErr.startsWith('apiErrors.') || rawErr.startsWith('errors.'));
-                    const errorText = isKey ? translate(rawErr) : rawErr;
-                    renderPlayerModal(true, cleanedTag, translate('errors.fetchPlayerFailed', { error: errorText }), true, isKey ? rawErr : null);
-                } finally {
-                    loadButton.disabled = false;
-                    loadButton.textContent = originalText;
-                }
-            } else if (!cleanedTag) {
-                renderPlayerModal(true, '', translate('errors.playerTagRequired'), true);
-            }
-        });
-
-        verifyButton?.addEventListener('click', async () => {
+    onModalClose(modal, () => {
+        if (getForcedVerification()) {
             const tag = playerTagInput.value.trim();
-            const token = tokenInput ? tokenInput.value.trim() : '';
-
-            if (!token) {
-                if (errorMessageElement) {
-                    errorMessageElement.textContent = translate('errors.tokenRequired');
-                    errorMessageElement.classList.add('show');
-                }
-
-                if (tokenInput) {
-                    tokenInput.classList.add('input-error');
-                    tokenInput.setAttribute('aria-invalid', 'true');
-                    tokenInput.classList.remove('shake');
-                    void tokenInput.offsetWidth; // Force reflow
-                    tokenInput.classList.add('shake');
-                }
+            if (state.savedPlayerTags.filter(t => t !== 'DEFAULT0').length > 1) {
+                removePlayerTag(tag);
+                window.location.reload();
                 return;
             }
+        }
+        resetModalState();
+    });
 
-            const originalText = verifyButton.textContent;
+    guidedSetupButton?.addEventListener('click', () => {
+        const currentTag = playerTagInput.value.trim();
+        renderPlayerModal(false, '', '', false);
+        import('../guidedSetup/guidedSetupModalInputs.js').then(({ openGuidedSetupModal }) => {
+            openGuidedSetupModal({ initialTag: currentTag });
+        });
+    });
+
+    loadButton.addEventListener('click', async () => {
+        const { cleanedTag, isValid } = validatePlayerTagInput(playerTagInput, errorMessageElement);
+
+        if (isValid && cleanedTag) {
+            const originalText = loadButton.textContent;
             try {
-                verifyButton.disabled = true;
-                verifyButton.textContent = translate('status.processing');
+                loadButton.disabled = true;
+                loadButton.textContent = translate('status.loading');
 
-                // Directly attempt to load with the token. The server will verify it.
-                const loadResult = await loadAndProcessPlayerData(tag, { verifyToken: token });
+                const result = await loadAndProcessPlayerData(cleanedTag);
 
-                if (loadResult.success) {
-                    syncUrlTagIfSupported(loadResult.cleanTag || tag);
-                    setForcedVerification(false);
+                if (result.success) {
+                    syncUrlTagIfSupported(result.cleanTag || cleanedTag);
                     renderPlayerModal(false, '', '', false);
                     navigateToOreCalcHomeTab();
                     document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
+                    if (result.isMaintenanceFallback) {
+                        showApiErrorToast('apiErrors.inMaintenance', { bypassCooldown: true });
+                    }
                     await checkAndPromptCloudSync();
                 } else {
-
-                    if (errorMessageElement) {
-                        errorMessageElement.textContent = loadResult.message;
-                        errorMessageElement.classList.add('show');
-                    }
-                    if (tokenInput) {
-                        tokenInput.classList.add('input-error');
-                        tokenInput.setAttribute('aria-invalid', 'true');
-                        tokenInput.classList.remove('shake');
-                        void tokenInput.offsetWidth; // Force reflow
-                        tokenInput.classList.add('shake');
-                    }
+                    renderPlayerModal(true, cleanedTag, result.message, true, result.errorType);
                 }
             } catch (err) {
+                const rawErr = err?.message || 'apiErrors.500';
+                const isKey = typeof rawErr === 'string' && (rawErr.startsWith('apiErrors.') || rawErr.startsWith('errors.'));
+                const errorText = isKey ? translate(rawErr) : rawErr;
+                renderPlayerModal(true, cleanedTag, translate('errors.fetchPlayerFailed', { error: errorText }), true, isKey ? rawErr : null);
+            } finally {
+                loadButton.disabled = false;
+                loadButton.textContent = originalText;
+            }
+        } else if (!cleanedTag) {
+            renderPlayerModal(true, '', translate('errors.playerTagRequired'), true);
+        }
+    });
+
+    verifyButton?.addEventListener('click', async () => {
+        const tag = playerTagInput.value.trim();
+        const token = tokenInput ? tokenInput.value.trim() : '';
+
+        if (!token) {
+            if (errorMessageElement) {
+                errorMessageElement.textContent = translate('errors.tokenRequired');
+                errorMessageElement.classList.add('show');
+            }
+
+            if (tokenInput) {
+                tokenInput.classList.add('input-error');
+                tokenInput.setAttribute('aria-invalid', 'true');
+                tokenInput.classList.remove('shake');
+                void tokenInput.offsetWidth; // Force reflow
+                tokenInput.classList.add('shake');
+            }
+            return;
+        }
+
+        const originalText = verifyButton.textContent;
+        try {
+            verifyButton.disabled = true;
+            verifyButton.textContent = translate('status.processing');
+
+            // Directly attempt to load with the token. The server will verify it.
+            const loadResult = await loadAndProcessPlayerData(tag, { verifyToken: token });
+
+            if (loadResult.success) {
+                syncUrlTagIfSupported(loadResult.cleanTag || tag);
+                setForcedVerification(false);
+                renderPlayerModal(false, '', '', false);
+                navigateToOreCalcHomeTab();
+                document.dispatchEvent(new CustomEvent('app:playerDropdownSync'));
+                await checkAndPromptCloudSync();
+            } else {
+
                 if (errorMessageElement) {
-                    errorMessageElement.textContent = translate('errors.verificationFailed');
+                    errorMessageElement.textContent = loadResult.message;
                     errorMessageElement.classList.add('show');
                 }
                 if (tokenInput) {
@@ -255,66 +198,72 @@ export function initializePlayerModal(scope = null) {
                     void tokenInput.offsetWidth; // Force reflow
                     tokenInput.classList.add('shake');
                 }
-            } finally {
-                verifyButton.disabled = false;
-                verifyButton.textContent = originalText;
             }
-        });
-
-        playerTagInput?.addEventListener('input', (e) => {
-            e.target.value = e.target.value.toUpperCase();
-            validatePlayerTagInput(playerTagInput, errorMessageElement, { allowEmpty: true });
-            updateLoadButtonState(playerTagInput, loadButton);
-        });
-
-        tokenInput?.addEventListener('input', (e) => {
-            e.target.value = e.target.value.replace(/[^a-z0-9]/gi, '');
-            tokenInput.classList.remove('input-error', 'shake');
-            tokenInput.removeAttribute('aria-invalid');
+        } catch (err) {
             if (errorMessageElement) {
-                errorMessageElement.textContent = '';
-                errorMessageElement.classList.remove('show');
+                errorMessageElement.textContent = translate('errors.verificationFailed');
+                errorMessageElement.classList.add('show');
             }
-        });
-
-        playerTagInput?.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                if (event.isComposing || event.keyCode === 229) return;
-                event.preventDefault();
-                if (loadButton && loadButton.style.display !== 'none' && !loadButton.disabled) {
-                    loadButton.click();
-                } else if (verifyButton && verifyButton.style.display !== 'none' && !verifyButton.disabled) {
-                    verifyButton.click();
-                }
+            if (tokenInput) {
+                tokenInput.classList.add('input-error');
+                tokenInput.setAttribute('aria-invalid', 'true');
+                tokenInput.classList.remove('shake');
+                void tokenInput.offsetWidth; // Force reflow
+                tokenInput.classList.add('shake');
             }
-        });
-    }
+        } finally {
+            verifyButton.disabled = false;
+            verifyButton.textContent = originalText;
+        }
+    });
 
-    if (modal) {
-        modal.addEventListener('click', (event) => {
-            const target = /** @type {HTMLElement | null} */ (event.target);
-            const termsLink = target?.closest('#add-player-terms-link');
-            const privacyLink = target?.closest('#add-player-privacy-link');
+    playerTagInput?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toUpperCase();
+        validatePlayerTagInput(playerTagInput, errorMessageElement, { allowEmpty: true });
+        updateLoadButtonState(playerTagInput, loadButton);
+    });
 
-            if (termsLink) {
-                event.preventDefault();
-                import('../appSettings/settingsLegalModals.js').then(m => m.openTermsOfUseModal());
-                return;
+    tokenInput?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^a-z0-9]/gi, '');
+        tokenInput.classList.remove('input-error', 'shake');
+        tokenInput.removeAttribute('aria-invalid');
+        if (errorMessageElement) {
+            errorMessageElement.textContent = '';
+            errorMessageElement.classList.remove('show');
+        }
+    });
+
+    playerTagInput?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            if (event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            if (loadButton && !loadButton.hidden && !loadButton.disabled) {
+                loadButton.click();
+            } else if (verifyButton && !verifyButton.hidden && !verifyButton.disabled) {
+                verifyButton.click();
             }
+        }
+    });
 
-            if (privacyLink) {
-                event.preventDefault();
-                import('../appSettings/settingsLegalModals.js').then(m => m.openPrivacyModal());
-                return;
-            }
+    modal.addEventListener('click', (event) => {
+        const target = /** @type {HTMLElement | null} */ (event.target);
+        const termsLink = target?.closest('#add-player-terms-link');
+        const privacyLink = target?.closest('#add-player-privacy-link');
 
-            if (event.target === modal) {
-                renderPlayerModal(false, '', '', false);
-            }
-        });
+        if (termsLink) {
+            event.preventDefault();
+            import('../appSettings/settingsLegalModals.js').then(m => m.openTermsOfUseModal());
+            return;
+        }
 
-        renderPlayerModal(false, '', '', false);
-    }
+        if (privacyLink) {
+            event.preventDefault();
+            import('../appSettings/settingsLegalModals.js').then(m => m.openPrivacyModal());
+            return;
+        }
+    });
+
+    renderPlayerModal(false, '', '', false);
 }
 
 /**

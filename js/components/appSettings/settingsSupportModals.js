@@ -216,7 +216,6 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
     const attachCheckbox = /** @type {HTMLInputElement | null} */ (document.getElementById('support-attach-checkbox'));
     const troubleshootBox = /** @type {HTMLDetailsElement | null} */ (document.getElementById('support-sw-troubleshoot-box'));
     const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('submit-support-btn'));
-    const closeHeaderBtn = document.getElementById('close-support-modal-btn');
     const cancelBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('cancel-support-modal-btn'));
     const resetSwBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('support-reset-sw-btn'));
 
@@ -376,24 +375,6 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
 
     setSupportMode(currentMode);
 
-    const closeModal = () => {
-        closeModalAnimated(modal);
-    };
-
-    if (closeHeaderBtn) {
-        closeHeaderBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
-
-    if (cancelBtn) {
-        cancelBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
-
     if (resetSwBtn) {
         resetSwBtn.onclick = async (e) => {
             e.preventDefault();
@@ -460,7 +441,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
                 }
 
                 await submitSupportRequest(email, message, attachedData, currentUserId, currentMode);
-                closeModal();
+                closeModalAnimated(modal);
                 await showAlert(translate(config.successAlertKey), 'status.success');
             } catch (err) {
                 logger.error('Error submitting support request:', err);

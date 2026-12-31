@@ -23,7 +23,7 @@ import { autoPlaceIncomeChipsForRange } from '../../utils/autoPlaceChips.js';
 import { getMaxDate, getMinDate } from '../../utils/dateUtils.js';
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
 import { addValidation } from '../../utils/inputValidator.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import {
     ensureClanWarStatsSynced,
     getClanWarPopoverStats,
@@ -487,9 +487,6 @@ function initializeAutoPredictSetupModal() {
     bodyEl?.addEventListener('input', refreshSetupSummaries);
     bodyEl?.addEventListener('change', refreshSetupSummaries);
 
-    const handleDismiss = () => closeModalAnimated(modal);
-    document.getElementById('cancel-auto-predict-setup-btn')?.addEventListener('click', handleDismiss);
-
     const settleCancel = () => {
         if (!activeSession.settled) {
             const cancelCb = activeSession.onCancel;
@@ -497,8 +494,7 @@ function initializeAutoPredictSetupModal() {
             cancelCb?.();
         }
     };
-    modal.addEventListener('modalClosed', settleCancel);
-    modal.addEventListener('close', settleCancel);
+    onModalClose(modal, settleCancel);
 
     document.getElementById('save-auto-predict-setup-btn')?.addEventListener('click', () => {
         const eligibility = evaluateAutoPredictEligibility(state);

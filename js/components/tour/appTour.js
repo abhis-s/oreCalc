@@ -265,7 +265,7 @@ async function executeStepLeave(step) {
     if (step.id === 'profile-dropdown') {
         closeDropdown();
     } else if (step.id === 'eq-details-modal') {
-        const closeBtn = document.getElementById('close-equipment-details-modal-btn') || document.getElementById('close-eq-details-modal-btn');
+        const closeBtn = document.getElementById('close-equipment-details-modal-btn');
         if (closeBtn) closeBtn.click();
         await new Promise(resolve => setTimeout(resolve, 200));
     } else if (step.id === 'nav-income') {

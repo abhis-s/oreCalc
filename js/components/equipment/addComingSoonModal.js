@@ -15,7 +15,7 @@ import {
 } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { translate } from '../../i18n/translator.js';
 import { formatDate } from '../../utils/dateUtils.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 
 let selectedHeroKey = 'barbarianKing';
 let selectedRarity = 'epic';
@@ -122,27 +122,9 @@ function initModalListeners() {
     if (!modal || boundAddComingSoonModals.has(modal)) return;
     boundAddComingSoonModals.add(modal);
 
-    const closeBtn = document.getElementById('close-add-coming-soon-modal-btn');
-    const cancelBtn = document.getElementById('cancel-add-coming-soon-modal-btn');
     const confirmBtn = document.getElementById('confirm-add-coming-soon-btn');
 
-    const handleCancel = () => {
-        if (!isConfirmed && typeof activeOnCancel === 'function') {
-            const cancelCb = activeOnCancel;
-            activeOnCancel = null;
-            cancelCb();
-        }
-        closeModalAnimated('add-coming-soon-modal');
-    };
-
-    closeBtn?.addEventListener('click', handleCancel);
-    cancelBtn?.addEventListener('click', handleCancel);
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            handleCancel();
-        }
-    });
-    modal.addEventListener('close', () => {
+    onModalClose(modal, () => {
         if (!isConfirmed && typeof activeOnCancel === 'function') {
             const cancelCb = activeOnCancel;
             activeOnCancel = null;

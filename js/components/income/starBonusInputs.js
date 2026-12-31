@@ -4,7 +4,7 @@ import { MAX_TOWN_HALL, STAR_BONUS_2X_DEFAULTS } from '../../core/constants.js';
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
 
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { openModal } from '../../utils/modalHistoryManager.js';
 
 import { bindNumericInput, bindSelectInput } from '../common/formBindingUtils.js';
 import { dom } from '../../dom/domElements.js';
@@ -144,21 +144,12 @@ export function initializeStarBonusSelector() {
     const lastEventSelect = dom.income?.starBonus?.lastEventSelect;
     const openMultiplierBtn = dom.income?.starBonus?.openMultiplierBtn;
     const multiplierModal = dom.income?.starBonus?.multiplierModal;
-    const closeMultiplierHeaderBtn = dom.income?.starBonus?.closeMultiplierHeaderBtn;
-    const closeMultiplierFooterBtn = dom.income?.starBonus?.closeMultiplierFooterBtn;
 
     if (openMultiplierBtn && multiplierModal) {
         openMultiplierBtn.addEventListener('click', () => {
             openModal(multiplierModal);
         });
     }
-
-    const closeMultiplierModal = () => {
-        if (multiplierModal) closeModalAnimated(multiplierModal);
-    };
-
-    if (closeMultiplierHeaderBtn) closeMultiplierHeaderBtn.addEventListener('click', closeMultiplierModal);
-    if (closeMultiplierFooterBtn) closeMultiplierFooterBtn.addEventListener('click', closeMultiplierModal);
 
     bindNumericInput(frequencyInput, {
         inputName: translate('views.income.starBonus.eventFrequency'),

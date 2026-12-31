@@ -5,8 +5,7 @@
 export {
     openStoredOresModal,
     closeStoredOresModal,
-    initializeStoredOresModal,
-    isInterruptionRestricted
+    initializeStoredOresModal
 } from './storedOresModal.js';
 
 export {

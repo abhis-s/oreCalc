@@ -26,7 +26,7 @@ import {
 } from './damageCalcClusterInputs.js';
 import { attachDamageCalcFilterListeners } from './damageCalcFilterInputs.js';
 import { translate } from '../../i18n/translator.js';
-import { openModal, closeModalAnimated } from '../../utils/modalHistoryManager.js';
+import { onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { hideCardHelpPopover } from '../../utils/cardHelpPopover.js';
 import { showToast } from '../../ui/toast.js';
 import {
@@ -50,6 +50,9 @@ import {
 const buildingCardClickBindings = new WeakMap();
 const handledBuildingCardClickEvents = new WeakSet();
 let isSourcesThOutsideClickBound = false;
+let isOffenseModalDirty = false;
+/** @type {(() => void) | null} */
+let activeDamageStateChange = null;
 
 /**
  * Initializes outside-click and Escape key listeners for the sources grid Town Hall dropdown.
@@ -92,6 +95,7 @@ function initSourcesThOutsideClick() {
  */
 export function attachDamageCalcListeners(state, rootContainer, onStateChange, scope = null) {
     if (!rootContainer || typeof onStateChange !== 'function') return;
+    activeDamageStateChange = onStateChange;
     attachDamageCalcPopoverListeners(rootContainer, state, scope);
 
     // Offense Bar modifier tabs
@@ -121,7 +125,6 @@ export function attachDamageCalcListeners(state, rootContainer, onStateChange, s
         });
     }
 
-    let isOffenseModalDirty = false;
     const handleOffenseModalStateChange = () => {
         isOffenseModalDirty = true;
         onStateChange();
@@ -167,54 +170,32 @@ export function attachDamageCalcListeners(state, rootContainer, onStateChange, s
 
     // Offense modal dismissal
     const modal = document.getElementById('calc-offense-modal');
-    const closeBtn = document.getElementById('close-calc-offense-modal-btn') || document.getElementById('calc-offense-close-btn');
-
-    const closeModal = () => {
-        resetBuildingEditorSuperchargeMemory();
-        if (modal) {
-            const modalBody = document.getElementById('calc-offense-modal-body');
-            const shouldReRender = isOffenseModalDirty || modalBody?.dataset?.isDirty === 'true';
-            closeModalAnimated(modal, () => {
-                if (shouldReRender) {
-                    onStateChange();
-                }
-            });
-        }
-    };
 
     if (modal && !modal.dataset.hasCloseListener) {
         modal.dataset.hasCloseListener = 'true';
-        closeBtn?.addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                closeModal();
+        onModalClose(modal, () => {
+            resetBuildingEditorSuperchargeMemory();
+            const modalBody = document.getElementById('calc-offense-modal-body');
+            const shouldReRender = isOffenseModalDirty || modalBody?.dataset?.isDirty === 'true';
+            isOffenseModalDirty = false;
+            if (modalBody?.dataset) {
+                modalBody.dataset.isDirty = 'false';
+            }
+            if (shouldReRender) {
+                activeDamageStateChange?.();
             }
         });
-        modal.addEventListener('close', resetBuildingEditorSuperchargeMemory);
-        modal.addEventListener('modalClosed', resetBuildingEditorSuperchargeMemory);
     }
 
     // Target Combos modal dismissal
     const targetCombosModal = document.getElementById('calc-target-combos-modal');
-    const targetCombosCloseBtn = document.getElementById('close-calc-target-combos-modal-btn') || document.getElementById('calc-target-combos-close-btn');
-
-    const closeTargetCombosModal = () => {
-        resetTargetCombosSuperchargeMemory();
-        if (targetCombosModal) {
-            closeModalAnimated(targetCombosModal, onStateChange);
-        }
-    };
 
     if (targetCombosModal && !targetCombosModal.dataset.hasCloseListener) {
         targetCombosModal.dataset.hasCloseListener = 'true';
-        targetCombosCloseBtn?.addEventListener('click', closeTargetCombosModal);
-        targetCombosModal.addEventListener('click', (e) => {
-            if (e.target === targetCombosModal) {
-                closeTargetCombosModal();
-            }
+        onModalClose(targetCombosModal, () => {
+            resetTargetCombosSuperchargeMemory();
+            activeDamageStateChange?.();
         });
-        targetCombosModal.addEventListener('close', resetTargetCombosSuperchargeMemory);
-        targetCombosModal.addEventListener('modalClosed', resetTargetCombosSuperchargeMemory);
     }
 
     // Damage Source Toggle Buttons (ZapQuake Solver)

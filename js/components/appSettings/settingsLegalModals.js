@@ -4,7 +4,7 @@ import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 import { getActiveAppTheme } from '../common/appSettingsManager.js';
 
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { openModal } from '../../utils/modalHistoryManager.js';
 
 const SUPPORTED_LEGAL_LANGS = Object.freeze(['de']);
 
@@ -101,8 +101,6 @@ export function openLicensesModal() {
     if (!modal.hasAttribute('role')) modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
 
-    const closeBtn = document.getElementById('close-licenses-footer-btn') || document.getElementById('close-licenses-modal-btn');
-    const closeHeaderBtn = document.getElementById('close-licenses-header-btn') || (closeBtn !== document.getElementById('close-licenses-modal-btn') ? document.getElementById('close-licenses-modal-btn') : null);
     const externalBtn = /** @type {HTMLAnchorElement|null} */ (document.getElementById('licenses-open-external-btn'));
     const container = document.getElementById('licenses-container');
 
@@ -113,24 +111,6 @@ export function openLicensesModal() {
     };
     syncLicensesExternalHref(getActiveAppTheme());
     activePolicyContexts.set('licenses-modal', syncLicensesExternalHref);
-
-    const closeModal = () => {
-        closeModalAnimated(modal);
-    };
-
-    if (closeHeaderBtn) {
-        closeHeaderBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
-
-    if (closeBtn) {
-        closeBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
 
     if (container) {
         container.replaceChildren();
@@ -237,27 +217,21 @@ export function openLicensesModal() {
  * @param {string} config.modalId
  * @param {string} config.slug
  * @param {string} config.closeFooterId
- * @param {string} config.closeModalBtnId
- * @param {string} config.closeHeaderId
  * @param {string} config.themeBtnId
  * @param {string[]} config.iframeIds
  * @param {string} config.externalBtnId
  * @param {string} config.translateBtnId
  * @param {string[]} config.acceptBtnIds
- * @param {(() => void)|null} [config.onClose=null]
  */
 function openPolicyModal({
     modalId,
     slug,
     closeFooterId,
-    closeModalBtnId,
-    closeHeaderId,
     themeBtnId,
     iframeIds,
     externalBtnId,
     translateBtnId,
-    acceptBtnIds,
-    onClose = null
+    acceptBtnIds
 }) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
@@ -267,9 +241,7 @@ function openPolicyModal({
     if (!modal.hasAttribute('role')) modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
 
-    const closeModalBtn = document.getElementById(closeModalBtnId);
-    const closeBtn = document.getElementById(closeFooterId) || closeModalBtn;
-    const closeHeaderBtn = document.getElementById(closeHeaderId) || (closeBtn !== closeModalBtn ? closeModalBtn : null);
+    const closeBtn = document.getElementById(closeFooterId);
     const themeBtn = document.getElementById(themeBtnId);
     /** @type {HTMLElement|any} */
     const iframe = iframeIds.map(id => document.getElementById(id)).find(Boolean) || null;
@@ -312,25 +284,9 @@ function openPolicyModal({
         }
     }
 
-    const closeModal = () => {
-        closeModalAnimated(modal);
-        onClose?.();
-    };
-
-    if (closeHeaderBtn) {
-        closeHeaderBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
-
     if (closeBtn) {
         closeBtn.className = 'btn btn--secondary';
         setTranslatedText(closeBtn, 'actions.close');
-        closeBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
     }
 
     const acceptBtn = acceptBtnIds.map(id => document.getElementById(id)).find(Boolean) || null;
@@ -370,8 +326,6 @@ export function openPrivacyModal() {
         modalId: 'privacy-modal',
         slug: 'privacy',
         closeFooterId: 'close-privacy-footer-btn',
-        closeModalBtnId: 'close-privacy-modal-btn',
-        closeHeaderId: 'close-privacy-header-btn',
         themeBtnId: 'privacy-theme-toggle-btn',
         iframeIds: ['privacy-policy-iframe'],
         externalBtnId: 'privacy-open-external-btn',
@@ -388,15 +342,10 @@ export function openTermsOfUseModal() {
         modalId: 'terms-modal',
         slug: 'terms',
         closeFooterId: 'close-terms-footer-btn',
-        closeModalBtnId: 'close-terms-modal-btn',
-        closeHeaderId: 'close-terms-header-btn',
         themeBtnId: 'terms-theme-toggle-btn',
-        iframeIds: ['terms-policy-iframe', 'terms-iframe'],
+        iframeIds: ['terms-policy-iframe'],
         externalBtnId: 'terms-open-external-btn',
         translateBtnId: 'terms-translate-btn',
-        acceptBtnIds: ['accept-terms-modal-btn', 'terms-accept-btn'],
-        onClose: () => {
-            document.dispatchEvent(new CustomEvent('terms:close'));
-        }
+        acceptBtnIds: ['accept-terms-modal-btn', 'terms-accept-btn']
     });
 }

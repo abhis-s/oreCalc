@@ -16,6 +16,14 @@
 
         p {
             margin: 0;
+
+            &.update-timer--warning {
+                color: $color-warning;
+            }
+
+            &.update-timer--critical {
+                color: $color-danger;
+            }
         }
     }
 

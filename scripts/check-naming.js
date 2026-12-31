@@ -230,9 +230,8 @@ function runNamingChecks() {
     }
 
     // 7. Modal Close and Footer Action Buttons
-    const modalFiles = findFiles('partials/modals', ['.html']);
     const nonCanonicalButtons = [];
-    for (const filePath of modalFiles) {
+    for (const filePath of htmlFiles) {
         const content = fs.readFileSync(filePath, 'utf8');
         const buttonMatches = content.matchAll(/<button\b([^>]*)>/gi);
         for (const match of buttonMatches) {
@@ -255,7 +254,8 @@ function runNamingChecks() {
                     });
                 }
             } else if (/^close-[a-z0-9-]+-footer-btn$/.test(idVal)) {
-                if (!tokens.includes('btn') || !tokens.includes('btn--secondary') || tokens.includes('close-button')) {
+                const hasDismissAttr = /\bdata-modal-dismiss\b/i.test(attrs);
+                if (!tokens.includes('btn') || !tokens.includes('btn--secondary') || tokens.includes('close-button') || !hasDismissAttr) {
                     nonCanonicalButtons.push({
                         file: path.relative(projectRoot, filePath),
                         id: idVal,
@@ -273,7 +273,7 @@ function runNamingChecks() {
         }
         hasErrors = true;
     } else {
-        console.log('[OK] All modal header and footer close buttons enforce canonical classes.');
+        console.log('[OK] All modal header and footer close buttons enforce canonical classes and data-modal-dismiss.');
     }
 
     // 8. File Casing Standards

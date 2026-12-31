@@ -124,16 +124,8 @@ function initializeCreateCustomChipsModalListeners() {
         }
     });
 
-    const closeBtn = document.getElementById('close-create-custom-chips-modal-btn');
-    const cancelBtn = document.getElementById('cancel-create-custom-chips-modal-btn') || document.getElementById('cancel-create-custom-chips-btn');
-    const saveBtn = document.getElementById('save-create-custom-chips-modal-btn') || document.getElementById('save-create-custom-chips-btn');
+    const saveBtn = document.getElementById('save-create-custom-chips-modal-btn');
 
-    if (closeBtn) closeBtn.addEventListener('click', closeCreateCustomChipsModal);
-    if (cancelBtn) {
-        cancelBtn.addEventListener('click', () => {
-            closeCreateCustomChipsModal();
-        });
-    }
     if (saveBtn) {
         saveBtn.addEventListener('click', async () => {
             if (!typeSelect) return;

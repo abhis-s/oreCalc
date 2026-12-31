@@ -475,6 +475,14 @@
             color: $color-warning;
             font-variant-numeric: tabular-nums;
             letter-spacing: 0.02em;
+
+            &.update-timer--warning {
+                color: $color-warning;
+            }
+
+            &.update-timer--critical {
+                color: $color-danger;
+            }
         }
     }
 

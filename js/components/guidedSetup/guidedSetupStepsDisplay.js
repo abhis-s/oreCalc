@@ -256,7 +256,7 @@ export function updateGuidedSetupStepView(stepNumber) {
     const skipBtn = document.getElementById('guided-setup-skip-btn');
     const nextBtn = document.getElementById('guided-setup-next-btn');
     const backBtn = document.getElementById('guided-setup-back-btn');
-    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn') || document.getElementById('guided-setup-cancel-btn');
+    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn');
 
     if (stepIndicator) {
         if (stepNumber > 1) {

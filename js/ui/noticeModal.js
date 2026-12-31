@@ -11,7 +11,7 @@ function initializeNoticeModal() {
     modal = document.getElementById('notice-modal');
     titleElem = document.getElementById('notice-modal-title');
     messageElem = document.getElementById('notice-modal-message');
-    cancelBtn = document.getElementById('cancel-notice-modal-btn') || document.getElementById('notice-modal-cancel-btn');
+    cancelBtn = document.getElementById('cancel-notice-modal-btn');
     okBtn = document.getElementById('notice-modal-ok-btn');
     overlay = document.getElementById('overlay');
 }
@@ -41,7 +41,6 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
         messageElem.innerHTML = sanitizeHTML(message);
 
         cancelBtn.hidden = !showCancel;
-        cancelBtn.style.display = showCancel ? 'block' : 'none';
 
         const defaultOkKey = showCancel ? 'actions.confirm' : 'actions.ok';
         const okKey = okBtnKey || defaultOkKey;

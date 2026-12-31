@@ -5,7 +5,7 @@ import { state } from '../../core/state.js';
 
 import { formatDate } from '../../utils/dateUtils.js';
 import { logger } from '../../utils/logger.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { openModal } from '../../utils/modalHistoryManager.js';
 import { animateValue, formatCurrency } from '../../utils/numberFormatter.js';
 
 import { fetchRunningCosts } from '../../services/apiService.js';
@@ -278,29 +278,9 @@ export async function openRunningCostsModal(options = {}) {
 
     openModal(modal, options);
 
-    const closeBtn = document.getElementById('close-running-costs-modal-btn');
-    const closeActionBtn = document.getElementById('close-running-costs-footer-btn') || document.getElementById('running-costs-close-btn');
     const totalValue = document.getElementById('running-costs-total-value');
     const historyContainer = document.getElementById('running-costs-history-container');
     const updateDate = document.getElementById('running-costs-update-date');
-
-    const closeModal = () => {
-        closeModalAnimated(modal);
-    };
-
-    if (closeBtn) {
-        closeBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
-
-    if (closeActionBtn) {
-        closeActionBtn.onclick = (e) => {
-            e.preventDefault();
-            closeModal();
-        };
-    }
 
     if (totalValue) totalValue.textContent = '...';
     if (updateDate) {

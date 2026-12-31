@@ -10,7 +10,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 import { resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEquipmentDomain.js';
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
 import { addValidation } from '../../utils/inputValidator.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { reindexGlobalPriority } from '../../utils/plannerUtils.js';
 import {
     calculateStepRecommendation,
@@ -354,18 +354,13 @@ function ensureModalInitialized() {
     if (!modal || boundLevelSelectModals.has(modal)) return;
     boundLevelSelectModals.add(modal);
 
-    const closeBtn = document.getElementById('close-level-select-modal-btn');
-    const cancelBtn = document.getElementById('cancel-level-select-modal-btn');
     const saveBtn = document.getElementById('level-select-modal-save-btn');
     const tbody = /** @type {HTMLElement | null} */ (document.querySelector('#level-select-table tbody'));
 
-    if (closeBtn) closeBtn.addEventListener('click', closeLevelSelectModal);
-    if (cancelBtn) cancelBtn.addEventListener('click', closeLevelSelectModal);
     if (saveBtn) saveBtn.addEventListener('click', savePrioritySteps);
-    modal.addEventListener('click', (event) => {
-        if (event.target === modal) {
-            closeLevelSelectModal();
-        }
+    onModalClose(modal, () => {
+        currentEquipment = null;
+        currentHero = null;
     });
 
     if (tbody) populateTableRows(tbody);
@@ -499,8 +494,5 @@ export function openLevelSelectModal(hero, equipment) {
 function closeLevelSelectModal() {
     const modal = document.getElementById('level-select-modal');
     if (!modal) return;
-    closeModalAnimated(modal, () => {
-        currentEquipment = null;
-        currentHero = null;
-    });
+    closeModalAnimated(modal);
 }

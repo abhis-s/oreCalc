@@ -1,5 +1,6 @@
 import { dom, hydrateTemplate } from '../../dom/domElements.js';
 import { updateUIWithTranslations } from '../../i18n/uiTranslator.js';
+import { triggerPendingModals } from '../../core/appEventInterceptors.js';
 import { MAX_TOWN_HALL } from '../../core/constants.js';
 import { state } from '../../core/state.js';
 import { normalizePlayerTag } from '../../core/storageKeys.js';
@@ -119,6 +120,7 @@ export function closeGuidedSetupModal() {
     guidedSetupState.isOpen = false;
     closeModalAnimated(modal, () => {
         resetGuidedSetupState();
+        triggerPendingModals();
     });
 }
 
@@ -132,7 +134,7 @@ function initializeGuidedSetupModal() {
 
     const nextBtn = document.getElementById('guided-setup-next-btn');
     const backBtn = document.getElementById('guided-setup-back-btn');
-    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn') || document.getElementById('guided-setup-cancel-btn');
+    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn');
     const skipBtn = document.getElementById('guided-setup-skip-btn');
     const closeBtn = document.getElementById('close-guided-setup-modal-btn');
 

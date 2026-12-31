@@ -4,7 +4,7 @@
  */
 
 import { translate } from '../../i18n/translator.js';
-import { openModal, closeModalAnimated } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import {
     loginWithPassword,
     registerWithPassword
@@ -386,13 +386,7 @@ export function initializeAuthModal() {
         modal.dataset.authInitialized = 'true';
     }
 
-    const closeBtn = document.getElementById('close-auth-modal-btn');
-    closeBtn?.addEventListener('click', () => {
-        cancelWebAuthnCeremony();
-        cleanupTurnstileWidgets();
-        closeModalAnimated(modal);
-    });
-    modal.addEventListener('close', () => {
+    onModalClose(modal, () => {
         pendingAuthModalOptions = { issuePairReauth: false };
         cancelWebAuthnCeremony();
         cleanupTurnstileWidgets();

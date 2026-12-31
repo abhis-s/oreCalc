@@ -1,24 +1,27 @@
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { getPwaUpdateState } from '../../services/pwaService.js';
 import { showToast } from '../../ui/toast.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 
 let countdownInterval = null;
 let hasAddedGrace = false;
 let hasShownDownloadingToast = false;
+const boundUpdateModals = new WeakSet();
+
+function clearCountdownInterval() {
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+}
 
 function applyTimerColor(element, timeLeft) {
     if (!element) return;
     const sixHoursMs = 6 * 60 * 60 * 1000;
     const oneHourMs = 1 * 60 * 60 * 1000;
 
-    if (timeLeft < oneHourMs) {
-        element.style.color = '#ea4335'; // Red
-    } else if (timeLeft < sixHoursMs) {
-        element.style.color = '#f1c40f'; // Yellow
-    } else {
-        element.style.color = ''; // Default style
-    }
+    element.classList.toggle('update-timer--critical', timeLeft < oneHourMs);
+    element.classList.toggle('update-timer--warning', timeLeft >= oneHourMs && timeLeft < sixHoursMs);
 }
 
 /**
@@ -109,12 +112,15 @@ export function updateNavigationBadges() {
 export function showUpdateModal(wb) {
     const activeWb = wb || (typeof window !== 'undefined' ? window.__WB__ : null);
     const modal = document.getElementById('update-available-modal');
-    const laterBtn = document.getElementById('update-later-btn') || document.getElementById('update-later-button');
-    const reloadBtn = document.getElementById('update-reload-btn') || document.getElementById('update-reload-button');
-    const closeBtn = document.getElementById('close-update-modal-btn');
+    const reloadBtn = document.getElementById('update-reload-btn');
     const countdownText = document.getElementById('update-force-countdown-text');
 
     if (!modal) return;
+
+    if (!boundUpdateModals.has(modal)) {
+        boundUpdateModals.add(modal);
+        onModalClose(modal, clearCountdownInterval);
+    }
 
     // Check or set the update detected timestamp
     let detectedAtStr = sessionStorage.getItem('oreCalcUpdateDetectedAt');
@@ -127,7 +133,7 @@ export function showUpdateModal(wb) {
     updateNavigationBadges();
 
     const forceReload = () => {
-        if (countdownInterval) clearInterval(countdownInterval);
+        clearCountdownInterval();
 
         // Safeguard to prevent infinite reload loops (e.g. if blocked by another tab)
         const lastReload = sessionStorage.getItem('clashCalc_lastSwReload');
@@ -162,10 +168,7 @@ export function showUpdateModal(wb) {
         const currentDetectedAtStr = sessionStorage.getItem('oreCalcUpdateDetectedAt');
 
         if (!currentDetectedAtStr) {
-            if (countdownInterval) {
-                clearInterval(countdownInterval);
-                countdownInterval = null;
-            }
+            clearCountdownInterval();
             closeModalAnimated(modal);
             return;
         }
@@ -226,7 +229,7 @@ export function showUpdateModal(wb) {
     };
 
     // Clean up previous interval if running
-    if (countdownInterval) clearInterval(countdownInterval);
+    clearCountdownInterval();
 
     // Initial check
     let initialDetectedAt = parseInt(detectedAtStr, 10);
@@ -242,18 +245,6 @@ export function showUpdateModal(wb) {
 
     updateCountdown();
     countdownInterval = setInterval(updateCountdown, 60000); // Check every 1 minute (60,000 ms)
-
-    if (laterBtn) {
-        laterBtn.onclick = () => {
-            closeModalAnimated(modal);
-        };
-    }
-
-    if (closeBtn) {
-        closeBtn.onclick = () => {
-            closeModalAnimated(modal);
-        };
-    }
 
     if (reloadBtn) {
         reloadBtn.onclick = () => {

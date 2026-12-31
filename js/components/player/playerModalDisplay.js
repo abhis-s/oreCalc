@@ -68,18 +68,15 @@ export function resetModalState() {
     }
     if (loadButton) {
         loadButton.hidden = false;
-        loadButton.style.display = 'block';
         loadButton.textContent = translate('actions.load');
     }
     if (verifyButton) {
         verifyButton.hidden = true;
-        verifyButton.style.display = 'none';
         verifyButton.disabled = false;
         verifyButton.textContent = translate('actions.verify');
     }
     if (tokenContainer) {
         tokenContainer.hidden = true;
-        tokenContainer.style.display = 'none';
     }
     if (tokenInput) {
         tokenInput.value = '';
@@ -173,14 +170,11 @@ export function renderPlayerModal(isVisible, currentTag, message, isError, error
         if (errorType === 'apiErrors.protectedTag' || errorType === 'apiErrors.invalidToken') {
             playerTagInput.disabled = true;
             loadButton.hidden = true;
-            loadButton.style.display = 'none';
             if (verifyButton) {
                 verifyButton.hidden = false;
-                verifyButton.style.display = 'block';
             }
             if (tokenContainer) {
                 tokenContainer.hidden = false;
-                tokenContainer.style.display = 'block';
             }
 
             if (isForcedVerification) {

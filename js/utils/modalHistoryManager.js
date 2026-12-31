@@ -89,6 +89,76 @@ function scheduleReleaseSuppressHistoryPop(delayMs) {
 }
 
 /**
+ * Checks if automated modal or prompt interruptions should be suppressed due to
+ * startup loading, guided onboarding, or an active product tour.
+ *
+ * @param {{ checkStartup?: boolean, checkTourFlags?: boolean }} [options={}]
+ * @returns {boolean}
+ */
+export function isInterruptionRestricted({ checkStartup = true, checkTourFlags = true } = {}) {
+    if (checkStartup && typeof window !== 'undefined' && window.isAppStartingUp) {
+        return true;
+    }
+    if (typeof document === 'undefined') {
+        return false;
+    }
+    const guidedSetupModal = /** @type {HTMLDialogElement | HTMLElement | null} */ (
+        document.getElementById('guided-setup-modal')
+    );
+    if (guidedSetupModal && (guidedSetupModal.classList?.contains('show') || /** @type {HTMLDialogElement} */ (guidedSetupModal).open)) {
+        return true;
+    }
+    const tourTooltip = /** @type {HTMLElement | null} */ (document.querySelector('.tour-tooltip'));
+    if (tourTooltip && tourTooltip.style.display !== 'none' && tourTooltip.style.opacity !== '0') {
+        return true;
+    }
+    if (checkTourFlags && typeof window !== 'undefined' && (window.isTourPending || window.isTourRunning)) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Registers an idempotent close lifecycle listener invoked once per dismissal cycle
+ * across native `'close'` and animated `'modalClosed'` events.
+ *
+ * @param {HTMLElement | HTMLDialogElement | string | null | undefined} modalOrId
+ * @param {(event: Event) => void} handler
+ * @returns {() => void} Unsubscribe cleanup callback.
+ */
+export function onModalClose(modalOrId, handler) {
+    const modal = typeof modalOrId === 'string' && typeof document !== 'undefined'
+        ? document.getElementById(modalOrId)
+        : /** @type {Element | null | undefined} */ (modalOrId);
+    if (!modal || typeof modal.addEventListener !== 'function' || typeof handler !== 'function') {
+        return () => {};
+    }
+
+    let handledNativeClose = false;
+    const handleLifecycleEvent = (event) => {
+        if (event.type === 'modalClosed' && handledNativeClose) {
+            handledNativeClose = false;
+            return;
+        }
+        if (event.type === 'close') {
+            handledNativeClose = true;
+            queueMicrotask(() => {
+                handledNativeClose = false;
+            });
+        }
+        handler(event);
+    };
+
+    modal.addEventListener('close', handleLifecycleEvent);
+    modal.addEventListener('modalClosed', handleLifecycleEvent);
+
+    return () => {
+        modal.removeEventListener('close', handleLifecycleEvent);
+        modal.removeEventListener('modalClosed', handleLifecycleEvent);
+    };
+}
+
+/**
  * Returns true for dialogs that manage their own backdrop and Escape dismissal lifecycle.
  * @param {Element | null | undefined} modal
  * @returns {boolean}
@@ -127,22 +197,6 @@ export function getTopDismissibleModal() {
         return fallback;
     }
     return null;
-}
-
-/**
- * Returns true when the given modal is currently open and owns topmost Escape dismissal.
- * @param {HTMLElement | HTMLDialogElement | null | undefined} modal
- * @returns {boolean}
- */
-export function canDismissModalOnEscape(modal) {
-    if (!modal || modal.isConnected === false || modal.classList?.contains('closing')) return false;
-    const isOpen = Boolean(modal.classList?.contains('show') || /** @type {HTMLDialogElement} */ (modal).open);
-    if (!isOpen) return false;
-
-    const openModals = getOpenModalElements();
-    if (openModals.length === 0) return true;
-    if (openModals.some(isSelfManagedModal)) return false;
-    return openModals.at(-1) === modal;
 }
 
 /**
@@ -186,31 +240,6 @@ export function openModal(modalOrId, options = {}) {
 
     modal.classList.add('show');
     handleModalStateChange(modal, true, options);
-}
-
-/**
- * Programmatically closes a modal dialog, gracefully coordinating exit animation,
- * invoking dialog.close() on native <dialog> elements, and popping browser history state.
- *
- * @param {HTMLElement | string} modalOrId - Modal element or element ID string.
- * @param {Function} [callback] - Optional callback function executed upon close completion.
- */
-export function closeModal(modalOrId, callback) {
-    const modal = typeof modalOrId === 'string' ? document.getElementById(modalOrId) : modalOrId;
-    if (!modal) return;
-
-    closeModalAnimated(modal, () => {
-        if (typeof modal.close === 'function' && modal.open) {
-            try {
-                modal.close();
-            } catch (err) {
-                // Fallback for mock environments
-            }
-        }
-        if (typeof callback === 'function') {
-            callback();
-        }
-    });
 }
 
 /**
@@ -345,6 +374,9 @@ function performCloseModalAnimated(modal, callback) {
             }
         }
         handleModalStateChange(modal, false);
+        if (typeof modal.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            modal.dispatchEvent(new CustomEvent('modalClosed', { bubbles: true }));
+        }
         invokeCallbackAfterHistorySettle(callback);
         return;
     }
@@ -524,18 +556,23 @@ export function initializeModalHistoryManager() {
         // Escape key modal dismissal fallback for standard DOM elements
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' || e.key === 'Esc') {
-                const noticeModal = document.getElementById('notice-modal');
-                const guidedModal = document.getElementById('guided-setup-modal');
-                const isNoticeOpen = noticeModal && (noticeModal.classList.contains('show') || /** @type {HTMLDialogElement} */ (noticeModal).open);
-                const isGuidedOpen = guidedModal && (guidedModal.classList.contains('show') || /** @type {HTMLDialogElement} */ (guidedModal).open);
-                if (isNoticeOpen || isGuidedOpen) {
+                const loadFailureScreen = document.getElementById('load-failure-screen');
+                if (loadFailureScreen && !loadFailureScreen.hidden) {
+                    return;
+                }
+                if (getOpenModalElements().some(isSelfManagedModal)) {
                     return;
                 }
                 if (modalStack.length > 0) {
                     const topModal = modalStack.at(-1);
-                    if (topModal && topModal.element && topModal.element.id !== 'guided-setup-modal' && topModal.element.id !== 'notice-modal') {
+                    if (topModal && topModal.element && !isSelfManagedModal(topModal.element)) {
                         closeTargetModal(topModal);
+                        return;
                     }
+                }
+                const fallbackModal = getTopDismissibleModal();
+                if (fallbackModal && !fallbackModal.classList?.contains('closing')) {
+                    closeModalAnimated(fallbackModal);
                 }
             }
         });
@@ -923,6 +960,9 @@ export function closeAllModals(options = {}) {
                     }
                 }
                 handleModalStateChange(modal, false);
+                if (typeof modal.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    modal.dispatchEvent(new CustomEvent('modalClosed', { bubbles: true }));
+                }
             }
         });
 

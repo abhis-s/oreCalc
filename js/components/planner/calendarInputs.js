@@ -93,9 +93,7 @@ export function initializeCalendarEventListeners() {
     const autoPlaceChipsBtn = document.getElementById('auto-place-chips-btn');
 
     const calendarSettingsModal = document.getElementById('calendar-settings-modal');
-    const closeCalendarSettingsModalBtn = document.getElementById('close-calendar-settings-modal-btn');
-    const cancelCalendarSettingsBtn = document.getElementById('cancel-calendar-settings-modal-btn') || document.getElementById('cancel-calendar-settings-btn');
-    const saveCalendarSettingsBtn = document.getElementById('save-calendar-settings-modal-btn') || document.getElementById('save-calendar-settings-btn');
+    const saveCalendarSettingsBtn = document.getElementById('save-calendar-settings-modal-btn');
     const firstDaySelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('calendar-first-day-select'));
     const showIconsSwitch = /** @type {HTMLInputElement|null} */ (document.getElementById('calendar-show-icons-switch'));
     const showEquipmentMilestonesSwitch = /** @type {HTMLInputElement|null} */ (document.getElementById('calendar-show-equipment-milestones-switch'));
@@ -335,20 +333,6 @@ export function initializeCalendarEventListeners() {
             if (storageWrapper) storageWrapper.hidden = !isMaxed;
 
             if (calendarSettingsModal) openModal(calendarSettingsModal);
-        });
-    }
-
-    if (closeCalendarSettingsModalBtn && !boundCalendarElements.has(closeCalendarSettingsModalBtn)) {
-        boundCalendarElements.add(closeCalendarSettingsModalBtn);
-        closeCalendarSettingsModalBtn.addEventListener('click', () => {
-            if (calendarSettingsModal) closeModalAnimated(calendarSettingsModal);
-        });
-    }
-
-    if (cancelCalendarSettingsBtn && !boundCalendarElements.has(cancelCalendarSettingsBtn)) {
-        boundCalendarElements.add(cancelCalendarSettingsBtn);
-        cancelCalendarSettingsBtn.addEventListener('click', () => {
-            if (calendarSettingsModal) closeModalAnimated(calendarSettingsModal);
         });
     }
 

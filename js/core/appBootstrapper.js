@@ -205,7 +205,7 @@ export async function bootstrapUIComponents(initialLang, lifecycleScope = null) 
     initializeNavigation();
     initializeModalHistoryManager();
     initializePlayerDropdown();
-    initializePlayerModal(lifecycleScope);
+    initializePlayerModal();
     initializeAppSettings();
     initializeChangelogModal();
     initializeCommitsModal();

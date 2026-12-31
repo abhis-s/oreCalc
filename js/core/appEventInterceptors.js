@@ -4,6 +4,7 @@ import { logger } from '../utils/logger.js';
 import {
     closeModalAnimated,
     getTopDismissibleModal,
+    isInterruptionRestricted,
     isSelfManagedModal
 } from '../utils/modalHistoryManager.js';
 
@@ -125,28 +126,6 @@ export function registerGlobalErrorBoundaries() {
 }
 
 /**
- * Checks if dialog interruptions should be suppressed.
- * @returns {boolean}
- */
-export function isInterruptionRestricted() {
-    if (window.isAppStartingUp) {
-        return true;
-    }
-    const guidedSetupModal = document.getElementById('guided-setup-modal');
-    if (guidedSetupModal && (guidedSetupModal.classList.contains('show') || /** @type {HTMLDialogElement} */ (guidedSetupModal).open)) {
-        return true;
-    }
-    const tourTooltip = document.querySelector('.tour-tooltip');
-    if (tourTooltip && /** @type {HTMLElement} */ (tourTooltip).style.display !== 'none' && /** @type {HTMLElement} */ (tourTooltip).style.opacity !== '0') {
-        return true;
-    }
-    if (window.isTourPending || window.isTourRunning) {
-        return true;
-    }
-    return false;
-}
-
-/**
  * Displays queued changelog or commit modals once interruptions are allowed.
  */
 export function triggerPendingModals() {
@@ -175,33 +154,15 @@ export function initializeGlobalInterceptors() {
 
     document.addEventListener('click', (e) => {
         const target = /** @type {HTMLElement|null} */ (e.target);
-        if (!target || typeof target.closest !== 'function' || typeof target.classList?.contains !== 'function') return;
-        if (target.closest('#close-update-modal-btn')) {
-            const modal = document.getElementById('update-available-modal');
-            if (modal) {
-                closeModalAnimated(modal);
-            }
+        if (!target || target.id !== 'overlay') return;
+
+        const openModals = typeof document.querySelectorAll === 'function'
+            ? Array.from(document.querySelectorAll('.modal.show, dialog.modal[open]'))
+            : [];
+        if (openModals.some(isSelfManagedModal)) {
             return;
         }
-
-        if (target.classList?.contains('modal') || target.id === 'overlay' || (target.tagName === 'DIALOG' && target.classList?.contains('modal'))) {
-            const openModals = typeof document.querySelectorAll === 'function'
-                ? Array.from(document.querySelectorAll('.modal.show, dialog.modal[open]'))
-                : [];
-
-            if (isSelfManagedModal(target)) {
-                return;
-            }
-            if (target.id === 'overlay' && openModals.some(isSelfManagedModal)) {
-                return;
-            }
-
-            if (target.classList.contains('modal') || target.tagName === 'DIALOG') {
-                closeModalAnimated(target);
-            } else if (target.id === 'overlay') {
-                openModals.forEach(m => closeModalAnimated(m));
-            }
-        }
+        openModals.forEach(m => closeModalAnimated(m));
     });
 
     document.addEventListener('keydown', (event) => {
@@ -209,14 +170,13 @@ export function initializeGlobalInterceptors() {
             const loadFailureScreen = document.getElementById('load-failure-screen');
             if (loadFailureScreen && !loadFailureScreen.hidden) return;
 
-            const activeModal = getTopDismissibleModal();
-            if (activeModal && !activeModal.classList.contains('closing')) {
-                closeModalAnimated(activeModal);
-                return;
-            }
+            if (getTopDismissibleModal()) return;
+            const hasOpenModal = typeof document.querySelector === 'function'
+                && Boolean(document.querySelector('.modal.show, dialog.modal[open]'));
+            if (hasOpenModal) return;
 
             const drawer = document.querySelector('.navigation-drawer, #navigation-drawer, #nav-drawer');
-            if (drawer && (drawer.classList.contains('open') || /** @type {HTMLDialogElement} */ (drawer).open || (typeof drawer.hasAttribute === 'function' && drawer.hasAttribute('open')))) {
+            if (drawer && !drawer.classList.contains('closing') && (drawer.classList.contains('open') || /** @type {HTMLDialogElement} */ (drawer).open || (typeof drawer.hasAttribute === 'function' && drawer.hasAttribute('open')))) {
                 const hamburger = /** @type {HTMLElement|null} */ (document.querySelector('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger, [data-drawer-trigger]'));
                 if (hamburger) {
                     hamburger.click();

@@ -56,6 +56,7 @@
     "tests/core/jsArchitectureQuality.test.js": "b6e16d32ae50b5f99fee4ee1d00456b5fb75384c8b289c78a637aea891cea667",
     "tests/core/languageRouter.test.js": "de68c3047275bbecdadc5580409ed6a65b9263e7dab6cf6e76415243760cb6e0",
     "tests/core/localStorageManager.test.js": "f2c4c963665dd96fad1cf9ed0f5d9c1d670180b3a659d0ae4ad059d4c3b07377",
+    "tests/core/modalLifecycle.test.js": "7fc67315976fe959031e13d6b2852056961f9e71d27856948350ba4446d47f72",
     "tests/core/moduleDependencyGraph.test.js": "6607280005779872cbf191eaa68050afa7797fcf8dfed41dcdeda8f67dc96883",
     "tests/core/motionTokenCentralization.test.js": "2bef2b6b12703bf6e3aabefa2a238a98a8ae09f5977eec01dcc7de1529ab67a5",
     "tests/core/playerRefreshScenarios.test.js": "ecc0f95b70744491b00df5f6a5d08620c9db8bf9a562c920bd0a10a6ba6172e1",
