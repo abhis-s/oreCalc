@@ -17,7 +17,7 @@ globalThis.fetch = (url) => {
 };
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import { getEquipmentMaxLevel } from '../../js/data/equipmentCommonData.js';
-import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
+import { preloadDefensesData, getDefensesData } from '../../js/data/defenseTargetsData.js';
 import {
     damageCalcState,
     loadPersistedState,
@@ -33,7 +33,8 @@ import { syncPlayerVillageData } from '../../js/components/damage/damageCalcSync
 import {
     getDefaultSuperchargeTier,
     getMaxDefenseLevelForTownHall,
-    getMaxSuperchargeTierForTownHall
+    getMaxSuperchargeTierForTownHall,
+    isDefenseInSeason
 } from '../../js/domain/damage/defenseProgressionDomain.js';
 await preloadDefensesData();
 
@@ -62,7 +63,12 @@ test('Damage Calculator State Management', async (t) => {
             damageCalcState.zapQuake.selectedComboIndex = 3;
             damageCalcState.zapQuake.selectedClusterComboIndex = 2;
             damageCalcState.zapQuake.viewMode = 'detailed';
-            damageCalcState.zapQuake.selectedCluster = [{ defenseKey: 'hero_hunter', level: 10, superchargeTier: 0 }];
+            const allDefs = Object.entries(getDefensesData());
+            const testClusterEntry = allDefs.find(([, d]) => d?.subCategory === 'crafted' && isDefenseInSeason(d, new Date()))
+                || allDefs.find(([, d]) => d?.subCategory === 'defense');
+            assert.ok(testClusterEntry, 'Expected at least one active crafted or standard defense');
+            const [testClusterKey, testClusterDef] = testClusterEntry;
+            damageCalcState.zapQuake.selectedCluster = [{ defenseKey: testClusterKey, level: testClusterDef.maxLevel || 1, superchargeTier: 0 }];
 
             persistState();
 

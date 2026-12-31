@@ -667,14 +667,11 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         }
     }
 
+    const buildingsPath = path.join(projectRoot, 'js/data/targets/buildings.json');
+    const buildings = JSON.parse(fs.readFileSync(buildingsPath, 'utf8'));
     const defensesList = [
-        'airDefense', 'airSweeper', 'archerTower', 'bombTower', 'buildersHut',
-        'cakeAPult', 'cannon', 'clanCastle', 'darkElixirStorage', 'eagleArtillery',
-        'elixirStorage', 'firecrackerTower', 'firespitter', 'goldStorage', 'heroHunter', 'hiddenTesla',
-        'hotCandle', 'infernoTower', 'monolith',
-        'mortar', 'multiArcherTower', 'multiGearTower', 'revengeTower', 'ricochetCannon',
-        'scattershot', 'spikyTower', 'storages', 'spellTower', 'superWizardTower', 'townHall',
-        'wizardTower', 'xBow'
+        'storages',
+        ...Object.keys(buildings).map(k => k.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase()))
     ];
     for (const def of defensesList) {
         const key = `entities.defenses.${def}`;
