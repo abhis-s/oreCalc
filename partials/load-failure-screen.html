@@ -402,9 +402,7 @@
             <h2 data-i18n="views.settings.bugReport.title">Bug Report</h2>
             <div class="form-group">
                 <div class="load-failure-label-row">
-                    <label for="load-failure-email" class="input-label"
-                        data-i18n="app.withOptional"
-                        data-i18n-args='{"label":"@views.settings.contact.emailLabel","optional":"@app.optional"}'>Contact Email (Optional)</label>
+                    <label for="load-failure-email" class="input-label"><span data-i18n="views.settings.contact.emailLabel">Contact Email</span> (<span data-i18n="app.optional">Optional</span>)</label>
                     <span id="load-failure-email-error" class="input-error-msg" role="alert" hidden></span>
                 </div>
                 <input type="email" id="load-failure-email" class="input-style"
@@ -413,9 +411,7 @@
                     data-i18n-placeholder="views.settings.options.emailPlaceholder">
             </div>
             <div class="form-group">
-                <label for="load-failure-desc" class="input-label"
-                    data-i18n="app.withOptional"
-                    data-i18n-args='{"label":"@views.settings.options.bugDescription","optional":"@app.optional"}'>Description (Optional)</label>
+                <label for="load-failure-desc" class="input-label"><span data-i18n="views.settings.options.bugDescription">Description</span> (<span data-i18n="app.optional">Optional</span>)</label>
                 <textarea id="load-failure-desc" class="input-style" rows="3"
                     placeholder="Please describe the issue in detail..."
                     data-i18n-placeholder="views.settings.options.bugDescPlaceholder"></textarea>
@@ -423,9 +419,7 @@
             <div class="form-group">
                 <label class="checkbox-group">
                     <input type="checkbox" id="load-failure-attach-checkbox" checked>
-                    <span class="checkbox-label"
-                        data-i18n="app.withOptional"
-                        data-i18n-args='{"label":"@views.settings.options.attachUserData","optional":"@app.optional"}'>Attach User Data (Optional)</span>
+                    <span class="checkbox-label"><span data-i18n="views.settings.options.attachUserData">Attach User Data</span> (<span data-i18n="app.optional">Optional</span>)</span>
                 </label>
             </div>
         </div>

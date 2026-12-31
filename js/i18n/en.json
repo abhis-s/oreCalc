@@ -154,8 +154,7 @@
         "optional": "Optional",
         "supercellDisclaimer": "This material is unofficial and is not endorsed by Supercell. For more information see Supercell's Fan Content Policy: <a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">{displayUrl}</a>.",
         "title": "Ore Calculator",
-        "version": "Version",
-        "withOptional": "{label} ({optional})"
+        "version": "Version"
     },
     "auth": {
         "accessSuspendedContact": "Contact Support",
@@ -1357,7 +1356,6 @@
                 "autoPredictEstMonthly": "Est. monthly",
                 "autoPredictEstPerSeason": "Est. per season",
                 "autoPredictEventMedalsBudget": "{remaining} / {available} Event Medals",
-                "autoPredictEventPassMedalsDelta": "+{medals} Event Medals",
                 "autoPredictFreeGlowyIncluded": "Includes {glowy} free Glowy / week",
                 "autoPredictGuestHint": "Connect a Town Hall 8+ player profile to use Auto Predict.",
                 "autoPredictHeavySpendNote": "Heavy upgrade spend detected ({spent}). Verify your ores to keep predictions accurate.",

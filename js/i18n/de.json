@@ -154,8 +154,7 @@
         "optional": "Optional",
         "supercellDisclaimer": "Dieses Material ist nicht offiziell und nicht von Supercell bewilligt. Weitere Informationen finden Sie in Supercells Richtlinien für Fan-Content unter <a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"theme-link\">{displayUrl}</a>.",
         "title": "Erz-Rechner",
-        "version": "Version",
-        "withOptional": "{label} ({optional})"
+        "version": "Version"
     },
     "auth": {
         "accessSuspendedContact": "Support kontaktieren",
@@ -1357,7 +1356,6 @@
                 "autoPredictEstMonthly": "Gesch. monatlich",
                 "autoPredictEstPerSeason": "Gesch. pro Saison",
                 "autoPredictEventMedalsBudget": "{remaining} / {available} Event-Medaillen",
-                "autoPredictEventPassMedalsDelta": "+{medals} Event-Medaillen",
                 "autoPredictFreeGlowyIncluded": "Inkl. {glowy} gratis Leuchterz / Woche",
                 "autoPredictGuestHint": "Verbinde ein Rathaus-8+-Spielerprofil, um die automatische Vorhersage zu nutzen.",
                 "autoPredictHeavySpendNote": "Hohe Upgrade-Ausgaben erkannt ({spent}). Prüfe deine Erze für genaue Vorhersagen.",

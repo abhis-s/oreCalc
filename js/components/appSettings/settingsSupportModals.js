@@ -24,8 +24,6 @@ const SUPPORT_MAX_MESSAGE_LENGTH = 5000;
  * Canonical configuration for each mode of the unified Support modal.
  * @type {Readonly<Record<SupportMode, Readonly<{
  *   titleKey: string,
- *   emailLabelKey: string,
- *   emailLabelArgs?: Record<string, string>,
  *   emailRequired: boolean,
  *   emailErrorKey: string,
  *   messageLabelKey: string,
@@ -41,8 +39,6 @@ const SUPPORT_MAX_MESSAGE_LENGTH = 5000;
 const SUPPORT_MODES = Object.freeze({
     bug: Object.freeze({
         titleKey: 'views.settings.bugReport.title',
-        emailLabelKey: 'app.withOptional',
-        emailLabelArgs: Object.freeze({ label: '@views.settings.contact.emailLabel', optional: '@app.optional' }),
         emailRequired: false,
         emailErrorKey: 'errors.invalidEmail',
         messageLabelKey: 'views.settings.options.bugDescription',
@@ -56,8 +52,6 @@ const SUPPORT_MODES = Object.freeze({
     }),
     feedback: Object.freeze({
         titleKey: 'views.settings.feedback.title',
-        emailLabelKey: 'app.withOptional',
-        emailLabelArgs: Object.freeze({ label: '@views.settings.contact.emailLabel', optional: '@app.optional' }),
         emailRequired: false,
         emailErrorKey: 'errors.invalidEmail',
         messageLabelKey: 'views.settings.feedback.descLabel',
@@ -71,8 +65,6 @@ const SUPPORT_MODES = Object.freeze({
     }),
     contact: Object.freeze({
         titleKey: 'views.settings.about.contact',
-        emailLabelKey: 'views.settings.contact.emailLabel',
-        emailLabelArgs: undefined,
         emailRequired: true,
         emailErrorKey: 'errors.contactEmailRequired',
         messageLabelKey: 'views.settings.contact.messageLabel',
@@ -204,7 +196,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
 
     const modalTitle = document.getElementById('support-modal-title');
     const form = /** @type {HTMLFormElement | null} */ (document.getElementById('support-form'));
-    const emailLabel = document.getElementById('support-email-label');
+    const emailOptionalMark = document.getElementById('support-email-optional');
     const emailRequiredMark = document.getElementById('support-email-required');
     const emailInput = /** @type {HTMLInputElement | null} */ (document.getElementById('support-email'));
     const emailError = document.getElementById('support-email-error');
@@ -303,7 +295,7 @@ export function openSupportModal(initialMode = 'feedback', options = {}) {
 
         if (modalTitle) setTranslatedText(modalTitle, config.titleKey);
         if (form) form.setAttribute('aria-labelledby', `support-tab-${currentMode}`);
-        if (emailLabel) setTranslatedText(emailLabel, config.emailLabelKey, config.emailLabelArgs);
+        if (emailOptionalMark) emailOptionalMark.hidden = config.emailRequired;
         if (emailRequiredMark) emailRequiredMark.hidden = !config.emailRequired;
         if (emailInput) emailInput.required = config.emailRequired;
         if (messageLabel) setTranslatedText(messageLabel, config.messageLabelKey);

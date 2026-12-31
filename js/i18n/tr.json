@@ -1338,6 +1338,7 @@
             "orePerAttackAriaLabel": "{source} {ore} saldırı bonusu",
             "ores": {
                 "autoPredictDesc": "Oyun içi yükseltme aktivitesini kullanarak depolanmış cevherleri tahmin edin.",
+                "autoPredictPacksColumn": "Paketler",
                 "autoPredictTitle": "Otomatik Tahmin",
                 "bottleneckLabel": "Darboğaz",
                 "byLabel": "Hedef",
@@ -1392,7 +1393,6 @@
             "remaining": "Geriye kalan",
             "resource": "Kaynak",
             "shopOffers": {
-                "costOptional": "Maliyet (İsteğe Bağlı)",
                 "custom": "Özel",
                 "help": "Mağazada gerçek parayla satın alınabilen cevher teklifleri görünebilir. Satın almayı planladığınız paketleri seçerek, bu paketlerdeki cevherleri projeksiyonunuza dahil edebilirsiniz.",
                 "monthEndLabel": "Ay Sonu Mağaza Teklifi",
@@ -1754,9 +1754,7 @@
                 "accentColor": "Vurgu Rengi",
                 "bugDescPlaceholder": "Lütfen sorunu ayrıntılı olarak açıklayın...",
                 "bugDescription": "Açıklama",
-                "bugDescriptionOptional": "Açıklama (İsteğe bağlı)",
                 "cardLayout": "Kart Düzeni",
-                "contactEmail": "İletişim E-postası (İsteğe bağlı)",
                 "currency": "Para Birimi",
                 "emailPlaceholder": "epostaniz@ornek.com",
                 "globalPricing": "Küresel Fiyatlandırma",
@@ -1765,7 +1763,6 @@
                 "theme": "Açık/Koyu Mod",
                 "themeDark": "Koyu Tema",
                 "themeLight": "Açık Tema",
-                "userDataAttachment": "Kullanıcı Verilerini Ekle (İsteğe Bağlı)",
                 "uuidAttachmentInfo": "Benzersiz Kullanıcı Kimliğiniz (UUID), oturumunuzu tanımlamamıza yardımcı olmak için her zaman eklenir."
             },
             "projectCosts": {
