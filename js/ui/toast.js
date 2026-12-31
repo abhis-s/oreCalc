@@ -4,6 +4,8 @@ import { announce } from '../utils/a11yAnnouncer.js';
 const API_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 const lastApiErrorTimestamps = new Map();
 const activeToasts = [];
+const toastExpiryTimers = new WeakMap();
+const dismissedToasts = new WeakSet();
 
 function updateToastPositions() {
     const isMobile = window.innerWidth <= 779;
@@ -78,13 +80,64 @@ function ensureToastContainerInTopLayer(container) {
 }
 
 /**
+ * Animates dismissal of an active toast banner and releases Top Layer state when empty.
+ *
+ * @param {HTMLElement} toast
+ * @param {HTMLElement} container
+ */
+function dismissToast(toast, container) {
+    if (!toast || dismissedToasts.has(toast)) {
+        return;
+    }
+    dismissedToasts.add(toast);
+
+    const expiryTimer = toastExpiryTimers.get(toast);
+    if (expiryTimer !== undefined) {
+        clearTimeout(expiryTimer);
+        toastExpiryTimers.delete(toast);
+    }
+
+    toast.style.opacity = '0';
+    toast.style.transform = toast.style.transform.replace('scale(1)', 'scale(0.95)');
+
+    const idx = activeToasts.indexOf(toast);
+    if (idx !== -1) {
+        activeToasts.splice(idx, 1);
+        updateToastPositions();
+    }
+
+    const removeToastAndCleanContainer = () => {
+        toast.remove();
+        if (activeToasts.length === 0 && typeof container?.hidePopover === 'function') {
+            try {
+                const isOpen = typeof container.matches === 'function' ? container.matches(':popover-open') : true;
+                if (isOpen) {
+                    container.hidePopover();
+                }
+            } catch {
+                // Fallback for non-standard environments
+            }
+        }
+    };
+
+    toast.addEventListener?.('transitionend', removeToastAndCleanContainer, { once: true });
+    // Fallback removal if transition doesn't fire
+    setTimeout(() => {
+        if (toast.parentElement) {
+            removeToastAndCleanContainer();
+        }
+    }, 500);
+}
+
+/**
  * Displays a non-blocking toast notification banner with stacked positioning and screen reader announcements.
  *
  * @param {string} message - Notification text message.
  * @param {'info'|'success'|'warning'|'error'} [type='info'] - Semantic toast theme type.
+ * @param {{ actionLabel?: string, onAction?: (() => void) | null, durationMs?: number }} [options={}] - Optional action button and duration settings.
  * @returns {HTMLElement|null} The mounted toast element or null if DOM is unavailable.
  */
-export function showToast(message, type = 'info') {
+export function showToast(message, type = 'info', options = {}) {
     if (typeof document === 'undefined') {
         return null;
     }
@@ -121,6 +174,21 @@ export function showToast(message, type = 'info') {
     toast.appendChild(iconSpan);
     toast.appendChild(messageSpan);
 
+    const actionLabel = typeof options?.actionLabel === 'string' ? options.actionLabel.trim() : '';
+    const onAction = typeof options?.onAction === 'function' ? options.onAction : null;
+    if (actionLabel && onAction) {
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = 'toast-action-btn';
+        actionBtn.textContent = actionLabel;
+        actionBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            dismissToast(toast, container);
+            onAction();
+        });
+        toast.appendChild(actionBtn);
+    }
+
     // Position it at slot 0 initially, but offset slightly down and faded out for the transition
     toast.style.opacity = '0';
     toast.style.transform = `translateY(20px) scale(0.95)`;
@@ -132,18 +200,11 @@ export function showToast(message, type = 'info') {
 
     // Limit maximum number of toasts to 9, removing the oldest from the screen/queue immediately if exceeded
     while (activeToasts.length > 9) {
-        const oldestToast = activeToasts.pop();
+        const oldestToast = activeToasts.at(-1);
         if (oldestToast) {
-            oldestToast.style.opacity = '0';
-            oldestToast.style.transform = oldestToast.style.transform.replace('scale(1)', 'scale(0.95)');
-            oldestToast.addEventListener('transitionend', () => {
-                oldestToast.remove();
-            }, { once: true });
-            setTimeout(() => {
-                if (oldestToast.parentElement) {
-                    oldestToast.remove();
-                }
-            }, 500);
+            dismissToast(oldestToast, container);
+        } else {
+            break;
         }
     }
 
@@ -154,39 +215,12 @@ export function showToast(message, type = 'info') {
     });
 
     // Expiration timer
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        // Fade out transition
-        toast.style.transform = toast.style.transform.replace('scale(1)', 'scale(0.95)');
-
-        const idx = activeToasts.indexOf(toast);
-        if (idx !== -1) {
-            activeToasts.splice(idx, 1);
-            updateToastPositions();
-        }
-
-        const removeToastAndCleanContainer = () => {
-            toast.remove();
-            if (activeToasts.length === 0 && typeof container.hidePopover === 'function') {
-                try {
-                    const isOpen = typeof container.matches === 'function' ? container.matches(':popover-open') : true;
-                    if (isOpen) {
-                        container.hidePopover();
-                    }
-                } catch {
-                    // Fallback for non-standard environments
-                }
-            }
-        };
-
-        toast.addEventListener('transitionend', removeToastAndCleanContainer, { once: true });
-        // Fallback removal if transition doesn't fire
-        setTimeout(() => {
-            if (toast.parentElement) {
-                removeToastAndCleanContainer();
-            }
-        }, 500);
-    }, 4000);
+    const durationMs = (typeof options?.durationMs === 'number' && options.durationMs > 0) ? options.durationMs : 4000;
+    const expiryTimer = setTimeout(() => {
+        toastExpiryTimers.delete(toast);
+        dismissToast(toast, container);
+    }, durationMs);
+    toastExpiryTimers.set(toast, expiryTimer);
 
     return toast;
 }

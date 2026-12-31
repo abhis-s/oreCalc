@@ -17,7 +17,7 @@ import { symbolExists } from '../../utils/svgManager.js';
 import { initAppFooter } from './appFooter.js';
 import { buildStatusPageUrl } from './appSettingsManager.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
-import { initializeChangelogModal, showChangelogModal } from '../changelog/changelogModal.js';
+import { initializeChangelogModal, showChangelogModal, syncReleaseUnreadIndicators } from '../changelog/changelogModal.js';
 import { renderTownHallBadge } from './townHallBadge.js';
 import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { getChangelogHtml } from '../../services/changelogService.js';
@@ -592,4 +592,5 @@ export function renderNavigationDrawerContent(options = {}) {
 
     // Centralized footer links interceptor, dynamic copyright & app version
     initAppFooter();
+    syncReleaseUnreadIndicators();
 }

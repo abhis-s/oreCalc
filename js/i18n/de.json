@@ -709,6 +709,7 @@
         "tag": "Spielerkürzel"
     },
     "status": {
+        "appUpdated": "App auf {version} aktualisiert.",
         "checking": "Wird überprüft...",
         "clashServerIssuesBanner": "Die Clash of Clans-Server könnten derzeit gewartet werden oder Verbindungsprobleme haben. Zwischengespeicherte Dorfdaten bleiben weiterhin verfügbar.",
         "copied": "Kopiert!",

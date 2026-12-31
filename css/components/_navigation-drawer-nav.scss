@@ -119,6 +119,23 @@ dialog.navigation-drawer,
             }
         }
 
+        &.has-unread-update {
+            position: relative;
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: 6px;
+                right: 8px;
+                width: 7px;
+                height: 7px;
+                border-radius: $shape-corner-full;
+                background-color: $accent-primary;
+                border: 1.5px solid $border-primary;
+                pointer-events: none;
+            }
+        }
+
         &:hover {
             background-color: var(--accent-soft);
             border-radius: $shape-corner-extra-large;

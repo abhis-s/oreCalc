@@ -205,9 +205,27 @@
     }
 
     &__meta-changelog {
+        position: relative;
         font-size: 0.85em;
         display: inline-block;
         vertical-align: baseline;
+
+        &.has-unread-update {
+            padding-right: 10px;
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: 1px;
+                right: 0;
+                width: 6px;
+                height: 6px;
+                border-radius: $shape-corner-full;
+                background-color: $accent-primary;
+                border: 1px solid $border-primary;
+                pointer-events: none;
+            }
+        }
     }
 
     &__sep {

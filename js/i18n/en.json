@@ -709,6 +709,7 @@
         "tag": "Player Tag"
     },
     "status": {
+        "appUpdated": "App updated to {version}.",
         "checking": "Checking...",
         "clashServerIssuesBanner": "Clash of Clans servers may be experiencing maintenance or connectivity issues right now. Cached village data remains available.",
         "copied": "Copied!",

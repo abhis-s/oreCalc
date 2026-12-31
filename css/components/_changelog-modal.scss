@@ -8,6 +8,24 @@
         max-height: $modal-max-height;
     }
 
+    #changelog-commits-btn {
+        position: relative;
+
+        &.has-unread-update::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 8px;
+            height: 8px;
+            border-radius: $shape-corner-full;
+            background-color: $accent-primary;
+            border: 1.5px solid $border-primary;
+            box-shadow: 0 0 4px $accent-primary;
+            pointer-events: none;
+        }
+    }
+
     .modal-body {
         flex: 1;
         min-height: 0;

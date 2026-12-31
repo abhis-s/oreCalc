@@ -1,7 +1,7 @@
 import { setTranslatedText, translate } from '../../i18n/translator.js';
-import { extractMilestoneCommits } from '../../services/changelogService.js';
+import { extractMilestoneCommits, markReleaseUpdateSeen } from '../../services/changelogService.js';
 
-import { openModal } from '../../utils/modalHistoryManager.js';
+import { onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 let hasBoundCommitsLanguageListener = false;
@@ -119,7 +119,7 @@ function renderCommitsModalContent(modal, modalBody, commits) {
 }
 
 /**
- * Initializes language synchronization listeners for the Git Commits / Release History modal.
+ * Initializes language synchronization and close-lifecycle unread clearing for the Commits modal.
  */
 export function initializeCommitsModal() {
     const modal = document.getElementById('commits-modal');
@@ -129,6 +129,10 @@ export function initializeCommitsModal() {
     if (modal.dataset) {
         modal.dataset.commitsInitialized = 'true';
     }
+
+    onModalClose(modal, () => {
+        markReleaseUpdateSeen({ changelog: true, commits: true });
+    });
 
     if (!hasBoundCommitsLanguageListener && typeof document.addEventListener === 'function') {
         hasBoundCommitsLanguageListener = true;
@@ -147,6 +151,11 @@ export function initializeCommitsModal() {
  * @param {Array<any>} commits - List of commit objects with hash, subject, and author.
  */
 export function showCommitsModal(commits) {
+    if (typeof window !== 'undefined') {
+        if (window.pendingCommits) window.pendingCommits = null;
+        if (window.pendingChangelogContent) window.pendingChangelogContent = null;
+    }
+
     const modal = document.getElementById('commits-modal');
     const modalBody = document.getElementById('commits-modal-body');
 
@@ -154,6 +163,7 @@ export function showCommitsModal(commits) {
         lastRenderedCommits = commits;
         renderCommitsModalContent(modal, modalBody, commits);
         initializeCommitsModal();
+        markReleaseUpdateSeen({ changelog: true, commits: true });
         openModal(modal);
     }
 }
