@@ -57,7 +57,8 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
     renderAutoPredictStatusNote(dom.equipment?.storageAutoPredictNote, storedOres, {
         lang: state.uiSettings?.language || 'en',
         showConfigureAction: Boolean(storedOres?.autoPredict),
-        eligible: autoPredictEligibility.eligible
+        eligible: autoPredictEligibility.eligible,
+        showManualHint: true
     });
 
     const metrics = storageMetrics || state.derived?.storageMetrics;
@@ -86,6 +87,17 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
                 meter.tag.textContent = `${m.clampedPct}%`;
                 meter.tag.className = 'storage-meter-tag';
             }
+        }
+        if (meter.cap) {
+            if (m.isOverflowed) {
+                meter.cap.textContent = `${Math.round(m.fillPct)}%`;
+            } else {
+                const compactCap = m.cap >= 1000 && m.cap % 1000 === 0
+                    ? `${formatNumber(m.cap / 1000)}k`
+                    : formatNumber(m.cap);
+                meter.cap.textContent = `/ ${compactCap}`;
+            }
+            meter.cap.title = `/ ${formatNumber(m.cap)}`;
         }
     });
 }

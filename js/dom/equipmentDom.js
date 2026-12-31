@@ -33,17 +33,20 @@ export function getEquipmentDOMElements() {
             shiny: {
                 wrapper: document.getElementById('eq-shiny-meter'),
                 fill: document.getElementById('eq-shiny-fill'),
-                tag: document.getElementById('eq-shiny-tag')
+                tag: document.getElementById('eq-shiny-tag'),
+                cap: document.getElementById('eq-shiny-cap')
             },
             glowy: {
                 wrapper: document.getElementById('eq-glowy-meter'),
                 fill: document.getElementById('eq-glowy-fill'),
-                tag: document.getElementById('eq-glowy-tag')
+                tag: document.getElementById('eq-glowy-tag'),
+                cap: document.getElementById('eq-glowy-cap')
             },
             starry: {
                 wrapper: document.getElementById('eq-starry-meter'),
                 fill: document.getElementById('eq-starry-fill'),
-                tag: document.getElementById('eq-starry-tag')
+                tag: document.getElementById('eq-starry-tag'),
+                cap: document.getElementById('eq-starry-cap')
             }
         },
         results: {

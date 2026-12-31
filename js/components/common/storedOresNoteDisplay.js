@@ -58,16 +58,42 @@ export function syncAutoPredictSwitchDisplay(switchEl, wrapperEl, descEl, appSta
     }
 }
 
+const MS_PER_DAY = 86_400_000;
+const STATUS_TONE_CLASSES = [
+    'storage-status--ok',
+    'storage-status--manual',
+    'storage-status--info',
+    'storage-status--warning',
+    'storage-status--error'
+];
+
 /**
- * Resolves localized status message and visual tone for the Auto Predict status note box.
+ * Resolves localized status payload and severity tone for the Stored Ores Auto Predict footer.
  *
  * @param {import('../../core/types.js').StoredOres | null | undefined} storedOres
  * @param {string} lang
- * @returns {{ visible: boolean, isWarning: boolean, text: string }}
+ * @param {{ eligible?: boolean, showManualHint?: boolean }} options
+ * @returns {{ visible: boolean, tone: 'ok' | 'manual' | 'info' | 'warning' | 'error', title: string, text: string, iconName: string, mode: 'edit' | 'setup', actionKey: string }}
  */
-function resolveAutoPredictNotePayload(storedOres, lang) {
+function resolveAutoPredictNotePayload(storedOres, lang, options) {
+    const { eligible = true, showManualHint = false } = options;
+    if (!eligible) {
+        return { visible: false, tone: 'ok', title: '', text: '', iconName: '', mode: 'edit', actionKey: 'actions.manage' };
+    }
+
     if (!storedOres?.autoPredict) {
-        return { visible: false, isWarning: false, text: '' };
+        if (!showManualHint) {
+            return { visible: false, tone: 'ok', title: '', text: '', iconName: '', mode: 'edit', actionKey: 'actions.manage' };
+        }
+        return {
+            visible: true,
+            tone: 'manual',
+            title: translate('views.income.ores.autoPredictManualStatus'),
+            text: '',
+            iconName: '',
+            mode: 'setup',
+            actionKey: 'views.income.ores.autoPredictSetupAction'
+        };
     }
 
     const autoState = storedOres.autoPredictState;
@@ -76,24 +102,53 @@ function resolveAutoPredictNotePayload(storedOres, lang) {
             const spentText = formatOreSummary(autoState.softReminderSpent || autoState.lastSummary?.spent);
             return {
                 visible: true,
-                isWarning: false,
+                tone: 'info',
+                title: translate('views.income.ores.autoPredictCheckBalanceTitle'),
                 text: translate('views.income.ores.autoPredictHeavySpendNote', {
                     spent: spentText || translate('views.income.ores.short')
-                })
+                }),
+                iconName: 'timer',
+                mode: 'edit',
+                actionKey: 'actions.manage'
             };
         }
+
+        const verifiedAt = Math.max(Number(autoState?.lastManualVerifiedAt) || 0, Number(storedOres?.lastUpdated) || 0);
+        if (verifiedAt > 0 && (Date.now() - verifiedAt) > (AUTO_PREDICT_LIMITS.REMINDER_CHECKIN_DAYS * MS_PER_DAY)) {
+            return {
+                visible: true,
+                tone: 'info',
+                title: translate('views.income.ores.autoPredictCheckBalanceTitle'),
+                text: translate('views.income.ores.autoPredictCheckinNote', {
+                    days: formatNumber(AUTO_PREDICT_LIMITS.REMINDER_CHECKIN_DAYS)
+                }),
+                iconName: 'timer',
+                mode: 'edit',
+                actionKey: 'actions.manage'
+            };
+        }
+
         if (autoState?.lastPredictedAt) {
             const timeLabel = formatRelativeDateTime(autoState.lastPredictedAt, lang);
             return {
                 visible: true,
-                isWarning: false,
-                text: translate('views.income.ores.autoPredictActiveWithTimeNote', { time: timeLabel })
+                tone: 'ok',
+                title: translate('views.income.ores.autoPredictActiveWithTimeNote', { time: timeLabel }),
+                text: '',
+                iconName: '',
+                mode: 'edit',
+                actionKey: 'actions.manage'
             };
         }
+
         return {
             visible: true,
-            isWarning: false,
-            text: translate('views.income.ores.autoPredictActiveNote')
+            tone: 'ok',
+            title: translate('views.income.ores.autoPredictActiveNote'),
+            text: '',
+            iconName: '',
+            mode: 'edit',
+            actionKey: 'actions.manage'
         };
     }
 
@@ -102,88 +157,117 @@ function resolveAutoPredictNotePayload(storedOres, lang) {
     if (autoState.status === 'paused_stale_absence' || reason === 'stale_absence') {
         return {
             visible: true,
-            isWarning: true,
+            tone: 'warning',
+            title: translate('views.income.ores.autoPredictPausedTitle'),
             text: translate('views.income.ores.autoPredictPausedAbsence', {
                 days: formatNumber(Number(details.daysAway) || AUTO_PREDICT_LIMITS.MAX_SYNC_GAP_DAYS)
-            })
+            }),
+            iconName: 'warning',
+            mode: 'edit',
+            actionKey: 'actions.manage'
         };
     }
     if (autoState.status === 'paused_drift' || reason === 'drift') {
         return {
             visible: true,
-            isWarning: true,
+            tone: 'warning',
+            title: translate('views.income.ores.autoPredictPausedTitle'),
             text: translate('views.income.ores.autoPredictPausedDrift', {
                 days: formatNumber(Number(details.daysAway) || AUTO_PREDICT_LIMITS.MAX_UNVERIFIED_DAYS)
-            })
+            }),
+            iconName: 'warning',
+            mode: 'edit',
+            actionKey: 'actions.manage'
         };
     }
     if (reason === 'spend_cap_exceeded') {
         return {
             visible: true,
-            isWarning: true,
+            tone: 'warning',
+            title: translate('views.income.ores.autoPredictPausedCapTitle'),
             text: translate('views.income.ores.autoPredictPausedSpendCap', {
                 spent: formatOreSummary(details.spent) || translate('views.income.ores.short')
-            })
+            }),
+            iconName: 'warning',
+            mode: 'edit',
+            actionKey: 'actions.manage'
         };
     }
     if (reason === 'unaccounted_spend') {
         return {
             visible: true,
-            isWarning: true,
+            tone: 'error',
+            title: translate('views.income.ores.autoPredictBalanceMismatchTitle'),
             text: translate('views.income.ores.autoPredictPausedUnaccounted', {
                 spent: formatOreSummary(details.spent) || translate('views.income.ores.short')
-            })
+            }),
+            iconName: 'error',
+            mode: 'edit',
+            actionKey: 'actions.manage'
         };
     }
     return {
         visible: true,
-        isWarning: true,
-        text: translate('views.income.ores.autoPredictPausedAnomaly')
+        tone: 'error',
+        title: translate('views.income.ores.autoPredictAnomalyTitle'),
+        text: translate('views.income.ores.autoPredictPausedAnomaly'),
+        iconName: 'error',
+        mode: 'edit',
+        actionKey: 'actions.manage'
     };
 }
 
 /**
- * Renders the Auto Predict status and recalibration note into a target .app-message-box container.
+ * Renders the Auto Predict status footer into a target .storage-status container.
  *
  * @param {HTMLElement | null | undefined} containerEl
  * @param {import('../../core/types.js').StoredOres | null | undefined} storedOres
- * @param {{ lang?: string, showConfigureAction?: boolean, eligible?: boolean }} [options={}]
+ * @param {{ lang?: string, showConfigureAction?: boolean, eligible?: boolean, showManualHint?: boolean }} [options={}]
  */
 export function renderAutoPredictStatusNote(containerEl, storedOres, options = {}) {
     if (!containerEl) return;
 
-    const { lang = 'en', showConfigureAction = false, eligible = true } = options;
-    if (!eligible || !storedOres?.autoPredict) {
-        containerEl.hidden = true;
-        containerEl.classList.remove('banner-niche', 'suggestion-only');
-        containerEl.replaceChildren();
-        return;
-    }
+    const { lang = 'en', showConfigureAction = false, eligible = true, showManualHint = false } = options;
+    const payload = resolveAutoPredictNotePayload(storedOres, lang, { eligible, showManualHint });
+    containerEl.classList.remove(...STATUS_TONE_CLASSES);
 
-    const payload = resolveAutoPredictNotePayload(storedOres, lang);
     if (!payload.visible) {
         containerEl.hidden = true;
-        containerEl.classList.remove('banner-niche', 'suggestion-only');
         containerEl.replaceChildren();
         return;
     }
 
     containerEl.hidden = false;
-    containerEl.classList.toggle('banner-niche', payload.isWarning);
-    containerEl.classList.toggle('suggestion-only', !payload.isWarning);
+    containerEl.classList.add(`storage-status--${payload.tone}`);
 
-    const iconName = payload.isWarning ? 'warning' : 'info';
-    const actionHtml = showConfigureAction
-        ? `<button type="button" class="app-message-box-btn" data-action="open-auto-predict-setup">${escapeHTML(translate('actions.manage'))}</button>`
+    const showAction = payload.mode === 'setup' ? true : showConfigureAction;
+    const actionHtml = showAction
+        ? `<button type="button" class="storage-status__action" data-action="open-auto-predict-setup" data-mode="${payload.mode}">${escapeHTML(translate(payload.actionKey))}</button>`
         : '';
 
-    containerEl.innerHTML = `
-        <div class="app-message-box-content">
-            <div class="app-message-box-item">
-                <clashcalc-assets-svg name="${iconName}" class="banner-icon"></clashcalc-assets-svg>
-                <span class="banner-text">${escapeHTML(payload.text)}</span>
+    if (payload.tone === 'ok' || payload.tone === 'manual') {
+        containerEl.innerHTML = `
+            <div class="storage-status__row">
+                <div class="storage-status__body">
+                    <span class="storage-status__dot" aria-hidden="true"></span>
+                    <span class="storage-status__title">${escapeHTML(payload.title)}</span>
+                </div>
+                ${actionHtml}
             </div>
+        `;
+        return;
+    }
+
+    containerEl.innerHTML = `
+        <div class="storage-status__row">
+            <div class="storage-status__lead">
+                <clashcalc-assets-svg name="${payload.iconName}" class="storage-status__icon"></clashcalc-assets-svg>
+                <div class="storage-status__body">
+                    <div class="storage-status__title">${escapeHTML(payload.title)}</div>
+                    <div class="storage-status__text">${escapeHTML(payload.text)}</div>
+                </div>
+            </div>
+            ${actionHtml}
         </div>
-        ${actionHtml}
     `;
 }
