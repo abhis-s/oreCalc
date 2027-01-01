@@ -66,7 +66,7 @@
     "build": "pnpm run build:assets",
     "build:dev": "node scripts/build.js --pipeline --dev",
     "build:assets": "node scripts/build.js --pipeline",
-    "build:css": "sass css/main.scss:dist/css/main.min.css css/management.scss:dist/css/management.min.css css/hero-journey.scss:dist/css/hero-journey.min.css css/landing.scss:dist/css/landing.min.css css/damage-calculator.scss:dist/css/damage-calculator.min.css css/account.scss:dist/css/account.min.css legal/legal.scss:dist/legal/legal.css --style=compressed",
+    "build:css": "sass css/main.scss:dist/css/main.min.css css/management.scss:dist/css/management.min.css css/hero-journey.scss:dist/css/hero-journey.min.css css/landing.scss:dist/css/landing.min.css css/damage-calculator.scss:dist/css/damage-calculator.min.css css/account.scss:dist/css/account.min.css legal/legal.scss:dist/legal/legal.css --style=compressed --no-source-map",
     "build:sw": "workbox injectManifest workbox-config.js",
     "assets:sync": "node -r dotenv/config scripts/assets-sync.js",
     "assets:pull": "node -r dotenv/config scripts/assets-sync.js --pull",
