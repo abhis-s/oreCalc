@@ -104,7 +104,7 @@ jobs:
 
       - name: Restore staged R2 assets cache
         id: r2-assets-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dist/assets
           key: ${{ runner.os }}-r2-assets-${{ hashFiles('asset-manifest.json') }}

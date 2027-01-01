@@ -111,14 +111,31 @@ self.addEventListener('message', event => {
     }
 });
 
+// Matches same-origin app page navigations and soft-navigation HTML fetches routed via NetworkFirst.
+function isAppNavigationRequest(request, url) {
+    if (url.origin !== self.location.origin) return false;
+    if (
+        url.pathname.includes('/api/') ||
+        url.pathname.includes('/privacy') ||
+        url.pathname.includes('/terms') ||
+        url.pathname.includes('/licenses') ||
+        url.pathname.includes('/legal') ||
+        url.pathname.includes('/404')
+    ) {
+        return false;
+    }
+    if (request.mode === 'navigate') return true;
+    return request.method === 'GET' && request.destination === '' && (url.pathname === '/' || url.pathname.endsWith('/'));
+}
+
 // Fetch: precache to runtime routing
 // Precached assets are served cache-first. Requests not in the precache fall
 // through (no respondWith call) so Workbox's router picks them up below.
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
 
-    // Let navigation requests fall through to the NetworkFirst navigationStrategy below
-    if (event.request.mode === 'navigate') {
+    // Let document navigations and soft-navigation HTML fetches fall through to NetworkFirst navigationStrategy
+    if (event.request.mode === 'navigate' || isAppNavigationRequest(event.request, url)) {
         return;
     }
 
@@ -202,21 +219,7 @@ const navigationStrategy = new NetworkFirst({
 });
 
 registerRoute(
-    ({ request, url }) => {
-        if (url.origin !== self.location.origin) return false;
-        if (
-            url.pathname.includes('/api/') ||
-            url.pathname.includes('/privacy') ||
-            url.pathname.includes('/terms') ||
-            url.pathname.includes('/licenses') ||
-            url.pathname.includes('/legal') ||
-            url.pathname.includes('/404')
-        ) {
-            return false;
-        }
-        if (request.mode === 'navigate') return true;
-        return request.method === 'GET' && request.destination === '' && (url.pathname === '/' || url.pathname.endsWith('/'));
-    },
+    ({ request, url }) => isAppNavigationRequest(request, url),
     async (options) => {
         try {
             const response = await navigationStrategy.handle(options);
@@ -247,20 +250,16 @@ registerRoute(
 
         const candidateUrls = [];
         if (lang !== 'en') {
-            if (toolSubpath) candidateUrls.push(`${lang}/${toolSubpath}index.html`);
-            candidateUrls.push(`${lang}/index.html`);
+            if (toolSubpath) candidateUrls.push(`/${lang}/${toolSubpath}`);
+            candidateUrls.push(`/${lang}/`);
         }
-        if (toolSubpath) candidateUrls.push(`${toolSubpath}index.html`);
-        candidateUrls.push('index.html');
+        if (toolSubpath) candidateUrls.push(`/${toolSubpath}`);
+        candidateUrls.push('/');
 
         for (const candidate of candidateUrls) {
             try {
                 const match = await precacheController.matchPrecache(candidate);
                 if (match) return match;
-            } catch (_) {}
-            try {
-                const matchSlash = await precacheController.matchPrecache('/' + candidate);
-                if (matchSlash) return matchSlash;
             } catch (_) {}
         }
 

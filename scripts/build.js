@@ -534,6 +534,7 @@ async function build(options = {}) {
             outdir: jsDestDir,
             format: 'esm',
             splitting: true,
+            chunkNames: 'chunks/[name]-[hash]',
             minify: true,
             define: bundleDefine,
             logLevel: verbose ? 'info' : 'warning'

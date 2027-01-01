@@ -23,12 +23,16 @@
   Pragma: no-cache
   Expires: 0
 
-# 180-day immutable caching for static assets and content-hashed SVG sprites
+# 180-day immutable caching for static assets, content-hashed SVG sprites, and JS chunks
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=15552000, immutable
 
 /icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=15552000, immutable
+
+/js/chunks/*
   ! Cache-Control
   Cache-Control: public, max-age=15552000, immutable
 

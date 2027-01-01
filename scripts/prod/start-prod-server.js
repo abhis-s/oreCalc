@@ -39,7 +39,7 @@ app.use((req, res, next) => {
         const query = req.url.substring(req.path.length);
         return res.redirect(301, safeRedirectPath(req.path) + '/' + query);
     }
-    if (req.path === '/de/licenses' || req.path === '/de/licenses/') {
+    if (['/de/licenses', '/de/licenses/', '/tr/licenses', '/tr/licenses/', '/zh/licenses', '/zh/licenses/'].includes(req.path)) {
         return res.redirect(301, '/licenses/');
     }
     if (req.path === '/en' || req.path === '/en/') {

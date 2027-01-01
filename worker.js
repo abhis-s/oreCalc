@@ -18,6 +18,7 @@ export default {
             headers.set(key, value);
         }
         headers.delete('etag');
+        headers.delete('cf-cache-status');
         if (url.hostname === 'beta.clashcalc.com') {
             headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
