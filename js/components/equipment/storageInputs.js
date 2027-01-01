@@ -62,7 +62,9 @@ export function initializeStorageInputs() {
         storageNoteEl.addEventListener('click', (e) => {
             const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.('[data-action="open-auto-predict-setup"]');
             if (!btn) return;
-            openAutoPredictSetupModal({ isEditMode: true });
+            const isSetup = btn.getAttribute('data-mode') === 'setup';
+            if (isSetup && !evaluateAutoPredictEligibility(state).eligible) return;
+            openAutoPredictSetupModal({ isEditMode: !isSetup });
         });
     }
 

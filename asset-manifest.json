@@ -185,6 +185,10 @@
     "assets/buildings/firespitter/level_1.png",
     "assets/buildings/firespitter/level_2.png",
     "assets/buildings/firespitter/level_3.png",
+    "assets/buildings/goblin_thrower/level_1.png",
+    "assets/buildings/goblin_thrower/level_10.png",
+    "assets/buildings/goblin_thrower/level_4.png",
+    "assets/buildings/goblin_thrower/level_7.png",
     "assets/buildings/gold_storage/level_1.png",
     "assets/buildings/gold_storage/level_10.png",
     "assets/buildings/gold_storage/level_11.png",
@@ -243,6 +247,10 @@
     "assets/buildings/inferno_tower/level_7.png",
     "assets/buildings/inferno_tower/level_8.png",
     "assets/buildings/inferno_tower/level_9.png",
+    "assets/buildings/mini_minion_hive/level_1.png",
+    "assets/buildings/mini_minion_hive/level_10.png",
+    "assets/buildings/mini_minion_hive/level_4.png",
+    "assets/buildings/mini_minion_hive/level_7.png",
     "assets/buildings/monolith/level_1.png",
     "assets/buildings/monolith/level_2.png",
     "assets/buildings/monolith/level_3.png",
@@ -282,6 +290,10 @@
     "assets/buildings/ricochet_cannon/level_3.png",
     "assets/buildings/ricochet_cannon/level_4.png",
     "assets/buildings/ricochet_cannon/level_5.png",
+    "assets/buildings/rocket_artillery/level_1.png",
+    "assets/buildings/rocket_artillery/level_10.png",
+    "assets/buildings/rocket_artillery/level_4.png",
+    "assets/buildings/rocket_artillery/level_7.png",
     "assets/buildings/scattershot/level_1.png",
     "assets/buildings/scattershot/level_2.png",
     "assets/buildings/scattershot/level_3.png",
@@ -1560,6 +1572,30 @@
       "assets/buildings/firespitter/level_3-200.avif",
       "assets/buildings/firespitter/level_3-200.webp"
     ],
+    "assets/buildings/goblin_thrower/level_1.png": [
+      "assets/buildings/goblin_thrower/level_1-100.avif",
+      "assets/buildings/goblin_thrower/level_1-100.webp",
+      "assets/buildings/goblin_thrower/level_1-200.avif",
+      "assets/buildings/goblin_thrower/level_1-200.webp"
+    ],
+    "assets/buildings/goblin_thrower/level_10.png": [
+      "assets/buildings/goblin_thrower/level_10-100.avif",
+      "assets/buildings/goblin_thrower/level_10-100.webp",
+      "assets/buildings/goblin_thrower/level_10-200.avif",
+      "assets/buildings/goblin_thrower/level_10-200.webp"
+    ],
+    "assets/buildings/goblin_thrower/level_4.png": [
+      "assets/buildings/goblin_thrower/level_4-100.avif",
+      "assets/buildings/goblin_thrower/level_4-100.webp",
+      "assets/buildings/goblin_thrower/level_4-200.avif",
+      "assets/buildings/goblin_thrower/level_4-200.webp"
+    ],
+    "assets/buildings/goblin_thrower/level_7.png": [
+      "assets/buildings/goblin_thrower/level_7-100.avif",
+      "assets/buildings/goblin_thrower/level_7-100.webp",
+      "assets/buildings/goblin_thrower/level_7-200.avif",
+      "assets/buildings/goblin_thrower/level_7-200.webp"
+    ],
     "assets/buildings/gold_storage/level_1.png": [
       "assets/buildings/gold_storage/level_1-100.avif",
       "assets/buildings/gold_storage/level_1-100.webp",
@@ -1908,6 +1944,30 @@
       "assets/buildings/inferno_tower/level_9-200.avif",
       "assets/buildings/inferno_tower/level_9-200.webp"
     ],
+    "assets/buildings/mini_minion_hive/level_1.png": [
+      "assets/buildings/mini_minion_hive/level_1-100.avif",
+      "assets/buildings/mini_minion_hive/level_1-100.webp",
+      "assets/buildings/mini_minion_hive/level_1-200.avif",
+      "assets/buildings/mini_minion_hive/level_1-200.webp"
+    ],
+    "assets/buildings/mini_minion_hive/level_10.png": [
+      "assets/buildings/mini_minion_hive/level_10-100.avif",
+      "assets/buildings/mini_minion_hive/level_10-100.webp",
+      "assets/buildings/mini_minion_hive/level_10-200.avif",
+      "assets/buildings/mini_minion_hive/level_10-200.webp"
+    ],
+    "assets/buildings/mini_minion_hive/level_4.png": [
+      "assets/buildings/mini_minion_hive/level_4-100.avif",
+      "assets/buildings/mini_minion_hive/level_4-100.webp",
+      "assets/buildings/mini_minion_hive/level_4-200.avif",
+      "assets/buildings/mini_minion_hive/level_4-200.webp"
+    ],
+    "assets/buildings/mini_minion_hive/level_7.png": [
+      "assets/buildings/mini_minion_hive/level_7-100.avif",
+      "assets/buildings/mini_minion_hive/level_7-100.webp",
+      "assets/buildings/mini_minion_hive/level_7-200.avif",
+      "assets/buildings/mini_minion_hive/level_7-200.webp"
+    ],
     "assets/buildings/monolith/level_1.png": [
       "assets/buildings/monolith/level_1-100.avif",
       "assets/buildings/monolith/level_1-100.webp",
@@ -2141,6 +2201,30 @@
       "assets/buildings/ricochet_cannon/level_5-100.webp",
       "assets/buildings/ricochet_cannon/level_5-200.avif",
       "assets/buildings/ricochet_cannon/level_5-200.webp"
+    ],
+    "assets/buildings/rocket_artillery/level_1.png": [
+      "assets/buildings/rocket_artillery/level_1-100.avif",
+      "assets/buildings/rocket_artillery/level_1-100.webp",
+      "assets/buildings/rocket_artillery/level_1-200.avif",
+      "assets/buildings/rocket_artillery/level_1-200.webp"
+    ],
+    "assets/buildings/rocket_artillery/level_10.png": [
+      "assets/buildings/rocket_artillery/level_10-100.avif",
+      "assets/buildings/rocket_artillery/level_10-100.webp",
+      "assets/buildings/rocket_artillery/level_10-200.avif",
+      "assets/buildings/rocket_artillery/level_10-200.webp"
+    ],
+    "assets/buildings/rocket_artillery/level_4.png": [
+      "assets/buildings/rocket_artillery/level_4-100.avif",
+      "assets/buildings/rocket_artillery/level_4-100.webp",
+      "assets/buildings/rocket_artillery/level_4-200.avif",
+      "assets/buildings/rocket_artillery/level_4-200.webp"
+    ],
+    "assets/buildings/rocket_artillery/level_7.png": [
+      "assets/buildings/rocket_artillery/level_7-100.avif",
+      "assets/buildings/rocket_artillery/level_7-100.webp",
+      "assets/buildings/rocket_artillery/level_7-200.avif",
+      "assets/buildings/rocket_artillery/level_7-200.webp"
     ],
     "assets/buildings/scattershot/level_1.png": [
       "assets/buildings/scattershot/level_1-100.avif",
@@ -5523,6 +5607,10 @@
     "assets/buildings/firespitter/level_1.png": 63579,
     "assets/buildings/firespitter/level_2.png": 64161,
     "assets/buildings/firespitter/level_3.png": 62417,
+    "assets/buildings/goblin_thrower/level_1.png": 40318,
+    "assets/buildings/goblin_thrower/level_10.png": 43880,
+    "assets/buildings/goblin_thrower/level_4.png": 43834,
+    "assets/buildings/goblin_thrower/level_7.png": 43912,
     "assets/buildings/gold_storage/level_1.png": 48180,
     "assets/buildings/gold_storage/level_10.png": 61769,
     "assets/buildings/gold_storage/level_11.png": 43312,
@@ -5581,6 +5669,10 @@
     "assets/buildings/inferno_tower/level_7.png": 43379,
     "assets/buildings/inferno_tower/level_8.png": 46892,
     "assets/buildings/inferno_tower/level_9.png": 44487,
+    "assets/buildings/mini_minion_hive/level_1.png": 34215,
+    "assets/buildings/mini_minion_hive/level_10.png": 36871,
+    "assets/buildings/mini_minion_hive/level_4.png": 29839,
+    "assets/buildings/mini_minion_hive/level_7.png": 36832,
     "assets/buildings/monolith/level_1.png": 29946,
     "assets/buildings/monolith/level_2.png": 31051,
     "assets/buildings/monolith/level_3.png": 34214,
@@ -5620,6 +5712,10 @@
     "assets/buildings/ricochet_cannon/level_3.png": 49170,
     "assets/buildings/ricochet_cannon/level_4.png": 53630,
     "assets/buildings/ricochet_cannon/level_5.png": 14051,
+    "assets/buildings/rocket_artillery/level_1.png": 44647,
+    "assets/buildings/rocket_artillery/level_10.png": 36403,
+    "assets/buildings/rocket_artillery/level_4.png": 45818,
+    "assets/buildings/rocket_artillery/level_7.png": 39521,
     "assets/buildings/scattershot/level_1.png": 55138,
     "assets/buildings/scattershot/level_2.png": 52292,
     "assets/buildings/scattershot/level_3.png": 51115,
@@ -6003,6 +6099,10 @@
     "buildings/firespitter/level_1.png": "91e1231b",
     "buildings/firespitter/level_2.png": "919fc25e",
     "buildings/firespitter/level_3.png": "e061f38c",
+    "buildings/goblin_thrower/level_1.png": "7a95e53f",
+    "buildings/goblin_thrower/level_10.png": "5fb1ec94",
+    "buildings/goblin_thrower/level_4.png": "d3ebe9fd",
+    "buildings/goblin_thrower/level_7.png": "2e036fb7",
     "buildings/gold_storage/level_1.png": "24be5f0b",
     "buildings/gold_storage/level_10.png": "cfa143c1",
     "buildings/gold_storage/level_11.png": "4c35d221",
@@ -6061,6 +6161,10 @@
     "buildings/inferno_tower/level_7.png": "d14493b4",
     "buildings/inferno_tower/level_8.png": "09ff154e",
     "buildings/inferno_tower/level_9.png": "952fc4da",
+    "buildings/mini_minion_hive/level_1.png": "04a62311",
+    "buildings/mini_minion_hive/level_10.png": "38d30ada",
+    "buildings/mini_minion_hive/level_4.png": "c9b17734",
+    "buildings/mini_minion_hive/level_7.png": "14e20d18",
     "buildings/monolith/level_1.png": "053b39fa",
     "buildings/monolith/level_2.png": "d63d769a",
     "buildings/monolith/level_3.png": "173a8679",
@@ -6100,6 +6204,10 @@
     "buildings/ricochet_cannon/level_3.png": "d1cde89c",
     "buildings/ricochet_cannon/level_4.png": "d8e72a61",
     "buildings/ricochet_cannon/level_5.png": "3e5a7072",
+    "buildings/rocket_artillery/level_1.png": "bb7b1efe",
+    "buildings/rocket_artillery/level_10.png": "3da5ea09",
+    "buildings/rocket_artillery/level_4.png": "7ced30a7",
+    "buildings/rocket_artillery/level_7.png": "8e1abb83",
     "buildings/scattershot/level_1.png": "74e7048d",
     "buildings/scattershot/level_2.png": "58717694",
     "buildings/scattershot/level_3.png": "9c077c26",
@@ -6463,6 +6571,10 @@
     "/assets/buildings/firespitter/level_1": "91e1231b",
     "/assets/buildings/firespitter/level_2": "919fc25e",
     "/assets/buildings/firespitter/level_3": "e061f38c",
+    "/assets/buildings/goblin_thrower/level_1": "7a95e53f",
+    "/assets/buildings/goblin_thrower/level_10": "5fb1ec94",
+    "/assets/buildings/goblin_thrower/level_4": "d3ebe9fd",
+    "/assets/buildings/goblin_thrower/level_7": "2e036fb7",
     "/assets/buildings/gold_storage/level_1": "24be5f0b",
     "/assets/buildings/gold_storage/level_10": "cfa143c1",
     "/assets/buildings/gold_storage/level_11": "4c35d221",
@@ -6521,6 +6633,10 @@
     "/assets/buildings/inferno_tower/level_7": "d14493b4",
     "/assets/buildings/inferno_tower/level_8": "09ff154e",
     "/assets/buildings/inferno_tower/level_9": "952fc4da",
+    "/assets/buildings/mini_minion_hive/level_1": "04a62311",
+    "/assets/buildings/mini_minion_hive/level_10": "38d30ada",
+    "/assets/buildings/mini_minion_hive/level_4": "c9b17734",
+    "/assets/buildings/mini_minion_hive/level_7": "14e20d18",
     "/assets/buildings/monolith/level_1": "053b39fa",
     "/assets/buildings/monolith/level_2": "d63d769a",
     "/assets/buildings/monolith/level_3": "173a8679",
@@ -6560,6 +6676,10 @@
     "/assets/buildings/ricochet_cannon/level_3": "d1cde89c",
     "/assets/buildings/ricochet_cannon/level_4": "d8e72a61",
     "/assets/buildings/ricochet_cannon/level_5": "3e5a7072",
+    "/assets/buildings/rocket_artillery/level_1": "bb7b1efe",
+    "/assets/buildings/rocket_artillery/level_10": "3da5ea09",
+    "/assets/buildings/rocket_artillery/level_4": "7ced30a7",
+    "/assets/buildings/rocket_artillery/level_7": "8e1abb83",
     "/assets/buildings/scattershot/level_1": "74e7048d",
     "/assets/buildings/scattershot/level_2": "58717694",
     "/assets/buildings/scattershot/level_3": "9c077c26",

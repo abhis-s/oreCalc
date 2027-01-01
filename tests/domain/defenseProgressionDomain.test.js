@@ -28,6 +28,10 @@ after(() => {
 import { MAX_TOWN_HALL } from '../../js/core/constants.js';
 import { preloadDefensesData, getDefensesData } from '../../js/data/defenseTargetsData.js';
 import {
+    getClusterPresetsForTownHall,
+    resolveClusterCraftedTarget
+} from '../../js/data/clusterPresetsData.js';
+import {
     isTownHallDefenseLevel,
     isDefensiveStructure,
     canEquipmentTarget,
@@ -103,6 +107,124 @@ test('Seasonal Defense In-Season Filtering (isDefenseInSeason)', () => {
     assert.equal(isDefenseInSeason('air_defense'), true);
     assert.equal(isDefenseInSeason('eagle_artillery'), true);
     assert.equal(isDefenseInSeason('unknown_building_xyz'), false);
+
+    // Explicit UTC start/expiry boundaries using synthetic metadata (no hardcoded defense keys)
+    const syntheticCrafted = {
+        id: 'synthetic_crafted',
+        subCategory: 'crafted',
+        seasonStarts: '2026-12-31T08:02:00Z',
+        seasonExpires: '2027-05-31T07:59:59Z'
+    };
+    assert.equal(isDefenseInSeason(syntheticCrafted, '2026-12-31T08:01:59Z'), false);
+    assert.equal(isDefenseInSeason(syntheticCrafted, '2026-12-31T08:02:00Z'), true);
+    assert.equal(isDefenseInSeason(syntheticCrafted, '2027-05-31T07:59:59Z'), true);
+    assert.equal(isDefenseInSeason(syntheticCrafted, '2027-05-31T08:00:00Z'), false);
+});
+
+test('Active Seasonal Defense Freshness Guard (active now or upcoming within inter-season gap)', () => {
+    const now = new Date();
+    const nowMs = now.getTime();
+    const MAX_UPCOMING_GAP_MS = 48 * 60 * 60 * 1000;
+    const craftedEntries = Object.entries(getDefensesData())
+        .filter(([, def]) => def?.subCategory === 'crafted');
+    const activeCrafted = craftedEntries.filter(([, def]) => isDefenseInSeason(def, now));
+    const upcomingCrafted = craftedEntries.filter(([, def]) => {
+        if (!def.seasonStarts) return false;
+        const startMs = new Date(def.seasonStarts).getTime();
+        if (!Number.isFinite(startMs) || startMs <= nowMs) return false;
+        if (startMs - nowMs > MAX_UPCOMING_GAP_MS) return false;
+        return isDefenseInSeason(def, startMs);
+    });
+
+    assert.ok(
+        activeCrafted.length > 0 || upcomingCrafted.length > 0,
+        `No crafted/seasonal defense is active or scheduled within 48h for current UTC time ${now.toISOString()}. ` +
+        `Update js/data/targets/buildings.json with the current or upcoming season's crafted defenses.`
+    );
+});
+
+test('Cluster Presets Dynamic Resolution, Fallback & Inter-Season Expiry', () => {
+    const defs = getDefensesData();
+    const syntheticDefs = {
+        ...defs,
+        synth_preferred: {
+            id: 'synth_preferred',
+            size: [3, 3],
+            minTH: 12,
+            maxLevel: 10,
+            category: 'building',
+            subCategory: 'crafted',
+            seasonStarts: '2026-12-31T08:02:00Z',
+            seasonExpires: '2027-05-31T07:59:59Z'
+        },
+        synth_fallback: {
+            id: 'synth_fallback',
+            size: [3, 3],
+            minTH: 12,
+            maxLevel: 10,
+            category: 'building',
+            subCategory: 'crafted',
+            seasonStarts: '2026-12-31T08:02:00Z',
+            seasonExpires: '2027-05-31T07:59:59Z'
+        }
+    };
+    const synthOnlyCrafted = {
+        inferno_tower: defs.inferno_tower,
+        synth_preferred: syntheticDefs.synth_preferred,
+        synth_fallback: syntheticDefs.synth_fallback
+    };
+
+    // Prefers explicit preferred key when eligible
+    assert.equal(
+        resolveClusterCraftedTarget(synthOnlyCrafted, MAX_TOWN_HALL, '2027-01-15T12:00:00Z', 'synth_preferred'),
+        'synth_preferred'
+    );
+    // Falls back to another eligible in-season crafted defense when preferred is absent
+    assert.equal(
+        resolveClusterCraftedTarget(synthOnlyCrafted, MAX_TOWN_HALL, '2027-01-15T12:00:00Z', 'deleted_preferred'),
+        'synth_preferred'
+    );
+    // Falls back when preferred is expired
+    const expiredPreferredMap = {
+        ...synthOnlyCrafted,
+        synth_preferred: { ...synthOnlyCrafted.synth_preferred, seasonExpires: '2026-12-30T07:59:59Z' }
+    };
+    assert.equal(
+        resolveClusterCraftedTarget(expiredPreferredMap, MAX_TOWN_HALL, '2027-01-15T12:00:00Z', 'synth_preferred'),
+        'synth_fallback'
+    );
+    // Returns null during inter-season 24h gap (after 07:59:59Z expiry, before next season start)
+    assert.equal(
+        resolveClusterCraftedTarget(synthOnlyCrafted, MAX_TOWN_HALL, '2027-05-31T12:00:00Z', 'synth_preferred'),
+        null
+    );
+
+    // Every preset target returned for TH 16..MAX_TOWN_HALL must be unlocked, not sunset, and in season
+    const now = new Date();
+    for (let th = 16; th <= MAX_TOWN_HALL; th++) {
+        const presets = getClusterPresetsForTownHall(th, now);
+        assert.ok(presets.length > 0, `TH${th} presets`);
+        for (const preset of presets) {
+            for (const key of preset.targets) {
+                const def = defs[key];
+                assert.ok(def, `TH${th} preset ${preset.id} target ${key} exists`);
+                assert.ok(!def.minTH || th >= def.minTH, `TH${th} ${key} unlocked`);
+                assert.equal(isClusterDefenseSunsetForTownHall(def, th), false, `TH${th} ${key} not sunset`);
+                assert.equal(isDefenseInSeason(def, now), true, `TH${th} ${key} in season`);
+            }
+        }
+    }
+
+    // Past all crafted seasonExpires (inter-season gap or outdated client cache), preset_1 drops crafted slot and adjusts count
+    const futureAfterExpiry = new Date('2099-01-01T00:00:00Z');
+    const expiredPresets = getClusterPresetsForTownHall(MAX_TOWN_HALL, futureAfterExpiry);
+    const preset1Expired = expiredPresets.find(p => p.id === 'preset_1');
+    assert.ok(preset1Expired);
+    assert.equal(
+        preset1Expired.targets.some(key => defs[key]?.subCategory === 'crafted'),
+        false
+    );
+    assert.equal(preset1Expired.targets.length, preset1Expired.baseTargetCount - 1);
 });
 
 test('Discrete Level Stepping & Snapping', () => {

@@ -17,13 +17,13 @@ import { symbolExists } from '../../utils/svgManager.js';
 import { initAppFooter } from './appFooter.js';
 import { buildStatusPageUrl } from './appSettingsManager.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
-import { initializeChangelogModal, showChangelogModal } from '../changelog/changelogModal.js';
+import { initializeChangelogModal, showChangelogModal, syncReleaseUnreadIndicators } from '../changelog/changelogModal.js';
 import { renderTownHallBadge } from './townHallBadge.js';
 import { openSupportModal } from '../appSettings/settingsSupportModals.js';
 import { getChangelogHtml } from '../../services/changelogService.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { dismissModalsForNavigation } from '../../utils/modalHistoryManager.js';
-import { resolveAppRoute } from '../../core/appShellNavigator.js';
+import { navigateTo, resolveAppRoute } from '../../core/appShellNavigator.js';
 import { showAddPlayerModal } from '../player/playerModalInputs.js';
 
 const escapeHtml = escapeHTML;
@@ -112,11 +112,11 @@ function bindDrawerDelegatedEvents(drawer) {
                 dismissModalsForNavigation();
                 if (routeDescriptor && !routeDescriptor.supportsTag) {
                     setActivePlayerTag(targetTag);
-                    window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+                    void navigateTo(buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' }), { replaceHistory: true });
                 } else {
                     const url = new URL(window.location.href);
                     url.searchParams.set('tag', targetTag);
-                    window.location.href = url.toString();
+                    void navigateTo(url.toString(), { replaceHistory: true });
                 }
             }
             return;
@@ -592,4 +592,5 @@ export function renderNavigationDrawerContent(options = {}) {
 
     // Centralized footer links interceptor, dynamic copyright & app version
     initAppFooter();
+    syncReleaseUnreadIndicators();
 }

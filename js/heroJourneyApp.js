@@ -334,7 +334,6 @@ function clearActivePlayerToGuest() {
  */
 function initControls(scope) {
     const modalControls = initHeroJourneyAddPlayerModal({
-        scope,
         onLoadPlayer: async (cleanedTag) => {
             const data = await fetchPlayerData(cleanedTag);
             if (!data || !data.tag) {

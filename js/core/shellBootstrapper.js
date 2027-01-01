@@ -1,7 +1,7 @@
 import { loadTranslations, translate } from '../i18n/translator.js';
 import { updateUIWithTranslations } from '../i18n/uiTranslator.js';
 
-import { registerGlobalErrorBoundaries, initializeGlobalInterceptors } from './appEventInterceptors.js';
+import { initializeGlobalInterceptors, registerGlobalErrorBoundaries, triggerPendingModals } from './appEventInterceptors.js';
 import { initAppShellNavigator, isNavigatorTransitioning, registerAppRoute } from './appShellNavigator.js';
 import { detectLanguage, getLanguageFromPath, syncLanguageUrl } from './languageRouter.js';
 import { loadState } from './localStorageManager.js';
@@ -205,6 +205,7 @@ export function finalizeRouteMount(routeKey, { mount, destroy, isStandalone = tr
             window.__APP_LOADED__();
         }
         window.isAppStartingUp = false;
+        triggerPendingModals();
         scheduleStartupReleaseModal({ delayMs: 600 });
     }
 }

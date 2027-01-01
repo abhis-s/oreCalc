@@ -11,7 +11,7 @@ export function getPlayerDOMElements() {
         addPlayerButton: document.getElementById('add-player-btn') || document.getElementById('add-player-button'),
         addPlayerModal: document.getElementById('add-player-modal'),
         playerTagInputModal: document.getElementById('player-tag-input-modal'),
-        cancelAddPlayerButton: document.getElementById('cancel-add-player-modal-btn') || document.getElementById('cancel-add-player-button'),
+        cancelAddPlayerButton: document.getElementById('cancel-add-player-modal-btn'),
         loadPlayerModalButton: document.getElementById('load-player-modal-btn'),
         playerTagErrorMessage: document.getElementById('player-tag-error-message'),
         playerItemsContainer: document.getElementById('player-items-container'),

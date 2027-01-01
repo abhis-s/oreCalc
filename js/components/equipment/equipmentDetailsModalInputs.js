@@ -8,7 +8,7 @@ import { handleStateUpdate } from '../../core/stateManager.js';
 
 import { computeEffectiveLevels, getDefaultModifierKey, resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
 import { hideCardHelpPopover } from '../../utils/cardHelpPopover.js';
-import { canDismissModalOnEscape, closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { escapeHTML, toCamelCase } from '../../utils/stringUtils.js';
 
 import { renderEmptyState, renderFooterMeta, renderModalHeader, renderModifierTabs } from './equipmentDetailsHeaderDisplay.js';
@@ -66,14 +66,6 @@ function handleEquipmentModalKeydown(e) {
     const target = /** @type {HTMLElement | null} */ (e.target);
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
-    if (e.key === 'Escape') {
-        if (!canDismissModalOnEscape(activeModal)) return;
-        modalOpenSequence += 1;
-        hideCardHelpPopover();
-        closeModalAnimated(activeModal, () => resetModalSessionState());
-        return;
-    }
-
     if (e.key === 'ArrowLeft') {
         e.preventDefault();
         navigateEquipment('prev');
@@ -100,32 +92,18 @@ export function initializeEquipmentDetailsModal(scope = null) {
         return;
     }
 
-    const closeBtn = document.getElementById('close-equipment-details-modal-btn') || document.getElementById('close-eq-details-modal-btn');
     const prevBtn = document.getElementById('eq-details-prev-btn');
     const nextBtn = document.getElementById('eq-details-next-btn');
 
-    const handleClose = () => {
-        modalOpenSequence += 1;
-        hideCardHelpPopover();
-        closeModalAnimated(modal, () => resetModalSessionState());
-    };
-    if (closeBtn && modal) {
-        closeBtn.addEventListener('click', handleClose);
-    }
-
     if (modal) {
-        modal.addEventListener('modalClosed', () => {
+        onModalClose(modal, () => {
             modalOpenSequence += 1;
+            hideCardHelpPopover();
             resetModalSessionState();
         });
         modal.addEventListener('click', (e) => {
             const target = /** @type {HTMLElement | null} */ (e.target);
             if (!target) return;
-
-            if (target === modal) {
-                handleClose();
-                return;
-            }
 
             const dismissBtn = target.closest('.dismiss-banner-btn');
             if (dismissBtn) {

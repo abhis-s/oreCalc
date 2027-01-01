@@ -230,7 +230,7 @@
         "category": "building",
         "subCategory": "crafted",
         "seasonStarts": "2026-08-01T00:00:00Z",
-        "seasonExpires": "2026-12-31T23:59:59Z",
+        "seasonExpires": "2026-12-31T07:59:59Z",
         "immunities": {
             "lightning": false,
             "earthquake": false
@@ -289,7 +289,7 @@
         "category": "building",
         "subCategory": "crafted",
         "seasonStarts": "2026-08-01T00:00:00Z",
-        "seasonExpires": "2026-12-31T23:59:59Z",
+        "seasonExpires": "2026-12-31T07:59:59Z",
         "immunities": {
             "lightning": false,
             "earthquake": false
@@ -348,7 +348,7 @@
         "category": "building",
         "subCategory": "crafted",
         "seasonStarts": "2026-08-01T00:00:00Z",
-        "seasonExpires": "2026-12-31T23:59:59Z",
+        "seasonExpires": "2026-12-31T07:59:59Z",
         "immunities": {
             "lightning": false,
             "earthquake": false
@@ -393,6 +393,183 @@
             "10": {
                 "hp": 6000,
                 "th": 18
+            }
+        }
+    },
+    "rocket_artillery": {
+        "id": "rocket_artillery",
+        "size": [
+            3,
+            3
+        ],
+        "minTH": 12,
+        "maxLevel": 10,
+        "category": "building",
+        "subCategory": "crafted",
+        "seasonStarts": "2026-12-31T08:00:00Z",
+        "seasonExpires": "2027-05-31T07:59:59Z",
+        "immunities": {
+            "lightning": false,
+            "earthquake": false
+        },
+        "levels": {
+            "1": {
+                "hp": 2000,
+                "th": 12
+            },
+            "2": {
+                "hp": 2300,
+                "th": 13
+            },
+            "3": {
+                "hp": 2600,
+                "th": 14
+            },
+            "4": {
+                "hp": 2900,
+                "th": 15
+            },
+            "5": {
+                "hp": 3200,
+                "th": 16
+            },
+            "6": {
+                "hp": 3500,
+                "th": 17
+            },
+            "7": {
+                "hp": 3800,
+                "th": 18
+            },
+            "8": {
+                "hp": 4400,
+                "th": 19
+            },
+            "9": {
+                "hp": 4800,
+                "th": 19
+            },
+            "10": {
+                "hp": 5200,
+                "th": 19
+            }
+        }
+    },
+    "mini_minion_hive": {
+        "id": "mini_minion_hive",
+        "size": [
+            3,
+            3
+        ],
+        "minTH": 12,
+        "maxLevel": 10,
+        "category": "building",
+        "subCategory": "crafted",
+        "seasonStarts": "2026-12-31T08:00:00Z",
+        "seasonExpires": "2027-05-31T07:59:59Z",
+        "immunities": {
+            "lightning": false,
+            "earthquake": false
+        },
+        "levels": {
+            "1": {
+                "hp": 2200,
+                "th": 12
+            },
+            "2": {
+                "hp": 2550,
+                "th": 13
+            },
+            "3": {
+                "hp": 2900,
+                "th": 14
+            },
+            "4": {
+                "hp": 3300,
+                "th": 15
+            },
+            "5": {
+                "hp": 3700,
+                "th": 16
+            },
+            "6": {
+                "hp": 4150,
+                "th": 17
+            },
+            "7": {
+                "hp": 4600,
+                "th": 18
+            },
+            "8": {
+                "hp": 5200,
+                "th": 19
+            },
+            "9": {
+                "hp": 5800,
+                "th": 19
+            },
+            "10": {
+                "hp": 6400,
+                "th": 19
+            }
+        }
+    },
+    "goblin_thrower": {
+        "id": "goblin_thrower",
+        "size": [
+            3,
+            3
+        ],
+        "minTH": 12,
+        "maxLevel": 10,
+        "category": "building",
+        "subCategory": "crafted",
+        "seasonStarts": "2026-12-31T08:00:00Z",
+        "seasonExpires": "2027-05-31T07:59:59Z",
+        "immunities": {
+            "lightning": false,
+            "earthquake": false
+        },
+        "levels": {
+            "1": {
+                "hp": 1900,
+                "th": 12
+            },
+            "2": {
+                "hp": 2150,
+                "th": 13
+            },
+            "3": {
+                "hp": 2400,
+                "th": 14
+            },
+            "4": {
+                "hp": 2650,
+                "th": 15
+            },
+            "5": {
+                "hp": 2900,
+                "th": 16
+            },
+            "6": {
+                "hp": 3200,
+                "th": 17
+            },
+            "7": {
+                "hp": 3500,
+                "th": 18
+            },
+            "8": {
+                "hp": 4300,
+                "th": 19
+            },
+            "9": {
+                "hp": 4700,
+                "th": 19
+            },
+            "10": {
+                "hp": 5200,
+                "th": 19
             }
         }
     },

@@ -185,6 +185,20 @@ test('getNodeTownHallLevel, getTownHallStartLevel, getEquipmentUnlockLevelForTH,
     assert.equal(getEffectiveQuestNodeTH({ level: 5 }, lowHeroHighThState), 7);
     // Unclaimed node (level 20 > cumulative 5) scales up to playerTH (17)
     assert.equal(getEffectiveQuestNodeTH({ level: 20 }, lowHeroHighThState), 17);
+
+    // Guest and unsynced profiles never TH-scale quest nodes beyond each node's own TH
+    const questNodes = heroJourneyNodes.filter(n => n.type === 'quest');
+    const guestStates = [
+        null,
+        {},
+        { playerProfile: { tag: 'DEFAULT0', townHallLevel: maxTH } },
+        { savedPlayerTags: ['DEFAULT0'], playerProfile: { townHallLevel: maxTH } }
+    ];
+    for (const guestState of guestStates) {
+        for (const node of questNodes) {
+            assert.equal(getEffectiveQuestNodeTH(node, guestState), getNodeTownHallLevel(node.level), `L${node.level}`);
+        }
+    }
 });
 
 test('getResolvedEquipmentReward resolves all equipment nodes cleanly and triggers Starry Ore fallback when pool is fully owned', () => {

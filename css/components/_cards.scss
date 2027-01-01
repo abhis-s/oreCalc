@@ -1,4 +1,5 @@
 @use '../abstracts/variables' as *;
+@use '../abstracts/mixins' as *;
 
 // --- 1. CARD POPOVERS & CONTEXT MENUS ---
 
@@ -963,6 +964,46 @@
         justify-content: center;
         gap: 6px;
         white-space: nowrap;
+    }
+
+    .storage-title {
+        margin: 0;
+        color: $text-primary;
+    }
+}
+
+#orecalc-equipment-results-card .results-title {
+    margin: 0 0 $spacing-sm;
+}
+
+#orecalc-equipment-storage-card {
+    .ores {
+        gap: $spacing-md;
+        margin-top: $spacing-lg;
+    }
+
+    .ore-input-wrapper {
+        width: 100%;
+        margin-top: $spacing-md;
+    }
+
+    .ore-value[type="number"] {
+        @include input-focus-ring;
+        width: 100%;
+        min-height: $btn-min-height-compact;
+        padding: $spacing-xs $spacing-sm;
+        background-color: $bg-surface-primary;
+        border: 1px solid $border-primary;
+        border-radius: $shape-corner-small;
+        color: $text-primary;
+        font-size: $font-size-base;
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+        transition: border-color $duration-fast $ease-smooth, background-color $duration-fast $ease-smooth;
+
+        &:hover:not(:focus) {
+            border-color: color-mix(in srgb, $accent-primary 45%, $border-primary);
+        }
     }
 }
 

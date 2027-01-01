@@ -115,7 +115,8 @@ async function loadLlmsSourceContext(projectRoot) {
         routesMod,
         langMod,
         spellsMod,
-        incomeMod
+        incomeMod,
+        defenseProgMod
     ] = await Promise.all([
         importModule('js/core/constants.js'),
         importModule('js/data/heroData.js'),
@@ -124,7 +125,8 @@ async function loadLlmsSourceContext(projectRoot) {
         importModule('js/data/appRoutesData.js'),
         importModule('js/data/languagesData.js'),
         importModule('js/data/spellsData.js'),
-        importModule('js/data/incomeSourceRegistry.js')
+        importModule('js/data/incomeSourceRegistry.js'),
+        importModule('js/domain/damage/defenseProgressionDomain.js')
     ]);
 
     const pkg = readJson('package.json');
@@ -169,8 +171,25 @@ async function loadLlmsSourceContext(projectRoot) {
     const spellNames = Object.values(spellsMod.spellsData.spells || {}).map(s => s.name);
     const oreNames = constantsMod.ORE_TYPES.map(ore => enDict.entities?.ores?.[ore] || capitalize(ore));
 
-    const defensiveBuildingNames = Object.entries(buildings)
-        .filter(([, def]) => ['defense', 'townhall', 'cc', 'crafted'].includes(def?.subCategory))
+    const standardDefenseNames = Object.entries(buildings)
+        .filter(([, def]) => ['defense', 'townhall', 'cc'].includes(def?.subCategory))
+        .map(([key]) => enDict.entities?.defenses?.[toCamelCase(key)] || capitalize(key));
+
+    const now = new Date();
+    const nowMs = now.getTime();
+    const MAX_UPCOMING_GAP_MS = 48 * 60 * 60 * 1000;
+    const craftedEntries = Object.entries(buildings).filter(([, def]) => def?.subCategory === 'crafted');
+    const activeCraftedEntries = craftedEntries.filter(([, def]) => defenseProgMod.isDefenseInSeason(def, now));
+    const selectedCraftedEntries = activeCraftedEntries.length > 0
+        ? activeCraftedEntries
+        : craftedEntries.filter(([, def]) => {
+            if (!def?.seasonStarts) return false;
+            const startMs = new Date(def.seasonStarts).getTime();
+            if (!Number.isFinite(startMs) || startMs <= nowMs) return false;
+            if (startMs - nowMs > MAX_UPCOMING_GAP_MS) return false;
+            return defenseProgMod.isDefenseInSeason(def, startMs);
+        });
+    const craftedDefenseNames = selectedCraftedEntries
         .map(([key]) => enDict.entities?.defenses?.[toCamelCase(key)] || capitalize(key));
 
     const guardianNames = Object.keys(guardians)
@@ -192,7 +211,8 @@ async function loadLlmsSourceContext(projectRoot) {
         damagingEquipmentNames,
         spellNames,
         oreNames,
-        defensiveBuildingNames,
+        standardDefenseNames,
+        craftedDefenseNames,
         guardianNames,
         tagRoutes,
         localeInfos,
@@ -341,6 +361,10 @@ function renderLlmsTxt(currentContent, ctx) {
         ? `, plus ${ctx.upcomingCount} upcoming release-date-gated item${ctx.upcomingCount > 1 ? 's' : ''}`
         : '';
 
+    const defensiveTargetsLine = ctx.craftedDefenseNames.length > 0
+        ? `- Defensive Targets (${ctx.standardDefenseNames.length} structures + Crafted Defenses, Heroes & Guardians): ${ctx.standardDefenseNames.join(', ')}, plus active Crafted Defenses (${ctx.craftedDefenseNames.join(', ')}), defending Heroes (${ctx.heroNames.join(', ')}), and Guardians (${ctx.guardianNames.join(', ')}).`
+        : `- Defensive Targets (${ctx.standardDefenseNames.length} structures + Heroes & Guardians): ${ctx.standardDefenseNames.join(', ')}, plus defending Heroes (${ctx.heroNames.join(', ')}) and Guardians (${ctx.guardianNames.join(', ')}).`;
+
     const entitiesSection = [
         '## Supported Entities & Game Coverage',
         '',
@@ -349,7 +373,7 @@ function renderLlmsTxt(currentContent, ctx) {
         `- Resources: ${ctx.oreNames.join(', ')}, Raid Medals, Gems.`,
         `- Spells: ${ctx.spellNames.join(', ')}.`,
         `- Damaging Equipment: ${ctx.damagingEquipmentNames.join(', ')}.`,
-        `- Defensive Targets (${ctx.defensiveBuildingNames.length} structures + Heroes & Guardians): ${ctx.defensiveBuildingNames.join(', ')}, plus defending Heroes (${ctx.heroNames.join(', ')}) and Guardians (${ctx.guardianNames.join(', ')}).`
+        defensiveTargetsLine
     ].join('\n');
 
     out = replaceSection(

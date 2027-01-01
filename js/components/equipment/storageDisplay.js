@@ -9,7 +9,7 @@ import { state } from '../../core/state.js';
 import { dom } from '../../dom/domElements.js';
 import { evaluateAutoPredictEligibility } from '../../domain/equipment/storedOresPredictionDomain.js';
 import { translate } from '../../i18n/translator.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatCompactNumber, formatNumber } from '../../utils/numberFormatter.js';
 import { syncStoredOreInputBounds } from '../common/storageControlsHelper.js';
 import { renderAutoPredictStatusNote, syncAutoPredictSwitchDisplay } from '../common/storedOresNoteDisplay.js';
 
@@ -57,7 +57,8 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
     renderAutoPredictStatusNote(dom.equipment?.storageAutoPredictNote, storedOres, {
         lang: state.uiSettings?.language || 'en',
         showConfigureAction: Boolean(storedOres?.autoPredict),
-        eligible: autoPredictEligibility.eligible
+        eligible: autoPredictEligibility.eligible,
+        showManualHint: true
     });
 
     const metrics = storageMetrics || state.derived?.storageMetrics;
@@ -86,6 +87,14 @@ export function renderStorageInputs(storedOres, storageMetrics = null) {
                 meter.tag.textContent = `${m.clampedPct}%`;
                 meter.tag.className = 'storage-meter-tag';
             }
+        }
+        if (meter.cap) {
+            if (m.isOverflowed) {
+                meter.cap.textContent = `${Math.round(m.fillPct)}%`;
+            } else {
+                meter.cap.textContent = `/ ${formatCompactNumber(m.cap)}`;
+            }
+            meter.cap.title = `/ ${formatNumber(m.cap)}`;
         }
     });
 }

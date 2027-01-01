@@ -5,7 +5,8 @@ import { selectIsEquipmentMaxed, selectStorageMetrics } from '../../core/selecto
 import { state } from '../../core/state.js';
 
 import { checkAndGenerateRecurringChips } from '../../utils/chipManager.js';
-import { formatDate, getDateOfWeek, getISOWeekNumber, getMaxDate, getMinDate } from '../../utils/dateUtils.js';
+import { formatDate, formatRelativeUnit, getDateOfWeek, getISOWeekNumber, getMaxDate, getMinDate } from '../../utils/dateUtils.js';
+import { formatUnitValue } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { generateMonthGrid, generateWeekGrid } from './calendarGridDisplay.js';
@@ -142,10 +143,10 @@ function renderStorageCountdownStrip(container, forecast) {
         return;
     }
 
-    const daysSuffix = translate('time.daysSuffix');
     const fullShortText = translate('views.equipment.storageFullShort');
     const todayShortText = translate('views.planner.dayOverview.todayBadge');
     const metrics = selectStorageMetrics(state);
+    const currentLang = state.uiSettings?.language || 'en';
 
     /** @type {Array<{ ore: string, dateStr: string, oreShort: string, isFull: boolean, valueText: string, ariaText: string, pct: number }>} */
     const tileModels = [];
@@ -158,10 +159,13 @@ function renderStorageCountdownStrip(container, forecast) {
         const isFull = Boolean(fullInfo.alreadyFull);
         const valueText = isFull
             ? fullShortText
-            : (fullInfo.daysFromToday === 0 ? todayShortText : `${fullInfo.daysFromToday}${daysSuffix}`);
+            : (fullInfo.daysFromToday === 0 ? todayShortText : formatUnitValue(fullInfo.daysFromToday, 'day', { unitDisplay: 'narrow' }));
         const ariaText = isFull
             ? translate('views.planner.storageAlreadyFull', { ore: oreName })
-            : translate('views.planner.storageFullInDays', { ore: oreName, days: fullInfo.daysFromToday });
+            : translate('views.planner.storageFullWhen', {
+                ore: oreName,
+                when: formatRelativeUnit(fullInfo.daysFromToday, 'day', { locale: currentLang })
+            });
         const limit = STORAGE_LIMITS[ore] || 1;
         const rawAmount = Number(state.storedOres?.[ore]) || 0;
         const pct = metrics?.[ore]?.clampedPct ?? Math.min(100, Math.round((rawAmount / limit) * 100));

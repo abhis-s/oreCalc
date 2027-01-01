@@ -176,14 +176,14 @@ self.addEventListener('fetch', event => {
     // No respondWith: Workbox routing handles this request.
 });
 
-// Runtime routes (strictly exclude authenticated and private user-data endpoints from shared api-cache)
+// Runtime routes (strictly exclude authenticated, private user-data, and live status endpoints from shared api-cache)
 registerRoute(
     ({ url, request }) => {
         if (url.origin !== 'https://api.clashcalc.com') return false;
         if (request.method !== 'GET') return false;
         if (request.cache === 'no-store') return false;
         if (request.headers?.has?.('Authorization')) return false;
-        if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/user-data/')) return false;
+        if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/user-data/') || url.pathname === '/api/status') return false;
         return true;
     },
     new NetworkFirst({

@@ -81,7 +81,9 @@ export const DEVICE_LOCAL_UI_KEYS = Object.freeze([
     'cardLayout',
     'lastSeenReleaseVersion',
     'lastSeenBuildVersion',
-    'lastSeenMilestoneHash'
+    'lastSeenMilestoneHash',
+    'unreadChangelogUpdate',
+    'unreadCommitsUpdate'
 ]);
 
 export const STORAGE_KEY_MAP = Object.freeze({

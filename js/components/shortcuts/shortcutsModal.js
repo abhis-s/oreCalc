@@ -5,7 +5,7 @@
 
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
-import { openModal, closeModalAnimated } from '../../utils/modalHistoryManager.js';
+import { openModal } from '../../utils/modalHistoryManager.js';
 
 /** @type {HTMLDialogElement | null} */
 let modalEl = null;
@@ -171,7 +171,7 @@ function createShortcutsModalDialog(isMacOverride) {
                 </div>
             </div>
             <div class="modal-actions">
-                <button type="button" id="shortcuts-modal-footer-close-btn" class="btn btn--secondary" data-i18n="actions.close">${escapeHTML(translate('actions.close'))}</button>
+                <button type="button" id="shortcuts-modal-footer-close-btn" class="btn btn--secondary" data-i18n="actions.close" data-modal-dismiss>${escapeHTML(translate('actions.close'))}</button>
             </div>
         </div>
     `;
@@ -187,30 +187,6 @@ function ensureMounted() {
 
     modalEl = createShortcutsModalDialog();
     document.body.appendChild(modalEl);
-
-    const closeBtn = modalEl.querySelector('#close-shortcuts-modal-btn');
-    closeBtn?.addEventListener('click', (event) => {
-        event.preventDefault();
-        closeShortcutsModal();
-    });
-
-    const footerCloseBtn = modalEl.querySelector('#shortcuts-modal-footer-close-btn');
-    footerCloseBtn?.addEventListener('click', (event) => {
-        event.preventDefault();
-        closeShortcutsModal();
-    });
-
-    modalEl.addEventListener('click', (event) => {
-        const card = modalEl?.querySelector('#modal-shortcuts-card');
-        if (card && !card.contains(/** @type {Node} */ (event.target))) {
-            closeShortcutsModal();
-        }
-    });
-
-    modalEl.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        closeShortcutsModal();
-    });
 }
 
 /**
@@ -220,14 +196,6 @@ export function openShortcutsModal() {
     ensureMounted();
     if (!modalEl) return;
     openModal(modalEl);
-}
-
-/**
- * Programmatically closes the Keyboard Shortcuts Cheatsheet modal.
- */
-function closeShortcutsModal() {
-    if (!modalEl) return;
-    closeModalAnimated(modalEl);
 }
 
 /**

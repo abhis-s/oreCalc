@@ -8,7 +8,7 @@ import { MAX_TOWN_HALL } from './core/constants.js';
 import { getLanguageFromPath, buildLocalizedRouteHref } from './core/languageRouter.js';
 import { formatDisplayTag } from './core/storageKeys.js';
 import { getSavedProfiles } from './core/playerStorage.js';
-import { closeModal, openModal } from './utils/modalHistoryManager.js';
+import { openModal } from './utils/modalHistoryManager.js';
 import { state } from './core/state.js';
 import {
     bindStandaloneNavigationDrawer,
@@ -120,8 +120,6 @@ function updateLandingDrawer(activeAction = '') {
  */
 async function initCommandCenter() {
     const launchModal = document.getElementById('landing-launch-modal');
-    const launchCloseBtn = document.getElementById('close-landing-launch-modal-btn') || document.getElementById('landing-launch-close');
-    const launchStayBtn = document.getElementById('landing-modal-stay-btn');
     const launchOreLink = document.getElementById('landing-modal-launch-ore');
     const launchHjLink = document.getElementById('landing-modal-launch-hj');
     const launchDamageLink = document.getElementById('landing-modal-launch-damage');
@@ -155,13 +153,6 @@ async function initCommandCenter() {
 
         openModal(launchModal);
     };
-
-    const closeLaunchModal = () => {
-        if (launchModal) closeModal(launchModal);
-    };
-
-    if (launchCloseBtn) launchCloseBtn.addEventListener('click', closeLaunchModal);
-    if (launchStayBtn) launchStayBtn.addEventListener('click', closeLaunchModal);
 
     const accountsManager = initLandingAccountsManager({
         onActiveVillageChanged: (cleanTag, profile) => {

@@ -28,7 +28,7 @@ test('Defense Targets Boot Hygiene and Data Contract', async (t) => {
         const initialData = getDefensesData();
         assert.ok(initialData !== null);
         assert.equal(typeof initialData, 'object');
-        assert.equal(initialData.cake_a_pult, undefined);
+        assert.deepEqual(Object.keys(initialData), []);
     });
 
     await t.test('preloadDefensesData requests root-relative paths and populates target dictionary', async () => {

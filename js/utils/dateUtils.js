@@ -89,15 +89,45 @@ function normalizeDateOptions(options) {
  * Retrieves a cached Intl.RelativeTimeFormat instance.
  *
  * @param {string} locale - Locale identifier.
+ * @param {'long' | 'short' | 'narrow'} [style='long'] - Formatting length.
+ * @param {'always' | 'auto'} [numeric='auto'] - Whether to prefer words like "today"/"yesterday".
  * @returns {Intl.RelativeTimeFormat} Formatter instance.
  */
-function getCachedRelativeTimeFormat(locale) {
-    let formatter = relativeTimeFormatCache.get(locale);
+function getCachedRelativeTimeFormat(locale, style = 'long', numeric = 'auto') {
+    const key = `${locale}|${style}|${numeric}`;
+    let formatter = relativeTimeFormatCache.get(key);
     if (!formatter) {
-        formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-        relativeTimeFormatCache.set(locale, formatter);
+        if (relativeTimeFormatCache.size >= MAX_FORMAT_CACHE_SIZE) {
+            relativeTimeFormatCache.delete(relativeTimeFormatCache.keys().next().value);
+        }
+        formatter = new Intl.RelativeTimeFormat(locale, { style, numeric });
+        relativeTimeFormatCache.set(key, formatter);
     }
     return formatter;
+}
+
+/**
+ * Formats a relative numeric time offset via Intl.RelativeTimeFormat (e.g. "in 3 days", "in 1 Tag").
+ *
+ * @param {number} value - Signed offset (positive for future, negative for past).
+ * @param {'year' | 'quarter' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second'} unit - Relative time unit.
+ * @param {{ locale?: string, style?: 'long' | 'short' | 'narrow', numeric?: 'always' | 'auto', capitalize?: boolean }} [options={}]
+ * @returns {string} Localized relative time string.
+ */
+export function formatRelativeUnit(value, unit, options = {}) {
+    const {
+        locale = defaultDateLocale,
+        style = 'long',
+        numeric = 'always',
+        capitalize = false
+    } = options;
+    const effectiveLocale = getLocale(locale || defaultDateLocale);
+    const safeVal = Number(value) || 0;
+    const formatted = getCachedRelativeTimeFormat(effectiveLocale, style, numeric).format(safeVal, unit);
+    if (capitalize && formatted) {
+        return formatted.charAt(0).toLocaleUpperCase(effectiveLocale) + formatted.slice(1);
+    }
+    return formatted;
 }
 
 /**

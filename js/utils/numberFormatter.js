@@ -59,6 +59,68 @@ export function formatNumber(number) {
 }
 
 /**
+ * Formats a number in localized compact notation via Intl.NumberFormat
+ * (e.g. "50K", "50.000", "50 B", "5万").
+ *
+ * @param {number} value - Number to format.
+ * @param {{ maximumFractionDigits?: number, locale?: string }} [options={}]
+ * @returns {string} Localized compact number string.
+ */
+export function formatCompactNumber(value, options = {}) {
+    const { maximumFractionDigits = 1, locale: explicitLocale } = options;
+    const safeVal = Math.max(0, Number(value) || 0);
+    const locale = getLocale(explicitLocale || resolveLanguage());
+    const clampedDecimals = Math.min(5, Math.max(0, maximumFractionDigits));
+    return getCachedNumberFormat(locale, {
+        notation: 'compact',
+        compactDisplay: 'short',
+        maximumFractionDigits: clampedDecimals,
+        useGrouping: true
+    }).format(safeVal);
+}
+
+/**
+ * Formats a numeric value with a localized CLDR unit via Intl.NumberFormat.
+ *
+ * @param {number} value - Numeric magnitude to format.
+ * @param {'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'} unit - Canonical CLDR unit name.
+ * @param {{ unitDisplay?: 'short' | 'narrow' | 'long', decimals?: number, locale?: string }} [options={}]
+ * @returns {string} Localized value with unit.
+ */
+export function formatUnitValue(value, unit, options = {}) {
+    const { unitDisplay = 'short', decimals, locale: explicitLocale } = options;
+    const safeVal = Number(value) || 0;
+    const locale = getLocale(explicitLocale || resolveLanguage());
+    /** @type {Intl.NumberFormatOptions} */
+    const formatOptions = { style: 'unit', unit, unitDisplay };
+    if (decimals !== undefined) {
+        const clamped = Math.min(5, Math.max(0, decimals));
+        formatOptions.minimumFractionDigits = clamped;
+        formatOptions.maximumFractionDigits = clamped;
+    }
+    return getCachedNumberFormat(locale, formatOptions).format(safeVal);
+}
+
+/**
+ * Extracts the localized unit suffix (including any locale-required preceding separator)
+ * via Intl.NumberFormat.formatToParts for suffix-only slots.
+ *
+ * @param {'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'} unit - Canonical CLDR unit name.
+ * @param {{ value?: number, unitDisplay?: 'short' | 'narrow' | 'long', locale?: string }} [options={}]
+ * @returns {string} Localized suffix string.
+ */
+export function getUnitSuffix(unit, options = {}) {
+    const { value = 2, unitDisplay = 'short', locale: explicitLocale } = options;
+    const locale = getLocale(explicitLocale || resolveLanguage());
+    const parts = getCachedNumberFormat(locale, { style: 'unit', unit, unitDisplay }).formatToParts(value);
+    const unitIndex = parts.findIndex(p => p.type === 'unit');
+    if (unitIndex === -1) return '';
+    const prev = parts[unitIndex - 1];
+    const separator = prev?.type === 'literal' ? prev.value : '';
+    return `${separator}${parts[unitIndex].value}`;
+}
+
+/**
  * Formats a monetary value according to locale and currency decimal specifications.
  *
  * @param {number} number - Currency amount in major units.

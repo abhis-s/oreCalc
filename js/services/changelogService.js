@@ -204,12 +204,67 @@ export async function fetchCommits({ forceRefresh = false } = {}) {
 }
 
 /**
+ * Reads device-local unread release indicator flags from persisted app settings.
+ *
+ * @returns {{ hasUnreadChangelog: boolean, hasUnreadCommits: boolean }}
+ */
+export function getReleaseUnreadState() {
+    const storedSettings = loadStoredAppSettings();
+    return {
+        hasUnreadChangelog: Boolean(storedSettings.unreadChangelogUpdate),
+        hasUnreadCommits: Boolean(storedSettings.unreadCommitsUpdate)
+    };
+}
+
+/**
+ * Marks specified release update indicators as seen in device-local settings
+ * and notifies active UI listeners to synchronize unread dot badges.
+ *
+ * @param {{ changelog?: boolean, commits?: boolean }} [options={}]
+ * @returns {boolean} True if any unread flag transitioned from unread to seen.
+ */
+export function markReleaseUpdateSeen({ changelog = false, commits = false } = {}) {
+    const storedSettings = loadStoredAppSettings();
+    /** @type {Record<string, boolean>} */
+    const updates = {};
+    let didChange = false;
+
+    if (changelog && storedSettings.unreadChangelogUpdate) {
+        updates.unreadChangelogUpdate = false;
+        didChange = true;
+    }
+    if (commits && storedSettings.unreadCommitsUpdate) {
+        updates.unreadCommitsUpdate = false;
+        didChange = true;
+    }
+
+    if (!didChange) {
+        return false;
+    }
+
+    persistStoredAppSettings(updates);
+    if (typeof document !== 'undefined' && typeof document.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        document.dispatchEvent(new CustomEvent('app:release-unread-changed', {
+            detail: getReleaseUnreadState()
+        }));
+    }
+    return true;
+}
+
+/**
  * Evaluates whether the running application bundle represents a new curated release
- * or an unseen milestone commit relative to device-local acknowledgment history.
+ * or build change relative to device-local acknowledgment history.
  * Never promotes stored versions until the executing JS bundle itself has updated.
  *
  * @param {{ hasSavedState?: boolean }} [options={}]
- * @returns {Promise<{ type: 'changelog' | 'milestone' | 'none', commits: Array<{ hash: string, subject: string }> }>}
+ * @returns {Promise<{
+ *   type: 'changelog' | 'milestone' | 'none',
+ *   commits: Array<{ hash: string, subject: string }>,
+ *   didUpdate: boolean,
+ *   updateKind: 'release' | 'milestone' | 'build' | 'none',
+ *   runningVersion: string,
+ *   hasCommits: boolean
+ * }>}
  */
 export async function evaluateStartupReleaseNotification({ hasSavedState = false } = {}) {
     const runningVersion = getRunningAppVersion('3.3.0');
@@ -233,20 +288,39 @@ export async function evaluateStartupReleaseNotification({ hasSavedState = false
         persistStoredAppSettings({
             lastSeenReleaseVersion: runningSemver,
             lastSeenBuildVersion: runningVersion,
-            lastSeenMilestoneHash: latestMilestoneHash
+            lastSeenMilestoneHash: latestMilestoneHash,
+            unreadChangelogUpdate: false,
+            unreadCommitsUpdate: false
         });
-        return { type: 'none', commits: [] };
+        return {
+            type: 'none',
+            commits: [],
+            didUpdate: false,
+            updateKind: 'none',
+            runningVersion,
+            hasCommits: false
+        };
     }
 
     if (compareVersions(prevReleaseVersion, runningSemver) < 0) {
         const commits = await fetchCommits();
         const latestMilestoneHash = extractMilestoneCommits(commits)[0]?.hash || prevMilestoneHash;
+        const hasCommits = commits.length > 0;
         persistStoredAppSettings({
             lastSeenReleaseVersion: runningSemver,
             lastSeenBuildVersion: runningVersion,
-            lastSeenMilestoneHash: latestMilestoneHash
+            lastSeenMilestoneHash: latestMilestoneHash,
+            unreadChangelogUpdate: true,
+            unreadCommitsUpdate: hasCommits
         });
-        return { type: 'changelog', commits: [] };
+        return {
+            type: 'changelog',
+            commits: [],
+            didUpdate: true,
+            updateKind: 'release',
+            runningVersion,
+            hasCommits
+        };
     }
 
     if (prevBuildVersion !== runningVersion) {
@@ -254,17 +328,34 @@ export async function evaluateStartupReleaseNotification({ hasSavedState = false
         const milestones = extractMilestoneCommits(commits);
         const latestMilestoneHash = milestones[0]?.hash || '';
         const shouldShowMilestone = Boolean(latestMilestoneHash && latestMilestoneHash !== prevMilestoneHash);
+        const hasCommits = commits.length > 0;
 
         persistStoredAppSettings({
             lastSeenReleaseVersion: stripVersionBuildMetadata(prevReleaseVersion),
             lastSeenBuildVersion: runningVersion,
-            lastSeenMilestoneHash: latestMilestoneHash || prevMilestoneHash
+            lastSeenMilestoneHash: latestMilestoneHash || prevMilestoneHash,
+            unreadChangelogUpdate: true,
+            unreadCommitsUpdate: hasCommits
         });
 
-        if (shouldShowMilestone && commits.length > 0) {
-            return { type: 'milestone', commits };
+        if (shouldShowMilestone && hasCommits) {
+            return {
+                type: 'milestone',
+                commits,
+                didUpdate: true,
+                updateKind: 'milestone',
+                runningVersion,
+                hasCommits: true
+            };
         }
-        return { type: 'none', commits: [] };
+        return {
+            type: 'none',
+            commits: [],
+            didUpdate: true,
+            updateKind: 'build',
+            runningVersion,
+            hasCommits
+        };
     }
 
     if (!storedSettings.lastSeenReleaseVersion || !storedSettings.lastSeenBuildVersion) {
@@ -274,5 +365,12 @@ export async function evaluateStartupReleaseNotification({ hasSavedState = false
         });
     }
 
-    return { type: 'none', commits: [] };
+    return {
+        type: 'none',
+        commits: [],
+        didUpdate: false,
+        updateKind: 'none',
+        runningVersion,
+        hasCommits: false
+    };
 }

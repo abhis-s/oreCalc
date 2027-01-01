@@ -1,4 +1,6 @@
+import { navigateTo } from '../core/appShellNavigator.js';
 import { setTranslatedText } from '../i18n/translator.js';
+import { dismissModalsForNavigation } from '../utils/modalHistoryManager.js';
 import { sanitizeHTML } from '../utils/stringUtils.js';
 
 let modal, titleElem, messageElem, cancelBtn, okBtn, overlay;
@@ -9,7 +11,7 @@ function initializeNoticeModal() {
     modal = document.getElementById('notice-modal');
     titleElem = document.getElementById('notice-modal-title');
     messageElem = document.getElementById('notice-modal-message');
-    cancelBtn = document.getElementById('cancel-notice-modal-btn') || document.getElementById('notice-modal-cancel-btn');
+    cancelBtn = document.getElementById('cancel-notice-modal-btn');
     okBtn = document.getElementById('notice-modal-ok-btn');
     overlay = document.getElementById('overlay');
 }
@@ -39,7 +41,6 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
         messageElem.innerHTML = sanitizeHTML(message);
 
         cancelBtn.hidden = !showCancel;
-        cancelBtn.style.display = showCancel ? 'block' : 'none';
 
         const defaultOkKey = showCancel ? 'actions.confirm' : 'actions.ok';
         const okKey = okBtnKey || defaultOkKey;
@@ -80,7 +81,8 @@ function showNotice(message, titleKey = 'status.notice', showCancel = false, okB
                     const pathLang = window.location.pathname.split('/').filter(Boolean)[0];
                     const isSupported = pathLang && ['de', 'tr', 'zh'].includes(pathLang.toLowerCase());
                     const targetPath = isSupported ? `/${pathLang.toLowerCase()}/account/` : '/account/';
-                    window.location.href = targetPath;
+                    const hadModal = dismissModalsForNavigation();
+                    void navigateTo(targetPath, { replaceHistory: hadModal });
                 }
             }
         };

@@ -1,24 +1,52 @@
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { getPwaUpdateState } from '../../services/pwaService.js';
 import { showToast } from '../../ui/toast.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
+import { formatUnitValue } from '../../utils/numberFormatter.js';
 
 let countdownInterval = null;
+let activeCountdownUpdater = null;
 let hasAddedGrace = false;
 let hasShownDownloadingToast = false;
+const boundUpdateModals = new WeakSet();
+
+function clearCountdownInterval() {
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+    activeCountdownUpdater = null;
+}
 
 function applyTimerColor(element, timeLeft) {
     if (!element) return;
     const sixHoursMs = 6 * 60 * 60 * 1000;
     const oneHourMs = 1 * 60 * 60 * 1000;
 
-    if (timeLeft < oneHourMs) {
-        element.style.color = '#ea4335'; // Red
-    } else if (timeLeft < sixHoursMs) {
-        element.style.color = '#f1c40f'; // Yellow
-    } else {
-        element.style.color = ''; // Default style
+    element.classList.toggle('update-timer--critical', timeLeft < oneHourMs);
+    element.classList.toggle('update-timer--warning', timeLeft >= oneHourMs && timeLeft < sixHoursMs);
+}
+
+/**
+ * Formats remaining update countdown using days, hours, and minutes only (clamping < 1 min to 1 min).
+ * @param {number} timeLeftMs - Remaining milliseconds.
+ * @param {'narrow' | 'short'} unitDisplay - Intl unit display width.
+ * @returns {string} Localized countdown string.
+ */
+function formatUpdateTimeLeft(timeLeftMs, unitDisplay) {
+    const safeMs = Math.max(0, timeLeftMs);
+    const days = Math.floor(safeMs / (24 * 60 * 60 * 1000));
+    const hours = Math.floor((safeMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+    const minutes = Math.floor((safeMs % (60 * 60 * 1000)) / (60 * 1000));
+    const parts = [];
+    if (days > 0) parts.push(formatUnitValue(days, 'day', { unitDisplay }));
+    if (hours > 0 || days > 0) parts.push(formatUnitValue(hours, 'hour', { unitDisplay }));
+    if (days === 0 && hours === 0) {
+        parts.push(formatUnitValue(Math.max(1, minutes), 'minute', { unitDisplay }));
+    } else if (minutes > 0 || unitDisplay === 'short') {
+        parts.push(formatUnitValue(minutes, 'minute', { unitDisplay }));
     }
+    return parts.join(' ');
 }
 
 /**
@@ -85,9 +113,7 @@ export function updateNavigationBadges() {
         }
         const limitMs = 48 * 60 * 60 * 1000;
         const timeLeft = Math.max(0, limitMs - (Date.now() - detectedAt));
-        const hours = Math.floor(timeLeft / (60 * 60 * 1000));
-        const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
-        const timerText = hours > 0 ? `${hours}h` : `${minutes}m`;
+        const timerText = formatUpdateTimeLeft(timeLeft, 'narrow');
 
         const timerEls = [
             document.getElementById('account-popover-update-timer'),
@@ -109,12 +135,15 @@ export function updateNavigationBadges() {
 export function showUpdateModal(wb) {
     const activeWb = wb || (typeof window !== 'undefined' ? window.__WB__ : null);
     const modal = document.getElementById('update-available-modal');
-    const laterBtn = document.getElementById('update-later-btn') || document.getElementById('update-later-button');
-    const reloadBtn = document.getElementById('update-reload-btn') || document.getElementById('update-reload-button');
-    const closeBtn = document.getElementById('close-update-modal-btn');
+    const reloadBtn = document.getElementById('update-reload-btn');
     const countdownText = document.getElementById('update-force-countdown-text');
 
     if (!modal) return;
+
+    if (!boundUpdateModals.has(modal)) {
+        boundUpdateModals.add(modal);
+        onModalClose(modal, clearCountdownInterval);
+    }
 
     // Check or set the update detected timestamp
     let detectedAtStr = sessionStorage.getItem('clashCalc_updateDetectedAt');
@@ -127,7 +156,7 @@ export function showUpdateModal(wb) {
     updateNavigationBadges();
 
     const forceReload = () => {
-        if (countdownInterval) clearInterval(countdownInterval);
+        clearCountdownInterval();
 
         // Safeguard to prevent infinite reload loops (e.g. if blocked by another tab)
         const lastReload = sessionStorage.getItem('clashCalc_lastSwReload');
@@ -162,10 +191,7 @@ export function showUpdateModal(wb) {
         const currentDetectedAtStr = sessionStorage.getItem('clashCalc_updateDetectedAt');
 
         if (!currentDetectedAtStr) {
-            if (countdownInterval) {
-                clearInterval(countdownInterval);
-                countdownInterval = null;
-            }
+            clearCountdownInterval();
             closeModalAnimated(modal);
             return;
         }
@@ -209,16 +235,7 @@ export function showUpdateModal(wb) {
         }
 
         if (countdownText) {
-            const days = Math.floor(timeLeft / (24 * 60 * 60 * 1000));
-            const hours = Math.floor((timeLeft % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-            const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
-
-            const daysSuffix = translate('time.daysSuffix') || 'd';
-            let timeStr = '';
-            if (days > 0) {
-                timeStr += `${days}${daysSuffix} `;
-            }
-            timeStr += `${hours}h ${minutes}m`;
+            const timeStr = formatUpdateTimeLeft(timeLeft, 'short');
 
             countdownText.textContent = translate('status.updateForcedIn', { time: timeStr });
             applyTimerColor(countdownText, timeLeft);
@@ -226,7 +243,7 @@ export function showUpdateModal(wb) {
     };
 
     // Clean up previous interval if running
-    if (countdownInterval) clearInterval(countdownInterval);
+    clearCountdownInterval();
 
     // Initial check
     let initialDetectedAt = parseInt(detectedAtStr, 10);
@@ -240,20 +257,9 @@ export function showUpdateModal(wb) {
         return;
     }
 
+    activeCountdownUpdater = updateCountdown;
     updateCountdown();
     countdownInterval = setInterval(updateCountdown, 60000); // Check every 1 minute (60,000 ms)
-
-    if (laterBtn) {
-        laterBtn.onclick = () => {
-            closeModalAnimated(modal);
-        };
-    }
-
-    if (closeBtn) {
-        closeBtn.onclick = () => {
-            closeModalAnimated(modal);
-        };
-    }
 
     if (reloadBtn) {
         reloadBtn.onclick = () => {
@@ -267,6 +273,7 @@ export function showUpdateModal(wb) {
 if (typeof document !== 'undefined') {
     document.addEventListener('app:translate', () => {
         updateNavigationBadges();
+        activeCountdownUpdater?.();
     });
 
     document.addEventListener('app:pwa-update-waiting', (e) => {

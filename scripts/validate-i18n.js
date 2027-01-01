@@ -96,7 +96,6 @@ const ALLOWED_ENGLISH_BY_LOCALE = Object.freeze({
         'status.info',
         'status.offline',
         'status.online',
-        'time.secondsSuffix',
         'validation.level',
         'validation.max',
         'validation.maxValue',
@@ -149,7 +148,6 @@ const ALLOWED_ENGLISH_BY_LOCALE = Object.freeze({
         'entities.leagues.titan_26',
         'entities.leagues.titan_27',
         'nav.dock.hub',
-        'time.yearsSuffix',
         'validation.min',
         'views.income.shortcuts.supercellEvents',
         'views.shortcuts.keys.keyboardCommand',
@@ -667,14 +665,11 @@ function validateDomainEnumerations(enKeysMap, rootDir = projectRoot) {
         }
     }
 
+    const buildingsPath = path.join(projectRoot, 'js/data/targets/buildings.json');
+    const buildings = JSON.parse(fs.readFileSync(buildingsPath, 'utf8'));
     const defensesList = [
-        'airDefense', 'airSweeper', 'archerTower', 'bombTower', 'buildersHut',
-        'cakeAPult', 'cannon', 'clanCastle', 'darkElixirStorage', 'eagleArtillery',
-        'elixirStorage', 'firecrackerTower', 'firespitter', 'goldStorage', 'heroHunter', 'hiddenTesla',
-        'hotCandle', 'infernoTower', 'monolith',
-        'mortar', 'multiArcherTower', 'multiGearTower', 'revengeTower', 'ricochetCannon',
-        'scattershot', 'spikyTower', 'storages', 'spellTower', 'superWizardTower', 'townHall',
-        'wizardTower', 'xBow'
+        'storages',
+        ...Object.keys(buildings).map(k => k.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase()))
     ];
     for (const def of defensesList) {
         const key = `entities.defenses.${def}`;

@@ -3,6 +3,7 @@
  * Tier 4: Search Component Navigation Engine.
  */
 
+import { navigateTo } from '../../core/appShellNavigator.js';
 import { getLanguageFromPath } from '../../core/languageRouter.js';
 import { getSavedProfiles } from '../../core/playerStorage.js';
 import { normalizePlayerTag } from '../../core/storageKeys.js';
@@ -287,7 +288,7 @@ export function navigateToTarget(target) {
     const desiredTab = target.tabId || target.defaultTab;
     const tab = (desiredTab && desiredTab !== target.defaultTab) ? desiredTab : undefined;
     const hash = target.sectionId || '';
-    window.location.href = buildSpotrightUrl(target.parent, { tab, hash });
+    void navigateTo(buildSpotrightUrl(target.parent, { tab, hash }));
 }
 
 /**
@@ -386,7 +387,7 @@ function navigateToEquipment(heroName, equipName, equipKey) {
         return;
     }
 
-    window.location.href = buildSpotrightUrl('orecalc', { tab: 'equipment', hash: `equip-${equipKey}` });
+    void navigateTo(buildSpotrightUrl('orecalc', { tab: 'equipment', hash: `equip-${equipKey}` }));
 }
 
 /**
@@ -433,7 +434,7 @@ export function navigateToHero(heroName, heroKey) {
         return;
     }
 
-    window.location.href = buildSpotrightUrl('orecalc', { tab: 'equipment', hash: `hero-${heroKey}` });
+    void navigateTo(buildSpotrightUrl('orecalc', { tab: 'equipment', hash: `hero-${heroKey}` }));
 }
 
 /**
@@ -541,7 +542,7 @@ export async function executeManageVillagesAction() {
         const { showAddPlayerModal } = await import('../player/playerModalInputs.js');
         showAddPlayerModal();
     } else {
-        window.location.href = buildSpotrightUrl('orecalc', { hash: 'player', preserveTag: false });
+        void navigateTo(buildSpotrightUrl('orecalc', { hash: 'player', preserveTag: false }));
     }
 }
 
@@ -572,7 +573,7 @@ export async function executeAddPlayerAction() {
         openModal(modal);
         return;
     }
-    window.location.href = buildSpotrightUrl('orecalc', { hash: 'player', preserveTag: false });
+    void navigateTo(buildSpotrightUrl('orecalc', { hash: 'player', preserveTag: false }));
 }
 
 /**

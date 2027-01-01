@@ -4,6 +4,7 @@
  * Tier 4: Search Component Subsystem.
  */
 
+import { navigateTo } from '../../core/appShellNavigator.js';
 import { normalizePlayerTag } from '../../core/storageKeys.js';
 import { translate } from '../../i18n/translator.js';
 import { setActivePlayerTag, updateSavedPlayerTags } from '../../core/playerStorage.js';
@@ -79,7 +80,7 @@ export async function loadAndSwitchPlayerTag(cleanTag) {
 
         // On landing portal without tool engines loaded, perform clean navigation
         if (ctx.page === 'hub') {
-            window.location.href = buildSpotrightUrl('orecalc', { tag: validTag });
+            void navigateTo(buildSpotrightUrl('orecalc', { tag: validTag }));
             return { success: true, cleanTag: validTag };
         }
 
@@ -132,7 +133,7 @@ function switchSavedVillage(cleanTag) {
         return;
     }
 
-    window.location.href = buildSpotrightUrl('hub', { tag: normalized });
+    void navigateTo(buildSpotrightUrl('hub', { tag: normalized }));
 }
 
 /**

@@ -11,7 +11,7 @@ import { heroData } from '../../data/heroData.js';
 import { setTranslatedText, translate } from '../../i18n/translator.js';
 import { state } from '../../core/state.js';
 import { handleStateUpdate } from '../../core/stateManager.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import {
     renderPriorityEditor
 } from './priorityListModalDisplay.js';
@@ -80,7 +80,6 @@ export function initializePriorityListModal() {
     boundPriorityModals.add(modal);
 
     initializeStoredOresModal();
-    const closeBtn = document.getElementById('close-priority-list-modal-btn');
     const resetButton = document.getElementById('reset-priority-list-modal-btn');
     const unhideBtn = document.getElementById('unhide-suggestion-btn');
     const storedOresBtn = document.getElementById('priority-list-stored-ores-btn');
@@ -99,32 +98,21 @@ export function initializePriorityListModal() {
         });
     }
 
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            if (mutation.attributeName === 'class' && !modal.classList.contains('show')) {
-                const prevOrder = getPreviousValidPriorityOrder();
-                if (prevOrder !== null && prevOrder.length > 0) {
-                    handleStateUpdate(() => {
-                        prevOrder.forEach((savedItem) => {
-                            const heroEq = state.heroes[savedItem.heroName]?.equipment;
-                            const plan = (heroEq?.[savedItem.equipKey] || heroEq?.[savedItem.equipName])?.upgradePlan?.[savedItem.step];
-                            if (plan) {
-                                plan.priorityIndex = savedItem.priorityIndex;
-                            }
-                        });
-                    });
-                    setPreviousValidPriorityOrder(null);
-                }
-            }
-        });
+    onModalClose(modal, () => {
+        const prevOrder = getPreviousValidPriorityOrder();
+        if (prevOrder !== null && prevOrder.length > 0) {
+            handleStateUpdate(() => {
+                prevOrder.forEach((savedItem) => {
+                    const heroEq = state.heroes[savedItem.heroName]?.equipment;
+                    const plan = (heroEq?.[savedItem.equipKey] || heroEq?.[savedItem.equipName])?.upgradePlan?.[savedItem.step];
+                    if (plan) {
+                        plan.priorityIndex = savedItem.priorityIndex;
+                    }
+                });
+            });
+            setPreviousValidPriorityOrder(null);
+        }
     });
-    observer.observe(modal, { attributes: true });
-
-    if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-            closeModalAnimated(modal);
-        });
-    }
 
     if (resetButton) {
         resetButton.addEventListener('click', async () => {

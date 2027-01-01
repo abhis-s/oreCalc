@@ -47,6 +47,7 @@ dialog.navigation-drawer,
 
             .tab-label {
                 flex-grow: 1;
+                min-width: 0;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -71,6 +72,7 @@ dialog.navigation-drawer,
 
             &--half {
                 position: relative;
+                min-width: 0;
                 padding: $spacing-sm $spacing-xs;
                 gap: 6px;
                 justify-content: center;
@@ -119,6 +121,26 @@ dialog.navigation-drawer,
             }
         }
 
+        &.has-unread-update {
+            position: relative;
+
+            &::after {
+                content: '';
+                display: inline-block;
+                align-self: flex-start;
+                flex-shrink: 0;
+                margin-block-start: -$spacing-2xs;
+                margin-inline-start: -$spacing-xs;
+                width: 6px;
+                height: 6px;
+                border-radius: $shape-corner-full;
+                background-color: $accent-primary;
+                border: $spacing-hairline solid $border-secondary;
+                box-shadow: 0 0 4px $accent-primary;
+                pointer-events: none;
+            }
+        }
+
         &:hover {
             background-color: var(--accent-soft);
             border-radius: $shape-corner-extra-large;
@@ -159,7 +181,7 @@ dialog.navigation-drawer,
     &__secondary-row {
         position: relative;
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: $spacing-xs;
         width: 100%;
         box-sizing: border-box;

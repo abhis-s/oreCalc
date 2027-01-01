@@ -4,7 +4,7 @@
  */
 
 import { translate } from '../../i18n/translator.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { REAUTH_GRACE_ACTIVE_TOKEN } from '../../services/apiService.js';
 import {
     fetchAccountDetails,
@@ -161,10 +161,7 @@ function ensureReauthModalInitialized() {
         cancelCurrentReauth(true);
     });
 
-    modal.addEventListener('modalClosed', () => {
-        cancelCurrentReauth(false);
-    });
-    modal.addEventListener('close', () => {
+    onModalClose(modal, () => {
         cancelCurrentReauth(false);
     });
 

@@ -12,7 +12,7 @@ import { translate } from '../../i18n/translator.js';
 import { getValidReassignCandidates } from '../../utils/chipDragDropTargetValidator.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatCompactNumber, formatNumber } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 
 import { deduplicateDayMilestones, getHeroColor } from './calendarScheduler.js';
@@ -210,7 +210,7 @@ function buildTelemetryCardHtml(totals, dateStr, todayStr, storageForecast) {
             const pct = Math.min(100, Math.round((val / cap) * 100));
             const isOverflow = Boolean(overflowInfo?.[ore]) || val > cap;
             const isFull = val >= cap;
-            const capShort = `${Math.round(cap / 1000)}k`;
+            const capShort = formatCompactNumber(cap);
             const statusText = isOverflow ? overCapLabel : (isFull ? fullLabel : `/ ${capShort}`);
             const stateCls = isOverflow ? ' is-overflow' : (isFull ? ' is-full' : '');
 

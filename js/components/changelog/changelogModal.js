@@ -1,7 +1,14 @@
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, isInterruptionRestricted, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { state } from '../../core/state.js';
-import { isLanguageLoaded, loadTranslations } from '../../i18n/translator.js';
-import { evaluateStartupReleaseNotification, fetchCommits, getChangelogHtml } from '../../services/changelogService.js';
+import { isLanguageLoaded, loadTranslations, translate } from '../../i18n/translator.js';
+import {
+    evaluateStartupReleaseNotification,
+    fetchCommits,
+    getChangelogHtml,
+    getReleaseUnreadState,
+    markReleaseUpdateSeen
+} from '../../services/changelogService.js';
+import { showToast } from '../../ui/toast.js';
 
 import { showCommitsModal } from './commitsModal.js';
 
@@ -9,10 +16,40 @@ import { showCommitsModal } from './commitsModal.js';
 let startupReleaseModalTimeout = null;
 let hasCheckedStartupRelease = false;
 let hasBoundLanguageListener = false;
+let hasBoundUnreadListener = false;
 let changelogRenderToken = 0;
 
+let isFetchingCommits = false;
+
 /**
- * Initializes close button event listeners and commits modal toggle triggers for the Changelog modal.
+ * Synchronizes persistent `.has-unread-update` indicator dots across Changelog,
+ * navigation drawer, mobile hamburger trigger, and Minor Updates buttons.
+ */
+export function syncReleaseUnreadIndicators() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') {
+        return;
+    }
+
+    const { hasUnreadChangelog, hasUnreadCommits } = getReleaseUnreadState();
+
+    document.querySelectorAll('.app-footer__meta-changelog').forEach((el) => {
+        el.classList?.toggle('has-unread-update', hasUnreadChangelog);
+    });
+    document.querySelectorAll('.navigation-drawer__tab[data-action-id="changelog"]').forEach((el) => {
+        el.classList?.toggle('has-unread-update', hasUnreadChangelog);
+    });
+    document.querySelectorAll('#hamburger-btn, #hamburger-button, .app-header__hamburger, .hamburger').forEach((el) => {
+        el.classList?.toggle('has-unread-update', hasUnreadChangelog);
+    });
+
+    const commitsBtn = document.getElementById('changelog-commits-btn');
+    if (commitsBtn) {
+        commitsBtn.classList?.toggle('has-unread-update', hasUnreadCommits);
+    }
+}
+
+/**
+ * Initializes commits modal toggle trigger, close-lifecycle dot clearing, and language refresh listener.
  */
 export function initializeChangelogModal() {
     const modal = document.getElementById('changelog-modal');
@@ -23,30 +60,35 @@ export function initializeChangelogModal() {
         modal.dataset.changelogInitialized = 'true';
     }
 
-    const closeButton = document.getElementById('close-changelog-modal-btn');
-    const footerCloseButton = document.getElementById('close-changelog-footer-btn') || document.getElementById('changelog-close-btn');
-    const commitsButton = document.getElementById('changelog-commits-btn');
+    const commitsButton = /** @type {HTMLButtonElement | null} */ (document.getElementById('changelog-commits-btn'));
 
-    const closeModal = () => {
-        if (modal) closeModalAnimated(modal);
-    };
-
-    if (closeButton && typeof closeButton.addEventListener === 'function') {
-        closeButton.addEventListener('click', closeModal);
-    }
-
-    if (footerCloseButton && typeof footerCloseButton.addEventListener === 'function') {
-        footerCloseButton.addEventListener('click', closeModal);
-    }
+    onModalClose(modal, () => {
+        markReleaseUpdateSeen({ changelog: true });
+    });
 
     if (modal && commitsButton && typeof commitsButton.addEventListener === 'function') {
         commitsButton.addEventListener('click', async () => {
-            const commits = await fetchCommits();
-            if (commits.length > 0) {
-                closeModalAnimated(modal, () => {
-                    showCommitsModal(commits);
-                });
+            if (isFetchingCommits) return;
+            isFetchingCommits = true;
+            commitsButton.disabled = true;
+            try {
+                const commits = await fetchCommits();
+                if (commits.length > 0) {
+                    closeModalAnimated(modal, () => {
+                        showCommitsModal(commits);
+                    });
+                }
+            } finally {
+                isFetchingCommits = false;
+                commitsButton.disabled = false;
             }
+        });
+    }
+
+    if (!hasBoundUnreadListener && typeof document.addEventListener === 'function') {
+        hasBoundUnreadListener = true;
+        document.addEventListener('app:release-unread-changed', () => {
+            syncReleaseUnreadIndicators();
         });
     }
 
@@ -60,24 +102,8 @@ export function initializeChangelogModal() {
             }
         });
     }
-}
 
-function isInterruptionRestricted() {
-    if (window.isAppStartingUp) {
-        return true;
-    }
-    const guidedSetupModal = document.getElementById('guided-setup-modal');
-    if (guidedSetupModal && (guidedSetupModal.classList.contains('show') || /** @type {HTMLDialogElement} */ (guidedSetupModal).open)) {
-        return true;
-    }
-    const tourTooltip = document.querySelector('.tour-tooltip');
-    if (tourTooltip && tourTooltip.style.display !== 'none' && tourTooltip.style.opacity !== '0') {
-        return true;
-    }
-    if (window.isTourPending || window.isTourRunning) {
-        return true;
-    }
-    return false;
+    syncReleaseUnreadIndicators();
 }
 
 /**
@@ -86,8 +112,8 @@ function isInterruptionRestricted() {
  * @param {Record<string, any>} [options={}] - Optional modal display configuration.
  */
 export function showChangelogModal(content, options = {}) {
-    if (isInterruptionRestricted()) {
-        return;
+    if (typeof window !== 'undefined' && window.pendingChangelogContent) {
+        window.pendingChangelogContent = null;
     }
 
     const modal = document.getElementById('changelog-modal');
@@ -116,6 +142,7 @@ export function showChangelogModal(content, options = {}) {
         }
 
         initializeChangelogModal();
+        syncReleaseUnreadIndicators();
         openModal(modal, options);
     }
 }
@@ -149,7 +176,9 @@ export function scheduleStartupReleaseModal({ hasSavedState = false, delayMs = 1
         }
         hasCheckedStartupRelease = true;
         const result = await evaluateStartupReleaseNotification({ hasSavedState });
-        if (result.type === 'none') {
+        syncReleaseUnreadIndicators();
+
+        if (!result.didUpdate) {
             return;
         }
 
@@ -165,19 +194,44 @@ export function scheduleStartupReleaseModal({ hasSavedState = false, delayMs = 1
             await loadTranslations('en');
         }
 
+        const restricted = isInterruptionRestricted();
+        const hasMilestones = Array.isArray(result.commits) && result.commits.length > 0;
         if (result.type === 'changelog') {
             const content = getChangelogHtml();
-            if (isInterruptionRestricted()) {
+            if (restricted) {
                 window.pendingChangelogContent = content;
             } else {
                 showChangelogModal(content);
             }
-        } else if (result.type === 'milestone' && Array.isArray(result.commits) && result.commits.length > 0) {
-            if (isInterruptionRestricted()) {
+        } else if (result.type === 'milestone' && hasMilestones) {
+            if (restricted) {
                 window.pendingCommits = result.commits;
             } else {
                 showCommitsModal(result.commits);
             }
+        }
+
+        const formattedVersion = 'v' + String(result.runningVersion || '3.3.0').replace(/^v/, '');
+        const toastMessage = translate('status.appUpdated', { version: formattedVersion });
+        const openedModalImmediately = !restricted && (result.type === 'changelog' || (result.type === 'milestone' && hasMilestones));
+
+        if (openedModalImmediately) {
+            showToast(toastMessage, 'success');
+        } else {
+            showToast(toastMessage, 'success', {
+                durationMs: 6000,
+                actionLabel: translate('actions.view'),
+                onAction: async () => {
+                    if (result.type !== 'changelog' && result.hasCommits) {
+                        const commits = await fetchCommits();
+                        if (commits.length > 0) {
+                            showCommitsModal(commits);
+                            return;
+                        }
+                    }
+                    showChangelogModal(getChangelogHtml());
+                }
+            });
         }
     }, delayMs);
 }

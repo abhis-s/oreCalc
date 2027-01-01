@@ -14,7 +14,7 @@ import {
 } from '../../domain/damage/damageFormulas.js';
 import { translate } from '../../i18n/translator.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
-import { formatFloat, formatNumber } from '../../utils/numberFormatter.js';
+import { formatFloat, formatNumber, formatUnitValue } from '../../utils/numberFormatter.js';
 import { getActiveModifier } from './damageCalcState.js';
 import {
     getDefenseDisplayName,
@@ -363,7 +363,7 @@ export function getLightningStatsPopoverContent({ level, count = 1, isCombo = fa
                 <ul class="calc-popover-stat-list">
                     <li><strong>${escapeHTML(damageLabel)}:</strong> ${formatNumber(zapDmg)} ${hpUnit}</li>
                     <li><strong>${escapeHTML(damageRadiusLabel)}:</strong> ${formatFloat(radius, 1)} ${escapeHTML(tilesText)}</li>
-                    <li><strong>${escapeHTML(stunEffectLabel)}:</strong> ${formatFloat(0.1, 1)}s</li>
+                    <li><strong>${escapeHTML(stunEffectLabel)}:</strong> ${escapeHTML(formatUnitValue(0.1, 'second', { decimals: 1 }))}</li>
                     <li><strong>${escapeHTML(immunitiesLabel)}:</strong> ${zapImmuneNames}</li>
                 </ul>
             `

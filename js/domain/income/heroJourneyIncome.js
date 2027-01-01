@@ -27,8 +27,8 @@ const MAX_CHEST_TH_BY_MODE = {
 
 /**
  * Resolves the effective Town Hall level for a quest node.
- * Claimed nodes reflect the node's original TH level (nodeTH).
- * Unclaimed nodes scale to at minimum the player's current TH level (Math.max(playerTH, nodeTH)).
+ * Claimed nodes and guest/unsynced profiles reflect the node's original TH level (nodeTH).
+ * Unclaimed nodes for synced players scale to at minimum the player's current TH level (Math.max(playerTH, nodeTH)).
  *
  * @param {any} node - Hero's journey node.
  * @param {import('../../core/types.js').AppState | any} state - Application state.
@@ -36,6 +36,9 @@ const MAX_CHEST_TH_BY_MODE = {
  */
 export function getEffectiveQuestNodeTH(node, state) {
     const nodeTH = getNodeTownHallLevel(node.level);
+    if (!hasSyncedHeroInfo(state)) {
+        return nodeTH;
+    }
     const playerTH = getTownHallLevel(state);
     const cumulativeLevel = getCumulativeHeroLevel(state);
 

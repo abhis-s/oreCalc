@@ -4,6 +4,7 @@ import { resolvePendingReleaseDate } from '../../domain/equipment/comingSoonEqui
 import { formatStatValue, resolveModifierRecommendation } from '../../domain/equipment/modifierCalculator.js';
 import { formatDate } from '../../utils/dateUtils.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
+import { getStatUnitOptions } from './equipmentDetailsModalData.js';
 
 /**
  * Applies unreleased badge markup, estimated release month label, and tooltip attributes.
@@ -215,10 +216,7 @@ export function renderPropertiesGrid(propsGrid, data) {
 export function renderStaticStats(staticStatsContent, data) {
     if (!staticStatsContent) return;
     if (data?.staticStats && data.staticStats.length > 0) {
-        const unitOptions = {
-            secondsSuffix: translate('time.secondsSuffix') || 's',
-            tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-        };
+        const unitOptions = getStatUnitOptions();
 
         const rowsHTML = data.staticStats.map(stat => {
             const label = translate(`entities.stats.${stat.key}`);

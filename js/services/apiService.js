@@ -41,21 +41,28 @@ let apiBlockedUntil = 0;
 let clashApiBlockedUntil = 0;
 const maintenanceFallbackPayloads = new WeakSet();
 const CLOCK_SKEW_THRESHOLD_MS = 5 * 60 * 1000;
+const CLOCK_SKEW_MAX_RTT_MS = 30 * 1000;
 let hasNotifiedClockSkew = false;
 
 /**
- * Inspects the HTTP Date response header for device clock drift (> 5 minutes fast or slow)
- * and broadcasts a once-per-session event so the user is alerted on load or refresh.
+ * Inspects the HTTP Date response header on uncached /api/user-data/* responses for device clock
+ * drift (> 5 minutes fast or slow) and broadcasts a once-per-session event.
  *
  * @param {Response} response - Fetch API Response object.
+ * @param {number | null} [requestStartedAt=null] - Local epoch ms recorded immediately before fetch().
  */
-function checkServerClockDrift(response) {
+function checkServerClockDrift(response, requestStartedAt = null) {
     if (hasNotifiedClockSkew) return;
     const serverDateHeader = response?.headers?.get?.('date');
     if (!serverDateHeader) return;
     const serverTimeMs = Date.parse(serverDateHeader);
     if (!Number.isFinite(serverTimeMs)) return;
-    const skewMs = Date.now() - serverTimeMs;
+    const now = Date.now();
+    if (Number.isFinite(requestStartedAt)) {
+        const rttMs = now - requestStartedAt;
+        if (rttMs < 0 || rttMs > CLOCK_SKEW_MAX_RTT_MS) return;
+    }
+    const skewMs = now - serverTimeMs;
     if (Math.abs(skewMs) > CLOCK_SKEW_THRESHOLD_MS) {
         hasNotifiedClockSkew = true;
         if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
@@ -280,7 +287,6 @@ export async function fetchPlayerData(playerTag, token = null, timeoutMs = null)
 
     try {
         const response = await fetch(url, { headers, signal: controller?.signal });
-        checkServerClockDrift(response);
 
         if (!response.ok) {
             throw await handleResponseError(response, { isClashProxy: true });
@@ -326,6 +332,7 @@ export async function saveUserData(userId, data, { reauthToken = '' } = {}) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/save`;
+    const requestStartedAt = Date.now();
     const response = await fetch(url, {
         method: 'POST',
         headers: getAuthHeaders({
@@ -335,7 +342,7 @@ export async function saveUserData(userId, data, { reauthToken = '' } = {}) {
         }),
         body: JSON.stringify({ userId, data })
     });
-    checkServerClockDrift(response);
+    checkServerClockDrift(response, requestStartedAt);
 
     if (!response.ok) {
         throw await handleResponseError(response);
@@ -356,6 +363,7 @@ export async function saveSinglePlayerData(userId, tag, playerData) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/save-player`;
+    const requestStartedAt = Date.now();
     const response = await fetch(url, {
         method: 'POST',
         headers: getAuthHeaders({
@@ -364,7 +372,7 @@ export async function saveSinglePlayerData(userId, tag, playerData) {
         }),
         body: JSON.stringify({ userId, tag, playerData })
     });
-    checkServerClockDrift(response);
+    checkServerClockDrift(response, requestStartedAt);
 
     if (!response.ok) {
         throw await handleResponseError(response);
@@ -384,6 +392,7 @@ export async function saveUserPreferences(userId, preferences) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/preferences`;
+    const requestStartedAt = Date.now();
     const response = await fetch(url, {
         method: 'PATCH',
         headers: getAuthHeaders({
@@ -392,7 +401,7 @@ export async function saveUserPreferences(userId, preferences) {
         }),
         body: JSON.stringify({ userId, preferences })
     });
-    checkServerClockDrift(response);
+    checkServerClockDrift(response, requestStartedAt);
 
     if (!response.ok) {
         throw await handleResponseError(response);
@@ -412,13 +421,14 @@ export async function loadUserData(userId) {
     checkApiBlock();
 
     const url = `${BASE_URL}/api/user-data/load/${encodeURIComponent(userId)}`;
+    const requestStartedAt = Date.now();
     const response = await fetch(url, {
         cache: 'no-store',
         headers: getAuthHeaders({
             'x-app-version': getRunningAppVersion('3.3.0')
         })
     });
-    checkServerClockDrift(response);
+    checkServerClockDrift(response, requestStartedAt);
 
     if (!response.ok) {
         if (response.status === 404) {
@@ -671,9 +681,8 @@ export async function fetchClashApiStatus(timeoutMs = 4000) {
     const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
         const response = controller
-            ? await fetch(`${BASE_URL}/api/status`, { signal: controller.signal })
-            : await fetch(`${BASE_URL}/api/status`);
-        checkServerClockDrift(response);
+            ? await fetch(`${BASE_URL}/api/status`, { cache: 'no-store', signal: controller.signal })
+            : await fetch(`${BASE_URL}/api/status`, { cache: 'no-store' });
         if (!response.ok) return fallback;
         const data = await response.json();
         return {

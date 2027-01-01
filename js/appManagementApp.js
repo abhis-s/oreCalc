@@ -5,6 +5,7 @@
 
 import { renderNavigationDrawerContent } from './components/common/navigationDrawerDisplay.js';
 import { showAddPlayerModal } from './components/player/playerModalInputs.js';
+import { navigateTo } from './core/appShellNavigator.js';
 import { buildLocalizedRouteHref, getLanguageFromPath } from './core/languageRouter.js';
 import { getSavedProfiles, setActivePlayerTag } from './core/playerStorage.js';
 import {
@@ -55,7 +56,7 @@ function renderDrawer() {
         } : null,
         onAccountSwitch: (targetTag) => {
             setActivePlayerTag(targetTag);
-            window.location.href = buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' });
+            void navigateTo(buildLocalizedRouteHref('/', { lang: getLanguageFromPath() || 'en' }), { replaceHistory: true });
         },
         onGuestLoad: () => showAddPlayerModal()
     });
@@ -69,6 +70,7 @@ function renderDrawer() {
 async function initAppManagementApp(scope) {
     window.isAppStartingUp = true;
     await bootstrapShellLanguageAndStorage({ hydrateState: true });
+    if (!isMounted) return;
 
     initSharedShellChrome({
         headerOptions: {
@@ -107,7 +109,7 @@ async function initAppManagementApp(scope) {
         renderDiagnostics(diagContainer, getEnvironmentDiagnostics());
     }
 
-    initAppManagementInputs();
+    initAppManagementInputs(scope);
 }
 
 /**
@@ -126,6 +128,7 @@ export async function mount(options = {}) {
         const scope = new RouteLifecycleScope();
         managementLifecycleScope = scope;
         await initAppManagementApp(scope);
+        if (!isMounted) return;
         finalizeRouteMount('app-management', { mount, destroy });
     })();
 

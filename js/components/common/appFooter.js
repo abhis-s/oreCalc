@@ -19,6 +19,7 @@ import {
 import { getPlayerTagFromUrl } from '../../core/playerUrlRouter.js';
 import { getSavedProfiles } from '../../core/playerStorage.js';
 import { closeDrawerInternal } from './navigationDrawer.js';
+import { syncReleaseUnreadIndicators } from '../changelog/changelogModal.js';
 
 const DEFAULT_FOOTER_SELECTOR = '.app-footer__list, .app-footer__links, .navigation-drawer__footer-links, .footer__links';
 
@@ -198,6 +199,8 @@ class AppFooterController {
                 }
             });
         });
+
+        syncReleaseUnreadIndicators();
     }
 
     /**

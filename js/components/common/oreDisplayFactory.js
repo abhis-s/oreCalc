@@ -44,7 +44,6 @@ function createOreDisplay(config, oreType) {
         timeSpan.className = 'ore-time';
 
         const units = ['years', 'months', 'days'];
-        const unitSuffixes = { 'years': 'y', 'months': 'm', 'days': 'd' };
 
         units.forEach(unit => {
             const valSpan = document.createElement('span');
@@ -53,8 +52,6 @@ function createOreDisplay(config, oreType) {
             timeSpan.appendChild(valSpan);
 
             const suffixSpan = document.createElement('span');
-            suffixSpan.dataset.i18n = `time.${unit}Suffix`;
-            suffixSpan.textContent = unitSuffixes[unit];
             timeSpan.appendChild(suffixSpan);
         });
 

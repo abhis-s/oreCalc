@@ -5,7 +5,7 @@ import { resolvePriorityListEquipmentStatus } from '../../domain/planner/stepRec
 
 import { formatDate } from '../../utils/dateUtils.js';
 import { getEquipmentDisplayName } from '../../utils/equipmentMetadata.js';
-import { formatNumber } from '../../utils/numberFormatter.js';
+import { formatCompactNumber, formatNumber, formatUnitValue } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getSVG } from '../../utils/svgManager.js';
 
@@ -14,17 +14,6 @@ import { getGlobalPriorityList, getStepOrderErrors } from './priorityListSchedul
 
 let loadingTimeoutId = null;
 let forceRender = false;
-
-/**
- * Formats an ore count into a compact label (e.g. 56060 -> "56.1k") while keeping values < 1000 exact.
- * @param {number} value
- * @returns {string}
- */
-function formatCompactOreCount(value) {
-    const safe = Math.max(0, Number(value) || 0);
-    if (safe < 1000) return String(Math.round(safe));
-    return `${(Math.round(safe / 100) / 10).toFixed(1).replace(/\.0$/, '')}k`;
-}
 
 /**
  * Renders the jumping dots loader inside the priority list container.
@@ -344,7 +333,7 @@ export function initializePriorityList(options = {}) {
         if (daysLeft !== null) {
             const daysChip = document.createElement('span');
             daysChip.className = 'priority-summary-days';
-            daysChip.textContent = `${daysLeft}${translate('time.daysSuffix')}`;
+            daysChip.textContent = formatUnitValue(daysLeft, 'day', { unitDisplay: 'narrow' });
             finishValueRow.appendChild(daysChip);
         }
         finishTile.appendChild(finishValueRow);
@@ -373,7 +362,7 @@ export function initializePriorityList(options = {}) {
             oreTitleParts.push(`${formatNumber(amount)} ${oreName}`);
             const chip = document.createElement('span');
             chip.className = 'priority-summary-ore-chip';
-            chip.innerHTML = `${escapeHTML(formatCompactOreCount(amount))} <clashcalc-assets-image src="assets/${ore}_ore.png" alt="${escapeHTML(oreName)}" size="thumbnail"></clashcalc-assets-image>`;
+            chip.innerHTML = `${escapeHTML(formatCompactNumber(amount))} <clashcalc-assets-image src="assets/${ore}_ore.png" alt="${escapeHTML(oreName)}" size="thumbnail"></clashcalc-assets-image>`;
             oresRow.appendChild(chip);
         });
         oresTile.title = oreTitleParts.join(' \u00B7 ');

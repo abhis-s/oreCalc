@@ -14,6 +14,7 @@ import {
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { escapeHTML } from '../../utils/stringUtils.js';
 import { getTownHallIconUrl } from '../../domain/townHall/townHallSchedule.js';
+import { getStatUnitOptions } from './equipmentDetailsModalData.js';
 
 /**
  * Builds an accessible info trigger button for a table category super header.
@@ -167,10 +168,7 @@ export function renderLevelTable(tableHead, tableBody, data, levelsArray, curren
 
         const rowClassAttr = rowClass ? `class="${rowClass}"` : '';
 
-        const statUnitOptions = {
-            secondsSuffix: translate('time.secondsSuffix') || 's',
-            tilesSuffix: translate('views.equipment.tilesSuffix') || 'tiles'
-        };
+        const statUnitOptions = getStatUnitOptions();
         const statCellsHTML = (data?.statsMeta || []).map((meta, metaIdx) => {
             const getStatVal = (obj) => {
                 if (!obj) return undefined;

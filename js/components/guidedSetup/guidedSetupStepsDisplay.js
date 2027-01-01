@@ -162,7 +162,7 @@ export function renderGuidedSetupShopOffers(purchasedOffers = {}) {
             // Column 1: Cost display
             const costDisplay = document.createElement('div');
             costDisplay.className = 'guided-setup-trader-row__cost';
-            costDisplay.title = translate('views.income.shopOffers.offerPrice') || 'Offer Price';
+            costDisplay.title = translate('views.income.shopOffers.offerPrice');
 
             const priceSpan = document.createElement('span');
             priceSpan.className = 'cost-value';
@@ -256,13 +256,13 @@ export function updateGuidedSetupStepView(stepNumber) {
     const skipBtn = document.getElementById('guided-setup-skip-btn');
     const nextBtn = document.getElementById('guided-setup-next-btn');
     const backBtn = document.getElementById('guided-setup-back-btn');
-    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn') || document.getElementById('guided-setup-cancel-btn');
+    const cancelBtn = document.getElementById('cancel-guided-setup-modal-btn');
 
     if (stepIndicator) {
         if (stepNumber > 1) {
             stepIndicator.hidden = false;
             stepIndicator.style.display = 'block';
-            stepIndicator.textContent = translate('views.tour.step', { current: stepNumber - 1, total: 5 }) || `Step ${stepNumber - 1} of 5`;
+            stepIndicator.textContent = translate('views.tour.step', { current: stepNumber - 1, total: 5 });
         } else {
             stepIndicator.hidden = true;
             stepIndicator.style.display = 'none';
@@ -298,10 +298,10 @@ export function updateGuidedSetupStepView(stepNumber) {
         }
 
         if (stepNumber === 6) {
-            nextBtn.textContent = translate('actions.done') || 'Done';
+            nextBtn.textContent = translate('actions.done');
             nextBtn.setAttribute('data-i18n', 'actions.done');
         } else {
-            nextBtn.textContent = translate('actions.next') || 'Next';
+            nextBtn.textContent = translate('actions.next');
             nextBtn.setAttribute('data-i18n', 'actions.next');
         }
     }

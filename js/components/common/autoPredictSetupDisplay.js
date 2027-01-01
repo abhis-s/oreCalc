@@ -233,8 +233,8 @@ export function renderAllAutoPredictTraderTables(income = {}) {
     const passSummaryEl = document.getElementById('ap-setup-event-pass-summary');
     if (passSummaryEl) {
         const extraMedals = Math.max(0, (eventPassData.event.eventMedals || 0) - (eventPassData.free.eventMedals || 0));
-        passSummaryEl.textContent = translate('views.income.ores.autoPredictEventPassMedalsDelta', {
-            medals: formatNumber(extraMedals)
+        passSummaryEl.textContent = translate('views.income.eventPass.medalsResource', {
+            count: `+${formatNumber(extraMedals)}`
         });
     }
 }

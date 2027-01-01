@@ -9,29 +9,13 @@ import {
 
 import { registerInputPopover } from '../../utils/inputPopoverProvider.js';
 import { addValidation } from '../../utils/inputValidator.js';
-import { closeModalAnimated, openModal } from '../../utils/modalHistoryManager.js';
+import { closeModalAnimated, isInterruptionRestricted, onModalClose, openModal } from '../../utils/modalHistoryManager.js';
 import { disableAutoPredict, openAutoPredictSetupModal } from '../common/autoPredictSetupModal.js';
 import { buildStorageInputPopoverOptions, syncStoredOreInputBounds } from '../common/storageControlsHelper.js';
 import { renderAutoPredictStatusNote, syncAutoPredictSwitchDisplay } from '../common/storedOresNoteDisplay.js';
 
 const boundStoredOresModals = new WeakSet();
 let savedInCurrentOpen = false;
-
-/**
- * Checks if opening the stored ores modal should be suppressed due to open welcome/consent/tour dialogs.
- * @returns {boolean}
- */
-export function isInterruptionRestricted() {
-    const guidedSetupModal = document.getElementById('guided-setup-modal');
-    if (guidedSetupModal && (guidedSetupModal.classList.contains('show') || /** @type {HTMLDialogElement} */ (guidedSetupModal).open)) {
-        return true;
-    }
-    const tourTooltip = /** @type {HTMLElement|null} */ (document.querySelector('.tour-tooltip'));
-    if (tourTooltip && tourTooltip.style.display !== 'none' && tourTooltip.style.opacity !== '0') {
-        return true;
-    }
-    return false;
-}
 
 /**
  * Synchronizes the Auto Predict switch, helper description, and status note inside the Stored Ores modal.
@@ -55,7 +39,7 @@ function syncModalAutoPredictUI() {
  * Opens the stored ores modal.
  */
 export function openStoredOresModal() {
-    if (isInterruptionRestricted()) return;
+    if (isInterruptionRestricted({ checkStartup: false, checkTourFlags: false })) return;
 
     const modal = document.getElementById('stored-ores-modal');
     if (!modal) return;
@@ -110,7 +94,7 @@ export function initializeStoredOresModal() {
     if (!modal || boundStoredOresModals.has(modal)) return;
     boundStoredOresModals.add(modal);
 
-    modal.addEventListener('modalClosed', () => {
+    onModalClose(modal, () => {
         if (savedInCurrentOpen) return;
         handleStateUpdate(() => {
             if (!state.storedOres) state.storedOres = {};
@@ -224,12 +208,8 @@ export function initializeStoredOresModal() {
         registerInputPopover(starryInput, buildStorageInputPopoverOptions('starry', getAllowOverflow));
     }
 
-    const closeBtn = document.getElementById('close-stored-ores-modal-btn');
-    const cancelBtn = document.getElementById('cancel-stored-ores-modal-btn');
     const saveBtn = document.getElementById('save-stored-ores-modal-btn');
 
-    if (closeBtn) closeBtn.addEventListener('click', closeStoredOresModal);
-    if (cancelBtn) cancelBtn.addEventListener('click', closeStoredOresModal);
     if (saveBtn) {
         saveBtn.addEventListener('click', () => {
             savedInCurrentOpen = true;
