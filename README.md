@@ -250,7 +250,7 @@ flowchart TD
 ### Repository Layout
 
 ```text
-OreCalc/
+clashCalc/
 ├── asset-manifest.json  # Canonical R2/Static Assets manifest & Workbox precache list
 ├── css/                 # Sass design system (palette tokens, components, pages)
 ├── icons/               # Declarative icon registry & SVG sources compiled into external sprite
