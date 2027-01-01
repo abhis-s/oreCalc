@@ -11,9 +11,8 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
-  // Use zone routes during initial cutover for instant rollback; switch to custom_domain: true afterward.
   "routes": [
-    { "pattern": "clashcalc.com/*", "zone_name": "clashcalc.com" }
+    { "pattern": "clashcalc.com", "custom_domain": true }
   ],
   "observability": {
     "enabled": true,
