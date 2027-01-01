@@ -65,13 +65,13 @@
         &.has-unread-update::after {
             content: '';
             position: absolute;
-            top: 7px;
-            right: 7px;
-            width: 8px;
-            height: 8px;
+            inset-block-start: $spacing-xs;
+            inset-inline-end: $spacing-xs;
+            width: $spacing-sm;
+            height: $spacing-sm;
             border-radius: $shape-corner-full;
             background-color: $accent-primary;
-            border: 1.5px solid $border-primary;
+            border: 1.5px solid $border-secondary;
             box-shadow: 0 0 4px $accent-primary;
             z-index: $z-index-interactive;
             pointer-events: none;

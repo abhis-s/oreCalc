@@ -207,22 +207,24 @@
     &__meta-changelog {
         position: relative;
         font-size: 0.85em;
+        line-height: 1.15;
         display: inline-block;
         vertical-align: baseline;
 
         &.has-unread-update {
-            padding-right: 10px;
+            margin-inline-end: 7px;
 
             &::after {
                 content: '';
                 position: absolute;
-                top: 1px;
-                right: 0;
+                inset-block-start: -$spacing-2xs;
+                inset-inline-end: -7px;
                 width: 6px;
                 height: 6px;
                 border-radius: $shape-corner-full;
                 background-color: $accent-primary;
-                border: 1px solid $border-primary;
+                border: $spacing-hairline solid $border-secondary;
+                box-shadow: 0 0 4px $accent-primary;
                 pointer-events: none;
             }
         }
