@@ -34,10 +34,7 @@
             let theme = (queryTheme === 'light' || queryTheme === 'dark') ? queryTheme : '';
             if (!theme) {
                 try {
-                    const isLegacyHost = window.location.hostname.toLowerCase().includes('orecalc.tech');
-                    const raw = isLegacyHost
-                        ? (localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('orecalc_state'))
-                        : (localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state'));
+                    const raw = localStorage.getItem('clashCalc_appSettings') || localStorage.getItem('oreCalc_appSettings') || localStorage.getItem('orecalc_state');
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         const stored = parsed && (parsed.theme || (parsed.settings && parsed.settings.theme));
@@ -88,7 +85,7 @@
         </div>
 
         <p>
-            This Privacy Policy explains how <strong>ClashCalc</strong> (formerly <strong>OreCalc</strong>, "we", "our", or "the Service"), accessible at <code>clashcalc.com</code> and <code>orecalc.tech</code>, handles your information.
+            This Privacy Policy explains how <strong>ClashCalc</strong> (formerly <strong>OreCalc</strong>, "we", "our", or "the Service"), accessible at <code>clashcalc.com</code>, handles your information.
         </p>
         <p>
             Our Service is designed to be privacy-first. By default, <strong>we do not collect, store, or process any of your personal data on our servers.</strong>
@@ -200,7 +197,7 @@
                 <a href="/licenses/" class="footer__link">Licenses</a>
             </div>
             <p class="footer__permalink">This page is available at <a href="https://clashcalc.com/privacy/" target="_blank" rel="noopener noreferrer">clashcalc.com/privacy/</a></p>
-            <p class="footer__copyright">&copy; 2025-2026 ClashCalc. All rights reserved.</p>
+            <p class="footer__copyright">&copy; 2025-2027 ClashCalc. All rights reserved.</p>
         </div>
     </main>
 </body>

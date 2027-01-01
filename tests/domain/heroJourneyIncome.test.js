@@ -20,8 +20,7 @@ import {
     getTownHallStartLevel,
     getEquipmentUnlockLevelForTH,
     hasSyncedHeroInfo,
-    isDefaultOrGuestPlayer,
-    isTrueMaxCumulativeLevel
+    isDefaultOrGuestPlayer
 } from '../../js/domain/income/heroJourneyLevels.js';
 import {
     getEffectiveQuestNodeTH,
@@ -117,7 +116,6 @@ test('calculateHeroJourneyUpcomingOres returns 0 for synced true-max player and 
 
     assert.equal(hasSyncedHeroInfo(maxedState), true);
     assert.equal(getCumulativeHeroLevel(maxedState), trackMax);
-    assert.equal(isTrueMaxCumulativeLevel(trackMax), true);
     assert.deepEqual(calculateHeroJourneyUpcomingOres(maxedState), { shiny: 0, glowy: 0, starry: 0 });
 
     // Below max (10 levels below trackMax): upcoming ores must be non-negative, and accelerated >= normal

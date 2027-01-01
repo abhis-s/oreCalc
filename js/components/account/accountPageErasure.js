@@ -12,7 +12,7 @@ import { initializeState, state } from '../../core/state.js';
 import { setResettingState } from '../../core/localStorageManager.js';
 import { logger } from '../../utils/logger.js';
 import { safeJsonParse } from '../../utils/jsonUtils.js';
-import { isClashCalcHost, rotateActiveUserId } from '../../core/storageKeys.js';
+import { CANONICAL_APP_SETTINGS_KEY, rotateActiveUserId } from '../../core/storageKeys.js';
 import { resolveErrorMessage } from '../auth/authModalInputs.js';
 import { requestReauth } from '../auth/reauthModalInputs.js';
 import { getResetVillageDataCopy, hasRealPlayerProfile, renderAccountErasureCard, toggleDeleteStepUp } from './accountPageDisplay.js';
@@ -82,14 +82,13 @@ async function handleResetVillageData() {
                 }
             }
             localStorage.setItem('clashCalc_playerTags', JSON.stringify(['DEFAULT0']));
-            localStorage.setItem('oreCalc_playerTags', JSON.stringify(['DEFAULT0']));
+            localStorage.removeItem('oreCalc_playerTags');
             localStorage.removeItem('clashCalc_activePlayerTag');
             localStorage.removeItem('oreCalc_activePlayerTag');
 
-            const appSettingsKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
-            const currentSettings = safeJsonParse(localStorage.getItem(appSettingsKey) || '{}', {});
+            const currentSettings = safeJsonParse(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY) || '{}', {});
             currentSettings.stateResetEpoch = nowEpoch;
-            localStorage.setItem(appSettingsKey, JSON.stringify(currentSettings));
+            localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(currentSettings));
 
             if (typeof window !== 'undefined' && window.location) {
                 window.location.href = window.location.origin + window.location.pathname;

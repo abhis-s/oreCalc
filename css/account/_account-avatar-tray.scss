@@ -80,7 +80,6 @@
     transition: transform $transition-fast, box-shadow $transition-fast, border-color $transition-fast;
 
     clashcalc-assets-image,
-    orecalc-assets-image,
     img {
         display: flex;
         align-items: center;
@@ -159,7 +158,6 @@
             }
 
             > clashcalc-assets-image,
-            > orecalc-assets-image,
             > img {
                 animation: avatar-in-game-pop 2417ms ease-in-out forwards;
                 will-change: transform;
@@ -168,7 +166,6 @@
 
             @media (prefers-reduced-motion: reduce) {
                 > clashcalc-assets-image,
-                > orecalc-assets-image,
                 > img {
                     animation: none;
                 }
@@ -197,7 +194,6 @@
     }
 
     clashcalc-assets-svg,
-    orecalc-assets-svg,
     svg {
         fill: currentColor;
         width: 20px;
@@ -226,7 +222,6 @@
     transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast, opacity $transition-fast;
 
     clashcalc-assets-svg,
-    orecalc-assets-svg,
     svg {
         width: 10px;
         height: 10px;

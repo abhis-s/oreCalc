@@ -176,7 +176,7 @@ function collectReferencedIcons(projectRoot = process.cwd()) {
 
         const content = fs.readFileSync(filePath, 'utf8');
 
-        for (const match of content.matchAll(/<(?:orecalc|clashcalc)-assets-svg[^>]+name=['"]([a-zA-Z0-9_-]+)['"]/g)) {
+        for (const match of content.matchAll(/<clashcalc-assets-svg[^>]+name=['"]([a-zA-Z0-9_-]+)['"]/g)) {
             recordIcon(match[1], relPath);
         }
         for (const match of content.matchAll(/getSVG\(\s*['"]([a-zA-Z0-9_-]+)['"]/g)) {

@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translator.js';
 
 import { loadState, persistStoredAppSettings, saveState } from '../core/localStorageManager.js';
-import { getActivePlayerPrefix, getActiveUserId, getPlayerStorageKey, isClashCalcHost, normalizePlayerTag, readStoredBanStatus, saveStoredBanStatus } from '../core/storageKeys.js';
+import { getActiveUserId, getPlayerStorageKey, normalizePlayerTag, readStoredBanStatus, saveStoredBanStatus } from '../core/storageKeys.js';
 import { initializeState, state } from '../core/state.js';
 import { mergeAppStatesLWW, stripDeviceLocalUiSettings } from '../core/stateSliceSync.js';
 
@@ -12,7 +12,7 @@ import { compareVersions, getRunningAppVersion } from '../utils/versionUtils.js'
 import { sanitizePlayerProfile, stripAutoPlacedCalendarChips } from '../core/playerStorageSanitizer.js';
 import { enforceMaxEquipmentEnabled, normalizeHeroesState, migrateHeroesToKeys } from '../core/stateCleanup.js';
 
-import { getApiBaseUrl, loadUserData, markUserMigrated, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
+import { getApiBaseUrl, loadUserData, saveSinglePlayerData, saveUserData, saveUserPreferences } from './apiService.js';
 import { clearAuthCredentialsOnly, isAuthenticated, purgeAccountDataOnLogout } from './authClientService.js';
 import { validateAndRenewSession } from './authSessionClientService.js';
 
@@ -220,14 +220,13 @@ export function buildSanitizedCloudStatePayload(stateObj) {
  */
 function hydrateMissingCloudPartitions(cloudData, { overwrite = false } = {}) {
     if (!cloudData?.allPlayersData || typeof cloudData.allPlayersData !== 'object') return;
-    const activePrefix = getActivePlayerPrefix();
     for (const [tag, cPlayerData] of Object.entries(cloudData.allPlayersData)) {
         if (!tag || tag === 'DEFAULT0') continue;
         if (cPlayerData?.heroes) {
             normalizeHeroesState(cPlayerData.heroes);
         }
         const clean = normalizePlayerTag(tag);
-        const localKey = getPlayerStorageKey(clean, activePrefix);
+        const localKey = getPlayerStorageKey(clean);
         try {
             let mergedObj;
             if (overwrite) {
@@ -274,10 +273,6 @@ export async function initializeAppData() {
     const isAuthed = isAuthenticated();
     const localData = loadState();
     const hasRealPlayer = Boolean(localData && Array.isArray(localData.savedPlayerTags) && localData.savedPlayerTags.some(t => t && t !== 'DEFAULT0'));
-
-    if (isClashCalcHost() && userId && (isAuthed || hasRealPlayer || justSyncedFromQr)) {
-        markUserMigrated(userId).catch(() => {});
-    }
 
     if (!isAuthed && state.uiSettings?.cloudSync === false) {
         logger.log("Cloud sync is disabled in settings. Skipping initialization sync.");
@@ -529,11 +524,8 @@ export async function importUserData(importId) {
                     importedData.uiSettings = {};
                 }
                 importedData.uiSettings.cloudSync = true;
-                const targetUserIdKey = isClashCalcHost() ? 'clashCalc_userId' : 'oreCalc_userId';
-                localStorage.setItem(targetUserIdKey, importId);
-                if (isClashCalcHost()) {
-                    markUserMigrated(importId).catch(() => {});
-                }
+                localStorage.setItem('clashCalc_userId', importId);
+                localStorage.removeItem('oreCalc_userId');
                 initializeState(importedData);
                 saveState(state, true);
                 localStorage.removeItem('oreCalculatorState');

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { battleModifiersData } from '../../js/data/battleModifiersData.js';
 import {
     computeEffectiveLevels,
     getRecommendedLevelForTownHall,
@@ -14,11 +15,14 @@ import {
     computeStatDelta,
     formatDiffVal,
     resolveModifierRecommendation,
-    getDefaultModifierKey,
-    ESPORTS_COMMON_DOWNGRADE,
-    ESPORTS_EPIC_DOWNGRADE,
-    ESPORTS_LEGENDARY_DOWNGRADE
+    getDefaultModifierKey
 } from '../../js/domain/equipment/modifierCalculator.js';
+
+const {
+    equipLevelLossCommon: ESPORTS_COMMON_DOWNGRADE,
+    equipLevelLossEpic: ESPORTS_EPIC_DOWNGRADE,
+    equipLevelLossLegendary: ESPORTS_LEGENDARY_DOWNGRADE
+} = battleModifiersData.leagues.esports;
 
 test('computeEffectiveLevels calculates standard modifier levels with clamping', () => {
     const standard = computeEffectiveLevels(10, 18, 'Common', 'standard');

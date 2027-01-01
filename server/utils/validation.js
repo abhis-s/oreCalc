@@ -1,4 +1,4 @@
-const { COC_TAG_REGEX, USER_ID_REGEX, BILLING_MONTH_REGEX } = require('../constants.js');
+const { COC_TAG_REGEX, USER_ID_REGEX } = require('../constants.js');
 
 /**
  * Validates a Clash of Clans player or clan tag.
@@ -38,17 +38,6 @@ function isValidUserId(userId) {
 }
 
 /**
- * Validates a YYYY-MM billing month string.
- *
- * @param {any} monthStr - The month string to validate.
- * @returns {boolean} True if formatted as valid YYYY-MM.
- */
-function isValidMonthStr(monthStr) {
-    if (!monthStr || typeof monthStr !== 'string') return false;
-    return BILLING_MONTH_REGEX.test(monthStr.trim());
-}
-
-/**
  * Semver version comparison utility.
  * Strips pre-release/build identifiers (e.g. +386e26f).
  * Returns 1 if v1 > v2, -1 if v1 < v2, and 0 if equal.
@@ -77,6 +66,5 @@ module.exports = {
     isValidTag,
     normalizeTag,
     isValidUserId,
-    isValidMonthStr,
     compareVersions
 };

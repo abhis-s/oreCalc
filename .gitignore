@@ -8,6 +8,7 @@ server/package-lock.json
 # Build Outputs & Generated Artifacts
 dist/
 .cache/
+.wrangler/
 /assets/
 *.css
 *.map

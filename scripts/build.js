@@ -90,6 +90,7 @@ const verbose = process.argv.includes('--verbose') || process.env.VERBOSE === 't
 const COPYRIGHT_FILES = [
     'LICENSE',
     '404.html',
+    'partials/footer.html',
     'partials/navigation-drawer.html',
     'legal/licenses.html',
     'legal/privacy-en.html',

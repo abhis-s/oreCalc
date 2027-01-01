@@ -1,7 +1,7 @@
 /**
  * Feature Domain Tests for Equipment Damage & ZapQuake Solver Engine.
  * Tests mathematical purity, diminishing returns, immunities, competitive modifiers,
- * targeting rules, and attack sequences universally across the defense/equipment registries.
+ * and targeting rules universally across the defense/equipment registries.
  */
 
 import test, { after } from 'node:test';
@@ -34,7 +34,6 @@ import {
 } from '../../js/domain/damage/zapQuakeBatchSolver.js';
 import {
     calculateEarthquakeDamage,
-    calculateCumulativeEarthquakeDamage,
     calculateEarthquakeDamageWithCc,
     calculateEarthquakeDamageWithPools,
     calculateRequiredZapsTwoPools,
@@ -58,10 +57,6 @@ import {
     getMinDefenseLevel
 } from '../../js/domain/damage/defenseProgressionDomain.js';
 import { calculateEquipmentDamage } from '../../js/domain/damage/equipmentDamage.js';
-import {
-    simulateAttackSequence,
-    simulateSequenceAcrossAllDefenses
-} from '../../js/domain/damage/attackSimulator.js';
 
 await preloadDefensesData();
 
@@ -76,7 +71,6 @@ test('ZapQuake Solver - Diminishing Returns & Two-Pool Math', async (t) => {
         const strike4 = calculateEarthquakeDamage(hp, maxEq, 4);
 
         assert.ok(strike1 > strike2 && strike2 > strike3 && strike3 > strike4 && strike4 > 0);
-        assert.equal(calculateCumulativeEarthquakeDamage(hp, maxEq, 4), strike1 + strike2 + strike3 + strike4);
     });
 
     await t.test('Donated Clan Castle Earthquake prioritizes higher level on first strike', () => {
@@ -108,14 +102,6 @@ test('ZapQuake Solver - Diminishing Returns & Two-Pool Math', async (t) => {
 
         // Non-damaging EQ does not advance the diminishing returns strike index
         assert.equal(calculateEarthquakeDamageWithPools(heroHp, 1, 5, 1, maxEq, 'barbarian_king'), s1);
-        const sim = simulateAttackSequence('barbarian_king', 1, [
-            { type: 'spell', id: 'earthquake', level: 5, count: 1 },
-            { type: 'spell', id: 'earthquake', level: maxEq, count: 1 }
-        ]);
-        assert.equal(sim.timeline[0].damageDealt, 0);
-        assert.equal(sim.timeline[0].notes, 'zero_damage_to_units_below_lvl6');
-        assert.equal(sim.timeline[1].strikeIndex, 1);
-        assert.ok(sim.timeline[1].damageDealt > 0);
     });
 
     await t.test('Aerial heroes are completely immune to Earthquake', () => {
@@ -123,7 +109,6 @@ test('ZapQuake Solver - Diminishing Returns & Two-Pool Math', async (t) => {
         for (const aerialHero of ['minion_prince', 'dragon_duke']) {
             assert.equal(isTargetImmuneToSpell(aerialHero, 'earthquake'), true);
             assert.equal(calculateEarthquakeDamage(10000, maxEq, 1, aerialHero), 0);
-            assert.equal(calculateCumulativeEarthquakeDamage(10000, maxEq, 4, aerialHero), 0);
             assert.equal(calculateEarthquakeDamageWithPools(10000, 2, maxEq, 1, maxEq, aerialHero), 0);
         }
     });
@@ -160,10 +145,6 @@ test('ZapQuake Solver - Walls Exclusion & Spell Immunities', async (t) => {
     await t.test('walls are excluded from damage registries and solvers', () => {
         const allSolutions = solveAllDefensesZapQuake(maxZap, maxEq);
         assert.equal(allSolutions.some(s => s.defenseKey === 'walls' || s.defenseKey === 'wall'), false);
-        const seqResults = simulateSequenceAcrossAllDefenses([
-            { type: 'equipment', id: 'giant_arrow', level: getEquipmentMaxLevel('common') }
-        ]);
-        assert.equal(seqResults.some(r => r.defenseKey === 'walls' || r.defenseKey === 'wall'), false);
     });
 
     await t.test('Town Hall and Clan Castle are immune to Lightning but vulnerable to Earthquake', () => {
@@ -451,30 +432,6 @@ test('Hero Equipment Damage, Competitive Modifiers & Attack Simulator', async (t
         assert.equal(excised.rawDamage, 0);
         assert.equal(excised.damageDealt, 0);
     });
-
-    await t.test('Attack sequence simulator applies diminishing EQ damage, exact Zap damage, and skips post-destruction steps', () => {
-        const maxZap = getMaxSpellLevel('lightning');
-        const maxEq = getMaxSpellLevel('earthquake');
-        const hp = getDefenseMaxHp('eagle_artillery', getDefensesData().eagle_artillery.maxLevel);
-        const sim = simulateAttackSequence('eagle_artillery', getDefensesData().eagle_artillery.maxLevel, [
-            { type: 'spell', id: 'earthquake', level: maxEq, count: 2 },
-            { type: 'spell', id: 'lightning', level: maxZap, count: 2 }
-        ]);
-        assert.equal(sim.timeline[0].strikeIndex, 1);
-        assert.equal(sim.timeline[0].damageDealt, calculateEarthquakeDamage(hp, maxEq, 1));
-        assert.equal(sim.timeline[1].strikeIndex, 2);
-        assert.equal(sim.timeline[1].damageDealt, calculateEarthquakeDamage(hp, maxEq, 2));
-        assert.equal(sim.timeline[2].damageDealt, getLightningDamage(maxZap));
-        assert.equal(sim.timeline[3].damageDealt, getLightningDamage(maxZap));
-
-        const overkill = simulateAttackSequence('air_defense', 1, [
-            { type: 'equipment', id: 'giant_arrow', level: commonMax },
-            { type: 'spell', id: 'lightning', level: maxZap, count: 2 }
-        ]);
-        assert.equal(overkill.isDestroyed, true);
-        assert.equal(overkill.timeline[0].isDestroyed, true);
-        assert.equal(overkill.timeline[1].skipped, true);
-    });
 });
 
 test('Whole-Village Batch Solver, Grouping & Legend HP Scaling', async (t) => {
@@ -482,14 +439,9 @@ test('Whole-Village Batch Solver, Grouping & Legend HP Scaling', async (t) => {
     const maxEq = getMaxSpellLevel('earthquake');
     const inSeasonDate = new Date('2026-09-18T10:00:00Z');
 
-    await t.test('solveAllDefensesZapQuake and simulateSequenceAcrossAllDefenses return consistent target sets', () => {
+    await t.test('solveAllDefensesZapQuake returns valid seasonal defense target sets', () => {
         const all = solveAllDefensesZapQuake({ lightningLevel: maxZap, earthquakeLevel: maxEq, referenceDate: inSeasonDate });
-        const seqAll = simulateSequenceAcrossAllDefenses(
-            [{ type: 'spell', id: 'earthquake', level: maxEq, count: 1 }, { type: 'spell', id: 'lightning', level: maxZap, count: 6 }],
-            { referenceDate: inSeasonDate }
-        );
         assert.ok(all.length > 20);
-        assert.equal(seqAll.length, all.length);
         const ad = all.find(d => d.defenseKey === 'air_defense');
         assert.ok(ad && ad.bestCombo.isDestroyed);
     });

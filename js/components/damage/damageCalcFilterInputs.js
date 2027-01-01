@@ -199,7 +199,7 @@ export function attachDamageCalcFilterListeners(state, rootContainer, onStateCha
         });
     }
 
-    // ZapQuake & Defense Board building filter tabs
+    // ZapQuake & Cluster Planner building filter tabs
     const zqFilterTabs = rootContainer.querySelectorAll('.calc-filter-tab[data-zq-filter]');
     zqFilterTabs.forEach(tab => {
         tab.addEventListener('click', (e) => {

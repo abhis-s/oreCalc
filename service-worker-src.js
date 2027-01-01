@@ -1,4 +1,4 @@
-// OreCalc Service Worker
+// ClashCalc Service Worker
 // Built with Workbox injectManifest mode.
 //
 // On every fresh install, we probe AVIF support using one of our own assets.
@@ -11,7 +11,7 @@ importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.3.0/workbox
 workbox.setConfig({ debug: false });
 
 workbox.core.setCacheNameDetails({
-    prefix: 'orecalc',
+    prefix: 'clashcalc',
     suffix: 'v2.3.0',
     precache: 'precache'
 });
@@ -85,11 +85,15 @@ self.addEventListener('activate', event => {
             const cacheNames = await caches.keys();
             await Promise.all(
                 cacheNames.map(cacheName => {
+                    // Keep purging legacy orecalc-* caches beyond the 90-day post-Jan 3, 2027 fallback cutoff (~April 2027)
                     const isStalePrecache =
                         cacheName.includes('workbox-precache') ||
                         cacheName.startsWith('orecalc-precache-') ||
                         cacheName.startsWith('clashcalc-precache-');
-                    if (isStalePrecache && cacheName !== precacheController.strategy.cacheName) {
+                    if (
+                        cacheName === 'orecalc-assets-cache' ||
+                        (isStalePrecache && cacheName !== precacheController.strategy.cacheName)
+                    ) {
                         return caches.delete(cacheName);
                     }
                 })
@@ -175,7 +179,7 @@ self.addEventListener('fetch', event => {
 // Runtime routes (strictly exclude authenticated, private user-data, and live status endpoints from shared api-cache)
 registerRoute(
     ({ url, request }) => {
-        if (!/^https:\/\/api\.(orecalc\.tech|clashcalc\.com)$/.test(url.origin)) return false;
+        if (url.origin !== 'https://api.clashcalc.com') return false;
         if (request.method !== 'GET') return false;
         if (request.cache === 'no-store') return false;
         if (request.headers?.has?.('Authorization')) return false;
@@ -284,7 +288,7 @@ registerRoute(
     ({ request, url }) => (request.destination === 'image' ||
         (url.origin === self.location.origin && url.pathname.startsWith('/assets/'))),
     new CacheFirst({
-        cacheName: 'orecalc-assets-cache',
+        cacheName: 'clashcalc-assets-cache',
         plugins: [
             new CacheableResponsePlugin({ statuses: [0, 200] }),
             new ExpirationPlugin({

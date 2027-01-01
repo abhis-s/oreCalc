@@ -148,8 +148,7 @@
         display: flex;
         align-items: center;
 
-        clashcalc-assets-image,
-        orecalc-assets-image {
+        clashcalc-assets-image {
             width: 25px;
             height: 25px;
             margin-right: $spacing-sm;
@@ -413,8 +412,7 @@
     gap: $spacing-2xs;
     white-space: nowrap;
 
-    clashcalc-assets-image,
-    orecalc-assets-image {
+    clashcalc-assets-image {
         width: $icon-size-3xs;
         height: $icon-size-3xs;
         display: inline-flex;

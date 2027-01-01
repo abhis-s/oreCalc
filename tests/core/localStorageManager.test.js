@@ -16,8 +16,9 @@ if (typeof globalThis.localStorage === 'undefined') {
 import { state } from '../../js/core/state.js';
 import { MAX_SAVED_PLAYERS } from '../../js/core/constants.js';
 import { saveState, loadState } from '../../js/core/localStorageManager.js';
-import { updateSavedPlayerTags, updateAllPlayersData, getSavedProfiles, getSavedPlayerTagsList, removePlayerTag } from '../../js/core/playerStorage.js';
-import { getActivePlayerTagsKey, getPlayerStorageKey } from '../../js/core/storageKeys.js';
+import { updateSavedPlayerTags, updateAllPlayersData, getSavedProfiles, removePlayerTag } from '../../js/core/playerStorage.js';
+import { CANONICAL_PLAYER_TAGS_KEY, getPlayerStorageKey } from '../../js/core/storageKeys.js';
+import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 
 test('localStorageManager supports up to MAX_SAVED_PLAYERS (12) without truncating', () => {
     state.uiSettings = { currency: { code: 'USD' } };
@@ -101,9 +102,6 @@ test('getSavedProfiles immediately reflects newly added player tags and profiles
     updateSavedPlayerTags(tag);
     updateAllPlayersData(tag, mockPlayerState);
 
-    const tagsList = getSavedPlayerTagsList();
-    assert.deepEqual(tagsList, ['SYNCTEST99']);
-
     const profiles = getSavedProfiles();
     assert.equal(profiles.length, 1);
     assert.equal(profiles[0].cleanTag, 'SYNCTEST99');
@@ -119,7 +117,7 @@ test('removePlayerTag with empty string or null does not mutate tags or delete a
     removePlayerTag(null);
     removePlayerTag(undefined);
 
-    const tags = JSON.parse(localStorage.getItem('clashCalc_playerTags') || '[]');
+    const tags = safeJsonParse(localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY), []);
     assert.deepEqual(tags, ['DEFAULT0']);
 });
 
@@ -135,8 +133,7 @@ test('updateSavedPlayerTags with empty string does not remove DEFAULT0 or add em
 test('loadState preserves storedOres and other slices on partial partitions lacking heroes', () => {
     const testTag = 'PARTIALTAG1';
     state.savedPlayerTags = [testTag];
-    const tagsKey = getActivePlayerTagsKey();
-    localStorage.setItem(tagsKey, JSON.stringify([testTag]));
+    localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify([testTag]));
     const storageKey = getPlayerStorageKey(testTag);
     localStorage.setItem(storageKey, JSON.stringify({
         storedOres: { shiny: 8888, glowy: 444, starry: 22 },

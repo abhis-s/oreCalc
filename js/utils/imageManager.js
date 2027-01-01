@@ -1,7 +1,7 @@
 /**
  * imageManager.js
  * Centralized utility for managing and rendering WebP/AVIF responsive images.
- * Provides a helper to generate HTML <picture> markup and defines the custom element <orecalc-assets-image>.
+ * Provides a helper to generate HTML <picture> markup and defines the custom element <clashcalc-assets-image>.
  */
 
 import { escapeHTML } from './stringUtils.js';
@@ -91,7 +91,7 @@ export function getImage(src, className = '', size = 'standard', alt = '', width
 }
 
 if (typeof HTMLElement !== 'undefined') {
-    class OrecalcAssetsImage extends HTMLElement {
+    class ClashcalcAssetsImage extends HTMLElement {
         static get observedAttributes() {
             return ['src', 'class', 'size', 'alt', 'width', 'height', 'loading', 'fetchpriority'];
         }
@@ -154,14 +154,7 @@ if (typeof HTMLElement !== 'undefined') {
         }
     }
 
-    class ClashcalcAssetsImage extends OrecalcAssetsImage {}
-
-    if (typeof customElements !== 'undefined') {
-        if (!customElements.get('orecalc-assets-image')) {
-            customElements.define('orecalc-assets-image', OrecalcAssetsImage);
-        }
-        if (!customElements.get('clashcalc-assets-image')) {
-            customElements.define('clashcalc-assets-image', ClashcalcAssetsImage);
-        }
+    if (typeof customElements !== 'undefined' && !customElements.get('clashcalc-assets-image')) {
+        customElements.define('clashcalc-assets-image', ClashcalcAssetsImage);
     }
 }

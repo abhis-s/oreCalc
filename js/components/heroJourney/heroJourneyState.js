@@ -4,10 +4,8 @@ import { sanitizePlayerProfile } from '../../core/playerStorageSanitizer.js';
 import {
     CANONICAL_PLAYER_PREFIX,
     CANONICAL_PLAYER_TAGS_KEY,
-    getActivePlayerTagsKey,
     getActiveUserId,
     getPlayerStorageKey,
-    isClashCalcHost,
     normalizePlayerTag,
     PLAYER_PREFIX,
     PLAYER_TAGS_KEY
@@ -310,9 +308,7 @@ export function syncPlayerToStorage(playerData, state = hjState, options = {}) {
         }
 
         try {
-            const targetKey = getActivePlayerTagsKey();
-            const fallbackKey = isClashCalcHost() ? PLAYER_TAGS_KEY : CANONICAL_PLAYER_TAGS_KEY;
-            const rawStr = localStorage.getItem(targetKey) || localStorage.getItem(fallbackKey);
+            const rawStr = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY) || localStorage.getItem(PLAYER_TAGS_KEY);
             const list = safeJsonParse(rawStr, []);
             const tags = Array.isArray(list) ? list.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0') : [];
             const filtered = tags.filter(t => t !== cleanTag);
@@ -327,9 +323,9 @@ export function syncPlayerToStorage(playerData, state = hjState, options = {}) {
                     localStorage.removeItem(`${PLAYER_PREFIX}#${cleanPopped}`);
                 }
             }
-            localStorage.setItem(targetKey, JSON.stringify(filtered));
-            if (fallbackKey && localStorage.getItem(fallbackKey)) {
-                localStorage.setItem(fallbackKey, JSON.stringify(filtered));
+            localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(filtered));
+            if (localStorage.getItem(PLAYER_TAGS_KEY)) {
+                localStorage.setItem(PLAYER_TAGS_KEY, JSON.stringify(filtered));
             }
         } catch {}
 

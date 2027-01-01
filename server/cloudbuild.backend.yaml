@@ -72,6 +72,5 @@ substitutions:
   _TRIGGER_ID: $TRIGGER_ID
 
 options:
-  machineType: 'E2_STANDARD_2'
   logging: CLOUD_LOGGING_ONLY
   substitutionOption: ALLOW_LOOSE

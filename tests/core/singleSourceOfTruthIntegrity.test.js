@@ -3,20 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { STORAGE_LIMITS } from '../../js/core/constants.js';
-import { storageCapacities } from '../../js/data/oreConversionData.js';
 import { getEquipmentMaxLevel, getTownHallCaps, getRequiredTownHall, heroUnlockTownHallMap } from '../../js/data/equipmentCommonData.js';
 import { heroData } from '../../js/data/heroData.js';
 
 const projectRoot = process.cwd();
 
 describe('Single Source of Truth Integrity Test Suite', () => {
-
-    describe('1. Ore Storage Capacity SSOT Reference (oreConversionData.js)', () => {
-        test('storageCapacities is directly identical to STORAGE_LIMITS (SSOT reference)', () => {
-            assert.strictEqual(storageCapacities, STORAGE_LIMITS);
-        });
-    });
 
     describe('2. Equipment Level Caps & Definitions (equipmentCommonData.js)', () => {
 

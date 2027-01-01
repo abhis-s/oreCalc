@@ -1,7 +1,7 @@
 /**
  * svgManager.js
  * Centralized helper for rendering external SVG sprite <use> markup and
- * registering <orecalc-assets-svg> / <clashcalc-assets-svg> custom elements.
+ * registering the <clashcalc-assets-svg> custom element.
  */
 
 import { escapeHTML } from './stringUtils.js';
@@ -86,7 +86,7 @@ export function symbolExists(id) {
 }
 
 if (typeof HTMLElement !== 'undefined') {
-    class OrecalcAssetsSvg extends HTMLElement {
+    class ClashcalcAssetsSvg extends HTMLElement {
         /** @type {string} */
         _renderedSvgKey = '';
 
@@ -132,14 +132,7 @@ if (typeof HTMLElement !== 'undefined') {
         }
     }
 
-    class ClashcalcAssetsSvg extends OrecalcAssetsSvg {}
-
-    if (typeof customElements !== 'undefined') {
-        if (!customElements.get('orecalc-assets-svg')) {
-            customElements.define('orecalc-assets-svg', OrecalcAssetsSvg);
-        }
-        if (!customElements.get('clashcalc-assets-svg')) {
-            customElements.define('clashcalc-assets-svg', ClashcalcAssetsSvg);
-        }
+    if (typeof customElements !== 'undefined' && !customElements.get('clashcalc-assets-svg')) {
+        customElements.define('clashcalc-assets-svg', ClashcalcAssetsSvg);
     }
 }

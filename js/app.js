@@ -10,7 +10,7 @@ import {
 import { recalculateAll } from './core/calculator.js';
 import { detectLanguage, getLanguageFromPath, isValidRoute, syncLanguageUrl } from './core/languageRouter.js';
 import { loadState, saveState } from './core/localStorageManager.js';
-import { getStorageItem, isClashCalcHost, normalizePlayerTag } from './core/storageKeys.js';
+import { getStorageItem, normalizePlayerTag } from './core/storageKeys.js';
 import { loadPlayerData, setActivePlayerTag } from './core/playerStorage.js';
 import { isPlayerRefreshStale } from './core/playerRefreshThrottler.js';
 import { renderApp } from './core/renderer.js';
@@ -49,7 +49,6 @@ import { setJustSyncedFromQr, importUserData, initializeAppData, isJustSyncedFro
 import { showAddPlayerModal } from './components/player/playerModalInputs.js';
 import { resetPlayerDropdownState } from './components/player/playerDropdownInputs.js';
 import { refreshActivePlayerData } from './components/player/playerRefreshController.js';
-import { markUserMigrated } from './services/apiService.js';
 import { finalizeRouteMount, mountWhenReady } from './core/shellBootstrapper.js';
 import { RouteLifecycleScope } from './core/routeLifecycleScope.js';
 import { resetRenderState } from './components/home/homeProfileAnimations.js';
@@ -122,14 +121,8 @@ export async function mount(options = {}) {
                 pendingQrUserId = userIdFromUrl;
                 window.history.replaceState({}, document.title, window.location.pathname + targetSearch);
             } else {
-                const targetUserIdKey = isClashCalcHost() ? 'clashCalc_userId' : 'oreCalc_userId';
-                localStorage.setItem(targetUserIdKey, userIdFromUrl);
-                if (!isClashCalcHost()) {
-                    localStorage.setItem('oreCalc_userId', userIdFromUrl);
-                }
-                if (isClashCalcHost()) {
-                    markUserMigrated(userIdFromUrl).catch(() => {});
-                }
+                localStorage.setItem('clashCalc_userId', userIdFromUrl);
+                localStorage.removeItem('oreCalc_userId');
                 setJustSyncedFromQr(true);
                 window.history.replaceState({}, document.title, window.location.pathname + targetSearch);
             }
@@ -152,9 +145,8 @@ export async function mount(options = {}) {
                             settings.lastSeenBuildVersion = priorVersion;
                         }
                         settings.appVersion = getRunningAppVersion('3.3.0');
-                        const targetKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
                         try {
-                            localStorage.setItem(targetKey, JSON.stringify(settings));
+                            localStorage.setItem('clashCalc_appSettings', JSON.stringify(settings));
                         } catch {}
                     }
                 }
@@ -172,8 +164,7 @@ export async function mount(options = {}) {
                     if (clean && clean !== 'DEFAULT0') extractedTags.push(clean);
                 }
                 const safeTags = extractedTags.length > 0 ? extractedTags : ['DEFAULT0'];
-                const targetTagsKey = isClashCalcHost() ? 'clashCalc_playerTags' : 'oreCalc_playerTags';
-                localStorage.setItem(targetTagsKey, JSON.stringify(safeTags));
+                localStorage.setItem('clashCalc_playerTags', JSON.stringify(safeTags));
 
                 const fallbackSettingsStr = getStorageItem('clashCalc_appSettings', 'oreCalc_appSettings');
                 const cleanAppSettings = (fallbackSettingsStr ? safeJsonParse(fallbackSettingsStr, {}) : {}) || {};
@@ -184,11 +175,8 @@ export async function mount(options = {}) {
                     cleanAppSettings.lastSeenBuildVersion = cleanAppSettings.appVersion || '1.0.0';
                 }
                 cleanAppSettings.appVersion = getRunningAppVersion('3.3.0');
-                const targetSettingsKey = isClashCalcHost() ? 'clashCalc_appSettings' : 'oreCalc_appSettings';
-                localStorage.setItem(targetSettingsKey, JSON.stringify(cleanAppSettings));
-                if (isClashCalcHost()) {
-                    localStorage.removeItem('oreCalc_appSettings');
-                }
+                localStorage.setItem('clashCalc_appSettings', JSON.stringify(cleanAppSettings));
+                localStorage.removeItem('oreCalc_appSettings');
                 localStorage.removeItem('oreCalculatorState');
                 localStorage.removeItem('OreCalculatorState');
                 console.log('Reset to 3.3.0 completed successfully. Reloading page...');

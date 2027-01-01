@@ -6,11 +6,10 @@
 
 import { buildReauthHeader, getApiBaseUrl } from './apiService.js';
 import {
-    getActiveAppSettingsKey,
-    getActivePlayerTagsKey,
-    getActiveUserIdKey,
+    CANONICAL_APP_SETTINGS_KEY,
+    CANONICAL_PLAYER_TAGS_KEY,
+    CANONICAL_USER_ID_KEY,
     getStorageItem,
-    isClashCalcHost,
     CANONICAL_HAS_PASSWORD_KEY,
     CANONICAL_IS_SUPPORTER_KEY
 } from '../core/storageKeys.js';
@@ -28,7 +27,7 @@ const AUTH_USERNAME_KEY = 'clashCalc_username';
 const AUTH_AVATAR_KEY = 'clashCalc_avatar';
 const AUTH_HAS_PASSWORD_KEY = CANONICAL_HAS_PASSWORD_KEY;
 const AUTH_IS_SUPPORTER_KEY = CANONICAL_IS_SUPPORTER_KEY;
-const USER_ID_KEY = 'clashCalc_userId';
+const USER_ID_KEY = CANONICAL_USER_ID_KEY;
 
 /** @type {string | null} */
 let pendingNativePairReauthToken = null;
@@ -152,7 +151,7 @@ export function resolveCurrentUserId() {
     let uid = getStorageItem(USER_ID_KEY, 'oreCalc_userId');
     if (!uid) {
         uid = generateUUID();
-        localStorage.setItem(getActiveUserIdKey(), uid);
+        localStorage.setItem(CANONICAL_USER_ID_KEY, uid);
     }
     return uid;
 }
@@ -324,7 +323,7 @@ export function applyAuthSession(data, action = 'login') {
             localStorage.setItem(AUTH_HAS_PASSWORD_KEY, String(data.hasPassword));
         }
         if (data.userId) {
-            localStorage.setItem(getActiveUserIdKey(), data.userId);
+            localStorage.setItem(CANONICAL_USER_ID_KEY, data.userId);
         }
         if (data.avatar) {
             localStorage.setItem(AUTH_AVATAR_KEY, data.avatar);
@@ -478,20 +477,19 @@ export function purgeLocalDataOnLogin(incomingUserId) {
     transientKeys.forEach(k => localStorage.removeItem(k));
 
     // Preserve tour consent timestamp and device-local preferences across account switch
-    const settingsKey = getActiveAppSettingsKey();
-    const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
+    const rawSettings = safeJsonParse(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY)) || {};
     const preserved = {
         ...extractDeviceLocalUiSettings(rawSettings),
         uiTimestamps: {
             tour: rawSettings.uiTimestamps?.tour ?? null
         }
     };
-    localStorage.setItem(settingsKey, JSON.stringify(preserved));
+    localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(preserved));
 
     // Stamp the incoming user as the active user
     localStorage.removeItem('clashCalc_userId');
     localStorage.removeItem('oreCalc_userId');
-    localStorage.setItem(getActiveUserIdKey(), incomingUserId);
+    localStorage.setItem(CANONICAL_USER_ID_KEY, incomingUserId);
 
     if (typeof sessionStorage !== 'undefined') {
         try {
@@ -562,15 +560,14 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
 
         localStorage.removeItem('clashCalc_playerTags');
         localStorage.removeItem('oreCalc_playerTags');
-        localStorage.setItem(getActivePlayerTagsKey(), JSON.stringify(['DEFAULT0']));
+        localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(['DEFAULT0']));
 
         localStorage.removeItem('clashCalc_activePlayerTag');
         localStorage.removeItem('oreCalc_activePlayerTag');
 
         const newGuestUserId = generateUUID();
-        localStorage.setItem(getActiveUserIdKey(), newGuestUserId);
-        const altUserIdKey = isClashCalcHost() ? 'oreCalc_userId' : 'clashCalc_userId';
-        localStorage.removeItem(altUserIdKey);
+        localStorage.setItem(CANONICAL_USER_ID_KEY, newGuestUserId);
+        localStorage.removeItem('oreCalc_userId');
 
         const syncKeys = [
             'clashCalc_stateResetEpoch',
@@ -586,8 +583,7 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
         ];
         syncKeys.forEach(k => localStorage.removeItem(k));
 
-        const settingsKey = getActiveAppSettingsKey();
-        const rawSettings = safeJsonParse(localStorage.getItem(settingsKey)) || {};
+        const rawSettings = safeJsonParse(localStorage.getItem(CANONICAL_APP_SETTINGS_KEY)) || {};
         const sanitizedSettings = {
             ...extractDeviceLocalUiSettings(rawSettings),
             theme: rawSettings.theme || 'dark',
@@ -599,7 +595,7 @@ export function purgeAccountDataOnLogout({ keepResetLock = true } = {}) {
             appVersion: rawSettings.appVersion || '3.3.0',
             timestamp: new Date().toISOString()
         };
-        localStorage.setItem(settingsKey, JSON.stringify(sanitizedSettings));
+        localStorage.setItem(CANONICAL_APP_SETTINGS_KEY, JSON.stringify(sanitizedSettings));
 
         if (typeof sessionStorage !== 'undefined') {
             try {

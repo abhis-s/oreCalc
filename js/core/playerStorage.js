@@ -16,13 +16,10 @@ import {
     PLAYER_PREFIX,
     CANONICAL_PLAYER_TAGS_KEY,
     PLAYER_TAGS_KEY,
-    getActivePlayerPrefix,
-    getActivePlayerTagsKey,
     getPlayerStorageKey,
     getStorageItem,
     normalizePlayerTag,
     formatDisplayTag,
-    isClashCalcHost,
     getActiveUserId,
     rotateActiveUserId
 } from './storageKeys.js';
@@ -56,14 +53,13 @@ export function removePlayerTag(playerTagToDelete) {
         return;
     }
     try {
-        const tagsKey = getActivePlayerTagsKey();
-        const rawTags = localStorage.getItem(tagsKey);
+        const rawTags = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY);
         const list = safeJsonParse(rawTags, []);
         let isLastPlayer = false;
         if (Array.isArray(list)) {
             const pruned = list.map(normalizePlayerTag).filter(tag => tag && tag !== cleanTag && tag !== 'DEFAULT0');
             isLastPlayer = pruned.length === 0;
-            localStorage.setItem(tagsKey, JSON.stringify(isLastPlayer ? ['DEFAULT0'] : pruned));
+            localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(isLastPlayer ? ['DEFAULT0'] : pruned));
             if (typeof document !== 'undefined' && document?.documentElement?.classList) {
                 if (isLastPlayer) {
                     document.documentElement.classList.remove('has-player');
@@ -193,14 +189,12 @@ export function loadPlayerData(playerTag) {
     let playerState = (state.allPlayersData && (state.allPlayersData[cleanTag] || state.allPlayersData[playerTag])) || null;
 
     if (!playerState || !playerState.heroes) {
-        const activePrefix = getActivePlayerPrefix();
-        const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-        const primaryKey = getPlayerStorageKey(cleanTag, activePrefix);
-        const fallbackKey = getPlayerStorageKey(cleanTag, inactivePrefix);
+        const primaryKey = getPlayerStorageKey(cleanTag);
+        const fallbackKey = getPlayerStorageKey(cleanTag, PLAYER_PREFIX);
         let playerStr = localStorage.getItem(primaryKey) || localStorage.getItem(fallbackKey);
         if (!playerStr && cleanTag !== 'DEFAULT0') {
-            const legacyKey1 = `${activePrefix}#${cleanTag}`;
-            const legacyKey2 = `${inactivePrefix}#${cleanTag}`;
+            const legacyKey1 = `${CANONICAL_PLAYER_PREFIX}#${cleanTag}`;
+            const legacyKey2 = `${PLAYER_PREFIX}#${cleanTag}`;
             playerStr = localStorage.getItem(legacyKey1) || localStorage.getItem(legacyKey2);
             if (playerStr) {
                 try {
@@ -345,10 +339,8 @@ export function updateAllPlayersData(playerTag, playerState) {
                 }
             };
         }
-        const targetPrefix = getActivePlayerPrefix();
-        const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-        localStorage.setItem(getPlayerStorageKey(cleanTag, targetPrefix), JSON.stringify(storagePayload));
-        localStorage.removeItem(getPlayerStorageKey(cleanTag, inactivePrefix));
+        localStorage.setItem(getPlayerStorageKey(cleanTag), JSON.stringify(storagePayload));
+        localStorage.removeItem(getPlayerStorageKey(cleanTag, PLAYER_PREFIX));
         localStorage.removeItem(`${PLAYER_PREFIX}#${cleanTag}`);
         localStorage.removeItem(`${CANONICAL_PLAYER_PREFIX}#${cleanTag}`);
 
@@ -379,27 +371,6 @@ export function updateAllPlayersData(playerTag, playerState) {
     } catch (error) {
         console.error(`Could not update all players data for ${playerTag} in localStorage`, error);
     }
-}
-
-/**
- * Returns clean list of saved player tags from state or localStorage.
- * @returns {string[]} Clean saved player tags.
- */
-export function getSavedPlayerTagsList() {
-    if (state && Array.isArray(state.savedPlayerTags) && state.savedPlayerTags.length > 0) {
-        const realTags = state.savedPlayerTags.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0');
-        if (realTags.length > 0) {
-            return realTags;
-        }
-    }
-    try {
-        const str = getStorageItem(CANONICAL_PLAYER_TAGS_KEY, PLAYER_TAGS_KEY);
-        const list = safeJsonParse(str, []);
-        if (Array.isArray(list)) {
-            return list.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0');
-        }
-    } catch {}
-    return [];
 }
 
 /**
@@ -476,9 +447,7 @@ export function getSavedProfiles() {
             const activeKey = getPlayerStorageKey(cleanTag);
             let playerStr = localStorage.getItem(activeKey);
             if (!playerStr) {
-                const fallbackKey = isClashCalcHost()
-                    ? getPlayerStorageKey(cleanTag, PLAYER_PREFIX)
-                    : getPlayerStorageKey(cleanTag, CANONICAL_PLAYER_PREFIX);
+                const fallbackKey = getPlayerStorageKey(cleanTag, PLAYER_PREFIX);
                 playerStr = localStorage.getItem(fallbackKey);
                 if (!playerStr) {
                     const legacyHashKey = `${PLAYER_PREFIX}#${cleanTag}`;
@@ -515,12 +484,11 @@ export function getSavedProfiles() {
         }
 
         if (orphanedTags.length > 0) {
-            const tagsKey = getActivePlayerTagsKey();
-            const rawTags = localStorage.getItem(tagsKey);
+            const rawTags = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY);
             const list = safeJsonParse(rawTags, []);
             if (Array.isArray(list)) {
                 const pruned = list.filter(t => !orphanedTags.includes(normalizePlayerTag(t)));
-                localStorage.setItem(tagsKey, JSON.stringify(pruned.length > 0 ? pruned : ['DEFAULT0']));
+                localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(pruned.length > 0 ? pruned : ['DEFAULT0']));
             }
             if (state && Array.isArray(state.savedPlayerTags)) {
                 state.savedPlayerTags = state.savedPlayerTags.filter(t => !orphanedTags.includes(normalizePlayerTag(t)));
@@ -547,10 +515,8 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
     const serverTag = normalizePlayerTag(data.tag);
     if (!serverTag || serverTag === 'DEFAULT0') return '';
 
-    const activePrefix = getActivePlayerPrefix();
-    const inactivePrefix = isClashCalcHost() ? PLAYER_PREFIX : CANONICAL_PLAYER_PREFIX;
-    const canonicalKey = getPlayerStorageKey(serverTag, activePrefix);
-    const fallbackKey = getPlayerStorageKey(serverTag, inactivePrefix);
+    const canonicalKey = getPlayerStorageKey(serverTag);
+    const fallbackKey = getPlayerStorageKey(serverTag, PLAYER_PREFIX);
     const existingStr = localStorage.getItem(canonicalKey) || localStorage.getItem(fallbackKey);
     const existing = safeJsonParse(existingStr, null);
     const partition = (existing && typeof existing === 'object')
@@ -613,8 +579,7 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
 
     localStorage.setItem(canonicalKey, JSON.stringify(partition));
 
-    const tagsKey = getActivePlayerTagsKey();
-    const rawTags = localStorage.getItem(tagsKey);
+    const rawTags = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY);
     const list = safeJsonParse(rawTags, []);
     const tags = Array.isArray(list) ? list.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0') : [];
 
@@ -625,7 +590,7 @@ export function savePlayerProfileToStorage(data, updateOrder = true) {
     } else {
         updatedTags = tags.includes(serverTag) ? tags : [...tags, serverTag];
     }
-    localStorage.setItem(tagsKey, JSON.stringify(updatedTags));
+    localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(updatedTags));
     const tagsChanged = JSON.stringify(tags) !== JSON.stringify(updatedTags);
     const tagsUpdatedAt = tagsChanged ? Date.now() : 0;
 
@@ -658,8 +623,7 @@ export function setActivePlayerTag(playerTag) {
         document.documentElement.classList.add('has-player');
     }
 
-    const tagsKey = getActivePlayerTagsKey();
-    const rawTags = localStorage.getItem(tagsKey);
+    const rawTags = localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY);
     const list = safeJsonParse(rawTags, []);
     const tags = Array.isArray(list) ? list.map(normalizePlayerTag).filter(t => t && t !== 'DEFAULT0') : [];
 
@@ -668,7 +632,7 @@ export function setActivePlayerTag(playerTag) {
     const remaining = tags.filter(t => t !== cleanTag);
     const updatedTags = [cleanTag, ...remaining];
     const tagsUpdatedAt = Date.now();
-    localStorage.setItem(tagsKey, JSON.stringify(updatedTags));
+    localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(updatedTags));
     persistStoredAppSettings({ savedPlayerTagsUpdatedAt: tagsUpdatedAt });
 
     if (state && Array.isArray(state.savedPlayerTags)) {

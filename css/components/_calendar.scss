@@ -671,7 +671,6 @@
         }
 
         clashcalc-assets-image,
-        orecalc-assets-image,
         img {
             width: clamp(10px, 2.2vw, 13px) !important;
             height: clamp(10px, 2.2vw, 13px) !important;
@@ -844,7 +843,6 @@
                         transform $duration-moderate $ease-smooth;
 
             clashcalc-assets-svg,
-            orecalc-assets-svg,
             svg {
                 width: $icon-size-base;
                 height: $icon-size-base;

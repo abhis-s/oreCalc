@@ -5,7 +5,6 @@ const {
     isValidTag,
     normalizeTag,
     isValidUserId,
-    isValidMonthStr,
     compareVersions
 } = require('../utils/validation.js');
 
@@ -58,20 +57,6 @@ test('isValidUserId validates user token structure and 10-64 char length bounds'
     assert.equal(isValidUserId(''), false);
     assert.equal(isValidUserId(null), false);
     assert.equal(isValidUserId(123456789012), false);
-});
-
-test('isValidMonthStr validates YYYY-MM format correctly', () => {
-    assert.equal(isValidMonthStr('2026-08'), true);
-    assert.equal(isValidMonthStr('2025-01'), true);
-    assert.equal(isValidMonthStr('2025-12'), true);
-
-    assert.equal(isValidMonthStr('2026-00'), false);
-    assert.equal(isValidMonthStr('2026-13'), false);
-    assert.equal(isValidMonthStr('2026/08'), false);
-    assert.equal(isValidMonthStr('2026-8'), false);
-    assert.equal(isValidMonthStr('August 2026'), false);
-    assert.equal(isValidMonthStr(''), false);
-    assert.equal(isValidMonthStr(null), false);
 });
 
 test('compareVersions accurately compares semver strings with build hashes, pre-releases, and partial lengths', () => {

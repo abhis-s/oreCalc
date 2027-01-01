@@ -21,7 +21,7 @@ export function setAnimatedButtonContent(btn, text, iconName = null) {
     }
 
     if (iconName) {
-        const iconEl = btn.querySelector('.animated-btn-icon-wrapper clashcalc-assets-svg, .animated-btn-icon-wrapper orecalc-assets-svg');
+        const iconEl = btn.querySelector('.animated-btn-icon-wrapper clashcalc-assets-svg');
         if (iconEl) {
             iconEl.setAttribute('name', iconName);
         }

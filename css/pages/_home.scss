@@ -142,8 +142,7 @@ $resource-item-asset-height: 22px;
     }
 
     img,
-    clashcalc-assets-image,
-    orecalc-assets-image {
+    clashcalc-assets-image {
         align-self: center;
         height: $resource-item-asset-height;
         object-fit: contain;

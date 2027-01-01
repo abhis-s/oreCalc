@@ -9,21 +9,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 const _testDir = path.dirname(fileURLToPath(import.meta.url));
 const _targetsDir = path.resolve(_testDir, '../../js/data/targets');
 globalThis.fetch = (url) => {
     const file = String(url).split('/').pop();
-    const data = JSON.parse(readFileSync(path.resolve(_targetsDir, file), 'utf8'));
+    const data = safeJsonParse(readFileSync(path.resolve(_targetsDir, file), 'utf8'), null);
     return Promise.resolve({ json: () => Promise.resolve(data) });
 };
 import { preloadDefensesData } from '../../js/data/defenseTargetsData.js';
 import { savePlayerProfileToStorage } from '../../js/core/playerStorage.js';
 import { revalidatePlayerData } from '../../js/damageApp.js';
 import {
-    getPlayerStorageKey,
-    getActivePlayerTagsKey
+    CANONICAL_PLAYER_TAGS_KEY,
+    getPlayerStorageKey
 } from '../../js/core/storageKeys.js';
-import { safeJsonParse } from '../../js/utils/jsonUtils.js';
 await preloadDefensesData();
 
 test('Damage Calculator Player Storage Persistence & Background Revalidation', async (t) => {
@@ -93,15 +93,13 @@ test('Damage Calculator Player Storage Persistence & Background Revalidation', a
         assert.equal(stored.playerProfile.ownedEquipment['Giant Gauntlet'], 27);
 
         // Verify active tags list
-        const tagsKey = getActivePlayerTagsKey();
-        const tags = safeJsonParse(localStorage.getItem(tagsKey), []);
+        const tags = safeJsonParse(localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY), []);
         assert.deepEqual(tags, ['8PJYGUJC']);
     });
 
     await t.test('savePlayerProfileToStorage deduplicates and prepends active tag', () => {
         mockStorage.clear();
-        const tagsKey = getActivePlayerTagsKey();
-        localStorage.setItem(tagsKey, JSON.stringify(['TESTTAG1', '8PJYGUJC']));
+        localStorage.setItem(CANONICAL_PLAYER_TAGS_KEY, JSON.stringify(['TESTTAG1', '8PJYGUJC']));
 
         const testData = {
             tag: '#8PJYGUJC',
@@ -112,7 +110,7 @@ test('Damage Calculator Player Storage Persistence & Background Revalidation', a
         const cleanTag = savePlayerProfileToStorage(testData);
         assert.equal(cleanTag, '8PJYGUJC');
 
-        const tags = safeJsonParse(localStorage.getItem(tagsKey), []);
+        const tags = safeJsonParse(localStorage.getItem(CANONICAL_PLAYER_TAGS_KEY), []);
         assert.deepEqual(tags, ['8PJYGUJC', 'TESTTAG1']);
     });
 

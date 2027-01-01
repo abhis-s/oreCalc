@@ -130,7 +130,6 @@
             }
 
             > clashcalc-assets-image,
-            > orecalc-assets-image,
             > img {
                 animation: avatar-in-game-pop 2417ms ease-in-out forwards;
                 will-change: transform;
@@ -139,7 +138,6 @@
 
             @media (prefers-reduced-motion: reduce) {
                 > clashcalc-assets-image,
-                > orecalc-assets-image,
                 > img {
                     animation: none;
                 }
@@ -163,8 +161,7 @@
     pointer-events: none;
 
     svg,
-    clashcalc-assets-svg,
-    orecalc-assets-svg {
+    clashcalc-assets-svg {
         width: $icon-size-lg;
         height: $icon-size-lg;
 
@@ -200,8 +197,7 @@
     transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
 
     svg,
-    clashcalc-assets-svg,
-    orecalc-assets-svg {
+    clashcalc-assets-svg {
         width: $icon-size-xs;
         height: $icon-size-xs;
     }
@@ -211,8 +207,7 @@
         height: $icon-size-base;
 
         svg,
-        clashcalc-assets-svg,
-        orecalc-assets-svg {
+        clashcalc-assets-svg {
             width: $icon-size-2xs;
             height: $icon-size-2xs;
         }
@@ -449,7 +444,6 @@
     text-decoration: none;
 
     clashcalc-assets-svg,
-    orecalc-assets-svg,
     svg {
         fill: currentColor;
     }
@@ -488,7 +482,6 @@
         display: inline-flex;
 
         clashcalc-assets-svg,
-        orecalc-assets-svg,
         svg {
             fill: currentColor;
             display: block;

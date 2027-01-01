@@ -2,10 +2,6 @@ import { LEGENDS_LEAGUE_ID } from '../../core/constants.js';
 import { formatNumber } from '../../utils/numberFormatter.js';
 import { battleModifiersData } from '../../data/battleModifiersData.js';
 
-export const ESPORTS_COMMON_DOWNGRADE = battleModifiersData.leagues.esports.equipLevelLossCommon;
-export const ESPORTS_EPIC_DOWNGRADE = battleModifiersData.leagues.esports.equipLevelLossEpic;
-export const ESPORTS_LEGENDARY_DOWNGRADE = battleModifiersData.leagues.esports.equipLevelLossLegendary;
-
 export const MODIFIER_HERO_BOOST_MULTIPLIERS = Object.freeze({
     standard: battleModifiersData.leagues.standard.atkHeroMultiplier,
     legend3: battleModifiersData.leagues.legend3.atkHeroMultiplier,

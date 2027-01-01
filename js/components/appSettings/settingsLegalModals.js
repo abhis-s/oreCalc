@@ -22,7 +22,7 @@ const activePolicyContexts = new Map();
  */
 function updatePolicyThemeBtnIcon(themeBtn, currentTheme) {
     if (!themeBtn) return;
-    const svgIcon = themeBtn.querySelector?.('clashcalc-assets-svg, orecalc-assets-svg');
+    const svgIcon = themeBtn.querySelector?.('clashcalc-assets-svg');
     if (!svgIcon) return;
 
     if (currentTheme === 'light') {

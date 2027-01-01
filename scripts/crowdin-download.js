@@ -22,7 +22,7 @@ const MIN_THRESHOLD = parseInt(process.env.CROWDIN_MIN_PERCENT || '90', 10);
 const branchIndex = process.argv.findIndex(arg => arg === '-b' || arg === '--branch');
 const branch = branchIndex !== -1 ? process.argv[branchIndex + 1] : process.env.CROWDIN_BRANCH || null;
 
-console.log(`--- OreCalc Smart Crowdin Downloader (Threshold: ${MIN_THRESHOLD}%${branch ? `, Branch: ${branch}` : ''}) ---\n`);
+console.log(`--- ClashCalc Smart Crowdin Downloader (Threshold: ${MIN_THRESHOLD}%${branch ? `, Branch: ${branch}` : ''}) ---\n`);
 
 function getFallbackLanguages() {
     try {
@@ -48,7 +48,7 @@ function fetchLanguagesAndDownload() {
         path: `/api/v2/projects/${projectId}/languages/progress?limit=50`,
         headers: {
             'Authorization': `Bearer ${token}`,
-            'User-Agent': 'OreCalc-Downloader'
+            'User-Agent': 'ClashCalc-Downloader'
         }
     };
 

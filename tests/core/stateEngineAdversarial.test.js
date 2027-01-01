@@ -129,6 +129,7 @@ describe('Adversarial Challenge: State Engine Modernization', () => {
             await new Promise(resolve => setTimeout(resolve, 1100));
 
             assert.equal(localStorage.length, 0);
+            assert.equal(localStorage.getItem('clashCalc_player_P_RACE'), null);
             assert.equal(localStorage.getItem('oreCalc_player_P_RACE'), null);
         });
 

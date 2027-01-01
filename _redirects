@@ -1,25 +1,77 @@
-/en/*    /:splat    301
-/en      /          301
+# Static 301 redirects must precede dynamic splats in Cloudflare Workers _redirects
+/en / 301
+/en/ / 301
+/en/privacy /privacy/ 301
+/en/privacy/ /privacy/ 301
+/en/terms /terms/ 301
+/en/terms/ /terms/ 301
+/en/licenses /licenses/ 301
+/en/licenses/ /licenses/ 301
 
-/privacy   /privacy/   301
-/terms     /terms/     301
-/licenses  /licenses/  301
+/privacy /privacy/ 301
+/privacy.html /privacy/ 301
+/privacy/de /de/privacy/ 301
+/privacy/de/ /de/privacy/ 301
 /de/privacy /de/privacy/ 301
-/de/terms   /de/terms/   301
 
-/ore-calculator   /ore-calculator/        301
-/hero-journey     /hero-journey/          301
-/damage-calculator /damage-calculator/    301
-/account          /account/               301
-/de/ore-calculator /de/ore-calculator/    301
-/de/hero-journey  /de/hero-journey/       301
+/terms /terms/ 301
+/terms.html /terms/ 301
+/terms/de /de/terms/ 301
+/terms/de/ /de/terms/ 301
+/de/terms /de/terms/ 301
+
+/licenses /licenses/ 301
+/licenses.html /licenses/ 301
+/de/licenses /licenses/ 301
+/de/licenses/ /licenses/ 301
+
+/de /de/ 301
+/tr /tr/ 301
+/zh /zh/ 301
+
+/ore-calculator /ore-calculator/ 301
+/hero-journey /hero-journey/ 301
+/damage-calculator /damage-calculator/ 301
+/account /account/ 301
+/app-management /app-management/ 301
+
+/de/ore-calculator /de/ore-calculator/ 301
+/de/hero-journey /de/hero-journey/ 301
 /de/damage-calculator /de/damage-calculator/ 301
-/de/account       /de/account/            301
-/tr/ore-calculator /tr/ore-calculator/    301
-/tr/hero-journey  /tr/hero-journey/       301
+/de/account /de/account/ 301
+/de/app-management /de/app-management/ 301
+
+/tr/ore-calculator /tr/ore-calculator/ 301
+/tr/hero-journey /tr/hero-journey/ 301
 /tr/damage-calculator /tr/damage-calculator/ 301
-/tr/account       /tr/account/            301
-/zh/ore-calculator /zh/ore-calculator/    301
-/zh/hero-journey  /zh/hero-journey/       301
+/tr/account /tr/account/ 301
+/tr/app-management /tr/app-management/ 301
+
+/zh/ore-calculator /zh/ore-calculator/ 301
+/zh/hero-journey /zh/hero-journey/ 301
 /zh/damage-calculator /zh/damage-calculator/ 301
-/zh/account       /zh/account/            301
+/zh/account /zh/account/ 301
+/zh/app-management /zh/app-management/ 301
+
+# Localized shared assets and internal 200 static rewrites
+/de/assets/* /assets/:splat 301
+/tr/assets/* /assets/:splat 301
+/zh/assets/* /assets/:splat 301
+
+/de/js/* /js/:splat 200
+/tr/js/* /js/:splat 200
+/zh/js/* /js/:splat 200
+
+/de/css/* /css/:splat 200
+/tr/css/* /css/:splat 200
+/zh/css/* /css/:splat 200
+
+/de/legal/* /legal/:splat 200
+/tr/legal/* /legal/:splat 200
+/zh/legal/* /legal/:splat 200
+
+/de/licenses/* /licenses/:splat 200
+/tr/licenses/* /licenses/:splat 200
+/zh/licenses/* /licenses/:splat 200
+
+/en/* /:splat 301

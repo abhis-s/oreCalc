@@ -137,7 +137,7 @@ function generateLocalizedHtml(baseHtml, lang, supportedLanguages, isRoot = fals
 
     let resolvedRoutePath = routePath;
     if (!resolvedRoutePath) {
-        const canonicalMatch = baseHtml.match(/<link rel="canonical" href="https:\/\/(?:clashcalc\.com|orecalc\.tech)\/([^"\/]+)\/"\s*\/?>/);
+        const canonicalMatch = baseHtml.match(/<link rel="canonical" href="https:\/\/clashcalc\.com\/([^"\/]+)\/"\s*\/?>/);
         if (canonicalMatch && !['de', 'tr', 'zh'].includes(canonicalMatch[1])) {
             resolvedRoutePath = canonicalMatch[1];
         }

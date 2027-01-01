@@ -89,7 +89,7 @@ let landingAccountsManager = null;
 let landingSearchController = null;
 
 /**
- * Updates modular Option 2 Navigation Drawer content on the Landing Portal.
+ * Updates modular Navigation Drawer content on the Landing Portal.
  * @param {string} [activeAction='']
  */
 function updateLandingDrawer(activeAction = '') {

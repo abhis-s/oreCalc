@@ -72,7 +72,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Uncaught error: Cannot read properties of undefined (reading \'getData\')', 'https://clashcalc.com/js/app.js', 120), false);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Failed to save data to cloud: apiErrors.413'), false);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Failed to save data to cloud: Failed to fetch'), false);
-        assert.equal(isIgnoredNoise('Unhandled Promise Rejection: Failed to fetch dynamically imported module: https://orecalc.tech/js/app.js'), false);
+        assert.equal(isIgnoredNoise('Unhandled Promise Rejection: Failed to fetch dynamically imported module: https://clashcalc.com/js/app.js'), false);
         assert.equal(isIgnoredNoise('Console Error: [ERROR] Error fetching current app version: apiErrors.702'), false);
         assert.equal(isIgnoredNoise('Unhandled Promise Rejection: TypeError: Network request failed'), false);
     });
@@ -80,7 +80,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
     test('shouldSendAlertEmail suppresses email alerts for anonymous and bot traffic', () => {
         const anonymousError = {
             userId: 'unknown',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             message: 'Console Error: [ERROR] Uncaught error: Cannot read properties of undefined'
         };
         const decision = shouldSendAlertEmail(anonymousError);
@@ -91,7 +91,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
     test('shouldSendAlertEmail strictly suppresses emails for bot and crawler traffic even with active userId', () => {
         const googlebotError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
             message: 'Console Error: [ERROR] Failed to save data to cloud: apiErrors.413'
         };
@@ -101,7 +101,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
 
         const bingbotError = {
             userId: '98765432-4321-4321-4321-ba0987654321',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             userAgent: 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
             message: 'Unhandled Promise Rejection: TypeError: Cannot read property of null'
         };
@@ -111,7 +111,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
 
         const lighthouseError = {
             userId: 'guest-th16-active-id',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             userAgent: 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 Chrome/119.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse',
             message: 'Console Error: [ERROR] Uncaught TypeError: Failed to execute'
         };
@@ -123,7 +123,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
     test('shouldSendAlertEmail permits valid critical errors and enforces 10-minute cooldown', () => {
         const validError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             message: 'Console Error: [ERROR] Failed to save data to cloud: apiErrors.413'
         };
 
@@ -144,7 +144,7 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
     test('503 Supercell outage cycle triggers alert and recovery notification', async () => {
         const outageError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             message: 'Failed to load player preview data: apiErrors.503'
         };
 
@@ -169,17 +169,17 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
     test('network drops, dynamic chunk reloads, and 702 errors enforce 10-minute cooldown', () => {
         const networkError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             message: 'Console Error: [ERROR] Failed to save data to cloud: Failed to fetch'
         };
         const chunkError = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
-            message: 'Unhandled Promise Rejection: Failed to fetch dynamically imported module: https://orecalc.tech/js/app.js'
+            environment: 'clashcalc.com',
+            message: 'Unhandled Promise Rejection: Failed to fetch dynamically imported module: https://clashcalc.com/js/app.js'
         };
         const api702Error = {
             userId: '12345678-1234-1234-1234-1234567890ab',
-            environment: 'orecalc.tech',
+            environment: 'clashcalc.com',
             message: 'Console Error: [ERROR] Error fetching current app version: apiErrors.702'
         };
 
@@ -217,12 +217,10 @@ describe('Server Alert Throttling and Diagnostic Rules Suite', () => {
         assert.equal(api702Dup.reason, 'cooldown_active');
     });
 
-    test('resolveEmailDomain accurately classifies production, beta, legacy, and local environments', () => {
+    test('resolveEmailDomain accurately classifies production, beta, and local environments', () => {
         assert.equal(resolveEmailDomain('clashcalc.com'), 'clashcalc.com');
         assert.equal(resolveEmailDomain('www.clashcalc.com'), 'clashcalc.com');
         assert.equal(resolveEmailDomain('beta.clashcalc.com'), 'beta.clashcalc.com');
-        assert.equal(resolveEmailDomain('orecalc.tech'), 'orecalc.tech');
-        assert.equal(resolveEmailDomain('www.orecalc.tech'), 'orecalc.tech');
         assert.equal(resolveEmailDomain('localhost'), 'localhost');
         assert.equal(resolveEmailDomain('127.0.0.1'), 'localhost');
         assert.equal(resolveEmailDomain('', 'api.clashcalc.com'), 'clashcalc.com');

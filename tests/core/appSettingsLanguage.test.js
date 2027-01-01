@@ -185,7 +185,7 @@ describe('App Settings Language Synchronization Suite', () => {
         assert.equal(pushedUrls.length, 1);
         assert.equal(pushedUrls[0], '/de/damage-calculator/');
 
-        const rawSettings = storageMap.get(STORAGE_KEY_MAP.appSettings.legacy);
+        const rawSettings = storageMap.get(STORAGE_KEY_MAP.appSettings.canonical);
         assert.ok(rawSettings);
         assert.ok(rawSettings.includes('"language":"de"'));
 

@@ -7,12 +7,13 @@ import { STORAGE_KEY_MAP } from './constants.js';
 import { generateUUID } from '../utils/uuidGenerator.js';
 import { safeJsonParse } from '../utils/jsonUtils.js';
 
-export const APP_SETTINGS_KEY = 'oreCalc_appSettings';
-export const CANONICAL_APP_SETTINGS_KEY = 'clashCalc_appSettings';
-export const PLAYER_TAGS_KEY = 'oreCalc_playerTags';
-export const CANONICAL_PLAYER_TAGS_KEY = 'clashCalc_playerTags';
-export const PLAYER_PREFIX = 'oreCalc_player_';
-export const CANONICAL_PLAYER_PREFIX = 'clashCalc_player_';
+export const APP_SETTINGS_KEY = STORAGE_KEY_MAP.appSettings.legacy;
+export const CANONICAL_APP_SETTINGS_KEY = STORAGE_KEY_MAP.appSettings.canonical;
+export const PLAYER_TAGS_KEY = STORAGE_KEY_MAP.playerTags.legacy;
+export const CANONICAL_PLAYER_TAGS_KEY = STORAGE_KEY_MAP.playerTags.canonical;
+export const PLAYER_PREFIX = STORAGE_KEY_MAP.playerPrefix.legacy;
+export const CANONICAL_PLAYER_PREFIX = STORAGE_KEY_MAP.playerPrefix.canonical;
+export const CANONICAL_USER_ID_KEY = STORAGE_KEY_MAP.userId.canonical;
 
 export const SPOTRIGHT_RECENTS_KEY = 'clashCalc_spotrightRecentSearches';
 export const CANONICAL_HAS_PASSWORD_KEY = 'clashCalc_hasPassword';
@@ -33,69 +34,16 @@ export const ALLOWED_STATIC_STORAGE_KEYS = Object.freeze(new Set([
     'clashCalc_isSupporter',
     'clashCalc_damageCalcState',
     'clashCalc_spotrightRecentSearches',
+    // Legacy oreCalc_* keys retained for a 90-day post-Jan 3, 2027 cutover window (~early April 2027)
     'oreCalc_appSettings',
     'oreCalc_playerTags',
     'oreCalc_userId',
-    'oreCalc_SWUpdatedTime',
-    'oreCalc_migratedToClashCalc',
-    'oreCalc_migratedUserId',
-    'clashCalc_migratedToClashCalc',
-    'clashCalc_migratedUserId'
+    'oreCalc_SWUpdatedTime'
 ]));
 
 /**
- * Checks whether the current window host represents ClashCalc.
- * Returns false on legacy domain (orecalc.tech).
- * Defaults to true for clashcalc.com, beta.clashcalc.com, localhost, 127.0.0.1, etc.
- * In Node.js test environments (typeof window === 'undefined'), returns false
- * to preserve backward compatibility for legacy fallback unit tests.
- * @returns {boolean} Whether host is clashcalc.
- */
-export function isClashCalcHost() {
-    if (typeof window === 'undefined' || !window.location?.hostname) {
-        return false;
-    }
-    const host = window.location.hostname.toLowerCase();
-    if (host.includes('orecalc.tech')) {
-        return false;
-    }
-    return true;
-}
-
-/**
- * Returns active player storage prefix based on current host.
- * @returns {string} Active player prefix.
- */
-export function getActivePlayerPrefix() {
-    return isClashCalcHost() ? CANONICAL_PLAYER_PREFIX : PLAYER_PREFIX;
-}
-
-/**
- * Returns active player tags storage key based on current host.
- * @returns {string} Active player tags key.
- */
-export function getActivePlayerTagsKey() {
-    return isClashCalcHost() ? CANONICAL_PLAYER_TAGS_KEY : PLAYER_TAGS_KEY;
-}
-
-/**
- * Returns active app settings storage key based on current host.
- * @returns {string} Active app settings key.
- */
-export function getActiveAppSettingsKey() {
-    return isClashCalcHost() ? CANONICAL_APP_SETTINGS_KEY : APP_SETTINGS_KEY;
-}
-
-/**
- * Returns active user ID storage key based on current host.
- * @returns {string} Active user ID key.
- */
-export function getActiveUserIdKey() {
-    return isClashCalcHost() ? STORAGE_KEY_MAP.userId.canonical : STORAGE_KEY_MAP.userId.legacy;
-}
-
-/**
- * Resolves a storage item prioritizing active host key with fallback to opposing key.
+ * Resolves a storage item prioritizing the canonical key with fallback to legacy key.
+ * Legacy fallback reads are retained for 90 days post-Jan 3, 2027 cutover (~early April 2027).
  * @param {string} canonicalKey - Primary key under ClashCalc canonical namespace.
  * @param {string} [legacyKey] - Fallback key under OreCalc legacy namespace.
  * @returns {string|null} Stored value or null.
@@ -103,13 +51,10 @@ export function getActiveUserIdKey() {
 export function getStorageItem(canonicalKey, legacyKey) {
     if (typeof localStorage === 'undefined') return null;
     try {
-        const isClash = isClashCalcHost();
-        const primaryKey = isClash ? canonicalKey : (legacyKey || canonicalKey);
-        const fallbackKey = isClash ? (legacyKey || canonicalKey) : canonicalKey;
-        const primaryVal = localStorage.getItem(primaryKey);
+        const primaryVal = localStorage.getItem(canonicalKey);
         if (primaryVal !== null) return primaryVal;
-        if (fallbackKey && fallbackKey !== primaryKey) {
-            return localStorage.getItem(fallbackKey);
+        if (legacyKey && legacyKey !== canonicalKey) {
+            return localStorage.getItem(legacyKey);
         }
     } catch (_) {}
     return null;
@@ -151,17 +96,17 @@ export function getActiveUserId(generateIfMissing = false) {
     try {
         const authUserId = getAuthTokenUserId();
         if (authUserId) {
-            const currentStored = getStorageItem(STORAGE_KEY_MAP.userId.canonical, STORAGE_KEY_MAP.userId.legacy);
+            const currentStored = getStorageItem(CANONICAL_USER_ID_KEY, STORAGE_KEY_MAP.userId.legacy);
             if (currentStored !== authUserId) {
-                localStorage.setItem(getActiveUserIdKey(), authUserId);
+                localStorage.setItem(CANONICAL_USER_ID_KEY, authUserId);
             }
             return authUserId;
         }
 
-        let userId = getStorageItem(STORAGE_KEY_MAP.userId.canonical, STORAGE_KEY_MAP.userId.legacy) || '';
+        let userId = getStorageItem(CANONICAL_USER_ID_KEY, STORAGE_KEY_MAP.userId.legacy) || '';
         if (!userId && generateIfMissing) {
             userId = generateUUID();
-            localStorage.setItem(getActiveUserIdKey(), userId);
+            localStorage.setItem(CANONICAL_USER_ID_KEY, userId);
         }
         return userId;
     } catch (_) {
@@ -179,10 +124,8 @@ export function rotateActiveUserId() {
     if (getAuthTokenUserId()) return getActiveUserId();
     try {
         const newId = generateUUID();
-        localStorage.setItem(getActiveUserIdKey(), newId);
-        if (isClashCalcHost()) {
-            localStorage.removeItem(STORAGE_KEY_MAP.userId.legacy);
-        }
+        localStorage.setItem(CANONICAL_USER_ID_KEY, newId);
+        localStorage.removeItem(STORAGE_KEY_MAP.userId.legacy);
         return newId;
     } catch (_) {
         return '';
@@ -274,6 +217,6 @@ export function clearStoredBanStatus() {
  */
 export function getPlayerStorageKey(tag, prefix = null) {
     const clean = normalizePlayerTag(tag) || 'DEFAULT0';
-    const activePrefix = prefix || getActivePlayerPrefix();
+    const activePrefix = prefix || CANONICAL_PLAYER_PREFIX;
     return `${activePrefix}${clean}`;
 }

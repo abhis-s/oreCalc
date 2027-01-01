@@ -57,9 +57,6 @@ async function pruneInactiveUsers({ dryRun = process.argv.includes('--dry-run') 
                 timestamp: new Date().toISOString(),
                 stateResetEpoch: Date.now(),
                 isPruned: true,
-                isMigrated: true,
-                isMigratedToClashCalc: Boolean(data.isMigratedToClashCalc),
-                migratedAt: data.migratedAt ?? null,
                 ownerAccount: data.ownerAccount ?? null,
                 authRequired: data.authRequired ?? false
             };

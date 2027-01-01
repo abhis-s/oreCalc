@@ -167,15 +167,6 @@ test('preserveExistingPlayerSlices enforces slice-level Last-Write-Wins so stale
     assert.equal(merged.sliceTimestamps.storedOres, 1700000000000);
 });
 
-test('isLegacyOreCalcOrigin matches exact hostnames and rejects query-string spoofing', () => {
-    const { isLegacyOreCalcOrigin } = require('../services/userDataSanitizer.js');
-
-    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://orecalc.tech' } })), true);
-    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://beta.orecalc.tech' } })), true);
-    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { referer: 'https://clashcalc.com/?ref=orecalc.tech' } })), false);
-    assert.equal(isLegacyOreCalcOrigin(/** @type {any} */ ({ headers: { origin: 'https://orecalc.tech.evil.com' } })), false);
-});
-
 test('sanitizePreferences strips prototype pollution keys from globalPricing and uiTimestamps', () => {
     const { safeJsonParse } = require('../utils/jsonUtils.js');
     const payload = safeJsonParse('{"currency":{"code":"USD","globalPricing":{"__proto__":{"polluted":1},"USD":{"tier5":499}}},"uiTimestamps":{"__proto__":1,"tour":123}}', {});

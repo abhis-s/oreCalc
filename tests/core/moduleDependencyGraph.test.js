@@ -130,8 +130,7 @@ export const AUTHORIZED_COMPONENT_FACADES = new Set([
     'js/components/planner/calendar.js',
     'js/components/planner/priorityListModal.js',
     'js/components/player/playerDropdown.js',
-    'js/components/player/playerModal.js',
-    'js/components/guidedSetup/guidedSetupModal.js'
+    'js/components/player/playerModal.js'
 ]);
 
 /**

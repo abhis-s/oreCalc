@@ -186,7 +186,7 @@ export function initAppManagementInputs(scope) {
                 checkUpdateBtn.disabled = true;
                 try {
                     if (typeof sessionStorage !== 'undefined') {
-                        sessionStorage.removeItem('oreCalcUpdateDetectedAt');
+                        sessionStorage.removeItem('clashCalc_updateDetectedAt');
                     }
                 } catch (_) {}
                 let didTriggerSkipWaiting = false;

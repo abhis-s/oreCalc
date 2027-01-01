@@ -25,5 +25,4 @@ scratch/
 docs/
 server/Dockerfile
 server/jsconfig.json
-server/modsecurity.conf
 server/cloudbuild.backend.yaml

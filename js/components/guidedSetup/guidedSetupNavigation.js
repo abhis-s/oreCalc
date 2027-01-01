@@ -78,7 +78,7 @@ export async function skipSetup(onClose) {
  * @param {boolean} [isSkipped=false] - Whether remaining configuration was skipped.
  * @param {() => void} [onClose] - Callback to close modal dialog.
  */
-export function finishSetup(isSkipped = false, onClose = () => {}) {
+function finishSetup(isSkipped = false, onClose = () => {}) {
     const activeTag = guidedSetupState.activeTag;
     if (!activeTag) return;
 

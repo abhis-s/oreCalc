@@ -149,8 +149,7 @@
             font-weight: $font-weight-medium;
             color: $text-secondary;
 
-            clashcalc-assets-svg,
-            orecalc-assets-svg {
+            clashcalc-assets-svg {
                 flex-shrink: 0;
             }
 
@@ -236,8 +235,7 @@
         color: $text-primary;
     }
 
-    clashcalc-assets-image,
-    orecalc-assets-image {
+    clashcalc-assets-image {
         width: $icon-size-sm;
         height: $icon-size-sm;
         object-fit: contain;

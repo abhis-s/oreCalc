@@ -65,22 +65,6 @@ export const guidedSetupState = {
 };
 
 /**
- * Returns a cloned snapshot of the active Guided Setup state.
- * @returns {typeof guidedSetupState}
- */
-export function getGuidedSetupState() {
-    return { ...guidedSetupState };
-}
-
-/**
- * Updates properties on the guidedSetupState object.
- * @param {Partial<typeof guidedSetupState>} [updates={}]
- */
-export function setGuidedSetupState(updates = {}) {
-    Object.assign(guidedSetupState, updates);
-}
-
-/**
  * Resets all temporary guided setup fields and buffers to canonical defaults.
  */
 export function resetGuidedSetupState() {

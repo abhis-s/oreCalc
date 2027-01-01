@@ -312,7 +312,7 @@ export function playAvatarAnimationOnce(targetEl, avatar, size = '100') {
     const hostEl = /** @type {any} */ (targetEl);
     const imgEl = /** @type {any} */ (targetEl.tagName === 'IMG'
         ? targetEl
-        : (targetEl.querySelector?.('clashcalc-assets-image, orecalc-assets-image, img') || targetEl));
+        : (targetEl.querySelector?.('clashcalc-assets-image, img') || targetEl));
 
     if (hostEl._avatarAnimTimer || imgEl._avatarAnimTimer || hostEl._avatarAnimPending || imgEl._avatarAnimPending) {
         return false;
@@ -433,7 +433,7 @@ export function stopAvatarAnimation(targetEl, avatar, size = '100') {
     const hostEl = /** @type {any} */ (targetEl);
     const imgEl = /** @type {any} */ (targetEl.tagName === 'IMG'
         ? targetEl
-        : (targetEl.querySelector?.('clashcalc-assets-image, orecalc-assets-image, img') || targetEl));
+        : (targetEl.querySelector?.('clashcalc-assets-image, img') || targetEl));
 
     hostEl._avatarPlayToken = (hostEl._avatarPlayToken || 0) + 1;
     imgEl._avatarPlayToken = hostEl._avatarPlayToken;
