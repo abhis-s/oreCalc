@@ -406,7 +406,7 @@
         "maxLevel": 10,
         "category": "building",
         "subCategory": "crafted",
-        "seasonStarts": "2027-01-01T08:00:00Z",
+        "seasonStarts": "2026-12-31T08:00:00Z",
         "seasonExpires": "2027-05-31T07:59:59Z",
         "immunities": {
             "lightning": false,
@@ -465,7 +465,7 @@
         "maxLevel": 10,
         "category": "building",
         "subCategory": "crafted",
-        "seasonStarts": "2027-01-01T08:00:00Z",
+        "seasonStarts": "2026-12-31T08:00:00Z",
         "seasonExpires": "2027-05-31T07:59:59Z",
         "immunities": {
             "lightning": false,
@@ -524,7 +524,7 @@
         "maxLevel": 10,
         "category": "building",
         "subCategory": "crafted",
-        "seasonStarts": "2027-01-01T08:00:00Z",
+        "seasonStarts": "2026-12-31T08:00:00Z",
         "seasonExpires": "2027-05-31T07:59:59Z",
         "immunities": {
             "lightning": false,
